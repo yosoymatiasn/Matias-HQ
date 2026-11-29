@@ -16,3 +16,6 @@ Home priorities and tasks, eight editable life areas, per-area tasks, daily rout
 
 ## Limitations and next steps
 No calendar integration, Obsidian deep links, cloud sync, resource grouping, item reordering or task scheduling. Resource editing supports http/https links. Data is not encrypted by the application. Use the app for two weeks before extending the model. Next: refine portal contents from real usage and decide whether sync is needed.
+
+## Sidebar controls
+Desktop sidebar can be hidden, temporarily opened, or pinned open. Preferences persist separately from content backups. Unpinned navigation closes after choosing a destination, clicking the backdrop, or pressing Escape. Mobile uses a closed-by-default drawer and preserves desktop pin preference.

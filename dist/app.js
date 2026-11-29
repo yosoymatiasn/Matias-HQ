@@ -25,3 +25,39 @@ function edit(type,id){const a=current();let html='';let title='';if(type==='are
 document.querySelector('#edit-form').addEventListener('submit',e=>{e.preventDefault();if(onEdit(e.target.elements)===false)return;save();dialog.close();render()});document.querySelector('#cancel').onclick=()=>dialog.close();
 document.querySelector('#export').onclick=()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`personal-hq-${day()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Backup exported.')};document.querySelector('#import').onclick=()=>document.querySelector('#file').click();document.querySelector('#file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{if(f.size>5000000)throw Error();const s=JSON.parse(await f.text());if(!valid(s))throw Error();if(confirm('Replace your current Personal HQ data with this backup? Export first if you want to keep it.')){state=s;save();render();toast('Backup restored.')}}catch{toast('Could not import: choose a valid Personal HQ JSON backup.')}e.target.value=''};
 window.addEventListener('hashchange',render);let lastDay=day();setInterval(()=>{if(lastDay!==day()){lastDay=day();render()}},30000);window.addEventListener('storage',e=>{if(e.key===KEY&&e.newValue){try{const s=JSON.parse(e.newValue);if(valid(s)){state=s;render()}}catch{}}});render();
+
+// Sidebar preferences are separate from the user's portable content backup.
+const SIDEBAR_KEY='personal-hq-sidebar-v1';
+let sidebarPrefs={pinned:true,open:true};
+try{const pref=JSON.parse(localStorage.getItem(SIDEBAR_KEY));if(pref&&typeof pref.pinned==='boolean'&&typeof pref.open==='boolean')sidebarPrefs={pinned:pref.pinned,open:pref.pinned||pref.open}}catch{}
+const sidebarMobile=window.matchMedia('(max-width:700px)');
+let mobileSidebarOpen=false;
+function updateSidebar(){
+ const mobile=sidebarMobile.matches;
+ const pinned=!mobile&&sidebarPrefs.pinned;
+ const open=mobile?mobileSidebarOpen:(pinned||sidebarPrefs.open);
+ document.body.classList.toggle('sidebar-hidden',!open);
+ document.body.classList.toggle('sidebar-unpinned',!pinned);
+ const toggle=document.querySelector('#sidebar-toggle');
+ toggle.setAttribute('aria-expanded',String(open));
+ toggle.setAttribute('aria-label',open?'Hide sidebar':'Show sidebar');
+ toggle.title=open?'Hide sidebar':'Show sidebar';
+ const pin=document.querySelector('#sidebar-pin');
+ pin.setAttribute('aria-pressed',String(sidebarPrefs.pinned));
+ pin.textContent=sidebarPrefs.pinned?'Unpin ↙':'Pin ↗';
+ pin.title=sidebarPrefs.pinned?'Unpin sidebar':'Keep sidebar open';
+ document.querySelector('#sidebar-backdrop').hidden=!(open&&!pinned);
+}
+function persistSidebar(){try{localStorage.setItem(SIDEBAR_KEY,JSON.stringify(sidebarPrefs))}catch{}updateSidebar()}
+function closeSidebar(){if(sidebarMobile.matches)mobileSidebarOpen=false;else if(!sidebarPrefs.pinned)sidebarPrefs.open=false;persistSidebar()}
+document.querySelector('#sidebar-toggle').addEventListener('click',()=>{
+ if(sidebarMobile.matches)mobileSidebarOpen=!mobileSidebarOpen;
+ else{const open=sidebarPrefs.pinned||sidebarPrefs.open;sidebarPrefs.pinned=false;sidebarPrefs.open=!open}
+ persistSidebar();
+});
+document.querySelector('#sidebar-pin').addEventListener('click',()=>{sidebarPrefs.pinned=!sidebarPrefs.pinned;sidebarPrefs.open=true;persistSidebar()});
+document.querySelector('#sidebar-backdrop').addEventListener('click',closeSidebar);
+document.querySelector('#nav').addEventListener('click',e=>{if(e.target.closest('a'))closeSidebar()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dialog.open){closeSidebar();document.querySelector('#sidebar-toggle').focus()}});
+sidebarMobile.addEventListener('change',()=>{mobileSidebarOpen=false;updateSidebar()});
+updateSidebar();
