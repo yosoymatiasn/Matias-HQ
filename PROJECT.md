@@ -19,3 +19,6 @@ No calendar integration, Obsidian deep links, cloud sync, resource grouping, ite
 
 ## Sidebar controls
 Desktop sidebar can be hidden, temporarily opened, or pinned open. Preferences persist separately from content backups. Unpinned navigation closes after choosing a destination, clicking the backdrop, or pressing Escape. Mobile uses a closed-by-default drawer and preserves desktop pin preference.
+
+## UI refinement
+Unified panel spacing and responsive grid breakpoints; bounded content width; improved wrapping, focus rings and touch targets. Sidebar now slides rather than toggling display, with inert hidden content and a fading overlay. Navigation-only entrance animation avoids replaying motion on every task change. Dialog, card and toast transitions honor reduced-motion preference. Visual browser verification remains pending environment support.
