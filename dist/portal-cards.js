@@ -454,7 +454,14 @@ function renderAddCardTile(action = 'new-card', label = 'Add card', id = '') {
   </div>`;
 }
 
-function portalEditor(title, markup, submit, label = 'Save changes', {headingAction = '', secondaryAction = ''} = {}) {
+let finishLiveCardSettings;
+
+function portalEditor(title, markup, submit, label = 'Save changes', {
+  headingAction = '', secondaryAction = '', liveSide = '',
+} = {}) {
+  finishLiveCardSettings?.();
+  if (liveSide) dialog.dataset.liveCardSettings = liveSide;
+  else delete dialog.dataset.liveCardSettings;
   document.querySelector('#edit-title').textContent = title;
   const editor = document.querySelector('#fields');
   editor.innerHTML = markup;
@@ -464,12 +471,117 @@ function portalEditor(title, markup, submit, label = 'Save changes', {headingAct
   primary.textContent = label;
   primary.hidden = !submit;
   primary.disabled = !submit;
-  document.querySelector('#cancel').textContent = submit ? 'Cancel' : 'Close';
+  document.querySelector('#cancel').textContent = liveSide ? 'Done' : submit ? 'Cancel' : 'Close';
   onEdit = submit;
   if (!dialog.open) dialog.showModal();
   else editor.querySelector('input, button, select, textarea')?.focus();
   return editor;
 }
+
+function sameCardSetting(a, b) {
+  return a === b || (a && b && typeof a === 'object' && typeof b === 'object' &&
+    JSON.stringify(a) === JSON.stringify(b));
+}
+
+function liveCardEditor(title, markup, currentOwner, {opener, pinSource, ...actions} = {}) {
+  const card = opener?.closest?.('.panel');
+  const bounds = card?.getBoundingClientRect();
+  const side = bounds && bounds.left + bounds.width / 2 > window.innerWidth / 2 ? 'left' : 'right';
+  const restoreId = state.restoreId;
+  const fields = new Map();
+  let pinChange;
+  const currentOwnerForSession = () => state.restoreId === restoreId ? currentOwner() : undefined;
+  const currentPin = () => dashboardCardPin(pinSource.areaId, pinSource.cardId) ?? null;
+  const writePin = next => {
+    const pins = state.dashboard.cards;
+    const index = pins.indexOf(currentPin());
+    if (index >= 0) pins.splice(index, 1, ...(next ? [next] : []));
+    else if (next && pinChange?.before?.id === next.id) {
+      restoreListPosition(pins, next, pinChange.index, pinChange.previousId, pinChange.nextId);
+    } else if (next) pins.push(next);
+  };
+  const write = (owner, key, value) => {
+    if (value === undefined) delete owner[key];
+    else owner[key] = value;
+  };
+  const refresh = () => {
+    save();
+    render();
+  };
+  const editor = portalEditor(title, markup, null, '', {...actions, liveSide: side});
+  document.querySelector('#edit-title').focus({preventScroll: true});
+  if (bounds && window.matchMedia('(max-width: 760px)').matches && bounds.top > window.innerHeight * .22) {
+    card.scrollIntoView({block: 'start', behavior: 'instant'});
+  }
+  const finish = () => {
+    finishLiveCardSettings = undefined;
+    delete dialog.dataset.liveCardSettings;
+    if (!dialog.open && opener) {
+      const next = opener.isConnected ? opener : [...document.querySelectorAll('button[data-edit]')].find(button =>
+        button.dataset.edit === opener.dataset.edit && button.dataset.card === opener.dataset.card &&
+        button.dataset.id === opener.dataset.id && button.id === opener.id &&
+        button.closest('[data-dashboard-pin]')?.dataset.dashboardPin === opener.closest('[data-dashboard-pin]')?.dataset.dashboardPin);
+      (next ?? document.querySelector('.portal-card-footer .portal-add-card'))?.focus({preventScroll: true});
+    }
+    const changes = [...fields].filter(([, change]) => !sameCardSetting(change.before, change.after));
+    const changedPin = pinChange && !sameCardSetting(pinChange.before?.id, pinChange.after?.id);
+    if ((!changes.length && !changedPin) || !storageOK || !currentOwnerForSession()) return;
+    toast('Card settings updated.', () => {
+      const owner = currentOwnerForSession();
+      if (!owner) return toast('Card settings are unavailable.');
+      if (changes.some(([key, change]) => !sameCardSetting(owner[key], change.after)) ||
+          (changedPin && currentPin()?.id !== pinChange.after?.id)) {
+        return toast('Card settings have changed since then.');
+      }
+      for (const [key, {before}] of changes) write(owner, key, before);
+      if (changedPin) writePin(pinChange.before);
+      refresh();
+      if (storageOK) toast('Card settings restored.');
+    });
+  };
+  finishLiveCardSettings = finish;
+  const apply = (patch, pin) => {
+    if (finishLiveCardSettings !== finish) return;
+    const owner = currentOwnerForSession();
+    if (!owner) return;
+    let changed = false;
+    for (const [key, value] of Object.entries(patch)) {
+      if (sameCardSetting(owner[key], value)) continue;
+      const entry = fields.get(key) ?? {before: owner[key]};
+      entry.after = value;
+      fields.set(key, entry);
+      write(owner, key, value);
+      changed = true;
+    }
+    if (pinSource && pin !== undefined && currentPin()?.id !== pin?.id) {
+      if (!pinChange) {
+        const before = currentPin();
+        const pins = state.dashboard.cards;
+        const index = pins.indexOf(before);
+        pinChange = {before, index, previousId: pins[index - 1]?.id, nextId: pins[index + 1]?.id};
+      }
+      pinChange.after = pin && pinChange.before ? pinChange.before : pin;
+      writePin(pinChange.after);
+      changed = true;
+    }
+    if (changed) refresh();
+  };
+  return {editor, apply};
+}
+
+let pressedCardSettingsBackdrop = false;
+function onCardSettingsBackdrop(event) {
+  if (!dialog.dataset.liveCardSettings || event.target !== dialog) return false;
+  const {left, top, right, bottom} = dialog.getBoundingClientRect();
+  return event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom;
+}
+document.querySelector('#editor').addEventListener('pointerdown', event => {
+  pressedCardSettingsBackdrop = onCardSettingsBackdrop(event);
+});
+document.querySelector('#editor').addEventListener('click', event => {
+  if (pressedCardSettingsBackdrop && onCardSettingsBackdrop(event)) event.currentTarget.close();
+  pressedCardSettingsBackdrop = false;
+});
 
 document.querySelector('#editor').addEventListener('invalid', event => {
   for (let section = event.target.closest('details'); section; section = section.parentElement.closest('details')) {
@@ -516,7 +628,7 @@ function movePortalCard(card, source, target) {
   }
 }
 
-function editPortalCard(portal, card, portalId, pin) {
+function editPortalCard(portal, card, portalId, pin, opener) {
   const person = isPersonPortal(portal);
   const dashboard = portalId === DASHBOARD_PORTAL_ID;
   const standalone = portalId === DAILY_ROUTINES_ID;
@@ -555,10 +667,8 @@ function editPortalCard(portal, card, portalId, pin) {
   const routineNote = card?.type === 'routine' ? `<label class="card-routine-note">Routine note
     <textarea name="routineNote" rows="2" placeholder="Add a note…">${esc(card.note)}</textarea>
   </label>` : '';
-  const schedule = canScheduleRoutine ? `<button class="card-settings-action" type="button" data-edit-dashboard-routine>
-    <span>On Dashboard</span>
-    <span>${esc(dashboardRoutineLabel(dashboardRoutineSettings(portalId, card)))} <span aria-hidden="true">›</span></span>
-  </button>` : '';
+  const schedule = canScheduleRoutine ? `<div data-routine-schedule>${editorDisclosure('On Dashboard',
+    dashboardRoutineFields(portalId, card), dashboardRoutineLabel(dashboardRoutineSettings(portalId, card)))}</div>` : '';
   const canPin = card && !canScheduleRoutine && state.areas.includes(portal);
   const pinned = canPin && Boolean(dashboardCardPin(portalId, card.id));
   const pinHint = active => active ? 'Unpin from Dashboard' : 'Pin to Dashboard';
@@ -588,12 +698,11 @@ function editPortalCard(portal, card, portalId, pin) {
     ? group(photoAction + readingAction + upcoming + routineNote + schedule + linkLayout)
       + group(galleryLayout) + group((galleryLayout ? '' : width) + colors + linkIcon) + group(tabPicker + destination)
     : types + titleField + upcoming + width + colors + tabPicker;
-  const editor = portalEditor(card ? 'Card settings' : 'Add a card',
-    `<div class="card-editor-fields${card ? ' card-settings-fields' : ''}">
+  const markup = `<div class="card-editor-fields${card ? ' card-settings-fields' : ''}">
       ${settingsFields}
-    </div>`,
-    editsUpcoming ? fields => saveUpcomingSettings(portalById(portalId)?.cards.find(item =>
-      item.id === card.id && item.type === 'upcoming'), fields, portalId) : card ? null : fields => {
+    </div>`;
+  if (!card) {
+    const editor = portalEditor('Add a card', markup, fields => {
       const type = fields.cardType.value;
       const owner = portalById(portalId);
       if (!owner || !choices.some(([key]) => key === type)) return false;
@@ -625,8 +734,7 @@ function editPortalCard(portal, card, portalId, pin) {
       if (Object.hasOwn(portalCardTints, tint)) next.tint = tint;
       if (fields.cardTab) next.tabId = fields.cardTab.value;
       owner.cards.push(next);
-    }, editsUpcoming ? 'Save changes' : 'Add card', {headingAction, secondaryAction});
-  if (!card) {
+    }, 'Add card');
     const picker = editor.querySelector('[name="cardType"]');
     const title = editor.querySelector('[name="cardTitle"]');
     const width = editor.querySelector('.card-width-field');
@@ -650,68 +758,45 @@ function editPortalCard(portal, card, portalId, pin) {
     });
     return;
   }
-  dialog.querySelector('#edit-title').focus({preventScroll: true});
   const currentCard = () => portalById(portalId)?.cards.find(item => item.id === card.id);
+  const pinSource = {areaId: portalId, cardId: card.id};
+  const {editor, apply} = liveCardEditor('Card settings', markup, currentCard, {
+    opener, pinSource, headingAction, secondaryAction,
+  });
   editor.querySelector('[data-manage-readings]')?.addEventListener('click', () => {
     const current = currentCard();
     if (current) editReadingPool(portalId, current);
   });
-  if (editsUpcoming) bindUpcomingFields(editor, dialog.querySelector('[type="submit"]'), portalId);
-  editor.querySelector('[data-edit-dashboard-routine]')?.addEventListener('click', () => editDashboardRoutine(portalId, card.id));
+  if (editsUpcoming) bindLiveUpcomingFields(editor, portalId, currentCard, apply);
+  if (canScheduleRoutine) bindDashboardRoutineFields(editor, pinSource, apply);
   editor.querySelector('[data-edit-single-photo]')?.addEventListener('click', () => {
     const current = currentCard();
     if (current) editProfileItem(portalId, current, current.items[0]);
   });
-  let changed = false;
-  if (card.type === 'routine') editor.querySelector('[name="routineNote"]').addEventListener('input', event => {
-    if (event.isComposing) return;
-    const value = event.target.value.trim();
-    queueInlineEdit(JSON.stringify(['routine-note', portalId, card.id]), () => {
-      const current = currentCard();
-      if (!current || (current.note ?? '') === value) return false;
-      if (value) current.note = value;
-      else delete current.note;
-      changed = true;
-      return true;
-    });
+  editor.querySelector('[name="routineNote"]')?.addEventListener('input', event => {
+    if (!event.isComposing) apply({note: event.target.value.trim() || undefined});
   });
   function updateSetting({target}) {
     const current = currentCard();
     if (!current) return;
     const {name, value} = target;
-    if (name === 'cardTint' && Object.hasOwn(portalCardTints, value)) current.tint = value;
-    else if (name === 'cardWidth' && validCardWidth(current, value)) setCardWidth(current, value);
-    else if (name === 'galleryShape' && isPhotoGallery(current) && Object.hasOwn(galleryTileShapes, value)) current.galleryShape = value;
-    else if (name === 'galleryThumbnailSize' && isPhotoGallery(current) && Object.hasOwn(galleryThumbnailSizes, value)) current.galleryThumbnailSize = value;
-    else if (name === 'linkLayout' && current.type === 'links' && validLinkLayout(value)) current.linkLayout = value;
-    else if (name === 'cardTab' && portalCardTabs(portalById(portalId)).some(tab => tab.id === value)) current.tabId = value;
-    else return;
-    changed = true;
-    save();
+    if (name === 'cardTint' && Object.hasOwn(portalCardTints, value)) apply({tint: value});
+    else if (name === 'cardWidth' && validCardWidth(current, value)) apply({width: value, photoWidth: undefined});
+    else if (name === 'galleryShape' && isPhotoGallery(current) && Object.hasOwn(galleryTileShapes, value)) apply({galleryShape: value});
+    else if (name === 'galleryThumbnailSize' && isPhotoGallery(current) && Object.hasOwn(galleryThumbnailSizes, value)) apply({galleryThumbnailSize: value});
+    else if (name === 'linkLayout' && current.type === 'links' && validLinkLayout(value)) apply({linkLayout: value});
+    else if (name === 'cardTab' && portalCardTabs(portalById(portalId)).some(tab => tab.id === value)) apply({tabId: value});
   }
   for (const control of editor.querySelectorAll('[name="cardTint"], [name="cardTab"], [name="cardWidth"], [name="linkLayout"], [name="galleryShape"], [name="galleryThumbnailSize"]')) {
     control.addEventListener('change', updateSetting);
   }
   if (card.type === 'links') {
-    const saveVisual = () => {
-      const current = currentCard();
-      if (!current) return;
-      current.visual = readLinkVisual(editor.closest('form').elements, current.visual);
-      changed = true;
-      save();
+    const saveVisual = event => {
+      if (!event.isComposing) apply({visual: readLinkVisual(editor.closest('form').elements, currentCard()?.visual)});
     };
-    for (const control of editor.querySelectorAll('[name="linkIcon"], [name="linkMedia"]')) {
-      control.addEventListener('change', saveVisual);
-    }
+    editor.querySelector('[name="linkIcon"]')?.addEventListener('input', saveVisual);
+    editor.querySelector('[name="linkMedia"]')?.addEventListener('change', saveVisual);
   }
-  dialog.addEventListener('close', () => {
-    saveInlineEdits();
-    if (!changed || dialog.open || !currentCard()) return;
-    render();
-    const options = [...document.querySelectorAll('.card-options')].find(button =>
-      button.dataset.card === card.id && button.closest('[data-dashboard-pin]')?.dataset.dashboardPin === pin?.id);
-    (options ?? (pin ? document.querySelector('#dashboard-add-card') : null))?.focus({preventScroll: true});
-  }, {once: true});
   const move = editor.querySelector('[data-move-card]');
   if (move && destinations.length) {
     const select = editor.querySelector('[name="cardDestination"]');
@@ -739,19 +824,10 @@ function editPortalCard(portal, card, portalId, pin) {
     if (!dashboardPinSource(source)) return;
     const currentPin = dashboardCardPin(source.areaId, source.cardId);
     const nextPinned = button.getAttribute('aria-pressed') !== 'true';
-    if (nextPinned !== Boolean(currentPin)) {
-      if (nextPinned) state.dashboard.cards.push({id: uid(), type: 'pinned', ...source});
-      else state.dashboard.cards = state.dashboard.cards.filter(entry => entry !== currentPin);
-      changed = true;
-      save();
-    }
+    if (nextPinned !== Boolean(currentPin)) apply({}, nextPinned ? {id: uid(), type: 'pinned', ...source} : null);
     button.setAttribute('aria-pressed', String(nextPinned));
     button.querySelector('.card-pin-hint').textContent = pinHint(nextPinned);
-    if (pin && !nextPinned) {
-      changed = true;
-      dialog.close();
-      if (storageOK) toast('Unpinned from Dashboard.');
-    }
+    if (pin && !nextPinned) dialog.close();
   });
   dialog.querySelector('[data-delete-card]')?.addEventListener('click', async () => {
     const owner = portalById(portalId);

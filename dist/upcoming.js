@@ -172,29 +172,35 @@ function upcomingFields(config, portalId, open = false) {
   </details>`;
 }
 
-function bindUpcomingFields(editor, submit, portalId, container) {
+function bindUpcomingFields(editor, submit, portalId, container, onChange) {
   const picker = editor.querySelector('[data-upcoming-source-picker]');
   if (!picker) return () => {};
   const input = picker.querySelector('[name="upcomingSources"]');
   const controls = picker.querySelector('[data-upcoming-source-controls]');
   const status = picker.querySelector('[data-upcoming-error]');
   const summary = picker.querySelector('[data-upcoming-summary]');
-  const sync = () => {
+  const sync = (edited = false) => {
     if (!input.value) return;
     const sources = JSON.parse(input.value);
     const empty = sources.tasks === null && sources.nyc === null;
-    submit.disabled = !container?.disabled && empty;
+    if (submit) submit.disabled = !container?.disabled && empty;
     status.textContent = empty ? 'Add a source to continue.' : '';
     summary.innerHTML = empty ? 'Add a source' : upcomingSummary(sources, portalId, picker.querySelector('[name="upcomingDays"]:checked').value);
     if (empty && !container?.disabled) picker.open = true;
+    if (edited && !empty) onChange?.();
   };
-  const update = (sources, kind, choice) => {
+  const update = (sources, kind, choice, inputControl) => {
+    if (onChange && sources.tasks === null && sources.nyc === null) {
+      if (inputControl) inputControl.checked = true;
+      status.textContent = 'Add another source before removing this one.';
+      return;
+    }
     const openSources = [...controls.querySelectorAll('[data-upcoming-source-kind][open]')]
       .map(details => details.dataset.upcomingSourceKind);
     if (sources[kind] !== null && !openSources.includes(kind)) openSources.push(kind);
     input.value = JSON.stringify(sources);
     controls.innerHTML = upcomingSourceControls(sources, portalId, openSources);
-    sync();
+    sync(true);
     const source = controls.querySelector(`[data-upcoming-source-kind="${kind}"]`);
     const target = source
       ? (choice === undefined ? source.querySelector('summary')
@@ -203,7 +209,7 @@ function bindUpcomingFields(editor, submit, portalId, container) {
     target?.focus({preventScroll: true});
   };
   picker.addEventListener('change', ({target}) => {
-    if (target.name === 'upcomingDays') return sync();
+    if (target.name === 'upcomingDays') return sync(true);
     const sources = JSON.parse(input.value);
     if (target.matches('[data-upcoming-choice]')) {
       const kind = target.closest('[data-upcoming-source-kind]').dataset.upcomingSourceKind;
@@ -212,7 +218,7 @@ function bindUpcomingFields(editor, submit, portalId, container) {
           : sources[kind].filter(value => JSON.stringify(value) !== target.value)
         : [];
       sources[kind] = target.checked || selected.length ? selected : null;
-      update(sources, kind, target.value);
+      update(sources, kind, target.value, target);
     } else if (target.matches('[data-upcoming-add-source]') && target.value) {
       const [kind, scope] = JSON.parse(target.value);
       sources[kind] = scope;
@@ -243,23 +249,23 @@ function readUpcomingFields(fields) {
   document.querySelector('#fields [data-upcoming-error]').textContent = 'Add a source to continue.';
 }
 
-function saveUpcomingSettings(owner, fields, portalId) {
-  if (!owner) return false;
-  const config = readUpcomingFields(fields);
-  if (!config) return false;
-  const current = owner.upcoming ?? defaultUpcomingSettings(portalId);
-  const categories = upcomingNycCategories(current);
-  if (config.days === current.days && config.nycCategories.length === categories.length &&
-      config.nycCategories.every(id => categories.includes(id)) &&
-      JSON.stringify(config.taskScopes.map(scope => JSON.stringify(scope)).sort()) ===
-        JSON.stringify(upcomingTaskScopes(current).map(scope => JSON.stringify(scope)).sort()) &&
-      config.kinds.length === current.kinds.length && config.kinds.every(kind => current.kinds.includes(kind))) return;
-  owner.upcoming = config;
+function bindLiveUpcomingFields(editor, portalId, current, apply) {
+  bindUpcomingFields(editor, null, portalId, undefined, () => {
+    const config = readUpcomingFields(editor.closest('form').elements);
+    if (!config) return;
+    const previous = current()?.upcoming ?? defaultUpcomingSettings(portalId);
+    const sameSet = (a, b) => a.length === b.length && a.every(value => b.includes(value));
+    if (config.days === previous.days && sameSet(config.kinds, previous.kinds) &&
+        sameSet(config.nycCategories, upcomingNycCategories(previous)) &&
+        sameSet(config.taskScopes.map(scope => JSON.stringify(scope)),
+          upcomingTaskScopes(previous).map(scope => JSON.stringify(scope)))) return;
+    apply({upcoming: config});
+  });
 }
 
-function editUpcomingSettings(portalId) {
-  const editor = portalEditor('Card settings',
+function editUpcomingSettings(portalId, opener) {
+  const {editor, apply} = liveCardEditor('Card settings',
     upcomingFields(state.dashboard.upcoming ?? defaultUpcomingSettings(portalId), portalId),
-    fields => saveUpcomingSettings(state.dashboard, fields, portalId));
-  bindUpcomingFields(editor, document.querySelector('#edit-form [type="submit"]'), portalId);
+    () => state.dashboard, {opener});
+  bindLiveUpcomingFields(editor, portalId, () => state.dashboard, apply);
 }

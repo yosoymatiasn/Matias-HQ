@@ -89,12 +89,9 @@ function dashboardRoutineButton(areaId, card) {
     title="Dashboard schedule"><span aria-hidden="true">◷</span></button>`;
 }
 
-function editDashboardRoutine(areaId, cardId) {
-  const source = {areaId, cardId};
-  const card = dashboardPinSource(source)?.card;
-  if (card?.type !== 'routine') return;
+function dashboardRoutineFields(areaId, card) {
   const {mode, start, end} = dashboardRoutineSettings(areaId, card);
-  const editor = portalEditor(`${portalCardLabel(card)} on Dashboard`, `
+  return `
     <label>Show on Dashboard<select name="routineMode">
       ${[['always', 'Always'], ['window', 'During a time window'], ['off', 'Hidden']].map(([value, label]) =>
         `<option value="${value}"${mode === value ? ' selected' : ''}>${label}</option>`).join('')}
@@ -103,29 +100,47 @@ function editDashboardRoutine(areaId, cardId) {
       <legend>Daily window · local time</legend>
       <label>From<input name="routineStart" type="time" value="${esc(start)}" required></label>
       <label>Until<input name="routineEnd" type="time" value="${esc(end)}" required></label>
-    </fieldset>`, fields => {
-    const current = dashboardPinSource(source)?.card;
-    if (current?.type !== 'routine') return false;
-    const nextMode = fields.routineMode.value;
-    const settings = nextMode === 'window'
-      ? {mode: nextMode, start: fields.routineStart.value, end: fields.routineEnd.value}
-      : {mode: nextMode};
-    if (!validDashboardRoutine(settings)) {
-      toast('Choose two different times for the routine window.');
-      return false;
-    }
-    const previous = dashboardRoutineSettings(areaId, current);
-    if (settings.mode === previous.mode && settings.start === previous.start && settings.end === previous.end) return;
-    if (settings.mode !== 'off' && !current.dashboardRoutine && !dashboardCardPin(areaId, cardId)) {
-      state.dashboard.cards.push({id: uid(), type: 'pinned', ...source});
-    }
-    current.dashboardRoutine = settings;
-    delete current.routineResetAt;
-  }, 'Save schedule');
+      <p class="quiet-message routine-window-error" data-routine-window-error role="status"></p>
+    </fieldset>`;
+}
+
+function bindDashboardRoutineFields(editor, source, apply) {
   const windowFields = editor.querySelector('.routine-window');
-  editor.querySelector('[name="routineMode"]').addEventListener('change', event => {
-    windowFields.hidden = windowFields.disabled = event.target.value !== 'window';
-  });
+  const status = editor.querySelector('[data-routine-window-error]');
+  const update = () => {
+    const fields = editor.closest('form').elements;
+    const mode = fields.routineMode.value;
+    windowFields.hidden = windowFields.disabled = mode !== 'window';
+    const next = mode === 'window'
+      ? {mode, start: fields.routineStart.value, end: fields.routineEnd.value}
+      : {mode};
+    if (!validDashboardRoutine(next)) {
+      status.textContent = 'Choose two different times to apply this window.';
+      return;
+    }
+    status.textContent = '';
+    const current = dashboardPinSource(source)?.card;
+    if (current?.type !== 'routine') return;
+    if (sameCardSetting(dashboardRoutineSettings(source.areaId, current), next)) return;
+    const needsPin = mode !== 'off' && !current.dashboardRoutine && !dashboardCardPin(source.areaId, source.cardId);
+    apply({dashboardRoutine: next, routineResetAt: undefined},
+      needsPin ? {id: uid(), type: 'pinned', ...source} : undefined);
+    const summary = editor.querySelector('[data-routine-schedule] summary > .editor-disclosure-value');
+    if (summary) summary.textContent = dashboardRoutineLabel(next);
+  };
+  for (const name of ['routineMode', 'routineStart', 'routineEnd']) {
+    editor.querySelector(`[name="${name}"]`).addEventListener('change', update);
+  }
+}
+
+function editDashboardRoutine(areaId, cardId, opener) {
+  const source = {areaId, cardId};
+  const current = () => dashboardPinSource(source)?.card;
+  const card = current();
+  if (card?.type !== 'routine') return;
+  const {editor, apply} = liveCardEditor(`${portalCardLabel(card)} on Dashboard`,
+    dashboardRoutineFields(areaId, card), current, {opener, pinSource: source});
+  bindDashboardRoutineFields(editor, source, apply);
 }
 
 function dashboardRoutineAttributes(areaId, card, time) {

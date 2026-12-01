@@ -655,20 +655,21 @@ document.addEventListener('click', event => {
     return;
   }
   if (button.dataset.restoreNyc) return restoreNycLink(button.dataset.restoreNyc);
-  if (editType) edit(editType, id, card, pin);
+  if (editType) edit(editType, id, card, pin, button);
 });
 let onEdit;const dialog=document.querySelector('#editor');function field(label,name,value='',textarea=false){return `<label>${label}${textarea?`<textarea name="${name}">${esc(value)}</textarea>`:`<input name="${name}" value="${esc(value)}" required maxlength="250">`}</label>`}
 dialog.addEventListener('close', () => {
   const container = document.querySelector('#toast');
   if (!dialog.open && container.parentElement === dialog) document.body.append(container);
+  if (!dialog.open) finishLiveCardSettings?.();
 });
-function edit(type, id, cardId, pin) {
-  if (type === 'dashboard-routine') return editDashboardRoutine(id, cardId);
-  if (type === 'dashboard-upcoming') return editUpcomingSettings(DASHBOARD_PORTAL_ID);
+function edit(type, id, cardId, pin, opener) {
+  if (type === 'dashboard-routine') return editDashboardRoutine(id, cardId, opener);
+  if (type === 'dashboard-upcoming') return editUpcomingSettings(DASHBOARD_PORTAL_ID, opener);
   if (type === 'new-routine') return createDailyRoutine();
   if (type === 'new-person' || type === 'person') return editPerson(id);
   if (type === 'nyc') return editNyc(id, cardId);
-  if (type === 'nyc-category' || type === 'new-nyc-category') return editNycCategory(id);
+  if (type === 'nyc-category' || type === 'new-nyc-category') return editNycCategory(id, opener);
   if (type === 'today-task') return chooseTodayTask();
   const currentView = current();
   const source = pin && dashboardPinSource(pin);
@@ -680,7 +681,7 @@ function edit(type, id, cardId, pin) {
   if (type === 'profile-avatar') return editProfileAvatar(state.profile);
   if (type === 'media-library') return openMediaLibrary();
   if (type === 'new-card' && portal) return editPortalCard(portal, undefined, portalId);
-  if (type === 'card-settings' && card) return editPortalCard(portal, card, portalId, pin);
+  if (type === 'card-settings' && card) return editPortalCard(portal, card, portalId, pin, opener);
   if (type === 'new-tab' && state.areas.includes(portal)) return addPortalTab(portal);
   if (type === 'rename-tab' || type === 'remove-tab') {
     const tab = activePortalTab(portal);
@@ -853,6 +854,7 @@ window.addEventListener('storage', event => {
     initializeHqState(incoming, state.preferences);
     const replaced = incoming.restoreId !== state.restoreId;
     state = incoming;
+    if (dialog.open && dialog.dataset.liveCardSettings) dialog.close();
     if (replaced) cancelInlineEditSave();
     else restorePendingInlineEdits();
     storageOK = true;

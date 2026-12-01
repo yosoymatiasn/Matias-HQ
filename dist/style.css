@@ -435,6 +435,37 @@ dialog input,dialog textarea{border-radius:7px;padding:11px 12px;min-height:44px
 dialog textarea{resize:vertical;line-height:1.6}
 .dialog-actions{gap:12px;border-top:1px solid var(--line);padding-top:20px;margin-top:24px}
 .dialog-actions button{min-height:44px;padding:10px 16px;border-radius:7px}
+#editor[data-live-card-settings] {
+  position: fixed;
+  inset: 20px 20px auto auto;
+  margin: 0;
+  --settings-gutter: 26px;
+  width: min(420px, calc(100% - 40px));
+  padding: 0;
+  overflow: hidden;
+}
+#editor[data-live-card-settings="left"] { inset-inline: 20px auto; }
+#editor[data-live-card-settings]::backdrop { background: #192a270d; backdrop-filter: none; }
+#editor[data-live-card-settings] #cancel {
+  min-height: 44px;
+  padding: 10px 21px;
+  border-radius: 7px;
+  background: var(--button-bg);
+  color: var(--button-ink);
+}
+.routine-window-error:empty { display: none; }
+.routine-window-error { margin-block: 0 8px; color: var(--danger); }
+@media (max-width: 760px) {
+  #editor[data-live-card-settings] {
+    inset: auto 0 0;
+    width: 100%;
+    max-width: 100%;
+    max-height: min(58dvh, 480px);
+    --settings-gutter: 20px;
+    border-radius: 14px 14px 0 0;
+  }
+  body:has(#editor[data-live-card-settings][open]) #main { padding-bottom: 60dvh; }
+}
 #toast{z-index:100;left:50%;max-width:calc(100vw - 32px);width:max-content;bottom:24px;transform:translate(-50%,8px);transition:opacity 180ms ease,transform 220ms var(--ease);box-shadow:0 6px 24px #27362f24}
 #toast.show{transform:translate(-50%,0)}
 #toast:has(#toast-undo:not([hidden])) { display: flex; align-items: center; gap: 12px; padding-block: 5px; }
@@ -645,8 +676,31 @@ dialog details[open]:not(.history-add-input) > summary::before,
 }
 .dialog-actions .card-settings-remove { padding-inline: 8px; color: var(--muted); font-size: 12px; }
 .card-settings-remove:is(:hover, :focus-visible) { color: var(--danger); background: var(--danger-bg); }
-#editor:has(.card-settings-fields) #cancel { background: var(--hover); }
-#editor:has(.card-settings-fields) #cancel:hover { background: var(--selected); }
+#editor:not([data-live-card-settings]):has(.card-settings-fields) #cancel { background: var(--hover); }
+#editor:not([data-live-card-settings]):has(.card-settings-fields) #cancel:hover { background: var(--selected); }
+#editor[data-live-card-settings] #edit-form {
+  display: flex;
+  flex-direction: column;
+  max-height: inherit;
+}
+#editor[data-live-card-settings] .editor-heading {
+  flex: none;
+  margin: 0;
+  padding: 21px var(--settings-gutter) 14px;
+}
+#editor[data-live-card-settings] .editor-heading h2 { margin: 0; }
+#editor[data-live-card-settings] #fields {
+  min-height: 0;
+  padding: 0 var(--settings-gutter) 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#editor[data-live-card-settings] .dialog-actions {
+  flex: none;
+  margin: 0;
+  padding: 9px var(--settings-gutter) max(9px, env(safe-area-inset-bottom));
+}
+
 .card-move { display: flex; align-items: end; gap: 10px; margin: 15px 0; }
 .card-move label { min-width: 0; flex: 1; margin: 0; }
 .card-move select { display: block; width: 100%; margin-top: 7px; }

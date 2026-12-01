@@ -85,6 +85,17 @@ function openHq(storage = new Map(), hash = '#home', href) {
     submitEditor(values, submitter) {
       select('#edit-form').dispatch('submit', {target: {elements: fields(values)}, submitter});
     },
+    changeUpcoming(sources, days = '7') {
+      const values = fields({upcomingDays: days, upcomingSources: JSON.stringify(sources)});
+      select('#edit-form').elements = values;
+      select('[name="upcomingSources"]').value = values.upcomingSources.value;
+      select('[name="upcomingDays"]:checked').value = days;
+      select('[data-upcoming-source-picker]').dispatch('change', {target: {name: 'upcomingDays'}});
+    },
+    changeRoutineSchedule(values) {
+      select('#edit-form').elements = fields(values);
+      select('[name="routineMode"]').dispatch('change');
+    },
     submitInline(dataset, text) {
       document.dispatch('submit', {target: {dataset, elements: fields({text})}});
     },
@@ -646,6 +657,33 @@ test('task lists, links, and routines accept a saved half-column width', () => {
     assert.match(hq.select('#fields').innerHTML, /type="radio" name="cardWidth" value="half" aria-label="Half column" checked/);
   }
   assert.equal(openHq(hq.storage).state().areas[0].cards.at(-1).width, 'half');
+});
+
+test('live card settings persist immediately and one undo restores the session without touching card contents', () => {
+  const hq = openHq();
+  createArea(hq, 'Studio');
+  hq.run(`
+    const area = state.areas[0];
+    const card = area.cards.find(item => item.id === 'tasks');
+    const controls = ['cardTint', 'cardWidth'].map(name => Object.assign(document.createElement('input'), {name}));
+    document.querySelector('#fields').querySelectorAll = () => controls;
+    edit('card-settings', undefined, card.id);
+    controls[0].dispatch('change', {target: {name: 'cardTint', value: 'sage'}});
+    controls[1].dispatch('change', {target: {name: 'cardWidth', value: 'half'}});
+  `);
+  assert.equal(hq.select('#editor').open, true);
+  assert.equal(hq.select('#cancel').textContent, 'Done');
+  assert.match(hq.view(), /data-card-tint="sage" data-card-width="half"/);
+  assert.equal(openHq(hq.storage).state().areas[0].cards.find(card => card.id === 'tasks').width, 'half');
+  hq.run("appendTask(area.tasks, 'Keep this task'); save()");
+  hq.select('#cancel').onclick();
+  assert.equal(hq.select('#toast-message').textContent, 'Card settings updated.');
+  hq.select('#toast-undo').onclick();
+  const restored = openHq(hq.storage).state().areas[0];
+  const card = restored.cards.find(item => item.id === 'tasks');
+  assert.equal(card.tint, undefined);
+  assert.equal(card.width, undefined);
+  assert.equal(restored.tasks.at(-1).text, 'Keep this task');
 });
 
 test('an untitled gallery keeps its tile shape and each photo crop after reload', () => {
@@ -1481,14 +1519,17 @@ test('Around NYC categories and Dashboard filters work independently and survive
   assert.match(hq.view(), /Ticket lottery|Upcoming birthday/);
   hq.clickButton({edit: 'dashboard-upcoming'});
   assert.doesNotMatch(hq.select('#fields').innerHTML, /Birthdays|Routine steps/);
-  hq.submitEditor({upcomingDays: '7', upcomingSources: JSON.stringify({tasks: null, nyc: null})});
-  assert.match(hq.select('#fields [data-upcoming-error]').textContent, /Add a source/);
+  hq.select('[name="upcomingSources"]').value = JSON.stringify({tasks: null, nyc: []});
+  const lastSource = {dataset: {upcomingSourceKind: 'nyc'}};
+  const removeSource = {closest: () => lastSource};
+  hq.select('[data-upcoming-source-picker]').dispatch('click', {target: {closest: () => removeSource}});
+  assert.match(hq.select('[data-upcoming-error]').textContent, /Add another source/);
   assert.match(hq.view(), /Upcoming birthday/);
-  hq.submitEditor({upcomingDays: '7', upcomingSources: JSON.stringify({tasks: null, nyc: ['stage']})});
+  hq.changeUpcoming({tasks: null, nyc: ['stage']});
   assert.match(hq.view(), /Ticket lottery/);
   assert.doesNotMatch(hq.view(), /Upcoming birthday|Free concert/);
   hq.clickButton({edit: 'dashboard-upcoming'});
-  hq.submitEditor({upcomingDays: '7', upcomingSources: JSON.stringify({tasks: null, nyc: ['stage', 'music']})});
+  hq.changeUpcoming({tasks: null, nyc: ['stage', 'music']});
   assert.match(hq.view(), /Free concert/);
   assert.match(hq.view(), /Ticket lottery/);
   const restored = openHq();
@@ -1566,7 +1607,7 @@ test('Dashboard and Area use the same collapsed chronological event list', () =>
   const beforeSave = hq.run('renderDashboardRoundup(eventNow)');
   hq.clickButton({edit: 'dashboard-upcoming'});
   assert.match(hq.select('#fields').innerHTML, /name="upcomingDays" value="7" aria-label="7 days" checked/);
-  hq.submitEditor({upcomingDays: '7', upcomingSources: JSON.stringify({tasks: [], nyc: []})});
+  hq.changeUpcoming({tasks: [], nyc: []});
   assert.equal(hq.run('renderDashboardRoundup(eventNow)'), beforeSave);
   const area = hq.run('renderUpcomingSections(eventConfig, {now: eventNow})');
   assert.equal(area, markup);
@@ -1702,13 +1743,13 @@ test('routine cards in one Area can show independently and retain their Dashboar
     edit('card-settings', undefined, second.id);
   `);
   assert.match(hq.select('#fields').innerHTML, /On Dashboard[\s\S]*Hidden/);
-  hq.select('[data-edit-dashboard-routine]').dispatch('click');
-  assert.equal(hq.select('#edit-title').textContent, 'Evening practice on Dashboard');
-  hq.submitEditor({routineMode: 'window', routineStart: '22:00', routineEnd: '22:00'});
+  assert.match(hq.select('#fields').innerHTML, /name="routineMode"/);
+  assert.equal(hq.select('#cancel').textContent, 'Done');
+  hq.changeRoutineSchedule({routineMode: 'window', routineStart: '22:00', routineEnd: '22:00'});
   assert.deepEqual(hq.state().dashboard.cards, []);
-  hq.submitEditor({routineMode: 'window', routineStart: '22:00', routineEnd: '02:00'});
+  hq.changeRoutineSchedule({routineMode: 'window', routineStart: '22:00', routineEnd: '02:00'});
   hq.run("editDashboardRoutine(area.id, 'routine')");
-  hq.submitEditor({routineMode: 'always'});
+  hq.changeRoutineSchedule({routineMode: 'always'});
   const routineId = hq.run('second.id');
   const [evening, daily] = hq.state().dashboard.cards;
   assert.deepEqual([evening.cardId, daily.cardId], [routineId, 'routine']);
@@ -1740,10 +1781,10 @@ test('routine cards in one Area can show independently and retain their Dashboar
   hq.change({toggle: 'routine', area: areaId, card: routineId, id: 'listen'}, true);
   assert.equal(hq.run("actionDone(second.items[0], 'routine', area.id, second.id)"), true);
   hq.run("editDashboardRoutine(area.id, second.id)");
-  hq.submitEditor({routineMode: 'off'});
+  hq.changeRoutineSchedule({routineMode: 'off'});
   assert.match(cardTag(dashboardAt('23:00'), evening.id), /\bhidden\b/);
   hq.run("editDashboardRoutine(area.id, second.id)");
-  hq.submitEditor({routineMode: 'window', routineStart: '22:00', routineEnd: '02:00'});
+  hq.changeRoutineSchedule({routineMode: 'window', routineStart: '22:00', routineEnd: '02:00'});
   assert.equal(hq.run("actionDone(second.items[0], 'routine', area.id, second.id)"), true);
   const restored = openHq();
   await restored.restore(await hq.export());
@@ -1804,8 +1845,7 @@ test('Daily rhythm creates and opens standalone routines with shared scheduling,
   hq.submitInline({add: 'routine', area: areaId, card: routine.id}, 'Set out tomorrow’s clothes');
   const [step] = hq.state().daily.cards[0].items;
   hq.clickButton({edit: 'card-settings', card: routine.id});
-  hq.select('[data-edit-dashboard-routine]').dispatch('click');
-  hq.submitEditor({routineMode: 'always'});
+  hq.changeRoutineSchedule({routineMode: 'always'});
   hq.location.hash = '#home';
   hq.run('render()');
   assert.match(hq.view(), /data-dashboard-pin=/);

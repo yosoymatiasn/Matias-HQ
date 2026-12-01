@@ -294,28 +294,42 @@ function renderNyc() {
   <div id="nyc-results">${renderNycResults()}</div>`;
 }
 
-function editNycCategory(id) {
-  const category = state.nycCategories.find(item => item.id === id);
+function editNycCategory(id, opener) {
+  const currentCategory = () => state.nycCategories.find(item => item.id === id);
+  const category = currentCategory();
   if (id && !category) return;
-  const editor = portalEditor(category ? 'Edit category' : 'Add category', `
+  const markup = `
     <label>Name<input name="name" maxlength="80" required value="${esc(category?.name)}"></label>
     ${linkLayoutField(category?.linkLayout)}${linkVisualFields(category?.visual)}
-    ${category ? '<button type="button" class="text-button nyc-delete" data-delete-nyc-category>Remove category</button>' : ''}
-  `, fields => {
+  `;
+  if (!category) return portalEditor('Add category', markup, fields => {
     const name = fields.name.value.trim();
-    if (!name) return false;
-    const linkLayout = fields.linkLayout?.value ?? category?.linkLayout;
-    if (!validLinkLayout(linkLayout)) return false;
-    const visual = readLinkVisual(fields, category?.visual);
-    if (category) {
-      const current = state.nycCategories.find(item => item.id === id);
-      if (!current) return false;
-      Object.assign(current, {name, visual, linkLayout});
-    } else {
-      state.nycCategories.push({id: uid(), name, visual, linkLayout});
-      nycFilters.clear();
-    }
-  }, category ? 'Save changes' : 'Add category');
+    const linkLayout = fields.linkLayout?.value;
+    if (!name || !validLinkLayout(linkLayout)) return false;
+    state.nycCategories.push({id: uid(), name, linkLayout, visual: readLinkVisual(fields)});
+    nycFilters.clear();
+  }, 'Add category');
+  const {editor, apply} = liveCardEditor('Category settings', markup, currentCategory, {
+    opener, secondaryAction: '<button type="button" class="card-settings-remove" data-delete-nyc-category>Remove category</button>',
+  });
+  const name = editor.querySelector('[name="name"]');
+  const categoryName = () => {
+    const current = currentCategory();
+    if (current && !name.value.trim()) name.value = current.name;
+  };
+  name.addEventListener('input', event => {
+    const next = name.value.trim();
+    if (next && !event.isComposing) apply({name: next});
+  });
+  name.addEventListener('change', categoryName);
+  editor.querySelector('[name="linkLayout"]').addEventListener('change', event => {
+    if (validLinkLayout(event.target.value)) apply({linkLayout: event.target.value});
+  });
+  const updateVisual = event => {
+    if (!event.isComposing) apply({visual: readLinkVisual(editor.closest('form').elements, currentCategory()?.visual)});
+  };
+  editor.querySelector('[name="linkIcon"]').addEventListener('input', updateVisual);
+  editor.querySelector('[name="linkMedia"]')?.addEventListener('change', updateVisual);
   editor.querySelector('[data-delete-nyc-category]')?.addEventListener('click', async () => {
     if (!await confirmHqAction('Remove this category and move its links to Unsorted?')) return;
     for (const entry of [...nycEntries(), ...(state.nycArchive ?? [])]) {
