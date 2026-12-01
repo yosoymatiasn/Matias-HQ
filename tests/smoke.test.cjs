@@ -1565,7 +1565,7 @@ test('Dashboard and Area use the same collapsed chronological event list', () =>
     ['Play reading', 'Play reading', 'Open rehearsal', 'Matinee', 'Play reading']);
   const beforeSave = hq.run('renderDashboardRoundup(eventNow)');
   hq.clickButton({edit: 'dashboard-upcoming'});
-  assert.match(hq.select('#fields').innerHTML, /<option value="7" selected>7<\/option>/);
+  assert.match(hq.select('#fields').innerHTML, /name="upcomingDays" value="7" aria-label="7 days" checked/);
   hq.submitEditor({upcomingDays: '7', upcomingSources: JSON.stringify({tasks: [], nyc: []})});
   assert.equal(hq.run('renderDashboardRoundup(eventNow)'), beforeSave);
   const area = hq.run('renderUpcomingSections(eventConfig, {now: eventNow})');

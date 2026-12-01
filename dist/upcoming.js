@@ -104,7 +104,7 @@ function upcomingSummary(sources, portalId, days) {
   }
   if (sources.nyc) {
     const label = upcomingNycSelection(sources.nyc, upcomingNycOptions(sources.nyc));
-    summary.push(sources.nyc.length > 1 ? label : `Around NYC · ${label}`);
+    summary.push(sources.nyc.length ? label : 'All NYC categories');
   }
   summary.push(`${days} days`);
   return summary.join(' · ');
@@ -130,7 +130,7 @@ function upcomingSourceControls(sources, portalId, openSources = []) {
     }
     const selected = new Set(current.map(value => JSON.stringify(value)));
     active.push(`<details class="editor-disclosure upcoming-source-options" data-upcoming-source-kind="${kind}"${openSources.includes(kind) ? ' open' : ''}>
-      <summary>${label} <span class="editor-disclosure-value">${esc(selection)}</span></summary>
+      <summary><span class="upcoming-source-name">${label}</span><span class="editor-disclosure-value">${esc(selection)}</span></summary>
       <fieldset class="upcoming-source-choices" aria-label="${label} scope">
         <label><input type="checkbox" data-upcoming-choice value=""${current.length ? '' : ' checked'}> ${all}</label>
         ${options.map(([value, name]) => {
@@ -151,17 +151,23 @@ function upcomingFields(config, portalId, open = false) {
     tasks: config.kinds.includes('tasks') ? upcomingTaskScopes(config) : null,
     nyc: config.kinds.includes('nyc') ? upcomingNycCategories(config) : null,
   };
-  return `<details class="editor-disclosure" data-upcoming-source-picker${open ? ' open' : ''}>
-    <summary>What’s shown <span class="editor-disclosure-value" data-upcoming-summary>${esc(upcomingSummary(sources, portalId, config.days))}</span></summary>
+  return `<details class="editor-disclosure upcoming-view-settings" data-upcoming-source-picker${open ? ' open' : ''}>
+    <summary><span class="upcoming-view-label">What’s shown</span><span class="editor-disclosure-value" data-upcoming-summary>${esc(upcomingSummary(sources, portalId, config.days))}</span></summary>
     <div class="editor-disclosure-body">
       <fieldset class="upcoming-sources">
-        <legend>Sources</legend>
+        <legend class="visually-hidden">Sources</legend>
         <input type="hidden" name="upcomingSources" value="${esc(JSON.stringify(sources))}">
         <div class="upcoming-source-controls" data-upcoming-source-controls>${upcomingSourceControls(sources, portalId)}</div>
         <p class="quiet-message upcoming-error" data-upcoming-error role="status">${Object.values(sources).every(scope => scope === null) ? 'Add a source to continue.' : ''}</p>
       </fieldset>
-      <label>Days ahead<select name="upcomingDays">${upcomingWindows.map(days =>
-        `<option value="${days}"${days === config.days ? ' selected' : ''}>${days}</option>`).join('')}</select></label>
+      <div class="upcoming-range">
+        <span id="upcoming-days-label">Days ahead</span>
+        <div class="upcoming-range-options" role="group" aria-labelledby="upcoming-days-label">
+          ${upcomingWindows.map(days => `<label>
+            <input class="visually-hidden" type="radio" name="upcomingDays" value="${days}" aria-label="${days} days"${days === config.days ? ' checked' : ''}>
+            <span>${days}</span></label>`).join('')}
+        </div>
+      </div>
     </div>
   </details>`;
 }
@@ -173,14 +179,13 @@ function bindUpcomingFields(editor, submit, portalId, container) {
   const controls = picker.querySelector('[data-upcoming-source-controls]');
   const status = picker.querySelector('[data-upcoming-error]');
   const summary = picker.querySelector('[data-upcoming-summary]');
-  const days = picker.querySelector('[name="upcomingDays"]');
   const sync = () => {
     if (!input.value) return;
     const sources = JSON.parse(input.value);
     const empty = sources.tasks === null && sources.nyc === null;
     submit.disabled = !container?.disabled && empty;
     status.textContent = empty ? 'Add a source to continue.' : '';
-    summary.textContent = empty ? 'Add a source' : upcomingSummary(sources, portalId, days.value);
+    summary.textContent = empty ? 'Add a source' : upcomingSummary(sources, portalId, picker.querySelector('[name="upcomingDays"]:checked').value);
     if (empty && !container?.disabled) picker.open = true;
   };
   const update = (sources, kind, choice) => {
@@ -198,7 +203,7 @@ function bindUpcomingFields(editor, submit, portalId, container) {
     target?.focus({preventScroll: true});
   };
   picker.addEventListener('change', ({target}) => {
-    if (target === days) return sync();
+    if (target.name === 'upcomingDays') return sync();
     const sources = JSON.parse(input.value);
     if (target.matches('[data-upcoming-choice]')) {
       const kind = target.closest('[data-upcoming-source-kind]').dataset.upcomingSourceKind;

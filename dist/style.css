@@ -708,15 +708,77 @@ dialog details[open]:not(.history-add-input) > summary::before,
 .upcoming-card .roundup-sections { gap: 10px; }
 .upcoming-card .roundup-section + .roundup-section { padding-top: 10px; }
 .upcoming-config, .upcoming-sources { min-width: 0; padding: 0; margin: 0; border: 0; }
-.upcoming-sources legend { padding: 0; color: var(--muted); font-size: 12px; }
-.upcoming-source-controls { display: grid; gap: 6px; margin-top: 7px; }
-#editor .upcoming-source-controls select { margin: 0; }
-#editor select.upcoming-add-source { width: fit-content; max-width: 100%; color: var(--green); }
-#editor .upcoming-source-options { margin-top: 0; }
-.upcoming-source-choices { display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 0; margin: 0; border: 0; }
-#editor .upcoming-source-choices label { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; margin: 0; }
-#editor .upcoming-source-choices input { width: 16px; min-height: 0; margin: 0; accent-color: var(--green); }
-.upcoming-source-options > button { min-height: 36px; padding-inline: 0; }
+#editor .upcoming-view-settings > summary {
+  padding-inline: 0;
+  color: var(--ink);
+  font-weight: 600;
+}
+.upcoming-view-label { white-space: nowrap; }
+.upcoming-view-settings > summary > .editor-disclosure-value { color: var(--muted); font-weight: 400; line-height: 1.4; }
+.upcoming-view-settings[open] > summary > [data-upcoming-summary] { display: none; }
+#editor .upcoming-view-settings > .editor-disclosure-body {
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+#editor .upcoming-view-settings .upcoming-source-options { margin: 0; border: 0; }
+#editor .upcoming-view-settings .upcoming-source-options + .upcoming-source-options { border-top: 1px solid var(--divider); }
+#editor .upcoming-view-settings .upcoming-source-options > summary { padding-inline: 12px; }
+#editor .upcoming-view-settings .upcoming-source-options > summary:is(:hover, :focus-visible) { background: var(--hover); }
+.upcoming-source-name { color: var(--ink); font-weight: 500; }
+.upcoming-source-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(128px, 100%), 1fr));
+  gap: 0 12px;
+  padding: 4px 0 0;
+  margin: 0 13px;
+  border: 0;
+}
+#editor .upcoming-source-choices label { display: flex; align-items: center; gap: 8px; min-height: 34px; margin: 0; overflow-wrap: anywhere; }
+#editor .upcoming-source-choices input { flex: none; width: 16px; min-height: 0; margin: 0; accent-color: var(--green); }
+.upcoming-source-options > button { min-height: 36px; margin: 0 13px 4px; padding: 0; }
+#editor select.upcoming-add-source {
+  width: min(134px, calc(100% - 16px));
+  margin: 4px 8px;
+  border-color: transparent;
+  background-color: transparent;
+  color: var(--green);
+}
+#editor select.upcoming-add-source:is(:hover, :focus-visible) { background-color: var(--hover); }
+.upcoming-range {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--divider);
+  font-size: 13px;
+}
+.upcoming-range-options {
+  display: inline-flex;
+  padding: 2px;
+  gap: 2px;
+  border-radius: 6px;
+  background: var(--hover);
+}
+#editor .upcoming-range-options label { margin: 0; }
+.upcoming-range-options span {
+  display: grid;
+  min-width: 34px;
+  min-height: 32px;
+  place-items: center;
+  border-radius: 4px;
+  color: var(--muted);
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.upcoming-range-options input:checked + span { background: var(--selected); color: var(--ink); font-weight: 650; }
+.upcoming-range-options input:focus-visible + span { outline: 1px solid var(--focus-edge); outline-offset: -1px; }
+#editor .upcoming-view-settings .upcoming-error:not(:empty) { margin: 4px 12px 10px; }
+@media (pointer: coarse) {
+  .upcoming-range-options span { min-width: 40px; min-height: 40px; }
+}
 .upcoming-error:empty { display: none; }
 .action-schedule, .action-weekdays { min-width: 0; margin: 0; padding: 0; border: 0; }
 .action-schedule legend { padding: 0; color: var(--muted); font-size: 12px; }
