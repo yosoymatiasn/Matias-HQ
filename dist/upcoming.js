@@ -100,7 +100,7 @@ function upcomingSummary(sources, portalId, days) {
   const summary = [];
   if (sources.tasks) {
     const scope = upcomingTaskSelection(sources.tasks, upcomingTaskOptions(sources.tasks, portalId));
-    summary.push(scope === 'This area' ? 'This area’s tasks' : scope === 'All HQ' ? 'All HQ tasks' : `Tasks · ${scope}`);
+    summary.push(`Tasks (${scope})`);
   }
   if (sources.nyc) {
     const label = upcomingNycSelection(sources.nyc, upcomingNycOptions(sources.nyc));
