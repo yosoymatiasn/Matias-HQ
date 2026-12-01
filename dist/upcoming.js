@@ -93,7 +93,7 @@ function upcomingNycOptions(selected = []) {
 function upcomingNycSelection(selected, categories) {
   if (!selected.length) return 'All categories';
   if (selected.length === 1) return categories.find(category => category.id === selected[0])?.name ?? 'Unavailable category';
-  return `${selected.length} NYC categories`;
+  return `${selected.length} categories`;
 }
 
 function upcomingSummary(sources, portalId, days) {
@@ -104,7 +104,8 @@ function upcomingSummary(sources, portalId, days) {
   }
   if (sources.nyc) {
     const label = upcomingNycSelection(sources.nyc, upcomingNycOptions(sources.nyc));
-    summary.push(sources.nyc.length ? label : 'All NYC categories');
+    summary.push(sources.nyc.length === 1 ? `Around NYC (${label})`
+      : sources.nyc.length ? `${sources.nyc.length} Around NYC categories` : 'All Around NYC categories');
   }
   summary.push(`${days} days`);
   return summary.join(' · ');
