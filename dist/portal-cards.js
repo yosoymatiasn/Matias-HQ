@@ -173,6 +173,7 @@ function validPortalCards(cards, profile = false) {
     if (card.photoWidth !== undefined && (card.photoLayout !== 'single' || typeof card.photoWidth !== 'string' ||
         !Object.hasOwn(cardWidths, card.photoWidth))) return false;
     if (card.galleryShape !== undefined && (!canSpanColumns(card) || !Object.hasOwn(galleryTileShapes, card.galleryShape))) return false;
+    if (card.galleryThumbnailSize !== undefined && (!canSpanColumns(card) || !Object.hasOwn(galleryThumbnailSizes, card.galleryThumbnailSize))) return false;
     if (card.width !== undefined && (typeof card.width !== 'string' || !validCardWidth(card, card.width))) return false;
     if (card.sharedPhotoId !== undefined && (profile || card.type !== 'photos' || typeof card.sharedPhotoId !== 'string' || !card.sharedPhotoId)) return false;
     if (Object.hasOwn(legacyCardTypes, card.id)) {
@@ -392,7 +393,7 @@ ${esc(note)}</textarea>`;
   } else {
     body = renderProfileCard(portalId, card, head);
   }
-  const wideGallery = card.type === 'photos' && photoGalleryUsesWideLayout(portalId, card, items);
+  const wideGallery = canSpanColumns(card) && photoGalleryWidth(portalId, card) === 'wide';
   const untitledNote = card.type === 'notes' && !card.title.trim();
   const style = card.type === 'reading' ? ' spanish-reading' : wideGallery ? ' profile-photos' : untitledNote ? ' untitled-note' : '';
   const dropAttributes = taskDrop ? ` data-task-drop-area="${esc(portalId)}" data-task-drop-card="${cardId}"` : '';
@@ -539,10 +540,14 @@ function editPortalCard(portal, card, portalId, pin) {
     ${Object.entries(galleryTileShapes).map(([shape, label]) =>
       `<option value="${shape}"${galleryTileShape(card) === shape ? ' selected' : ''}>${label}</option>`).join('')}
   </select></label>` : '';
+  const gallerySize = card && canSpanColumns(card) ? `<label>Thumbnail size<select name="galleryThumbnailSize">
+    ${Object.entries(galleryThumbnailSizes).map(([size, label]) =>
+      `<option value="${size}"${(card.galleryThumbnailSize ?? 'small') === size ? ' selected' : ''}>${label}</option>`).join('')}
+  </select></label>` : '';
   const linkIcon = card?.type === 'links' ? linkVisualFields(card.visual, false, 'Card icon') : '';
   const settingsFields = card
-    ? group(photoAction + upcoming + schedule + routineNote + linkLayout + galleryShape)
-      + group(width + colors + linkIcon) + group(tabPicker + destination)
+    ? group(photoAction + upcoming + schedule + routineNote + linkLayout)
+      + group(galleryShape + gallerySize) + group(width + colors + linkIcon) + group(tabPicker + destination)
     : types + titleField + upcoming + width + colors + tabPicker;
   const editor = portalEditor(card ? 'Card settings' : 'Add a card',
     `<div class="card-editor-fields${card ? ' card-settings-fields' : ''}">
@@ -630,13 +635,14 @@ function editPortalCard(portal, card, portalId, pin) {
     if (name === 'cardTint' && Object.hasOwn(portalCardTints, value)) current.tint = value;
     else if (name === 'cardWidth' && validCardWidth(current, value)) setCardWidth(current, value);
     else if (name === 'galleryShape' && canSpanColumns(current) && Object.hasOwn(galleryTileShapes, value)) current.galleryShape = value;
+    else if (name === 'galleryThumbnailSize' && canSpanColumns(current) && Object.hasOwn(galleryThumbnailSizes, value)) current.galleryThumbnailSize = value;
     else if (name === 'linkLayout' && current.type === 'links' && validLinkLayout(value)) current.linkLayout = value;
     else if (name === 'cardTab' && portalCardTabs(portalById(portalId)).some(tab => tab.id === value)) current.tabId = value;
     else return;
     changed = true;
     save();
   }
-  for (const control of editor.querySelectorAll('[name="cardTint"], [name="cardTab"], [name="cardWidth"], [name="linkLayout"], [name="galleryShape"]')) {
+  for (const control of editor.querySelectorAll('[name="cardTint"], [name="cardTab"], [name="cardWidth"], [name="linkLayout"], [name="galleryShape"], [name="galleryThumbnailSize"]')) {
     control.addEventListener('change', updateSetting);
   }
   if (card.type === 'links') {

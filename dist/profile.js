@@ -1,6 +1,3 @@
-const expandedPhotoGalleries = new Map();
-let galleryTransition;
-
 function arrangeProfileCards(profile) {
   if (profile.cardsArranged === true) return;
   const primary = ['photos', 'moments', 'facts'].map(type => profile.cards.find(card => card.type === type)).filter(Boolean);
@@ -51,6 +48,7 @@ const defaultAvatarCrop = {...centeredPhotoCrop, zoom: 100};
 const photoFrames = {original: 'Original', square: 'Square', landscape: 'Landscape'};
 const defaultPhotoFrame = {shape: 'original', ...centeredPhotoCrop};
 const galleryTileShapes = {square: 'Square', landscape: 'Landscape', portrait: 'Portrait'};
+const galleryThumbnailSizes = {tiny: 'Tiny', small: 'Small', medium: 'Medium'};
 
 function galleryTileShape(card) {
   return card.galleryShape ?? (card.photoUse === 'headshots' ? 'portrait' : 'square');
@@ -206,108 +204,50 @@ function profileItemName(card) {
   return card.photoUse === 'headshots' ? 'headshot' : 'photo';
 }
 
-function usesCompactPhotoGallery(portalId) {
-  return portalId === state.profile.areaId || portalId === 'acting';
-}
-
-function photoGalleryExpanded(portalId, cardId) {
-  return expandedPhotoGalleries.get(portalId)?.has(cardId) ?? false;
-}
-
-function canExpandPhotoGallery(portalId, items) {
-  return usesCompactPhotoGallery(portalId) && items?.some(item => photoPreview(item));
-}
-
 function photoGalleryWidth(portalId, card) {
-  return card.width ?? (usesCompactPhotoGallery(portalId) ? 'full' : 'wide');
+  return card.width ?? (portalId === state.profile.areaId || portalId === 'acting' ? 'full' : 'wide');
 }
 
-function photoGalleryUsesWideLayout(portalId, card, items) {
-  return photoGalleryWidth(portalId, card) === 'wide' ||
-    (canExpandPhotoGallery(portalId, items) && photoGalleryExpanded(portalId, card.id));
-}
-
-function togglePhotoGallery(button) {
-  const card = button.closest('.panel');
-  const gallery = card.querySelector('.profile-gallery--compact');
-  const {reorderArea: portalId, reorderCard: cardId} = gallery.dataset;
-  const expand = !photoGalleryExpanded(portalId, cardId);
-  const selected = button.closest('.profile-thumbnail');
-
-  if (expand) {
-    for (const image of gallery.querySelectorAll('img')) image.loading = 'eager';
-  }
-
-  function update() {
-    if (!card.isConnected) return;
-    if (!expandedPhotoGalleries.has(portalId)) expandedPhotoGalleries.set(portalId, new Set());
-    const opened = expandedPhotoGalleries.get(portalId);
-    if (expand) opened.add(cardId);
-    else opened.delete(cardId);
-    const source = portalById(portalId)?.cards.find(item => item.id === cardId);
-    card.classList.toggle('profile-photos', expand || source?.width === 'wide');
-    gallery.classList.toggle('profile-gallery--expanded', expand);
-    for (const thumbnail of gallery.querySelectorAll('[data-expand-photo-gallery]')) {
-      thumbnail.setAttribute('aria-expanded', String(expand));
-    }
-    refreshPortalLayout();
-    gallery.scrollLeft += selected.getBoundingClientRect().left - gallery.getBoundingClientRect().left;
-  }
-
-  const animate = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (animate && !galleryTransition && typeof document.startViewTransition === 'function') {
-    gallery.classList.add('profile-gallery--transitioning');
-    galleryTransition = document.startViewTransition(update);
-    const finish = () => {
-      gallery.classList.remove('profile-gallery--transitioning');
-      galleryTransition = undefined;
-    };
-    galleryTransition.finished.then(finish, finish);
-  } else {
-    galleryTransition?.skipTransition();
-    update();
-    if (animate) gallery.animate?.([{opacity: 0.6, translate: '0 -3px'}, {opacity: 1, translate: '0 0'}],
-      {duration: 210, easing: 'ease-out'});
-  }
+function photoOriginalLink(item) {
+  return safeURL(item?.url)
+    ? `<a class="text-button" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">Open original ↗</a>`
+    : '';
 }
 
 function viewGalleryPhoto(card, item) {
   const preview = photoPreview(item);
   if (!preview) return;
   const name = item.title || profileItemName(card);
-  return portalEditor(name, `<img class="gallery-photo-preview" src="${esc(preview)}" alt="${esc(name)}">`, null);
+  const original = photoOriginalLink(item);
+  return portalEditor(name, `<img class="gallery-photo-preview" src="${esc(preview)}" alt="${esc(name)}">
+    ${original ? `<div class="gallery-photo-original">${original}</div>` : ''}`, null);
 }
 
 function profileItemMarkup(card, item) {
-  const name = item.title || profileItemName(card);
-  const edit = `<button type="button" class="text-button profile-item-edit" data-edit="profile-item"
-    data-card="${esc(card.id)}" data-id="${esc(item.id)}" aria-label="Edit ${esc(name)}">Edit</button>`;
+  const label = profileItemName(card);
+  const name = item.title || label;
+  const preview = photoPreview(item);
+  const hasLink = safeURL(item.url);
+  const target = `data-card="${esc(card.id)}" data-id="${esc(item.id)}"`;
+  const tile = preview
+    ? `<button type="button" class="profile-shot-view" data-edit="view-gallery-photo" data-reorder-button
+        ${target} aria-label="View ${esc(name)}" aria-haspopup="dialog">
+        <img src="${esc(preview)}" alt="" ${galleryTilePosition(item)} draggable="false" loading="lazy">
+      </button>`
+    : hasLink
+      ? `<a class="profile-shot-link" href="${esc(item.url)}" draggable="false"
+          target="_blank" rel="noopener noreferrer" aria-label="Open original for ${esc(name)}">↗</a>`
+      : '';
   const title = item.title ? `<strong>${esc(item.title)}</strong>` : '';
   const description = item.detail ? `<p>${esc(item.detail)}</p>` : '';
   return `<article class="profile-shot" data-reorder-item="${esc(item.id)}">
-      ${photoPreview(item) ? `<button type="button" class="profile-shot-view" data-edit="view-gallery-photo" data-reorder-button
-        data-card="${esc(card.id)}" data-id="${esc(item.id)}" aria-label="View ${esc(name)}" aria-haspopup="dialog">
-        <img src="${esc(photoPreview(item))}" alt="" ${galleryTilePosition(item)} draggable="false" loading="lazy">
-      </button>` : ''}
-      <div class="profile-shot-caption">${title}${description}
-        <div class="profile-shot-actions">${item.url ? `<a class="text-button" draggable="false" href="${esc(item.url)}"
-          target="_blank" rel="noopener noreferrer">Original ↗</a>` : ''}${edit}</div>
+      <div class="profile-shot-frame">
+        ${tile}
+        <button type="button" class="profile-shot-edit" data-edit="profile-item" ${target}
+          aria-label="Edit ${esc(name)}" title="Edit ${label}" aria-haspopup="dialog"><span aria-hidden="true">✎</span></button>
       </div>
+      ${title || description ? `<div class="profile-shot-caption">${title}${description}</div>` : ''}
     </article>`;
-}
-
-function profileThumbnailMarkup(card, item, expanded) {
-  const name = profileItemName(card);
-  const label = esc(item.title || (photoPreview(item) ? name : `linked ${name}`));
-  const placeholder = name === 'headshot' ? 'Linked headshot' : 'Linked photo';
-  return `<div class="profile-thumbnail" data-reorder-item="${esc(item.id)}">
-    ${photoPreview(item) ? `<button type="button" class="profile-thumbnail-view" data-expand-photo-gallery data-reorder-button aria-expanded="${expanded}">
-      <img src="${esc(photoPreview(item))}" alt="${label}" ${galleryTilePosition(item)} draggable="false" loading="${expanded ? 'eager' : 'lazy'}">
-    </button>`
-      : `<span class="profile-thumbnail-label" title="${label}">${esc(item.title || placeholder)}</span>`}
-    <button type="button" class="profile-thumbnail-edit" data-edit="profile-item" data-card="${esc(card.id)}"
-      data-id="${esc(item.id)}" aria-label="Edit ${label}" title="Edit ${name}"><span aria-hidden="true">✎</span></button>
-  </div>`;
 }
 
 function renderProfileCard(portalId, card, head) {
@@ -316,21 +256,15 @@ function renderProfileCard(portalId, card, head) {
     return `${head()}<p class="empty">Gallery unavailable.</p>`;
   }
   const label = profileItemName(card);
-  const compact = usesCompactPhotoGallery(portalId);
-  const photosExpanded = compact && canExpandPhotoGallery(portalId, items) && photoGalleryExpanded(portalId, card.id);
-  const add = compact
-    ? `<button type="button" class="panel portal-add-card profile-gallery-add" data-edit="profile-item"
-        data-card="${esc(card.id)}" aria-label="Add ${label}" title="Add ${label}"><span aria-hidden="true">+</span>${items.length ? '' : `Add ${label}`}</button>`
-    : portalCardAddButton(card, 'profile-item', label);
-  const content = items.map(item => compact ? profileThumbnailMarkup(card, item, photosExpanded) : profileItemMarkup(card, item)).join('');
-  const rows = compact ? content + add : content;
-  return `${head()}
-    ${rows ? `<div class="profile-gallery${compact ? ' profile-gallery--compact' : ''}${photosExpanded ? ' profile-gallery--expanded' : ''}" data-gallery-shape="${galleryTileShape(card)}" data-reorder-group
+  const add = `<button type="button" class="portal-icon-button profile-gallery-add" data-edit="profile-item"
+    data-card="${esc(card.id)}" aria-label="Add ${label}" title="Add ${label}" aria-haspopup="dialog"><span aria-hidden="true">+</span></button>`;
+  return `${head(add)}
+    ${items.length ? `<div class="profile-gallery" data-gallery-shape="${galleryTileShape(card)}"
+      data-gallery-size="${card.galleryThumbnailSize ?? 'small'}" data-reorder-group
       data-reorder-list="card-item" data-reorder-area="${esc(portalId)}" data-reorder-card="${esc(card.id)}"
-      data-reorder-layout="grid"${compact ? ' data-reorder-scroll="horizontal"' : ''}>
-      ${rows}
-    </div>` : ''}
-    ${compact ? '' : add}`;
+      data-reorder-layout="grid">
+      ${items.map(item => profileItemMarkup(card, item)).join('')}
+    </div>` : `<p class="empty">No ${label}s yet.</p>`}`;
 }
 
 async function headshotPreview(file) {
@@ -404,18 +338,15 @@ function bindPhotoFraming(editor) {
   });
 }
 
-function editProfileItem(portalId, card, item, addCard) {
+function editProfileItem(portalId, card, item, addCard, galleryCard = card) {
   const label = profileItemName(card);
   const single = card.photoLayout === 'single';
   const frame = single ? item?.photoFrame ?? defaultPhotoFrame
-    : {shape: galleryTileShape(card), ...(item?.galleryCrop ?? centeredPhotoCrop)};
+    : {shape: galleryTileShape(galleryCard), ...(item?.galleryCrop ?? centeredPhotoCrop)};
   let preview = photoPreview(item);
   let selectedMedia = item?.mediaId;
   let pending = false;
   let previewRequest = 0;
-  const openOriginal = safeURL(item?.url) && (single || usesCompactPhotoGallery(portalId))
-    ? `<a class="text-button" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">Open original ↗</a>`
-    : '';
   const extra = `<label>${single ? item ? 'Replace photo' : 'Photo' : 'Thumbnail'}
     <input type="file" accept="image/*" name="previewFile"></label>
     ${state.media?.length ? `<label>Choose from Media Library<select name="mediaPhoto">
@@ -424,7 +355,7 @@ function editProfileItem(portalId, card, item, addCard) {
     </select></label>` : ''}
     <p class="quiet-message" data-preview-status role="status">${preview && !single ? 'Thumbnail saved.' : ''}</p>
     ${preview && !single ? '<button type="button" class="text-button" data-clear-preview>Remove thumbnail</button>' : ''}
-    ${optionalField('Link to the original', 'itemURL', item?.url, 'url')}${openOriginal}`;
+    ${optionalField('Link to the original', 'itemURL', item?.url, 'url')}${photoOriginalLink(item)}`;
   const framing = `<div class="photo-framing">
     <label>Frame<select name="photoFrame">${Object.entries(photoFrames).map(([shape, label]) =>
       `<option value="${shape}"${shape === frame.shape ? ' selected' : ''}>${label}</option>`).join('')}</select></label>

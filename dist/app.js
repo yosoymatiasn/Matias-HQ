@@ -558,10 +558,6 @@ document.addEventListener('click', event => {
     openDailyHistory();
     return;
   }
-  if (Object.hasOwn(button.dataset, 'expandPhotoGallery')) {
-    togglePhotoGallery(button);
-    return;
-  }
   const {focusTask: type, area, id, card, remove, edit: editType, nycFilter, removeToday, todayShort} = button.dataset;
   if (type) {
     toggleTodayTask({type, area, card, id});
@@ -671,7 +667,7 @@ function edit(type, id, cardId, pin) {
     if (!source) return;
     const item = source.items.find(item => item.id === id);
     if (type === 'view-gallery-photo') return viewGalleryPhoto(source, item);
-    return editProfileItem(card.sharedPhotoId ? owner.id : portalId, source, item);
+    return editProfileItem(card.sharedPhotoId ? owner.id : portalId, source, item, undefined, card);
   }
 
   if (type === 'area' || type === 'new-area') {
@@ -743,7 +739,8 @@ document.querySelector('#edit-form').addEventListener('submit', event => {
   dialog.close();
   const opener = document.activeElement;
   const openerId = opener?.id;
-  const galleryId = opener?.classList.contains('profile-gallery-add') ? opener.dataset.card : undefined;
+  const galleryControl = opener?.matches('.profile-gallery-add, .profile-shot-edit') ? opener.dataset : undefined;
+  const galleryPin = galleryControl && opener.closest('[data-dashboard-pin]')?.dataset.dashboardPin;
   const addItem = opener?.matches('.card-add-item') ? opener.dataset : undefined;
   const taskRow = opener?.hasAttribute('data-inline-task-details') ? opener.closest('[data-inline-task-row]') : undefined;
   render();
@@ -758,13 +755,11 @@ document.querySelector('#edit-form').addEventListener('submit', event => {
       ?.focus({preventScroll: true});
   }
   if (storageOK && (openerId === 'nyc-save-link' || addItem?.edit === 'nyc')) toast('Link saved.');
-  if (galleryId !== undefined) {
-    const add = [...document.querySelectorAll('.profile-gallery-add')].find(button => button.dataset.card === galleryId);
-    if (add) {
-      add.focus({preventScroll: true});
-      const strip = add.parentElement;
-      strip.scrollLeft = strip.scrollWidth;
-    }
+  if (galleryControl) {
+    [...document.querySelectorAll('.profile-gallery-add, .profile-shot-edit')].find(button =>
+      button.dataset.card === galleryControl.card && button.dataset.id === galleryControl.id &&
+      button.closest('[data-dashboard-pin]')?.dataset.dashboardPin === galleryPin
+    )?.focus({preventScroll: true});
   }
 });
 document.querySelector('#cancel').onclick = () => dialog.close();
