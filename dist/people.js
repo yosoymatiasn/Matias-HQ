@@ -124,7 +124,7 @@ function personReminderId(card) {
 function personTaskLists(data) {
   return (relationshipsArea(data)?.people ?? []).flatMap(person => person.cards.filter(card => card.type === 'tasks').map(card => ({
     type: PERSON_TASK_TYPE, areaId: RELATIONSHIPS_ID, cardId: personReminderId(card),
-    name: person.name, cardName: card.title, href: personURL(person.id), items: card.items,
+    name: person.name, cardName: portalCardLabel(card), href: personURL(person.id), items: card.items,
   })));
 }
 

@@ -70,7 +70,7 @@ function routineHistory(date, saved) {
     for (const card of portal.cards.filter(item => item.type === 'routine')) {
       for (const item of portalCardItems(portal, card)) {
         if (ids.has(item.id) && !entries.has(item.id)) {
-          entries.set(item.id, {...item, area: portal === state.daily ? card.title : portal.name ?? 'Profile'});
+          entries.set(item.id, {...item, area: portal === state.daily ? portalCardLabel(card) : portal.name ?? 'Profile'});
         }
       }
     }

@@ -548,7 +548,7 @@ test('routine steps share the inline editor across their source and live views',
   assert.match(hq.select('#edit-secondary-action').innerHTML, /Delete step/);
 });
 
-test('inline title edits save on blur or Enter, cancel on Escape and keep required titles', () => {
+test('inline title edits save on blur or Enter, cancel on Escape, and can clear the title', () => {
   const hq = openHq();
   createArea(hq, 'Studio');
   const area = hq.state().areas[0].id;
@@ -576,7 +576,9 @@ test('inline title edits save on blur or Enter, cancel on Escape and keep requir
   assert.equal(openHq(hq.storage).state().areas[0].cards.find(card => card.id === 'tasks').title, 'Rehearsal');
 
   hq.run("beginTitleEdit(); titleInput.value = ''; titleKey('Enter')");
-  assert.equal(name(), 'Rehearsal');
+  assert.equal(name(), '');
+  hq.run('render()');
+  assert.match(hq.view(), /aria-label="Options for Task list"/);
 
   hq.run("beginTitleEdit(); titleInput.value = 'Prep'; document.dispatch('focusout', {target: titleInput})");
   assert.equal(name(), 'Prep');
@@ -641,6 +643,29 @@ test('task lists, links, and routines accept a saved half-column width', () => {
     assert.match(hq.select('#fields').innerHTML, /type="radio" name="cardWidth" value="half" aria-label="Half column" checked/);
   }
   assert.equal(openHq(hq.storage).state().areas[0].cards.at(-1).width, 'half');
+});
+
+test('an untitled gallery keeps its tile shape and each photo crop after reload', () => {
+  const hq = openHq();
+  createArea(hq, 'Studio');
+  hq.run("edit('new-card')");
+  hq.submitEditor({cardType: 'photos', cardTitle: '', cardWidth: 'full'});
+  hq.run(`
+    const area = state.areas[0];
+    const gallery = area.cards.at(-1);
+    gallery.galleryShape = 'landscape';
+    gallery.items.push({id: 'framed', title: '', detail: '', url: '', image: 'data:image/jpeg;base64,AAAA'});
+    editProfileItem(area.id, gallery, gallery.items[0]);
+  `);
+  assert.match(hq.select('#fields').innerHTML, /name="photoFrame" value="landscape"/);
+  hq.submitEditor({itemTitle: '', itemDetail: '', itemURL: '', photoFrame: 'landscape', photoX: '25', photoY: '72'});
+  const reopened = openHq(hq.storage, hq.location.hash);
+  const gallery = reopened.state().areas[0].cards.at(-1);
+  assert.equal(gallery.title, '');
+  assert.equal(gallery.galleryShape, 'landscape');
+  assert.deepEqual(gallery.items[0].galleryCrop, {x: 25, y: 72});
+  assert.match(reopened.view(), /data-gallery-shape="landscape"/);
+  assert.match(reopened.view(), /--photo-x:25%;--photo-y:72%/);
 });
 
 test('photo galleries save all three widths and older galleries keep their layout', () => {

@@ -1348,6 +1348,21 @@ dialog .nyc-checkboxes input { width: 16px; min-height: auto; margin: 0; accent-
   user-select: none;
 }
 .single-photo-card img { display: block; width: 100%; height: auto; }
+.single-photo-title {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline: 8px 50px;
+  display: grid;
+  justify-items: start;
+}
+.single-photo-title .inline-card-heading {
+  max-width: 100%;
+  min-width: 0;
+  padding: 5px 8px;
+  border-radius: 5px;
+  background: var(--card);
+  font: inherit;
+}
 .single-photo-options { position: absolute; inset-block-start: 8px; inset-inline-end: 8px; }
 .single-photo-options .card-options { background: var(--card); box-shadow: 0 1px 6px #0003; }
 .single-photo-card > .dashboard-card-origin {
@@ -1361,6 +1376,8 @@ dialog .nyc-checkboxes input { width: 16px; min-height: auto; margin: 0; accent-
 @media (hover: hover) and (pointer: fine) {
   .single-photo-card:not(:hover, :focus-within) .card-options { opacity: 0; }
   .single-photo-card .card-options { opacity: 1; }
+  .single-photo-card:not(:hover, :focus-within) .single-photo-title { opacity: 0; }
+  .single-photo-title .inline-card-title[data-empty] .inline-card-title-text { opacity: 1; }
 }
 .single-photo-card[data-reorder-drop]::after {
   content: "";
@@ -1383,14 +1400,15 @@ dialog .nyc-checkboxes input { width: 16px; min-height: auto; margin: 0; accent-
 }
 .photo-frame-image[data-photo-frame="square"] { --photo-ratio: 1; }
 .photo-frame-image[data-photo-frame="landscape"] { --photo-ratio: 3 / 2; }
-.photo-frame-image:is([data-photo-frame="square"], [data-photo-frame="landscape"]) {
+.photo-frame-image[data-photo-frame="portrait"] { --photo-ratio: 4 / 5; }
+.photo-frame-image:is([data-photo-frame="square"], [data-photo-frame="landscape"], [data-photo-frame="portrait"]) {
   width: 100%;
   height: auto;
   aspect-ratio: var(--photo-ratio);
   object-fit: cover;
   object-position: var(--photo-x, 50%) var(--photo-y, 50%);
 }
-.photo-editor-preview:is([data-photo-frame="square"], [data-photo-frame="landscape"]) {
+.photo-editor-preview:is([data-photo-frame="square"], [data-photo-frame="landscape"], [data-photo-frame="portrait"]) {
   max-height: none;
   cursor: grab;
   touch-action: none;
@@ -1398,6 +1416,7 @@ dialog .nyc-checkboxes input { width: 16px; min-height: auto; margin: 0; accent-
 }
 .photo-editor-preview[data-photo-frame="square"] { max-width: min(100%, 38dvh); }
 .photo-editor-preview[data-photo-frame="landscape"] { max-width: min(100%, 57dvh); }
+.photo-editor-preview[data-photo-frame="portrait"] { max-width: min(100%, 30dvh); }
 .photo-editor-preview:active { cursor: grabbing; }
 .photo-framing { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
 .photo-frame-position {
@@ -1414,7 +1433,9 @@ dialog .nyc-checkboxes input { width: 16px; min-height: auto; margin: 0; accent-
 .photo-frame-position legend { padding: 0; color: var(--muted); font-size: 12px; }
 .photo-frame-position label { margin: 4px 0 0; }
 .photo-frame-position input { min-height: 30px; margin: 2px 0 0; padding: 0; accent-color: var(--green); }
-.profile-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); gap: 14px; }
+.profile-gallery { --gallery-ratio: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); gap: 14px; }
+.profile-gallery[data-gallery-shape="landscape"] { --gallery-ratio: 3 / 2; }
+.profile-gallery[data-gallery-shape="portrait"] { --gallery-ratio: 4 / 5; }
 .panel[data-half-card-type="photos"] .profile-gallery:not(.profile-gallery--compact) { gap: 8px; }
 .panel[data-half-card-type="photos"] .profile-shot-caption { padding: 8px; }
 .profile-gallery--compact {
@@ -1427,7 +1448,7 @@ dialog .nyc-checkboxes input { width: 16px; min-height: auto; margin: 0; accent-
   scrollbar-width: thin;
 }
 .profile-gallery-add {
-  aspect-ratio: 1;
+  aspect-ratio: var(--gallery-ratio, 1);
   flex-direction: column;
   gap: 2px;
   min-height: 0;
@@ -1442,7 +1463,7 @@ dialog .nyc-checkboxes input { width: 16px; min-height: auto; margin: 0; accent-
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
-  aspect-ratio: 1;
+  aspect-ratio: var(--gallery-ratio, 1);
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -1516,7 +1537,25 @@ dialog .nyc-checkboxes input { width: 16px; min-height: auto; margin: 0; accent-
 .profile-thumbnail-edit:focus-visible { outline-offset: -2px; }
 .profile-thumbnail[data-reorder-drop] { outline: 2px solid var(--green); outline-offset: -2px; }
 .profile-shot { overflow: hidden; border: 1px solid var(--line); border-radius: 8px; }
-.profile-shot img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: contain; background: var(--hover); }
+.profile-shot-view { display: block; width: 100%; padding: 0; cursor: zoom-in; }
+.profile-shot-view:hover { opacity: 1; }
+.profile-shot-view:focus-visible { outline-offset: -3px; }
+.profile-shot img {
+  display: block;
+  width: 100%;
+  aspect-ratio: var(--gallery-ratio);
+  object-fit: cover;
+  object-position: var(--photo-x, 50%) var(--photo-y, 50%);
+  background: var(--hover);
+}
+.gallery-photo-preview {
+  display: block;
+  max-width: 100%;
+  max-height: 66dvh;
+  margin-inline: auto;
+  border-radius: 8px;
+  object-fit: contain;
+}
 .profile-shot-caption { padding: 12px; overflow-wrap: anywhere; }
 .profile-shot-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 .profile-gallery > [data-reorder-drop="before-inline"] { box-shadow: inset 3px 0 var(--green); }

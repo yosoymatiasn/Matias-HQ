@@ -338,7 +338,7 @@ function createTodayTask(draft = '') {
     if (!list) {
       const card = makePortalCard('tasks', 'Tasks');
       state.dashboard.cards.push(card);
-      list = {type: 'area-task', areaId: DASHBOARD_PORTAL_ID, cardId: card.id, name: card.title, items: card.items};
+      list = {type: 'area-task', areaId: DASHBOARD_PORTAL_ID, cardId: card.id, name: portalCardLabel(card), items: card.items};
     }
     linkTodayTask(list, appendTask(list.items, text));
   }, 'Create task', {secondaryAction: '<button type="button" class="text-button" data-return-focus-picker>Back to tasks</button>'});

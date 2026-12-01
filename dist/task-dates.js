@@ -389,7 +389,7 @@ function editTaskDate(type, areaId, cardId, id) {
     <option value="">Keep in this card</option>
     ${destinations.map(card => {
       const tab = tabForCard(area, card);
-      return `<option value="${esc(card.id)}">${esc(tab ? `${card.title} · ${tab.title}` : card.title)}</option>`;
+      return `<option value="${esc(card.id)}">${esc(tab ? `${portalCardLabel(card)} · ${tab.title}` : portalCardLabel(card))}</option>`;
     }).join('')}
   </select></label>` : '';
   const originalNotes = item.notes ?? '';
@@ -442,8 +442,8 @@ function taskLists(data) {
     if (!portal) continue;
     const daily = areaId === DAILY_ROUTINES_ID;
     for (const card of portal.cards.filter(card => ['tasks', 'routine'].includes(card.type))) {
-      lists.push({type: card.type === 'routine' ? 'routine' : 'area-task', areaId, cardId: card.id, cardName: card.title,
-        name: daily || areaId === DASHBOARD_PORTAL_ID ? card.title : areaId === PROFILE_ROUTE ? 'Profile' :
+      lists.push({type: card.type === 'routine' ? 'routine' : 'area-task', areaId, cardId: card.id, cardName: portalCardLabel(card),
+        name: daily || areaId === DASHBOARD_PORTAL_ID ? portalCardLabel(card) : areaId === PROFILE_ROUTE ? 'Profile' :
           areaId === PINBOARD_ROUTE ? 'Pinboard' : portal.name,
         href: daily ? dailyRoutineURL(card.id) : [DASHBOARD_PORTAL_ID, PROFILE_ROUTE, PINBOARD_ROUTE].includes(areaId)
           ? areaId : portalTabURL(areaId, tabForCard(portal, card)?.id),

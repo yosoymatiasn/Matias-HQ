@@ -408,7 +408,7 @@ function renderSidebar(area, nyc, sandbox = false) {
     <span class="nav-icon" aria-hidden="true">${esc(icon)}</span><span>${esc(label)}</span>
   </a>`;
   const areaLink = item => link(`#${encodeURIComponent(item.id)}`, item.icon, item.name, area?.id === item.id);
-  const routineLink = card => link(dailyRoutineURL(card.id), card.routineIcon || '↻', card.title,
+  const routineLink = card => link(dailyRoutineURL(card.id), card.routineIcon || '↻', portalCardLabel(card),
     activeRoutine === card,
     ` draggable="false" data-reorder-item="${esc(card.id)}"`);
   const section = (label, links, type, attrs = '') => `<div class="nav-group" role="group" aria-label="${label}"${attrs}>
@@ -478,7 +478,7 @@ function render() {
   const routine = daily ? dailyRoutineFromRoute() : undefined;
   const pinboard = id === PINBOARD_ROUTE;
   const areaPage = !home && !nyc && !person && !daily && !pinboard;
-  const title = daily ? routine?.title ?? 'Routine unavailable'
+  const title = daily ? (routine ? portalCardLabel(routine) : 'Routine unavailable')
     : person?.name ?? (nyc ? 'Around NYC' : pinboard ? 'Pinboard' : portal?.name);
   document.title = title ? title + ' · Matias HQ' : 'Matias HQ';
   renderSidebar(portal, nyc);
@@ -665,10 +665,13 @@ function edit(type, id, cardId, pin) {
     if (portal?.tabs?.includes(tab)) return type === 'rename-tab' ? renamePortalTab(tab) : removePortalTab(portal, tab);
     return;
   }
-  if (type === 'profile-item' && card) {
+  if ((type === 'profile-item' || type === 'view-gallery-photo') && card) {
     const owner = card.sharedPhotoId ? personalPhotoPortal() : portal;
     const source = card.sharedPhotoId ? owner?.cards.find(item => item.id === card.sharedPhotoId && item.type === 'photos') : card;
-    if (source) return editProfileItem(card.sharedPhotoId ? owner.id : portalId, source, source.items.find(item => item.id === id));
+    if (!source) return;
+    const item = source.items.find(item => item.id === id);
+    if (type === 'view-gallery-photo') return viewGalleryPhoto(source, item);
+    return editProfileItem(card.sharedPhotoId ? owner.id : portalId, source, item);
   }
 
   if (type === 'area' || type === 'new-area') {

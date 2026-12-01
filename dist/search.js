@@ -14,7 +14,7 @@ function collectHqSearchResults() {
     {portal:state.pinboard, href:PINBOARD_ROUTE, scope:PINBOARD_ROUTE, name:'Pinboard'},
     ...state.daily.cards.map(card => {
       const href = dailyRoutineURL(card.id);
-      return {portal:{cards:[card]}, href, scope:href, name:card.title, daily:true};
+      return {portal:{cards:[card]}, href, scope:href, name:portalCardLabel(card), daily:true};
     }),
     ...state.areas.map(portal => ({portal, href:portalTabURL(portal.id), scope:portal.id, name:portal.name, tabs:true})),
     ...people.map(portal => ({portal, href:personURL(portal.id), scope:personURL(portal.id), name:portal.name, person:true})),
@@ -68,7 +68,7 @@ function currentHqSearchScope() {
   if (location.hash === PINBOARD_ROUTE) return {id:PINBOARD_ROUTE, name:'Pinboard'};
   if (location.hash === NYC_ROUTE) return {id:NYC_ROUTE, name:'Around NYC'};
   const routine = dailyRoutineFromRoute();
-  if (routine) return {id:dailyRoutineURL(routine.id), name:routine.title};
+  if (routine) return {id:dailyRoutineURL(routine.id), name:portalCardLabel(routine)};
   const person = currentPerson();
   if (person) return {id:personURL(person.id), name:person.name};
   const area = portalById(currentPortalId());

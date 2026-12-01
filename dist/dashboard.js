@@ -88,7 +88,7 @@ function routineDaySignature(now) {
 
 function dashboardRoutineButton(areaId, card) {
   return `<button type="button" class="portal-icon-button" data-edit="dashboard-routine" data-id="${esc(areaId)}"
-    data-card="${esc(card.id)}" aria-label="Dashboard schedule for ${esc(card.title)}"
+    data-card="${esc(card.id)}" aria-label="Dashboard schedule for ${esc(portalCardLabel(card))}"
     title="Dashboard schedule"><span aria-hidden="true">◷</span></button>`;
 }
 
@@ -97,7 +97,7 @@ function editDashboardRoutine(areaId, cardId) {
   const card = dashboardPinSource(source)?.card;
   if (card?.type !== 'routine') return;
   const {mode, start, end} = dashboardRoutineSettings(areaId, card);
-  const editor = portalEditor(`${card.title} on Dashboard`, `
+  const editor = portalEditor(`${portalCardLabel(card)} on Dashboard`, `
     <label>Show on Dashboard<select name="routineMode">
       ${[['always', 'Always'], ['window', 'During a time window'], ['off', 'Hidden']].map(([value, label]) =>
         `<option value="${value}"${mode === value ? ' selected' : ''}>${label}</option>`).join('')}

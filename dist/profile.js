@@ -50,6 +50,16 @@ const centeredPhotoCrop = {x: 50, y: 50};
 const defaultAvatarCrop = {...centeredPhotoCrop, zoom: 100};
 const photoFrames = {original: 'Original', square: 'Square', landscape: 'Landscape'};
 const defaultPhotoFrame = {shape: 'original', ...centeredPhotoCrop};
+const galleryTileShapes = {square: 'Square', landscape: 'Landscape', portrait: 'Portrait'};
+
+function galleryTileShape(card) {
+  return card.galleryShape ?? (card.photoUse === 'headshots' ? 'portrait' : 'square');
+}
+
+function galleryTilePosition(item) {
+  const {x, y} = item.galleryCrop ?? centeredPhotoCrop;
+  return `style="--photo-x:${x}%;--photo-y:${y}%"`;
+}
 
 function validPhotoCropPosition(crop) {
   return Boolean(crop && [crop.x, crop.y].every(value => Number.isInteger(value) && value >= 0 && value <= 100));
@@ -261,6 +271,13 @@ function togglePhotoGallery(button) {
   }
 }
 
+function viewGalleryPhoto(card, item) {
+  const preview = photoPreview(item);
+  if (!preview) return;
+  const name = item.title || profileItemName(card);
+  return portalEditor(name, `<img class="gallery-photo-preview" src="${esc(preview)}" alt="${esc(name)}">`, null);
+}
+
 function profileItemMarkup(card, item) {
   const name = item.title || profileItemName(card);
   const edit = `<button type="button" class="text-button profile-item-edit" data-edit="profile-item"
@@ -268,7 +285,10 @@ function profileItemMarkup(card, item) {
   const title = item.title ? `<strong>${esc(item.title)}</strong>` : '';
   const description = item.detail ? `<p>${esc(item.detail)}</p>` : '';
   return `<article class="profile-shot" data-reorder-item="${esc(item.id)}">
-      ${photoPreview(item) ? `<img src="${esc(photoPreview(item))}" alt="${esc(name)}" draggable="false" loading="lazy">` : ''}
+      ${photoPreview(item) ? `<button type="button" class="profile-shot-view" data-edit="view-gallery-photo" data-reorder-button
+        data-card="${esc(card.id)}" data-id="${esc(item.id)}" aria-label="View ${esc(name)}" aria-haspopup="dialog">
+        <img src="${esc(photoPreview(item))}" alt="" ${galleryTilePosition(item)} draggable="false" loading="lazy">
+      </button>` : ''}
       <div class="profile-shot-caption">${title}${description}
         <div class="profile-shot-actions">${item.url ? `<a class="text-button" draggable="false" href="${esc(item.url)}"
           target="_blank" rel="noopener noreferrer">Original ↗</a>` : ''}${edit}</div>
@@ -282,7 +302,7 @@ function profileThumbnailMarkup(card, item, expanded) {
   const placeholder = name === 'headshot' ? 'Linked headshot' : 'Linked photo';
   return `<div class="profile-thumbnail" data-reorder-item="${esc(item.id)}">
     ${photoPreview(item) ? `<button type="button" class="profile-thumbnail-view" data-expand-photo-gallery data-reorder-button aria-expanded="${expanded}">
-      <img src="${esc(photoPreview(item))}" alt="${label}" draggable="false" loading="${expanded ? 'eager' : 'lazy'}">
+      <img src="${esc(photoPreview(item))}" alt="${label}" ${galleryTilePosition(item)} draggable="false" loading="${expanded ? 'eager' : 'lazy'}">
     </button>`
       : `<span class="profile-thumbnail-label" title="${label}">${esc(item.title || placeholder)}</span>`}
     <button type="button" class="profile-thumbnail-edit" data-edit="profile-item" data-card="${esc(card.id)}"
@@ -305,7 +325,7 @@ function renderProfileCard(portalId, card, head) {
   const content = items.map(item => compact ? profileThumbnailMarkup(card, item, photosExpanded) : profileItemMarkup(card, item)).join('');
   const rows = compact ? content + add : content;
   return `${head()}
-    ${rows ? `<div class="profile-gallery${compact ? ' profile-gallery--compact' : ''}${photosExpanded ? ' profile-gallery--expanded' : ''}" data-reorder-group
+    ${rows ? `<div class="profile-gallery${compact ? ' profile-gallery--compact' : ''}${photosExpanded ? ' profile-gallery--expanded' : ''}" data-gallery-shape="${galleryTileShape(card)}" data-reorder-group
       data-reorder-list="card-item" data-reorder-area="${esc(portalId)}" data-reorder-card="${esc(card.id)}"
       data-reorder-layout="grid"${compact ? ' data-reorder-scroll="horizontal"' : ''}>
       ${rows}
@@ -340,13 +360,21 @@ function readPhotoFrame(fields) {
   return {shape: fields.photoFrame.value, x: fields.photoX.valueAsNumber, y: fields.photoY.valueAsNumber};
 }
 
+function photoFramePositionFields(frame, hidden = false) {
+  return `<fieldset class="photo-frame-position" data-photo-position${hidden ? ' hidden' : ''}>
+    <legend>Drag the photo or adjust its position</legend>
+    ${photoCropRange('Horizontal', 'photoX', frame.x)}
+    ${photoCropRange('Vertical', 'photoY', frame.y)}
+  </fieldset>`;
+}
+
 function bindPhotoFraming(editor) {
   const fields = editor.closest('form').elements;
   const image = editor.querySelector('[data-photo-editor-preview]');
   const position = editor.querySelector('[data-photo-position]');
   const update = () => {
     const {shape, x, y} = readPhotoFrame(fields);
-    position.hidden = shape === 'original';
+    position.hidden = image.hidden || shape === 'original';
     image.dataset.photoFrame = shape;
     image.style.setProperty('--photo-x', `${x}%`);
     image.style.setProperty('--photo-y', `${y}%`);
@@ -379,7 +407,8 @@ function bindPhotoFraming(editor) {
 function editProfileItem(portalId, card, item, addCard) {
   const label = profileItemName(card);
   const single = card.photoLayout === 'single';
-  const frame = item?.photoFrame ?? defaultPhotoFrame;
+  const frame = single ? item?.photoFrame ?? defaultPhotoFrame
+    : {shape: galleryTileShape(card), ...(item?.galleryCrop ?? centeredPhotoCrop)};
   let preview = photoPreview(item);
   let selectedMedia = item?.mediaId;
   let pending = false;
@@ -400,15 +429,15 @@ function editProfileItem(portalId, card, item, addCard) {
     <label>Frame<select name="photoFrame">${Object.entries(photoFrames).map(([shape, label]) =>
       `<option value="${shape}"${shape === frame.shape ? ' selected' : ''}>${label}</option>`).join('')}</select></label>
     ${cardWidthField(card)}
-    <fieldset class="photo-frame-position" data-photo-position${frame.shape === 'original' ? ' hidden' : ''}>
-      <legend>Drag the photo or adjust its position</legend>
-      ${photoCropRange('Horizontal', 'photoX', frame.x)}
-      ${photoCropRange('Vertical', 'photoY', frame.y)}
-    </fieldset>
+    ${photoFramePositionFields(frame, !preview || frame.shape === 'original')}
+  </div>`;
+  const imagePreview = `<img class="photo-editor-preview photo-frame-image" data-photo-editor-preview alt="Crop preview" draggable="false"
+    ${photoFrameAttributes(frame)}${preview ? ` src="${esc(preview)}"` : ' hidden'}>`;
+  const cropControls = `<div class="photo-framing"><input type="hidden" name="photoFrame" value="${frame.shape}">
+    ${photoFramePositionFields(frame, !preview)}
   </div>`;
   const editor = portalEditor(item ? `Edit ${label}` : `Add ${label}`,
-    (single ? `<img class="photo-editor-preview photo-frame-image" data-photo-editor-preview alt="" draggable="false"
-      ${photoFrameAttributes(frame)}${preview ? ` src="${esc(preview)}"` : ' hidden'}>${extra}${framing}` : '') +
+    imagePreview + (single ? extra + framing : cropControls) +
     optionalField(single ? 'Caption (optional)' : label === 'headshot' ? 'Look or use (optional)' : 'Photo title (optional)', 'itemTitle', item?.title) +
     (single ? '' : `<label>Note<textarea name="itemDetail" maxlength="800">${esc(item?.detail)}</textarea></label>`) +
     (single ? '' : extra) + (item && !single ? '<button type="button" class="text-button nyc-delete" data-delete-profile-item>Remove item</button>' : ''),
@@ -432,6 +461,12 @@ function editProfileItem(portalId, card, item, addCard) {
         const photoFrame = readPhotoFrame(fields);
         if (!validPhotoFrame(photoFrame) || !Object.hasOwn(cardWidths, fields.cardWidth.value)) return false;
         data.photoFrame = photoFrame;
+      } else if (preview) {
+        const {x, y} = readPhotoFrame(fields);
+        if (!validPhotoCropPosition({x, y})) return false;
+        data.galleryCrop = {x, y};
+      } else {
+        data.galleryCrop = undefined;
       }
       if (!preview && !original) {
         toast('Add a thumbnail or a link to the original.');
@@ -446,16 +481,23 @@ function editProfileItem(portalId, card, item, addCard) {
       data.url = original;
       if (single) setCardWidth(currentCard, fields.cardWidth.value);
       if (addCard) return addCard(data);
-      if (single && (currentCard.title === (currentItem.title || 'Photo'))) currentCard.title = title || 'Photo';
+      if (single && (currentCard.title === (currentItem.title || 'Photo'))) currentCard.title = title;
       if (currentItem) Object.assign(currentItem, data);
       else card.items.push(data);
     }, single && !item ? 'Add photo' : 'Save changes');
-  if (single) bindPhotoFraming(editor);
+  bindPhotoFraming(editor);
+  function updatePreview() {
+    const image = editor.querySelector('[data-photo-editor-preview]');
+    if (preview) image.src = preview;
+    else image.removeAttribute('src');
+    image.hidden = !preview;
+    editor.querySelector('[data-photo-position]').hidden = !preview ||
+      editor.querySelector('[name="photoFrame"]').value === 'original';
+  }
   editor.querySelector('[name="previewFile"]')?.addEventListener('change', async event => {
     const file = event.target.files[0];
     if (!file) return;
     const status = editor.querySelector('[data-preview-status]');
-    const image = editor.querySelector('[data-photo-editor-preview]');
     const request = ++previewRequest;
     pending = true;
     status.textContent = single ? 'Preparing photo…' : 'Preparing thumbnail…';
@@ -466,10 +508,7 @@ function editProfileItem(portalId, card, item, addCard) {
       selectedMedia = undefined;
       const picker = editor.querySelector('[name="mediaPhoto"]');
       if (picker) picker.value = '';
-      if (image) {
-        image.src = result;
-        image.hidden = false;
-      }
+      updatePreview();
       status.textContent = single ? 'Photo ready.' : 'Thumbnail ready.';
     } catch (error) {
       if (request === previewRequest) {
@@ -488,12 +527,7 @@ function editProfileItem(portalId, card, item, addCard) {
     preview = saved?.image ?? '';
     const file = editor.querySelector('[name="previewFile"]');
     file.value = '';
-    const image = editor.querySelector('[data-photo-editor-preview]');
-    if (image) {
-      if (preview) image.src = preview;
-      else image.removeAttribute('src');
-      image.hidden = !preview;
-    }
+    updatePreview();
     editor.querySelector('[data-preview-status]').textContent = preview ? 'Saved photo selected.' : '';
   });
   editor.querySelector('[data-clear-preview]')?.addEventListener('click', () => {
@@ -503,6 +537,7 @@ function editProfileItem(portalId, card, item, addCard) {
     const picker = editor.querySelector('[name="mediaPhoto"]');
     if (picker) picker.value = '';
     pending = false;
+    updatePreview();
     editor.querySelector('[data-preview-status]').textContent = 'Thumbnail removed.';
   });
   editor.querySelector('[data-delete-profile-item]')?.addEventListener('click', async () => {

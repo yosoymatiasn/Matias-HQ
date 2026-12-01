@@ -203,9 +203,8 @@ function renderDailyRoutine(card) {
 
 function createDailyRoutine() {
   dismissSidebarDrawer();
-  return portalEditor('New routine', field('Name', 'name'), fields => {
-    const title = fields.name.value.trim();
-    if (!title) return false;
+  return portalEditor('New routine', optionalField('Name (optional)', 'name'), fields => {
+    const title = fields.name.value.trim().slice(0, 250);
     const card = makePortalCard('routine', title);
     state.daily.cards.push(card);
     location.hash = dailyRoutineURL(card.id);
@@ -220,5 +219,5 @@ function moveDailyRoutine(sourceId, targetId) {
   render();
   const index = ordered.findIndex(card => card.id === sourceId);
   document.querySelector('#list-order-status').textContent =
-    `${ordered[index].title} moved to position ${index + 1} of ${ordered.length}`;
+    `${portalCardLabel(ordered[index])} moved to position ${index + 1} of ${ordered.length}`;
 }

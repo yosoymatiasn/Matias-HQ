@@ -33,7 +33,7 @@ function validDevNotes(dev) {
 
 function devLinkedPages() {
   const pages = new Map([['#home', 'Dashboard'], [PINBOARD_ROUTE, 'Pinboard'], [NYC_ROUTE, 'Around NYC']]);
-  for (const card of state.daily.cards) pages.set(dailyRoutineURL(card.id), card.title);
+  for (const card of state.daily.cards) pages.set(dailyRoutineURL(card.id), portalCardLabel(card));
   for (const area of state.areas) {
     pages.set(portalTabURL(area.id), area.name);
     for (const tab of area.tabs ?? []) pages.set(portalTabURL(area.id, tab.id), `${area.name} · ${tab.title}`);
