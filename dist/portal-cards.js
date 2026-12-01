@@ -568,9 +568,10 @@ function editPortalCard(portal, card, portalId, pin) {
     <span class="card-pin-hint" aria-hidden="true">${pinHint(pinned)}</span>
   </button>` : '';
   const secondaryAction = card && !pin ? `<button type="button" class="card-settings-remove" data-delete-card>Remove ${standalone ? 'routine' : 'card'}</button>` : '';
-  const upcoming = card?.type === 'upcoming' ? '<button type="button" class="card-settings-action" data-edit-upcoming><span>Upcoming filters</span><span aria-hidden="true">›</span></button>'
+  const editsUpcoming = card?.type === 'upcoming';
+  const upcoming = editsUpcoming ? upcomingFields(card.upcoming ?? defaultUpcomingSettings(portalId), portalId)
     : !card && choices.some(([type]) => type === 'upcoming')
-      ? `<fieldset class="upcoming-config" data-upcoming-config hidden disabled>${upcomingFields(defaultUpcomingSettings(portalId), portalId)}</fieldset>`
+      ? `<fieldset class="upcoming-config" data-upcoming-config hidden disabled>${upcomingFields(defaultUpcomingSettings(portalId), portalId, true)}</fieldset>`
       : '';
   const group = contents => contents ? `<div class="card-settings-group">${contents}</div>` : '';
   const photoAction = single ? '<button class="card-settings-action" type="button" data-edit-single-photo><span>Edit photo</span><span aria-hidden="true">›</span></button>' : '';
@@ -591,7 +592,8 @@ function editPortalCard(portal, card, portalId, pin) {
     `<div class="card-editor-fields${card ? ' card-settings-fields' : ''}">
       ${settingsFields}
     </div>`,
-    card ? null : fields => {
+    editsUpcoming ? fields => saveUpcomingSettings(portalById(portalId)?.cards.find(item =>
+      item.id === card.id && item.type === 'upcoming'), fields, portalId) : card ? null : fields => {
       const type = fields.cardType.value;
       const owner = portalById(portalId);
       if (!owner || !choices.some(([key]) => key === type)) return false;
@@ -623,7 +625,7 @@ function editPortalCard(portal, card, portalId, pin) {
       if (Object.hasOwn(portalCardTints, tint)) next.tint = tint;
       if (fields.cardTab) next.tabId = fields.cardTab.value;
       owner.cards.push(next);
-    }, 'Add card', {headingAction, secondaryAction});
+    }, editsUpcoming ? 'Save changes' : 'Add card', {headingAction, secondaryAction});
   if (!card) {
     const picker = editor.querySelector('[name="cardType"]');
     const title = editor.querySelector('[name="cardTitle"]');
@@ -654,7 +656,7 @@ function editPortalCard(portal, card, portalId, pin) {
     const current = currentCard();
     if (current) editReadingPool(portalId, current);
   });
-  editor.querySelector('[data-edit-upcoming]')?.addEventListener('click', () => editUpcomingSettings(portalId, card.id));
+  if (editsUpcoming) bindUpcomingFields(editor, dialog.querySelector('[type="submit"]'), portalId);
   editor.querySelector('[data-edit-dashboard-routine]')?.addEventListener('click', () => editDashboardRoutine(portalId, card.id));
   editor.querySelector('[data-edit-single-photo]')?.addEventListener('click', () => {
     const current = currentCard();

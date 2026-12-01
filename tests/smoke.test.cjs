@@ -1380,7 +1380,7 @@ test('Upcoming can scope an Area card to one task list and update its original t
   assert.match(markup(), /Other task/);
   assert.doesNotMatch(markup(), /Record a tape/);
   hq.run("state.areas[0].cards.at(-1).upcoming.taskScope = [state.areas[0].id, 'tasks', 'area-task']");
-  hq.run("editUpcomingSettings(state.areas[0].id, state.areas[0].cards.at(-1).id)");
+  hq.run("editPortalCard(state.areas[0], state.areas[0].cards.at(-1), state.areas[0].id)");
   assert.match(hq.select('#fields').innerHTML, /selected>Tasks · Next actions/);
   assert.doesNotMatch(markup(), /Other task/);
   hq.change({toggle: 'area-task', area, card: 'tasks', id: 'next'}, true);
@@ -1474,13 +1474,18 @@ test('Around NYC categories and Dashboard filters work independently and survive
   hq.submitEditor({upcomingDays: '7', upcomingSources: JSON.stringify({tasks: null, nyc: null})});
   assert.match(hq.select('#fields [data-upcoming-error]').textContent, /Add a source/);
   assert.match(hq.view(), /Upcoming birthday/);
-  hq.submitEditor({upcomingDays: '7', upcomingSources: JSON.stringify({tasks: null, nyc: 'stage'})});
+  hq.submitEditor({upcomingDays: '7', upcomingSources: JSON.stringify({tasks: null, nyc: ['stage']})});
   assert.match(hq.view(), /Ticket lottery/);
   assert.doesNotMatch(hq.view(), /Upcoming birthday|Free concert/);
+  hq.clickButton({edit: 'dashboard-upcoming'});
+  hq.submitEditor({upcomingDays: '7', upcomingSources: JSON.stringify({tasks: null, nyc: ['stage', 'music']})});
+  assert.match(hq.view(), /Free concert/);
+  assert.match(hq.view(), /Ticket lottery/);
   const restored = openHq();
   await restored.restore(await hq.export());
   assert.match(restored.view(), /Ticket lottery/);
-  assert.doesNotMatch(restored.view(), /Upcoming birthday|Free concert/);
+  assert.match(restored.view(), /Free concert/);
+  assert.doesNotMatch(restored.view(), /Upcoming birthday/);
   restored.location.hash = '#' + restored.state().areas[0].id;
   restored.run('render()');
   assert.match(restored.view(), /Ticket lottery/);
@@ -1551,7 +1556,7 @@ test('Dashboard and Area use the same collapsed chronological event list', () =>
   const beforeSave = hq.run('renderDashboardRoundup(eventNow)');
   hq.clickButton({edit: 'dashboard-upcoming'});
   assert.match(hq.select('#fields').innerHTML, /<option value="7" selected>7<\/option>/);
-  hq.submitEditor({upcomingDays: '7', upcomingSources: JSON.stringify({tasks: [], nyc: ''})});
+  hq.submitEditor({upcomingDays: '7', upcomingSources: JSON.stringify({tasks: [], nyc: []})});
   assert.equal(hq.run('renderDashboardRoundup(eventNow)'), beforeSave);
   const area = hq.run('renderUpcomingSections(eventConfig, {now: eventNow})');
   assert.equal(area, markup);
