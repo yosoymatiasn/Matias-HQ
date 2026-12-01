@@ -466,11 +466,8 @@ function taskLists(data) {
   return lists;
 }
 
-function renderUpcomingTaskGroups(taskScope, today, days, hideFocused, routines, now) {
-  const tomorrow = localDateOffset(today, 1);
+function renderUpcomingTaskRows(taskScope, today, days, hideFocused, routines, now) {
   const end = localDateOffset(today, days);
-  const due = [];
-  const later = [];
   const lists = taskLists(state);
   const priorities = hideFocused ? todayPlan(today)?.priorities ?? [] : [];
   const focused = new Map(priorities.flatMap(priority => {
@@ -489,10 +486,8 @@ function renderUpcomingTaskGroups(taskScope, today, days, hideFocused, routines,
     return [{item, list, date}];
   }));
   upcoming.sort((a, b) => a.date.localeCompare(b.date));
-  for (const {item, list, date} of upcoming) {
+  return upcoming.map(({item, list, date}) => {
     const {type, areaId, cardId, name, href} = list;
-    const rows = date <= tomorrow ? due : later;
-    rows.push(row(item, false, type, areaId, cardId, {date, today, now, name, href}));
-  }
-  return {due, later};
+    return row(item, false, type, areaId, cardId, {date, today, now, name, href});
+  });
 }

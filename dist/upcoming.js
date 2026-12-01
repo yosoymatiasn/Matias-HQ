@@ -46,23 +46,18 @@ document.addEventListener('click', event => {
 function renderUpcomingSections(config, {now = new Date(), builtin = false} = {}) {
   const today = day(now);
   const sections = [];
-  const taskRows = rows => `<ul class="upcoming-task-list">${rows.join('')}</ul>`;
   for (const [kind, label] of [['tasks', 'Tasks'], ['routines', 'Routine steps']]) {
     if (!config.kinds.includes(kind)) continue;
-    const {due, later} = renderUpcomingTaskGroups(config.taskScope, today, config.days, builtin, kind === 'routines', now);
-    if (!due.length && !later.length) continue;
+    const rows = renderUpcomingTaskRows(config.taskScope, today, config.days, builtin, kind === 'routines', now);
+    if (!rows.length) continue;
 
-    const onlyLater = builtin && !due.length;
-    const laterOpen = document.querySelector(`.dashboard-roundup .roundup-later[data-roundup-kind="${kind}"]`)?.open;
-    const item = kind === 'routines' ? 'step' : 'task';
-    const laterLabel = onlyLater ? `<strong>${label}</strong><small>· ${later.length} later</small>`
-      : `Later <small>${later.length} ${item}${later.length === 1 ? '' : 's'}</small>`;
-    const tasks = builtin ? [due.length ? taskRows(due) : '',
-      later.length ? `<details class="roundup-later" data-roundup-kind="${kind}"${laterOpen ? ' open' : ''}>
-        <summary>${laterLabel}</summary>
-        ${taskRows(later)}
-      </details>` : ''].join('') : taskRows([...due, ...later]);
-    sections.push(`<section class="roundup-section">${onlyLater ? '' : `<h3>${label}</h3>`}${tasks}</section>`);
+    const list = `<ul class="upcoming-task-list">${rows.join('')}</ul>`;
+    const open = document.querySelector(`.dashboard-roundup .roundup-tasks[data-roundup-kind="${kind}"]`)?.open ?? true;
+    const content = builtin ? `<details class="roundup-tasks" data-roundup-kind="${kind}"${open ? ' open' : ''}>
+      <summary><strong>${label}</strong><small>· ${rows.length}</small></summary>
+      ${list}
+    </details>` : `<h3>${label}</h3>${list}`;
+    sections.push(`<section class="roundup-section">${content}</section>`);
   }
   if (config.kinds.includes('birthdays')) {
     const birthdays = renderUpcomingBirthdays(today, config.days);

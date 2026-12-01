@@ -1555,26 +1555,32 @@ test('Dashboard collapses the full chronological event list under one header', (
   assert.equal((area.match(/class="nyc-upcoming-name"/g) ?? []).length, 5);
 });
 
-test('Dashboard puts the task heading in the disclosure when all tasks are due later', () => {
+test('Dashboard shows all scoped tasks in one disclosure that starts open', () => {
   const hq = openHq();
   createArea(hq, 'Studio');
   const area = hq.state().areas[0].id;
-  hq.submitInline({add: 'area-task', area, card: 'tasks'}, 'Send the tape');
-  hq.run("state.areas[0].tasks[0].dueDate = '2026-12-04'");
+  for (const text of ['Send the tape', 'Check the script', 'Review next month']) {
+    hq.submitInline({add: 'area-task', area, card: 'tasks'}, text);
+  }
+  hq.run(`
+    state.areas[0].tasks[0].dueDate = '2026-12-04';
+    state.areas[0].tasks[1].dueDate = '2026-12-01';
+    state.areas[0].tasks[2].dueDate = '2026-12-20';
+  `);
   const render = () => hq.run(`
     renderUpcomingSections(defaultUpcomingSettings(DASHBOARD_PORTAL_ID),
       {builtin: true, now: new Date('2026-12-01T15:00:00Z')})
   `);
-  const later = render();
-  assert.doesNotMatch(later, /<h3>Tasks<\/h3>/);
-  assert.match(later, /<summary><strong>Tasks<\/strong><small>· 1 later<\/small><\/summary>/);
-  assert.match(later, /Send the tape/);
-  hq.run("state.areas[0].tasks[0].dueDate = '2026-12-01'");
-  const due = render();
-  assert.match(due, /<h3>Tasks<\/h3>/);
-  assert.match(due, /class="task-row-actions">\s*<button[^>]*focus-pick-compact/);
-  assert.match(due, /class="task-row-meta"[\s\S]*data-urgency="today"/);
-  assert.doesNotMatch(due, /data-task-date-trigger/);
+  const markup = render();
+  assert.match(markup, /<details class="roundup-tasks" data-roundup-kind="tasks" open>/);
+  assert.match(markup, /<summary><strong>Tasks<\/strong><small>· 2<\/small><\/summary>/);
+  assert.match(markup, /Check the script[\s\S]*Send the tape/);
+  assert.doesNotMatch(markup, /Review next month|Later/);
+  assert.match(markup, /class="task-row-actions">\s*<button[^>]*focus-pick-compact/);
+  assert.match(markup, /class="task-row-meta"[\s\S]*data-urgency="today"/);
+  assert.doesNotMatch(markup, /data-task-date-trigger/);
+  hq.select('.dashboard-roundup .roundup-tasks[data-roundup-kind="tasks"]').open = false;
+  assert.match(render(), /<details class="roundup-tasks" data-roundup-kind="tasks">/);
 });
 
 test('a repeating task has its own dated completion in Focus, Upcoming, and History', async () => {
