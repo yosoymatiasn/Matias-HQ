@@ -9,6 +9,7 @@
 - Lead with the fields and actions people need for the usual workflow. Group specialized settings in a clearly labeled disclosure, and open it when a hidden field needs attention.
 - Put recurrence and date controls behind Schedule in general-purpose editors. Show the saved date or repeat pattern in the collapsed row when it helps.
 - Use plain field labels across dialogs. Let fields be blank when the workflow allows it. Keep delete and remove actions visible in the footer. Use the shared line chevron for expandable settings.
+- Use a pencil to edit an individual item. Use the ellipsis for card and section settings.
 
 ## First version
 Home priorities and tasks, eight editable life areas, per-area tasks, daily routine definitions and completion, external resources, lightweight notes, add/delete areas, JSON backup and restore, browser-local persistence and responsive layout.

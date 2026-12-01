@@ -103,7 +103,7 @@ function taskDetailsLabel(type) {
 function taskRowDetailsButton(text, type) {
   const label = taskDetailsLabel(type);
   return `<button type="button" class="portal-icon-button task-row-details" data-task-open data-inline-task-details
-    aria-label="${label} for ${esc(text)}" title="${label}" aria-haspopup="dialog"><span aria-hidden="true">⋯</span></button>`;
+    aria-label="${label} for ${esc(text)}" title="${label}" aria-haspopup="dialog"><span aria-hidden="true">✎</span></button>`;
 }
 
 document.addEventListener('click', event => {

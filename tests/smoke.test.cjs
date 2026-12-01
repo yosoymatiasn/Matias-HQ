@@ -266,7 +266,8 @@ test('grocery reminders keep Focus and task details together in the compact acti
   const view = hq.view();
   assert.equal((view.match(/class="task-row-actions"/g) ?? []).length, 4);
   assert.doesNotMatch(view, /task-row-secondary|<span>Focus<\/span>/);
-  assert.match(view, /class="task-row-actions">\s*<button[^>]*focus-pick-compact[\s\S]*?Task details for protein/);
+  assert.match(view, /class="task-row-actions">\s*<button[^>]*focus-pick-compact[\s\S]*?Task details for protein"[^>]*><span aria-hidden="true">✎<\/span>/);
+  assert.match(view, /Options for Grocery list"[^>]*><span aria-hidden="true">⋯<\/span>/);
   hq.clickButton({focusTask: 'area-task', area: '#pinboard', card: hq.run('groceries.id'), id: 'protein'});
   assert.match(hq.view(), /aria-label="Focus for today: protein"[^>]*aria-pressed="true"/);
 });
