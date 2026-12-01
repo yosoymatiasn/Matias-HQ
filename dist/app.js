@@ -442,8 +442,9 @@ function quickLaunchRows(area, items, card, layout) {
         <span class="link-visual-text">${esc(link.name)}<small>${obsidian ? 'Obsidian' : esc(url.hostname)}</small></span>
       </a>
       <div>
-        <button type="button" aria-label="Edit ${esc(link.name)}" data-edit="link" data-card="${esc(card)}" data-id="${esc(link.id)}">✎</button>
-        <button type="button" aria-label="Delete ${esc(link.name)}" data-remove="link" data-card="${esc(card)}" data-id="${esc(link.id)}" data-area="${esc(area)}">×</button>
+        <button type="button" class="portal-icon-button" aria-label="Edit ${esc(link.name)}" data-edit="link" data-card="${esc(card)}" data-id="${esc(link.id)}"><span aria-hidden="true">✎</span></button>
+        <button type="button" class="portal-icon-button row-remove" aria-label="Delete ${esc(link.name)}"
+          data-remove="link" data-card="${esc(card)}" data-id="${esc(link.id)}" data-area="${esc(area)}"></button>
       </div>
     </div>`;
   }).join('');

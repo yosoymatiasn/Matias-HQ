@@ -57,8 +57,6 @@ button:hover,a:hover{opacity:1}
 .resource:hover, .resource:focus-within{border-color:var(--outline);background:var(--field-hover)}
 .resource>a{flex:1;min-width:0;overflow-wrap:anywhere;padding:4px 0}
 .resource>div{display:flex;flex-shrink:0}
-.resource button{width:36px;min-height:40px;border-radius:6px}
-.resource button:hover{background:var(--hover)}
 .resource small{font-size:11px;margin-top:5px;overflow-wrap:anywhere}
 .link-visual {
   position: relative;
@@ -542,22 +540,6 @@ dialog{padding:24px}
 .focus-priority-copy > small, .focus-priority-copy details { display: block; color: var(--muted); font-size: 12px; }
 .focus-priority-copy details summary { cursor: pointer; }
 .focus-task-actions { display: flex; align-items: start; align-self: start; }
-.focus-remove {
-  display: grid;
-  place-items: center;
-  align-self: start;
-  width: 32px;
-  height: 32px;
-  margin-top: -4px;
-  padding: 0;
-  border-radius: 5px;
-  color: var(--muted);
-  font: 19px/1 system-ui, sans-serif;
-}
-.focus-remove:hover, .focus-remove:focus-visible { color: var(--ink); }
-@media (pointer: coarse) {
-  .focus-remove { width: 44px; height: 44px; margin-top: -10px; }
-}
 .focus-add { min-height: 36px; margin-top: 6px; padding-inline: 0; color: var(--green); }
 .focus-choices { display: grid; gap: 2px; max-height: 42dvh; overflow-y: auto; }
 .focus-choice { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 9px 8px; border-radius: 6px; text-align: left; overflow-wrap: anywhere; }
@@ -979,10 +961,10 @@ dialog details[open]:not(.history-add-input) > summary::before { transform: rota
   .task-link-fields button { grid-column: 2; grid-row: 2; }
 }
 @media (hover: hover) and (pointer: fine) {
-  .focus-pick:not([aria-pressed="true"]), .focus-remove { opacity: 0; }
+  .focus-pick:not([aria-pressed="true"]), .focus-task-actions .row-remove { opacity: 0; }
   .row:hover .focus-pick, .row:focus-within .focus-pick,
   .upcoming-task:hover .focus-pick, .upcoming-task:focus-within .focus-pick,
-  .focus-priority:hover .focus-remove, .focus-priority:focus-within .focus-remove { opacity: 1; }
+  .focus-priority:is(:hover, :focus-within) .focus-task-actions .row-remove { opacity: 1; }
 }
 
 /* Around NYC */
@@ -1255,6 +1237,15 @@ dialog .nyc-checkboxes input { width: 16px; min-height: auto; margin: 0; accent-
 }
 .portal-details { font-size: 17px; }
 .portal-icon-button:hover, .portal-icon-button:focus-visible { background: var(--hover); color: var(--green); }
+.row-remove::before, .row-remove::after {
+  content: "";
+  grid-area: 1 / 1;
+  inline-size: 12px;
+  border-block-start: 1.5px solid currentColor;
+  transform: rotate(45deg);
+}
+.row-remove::after { transform: rotate(-45deg); }
+.row-remove:is(:hover, :focus-visible) { color: var(--ink); }
 .portal-add-card {
   display: flex;
   align-items: center;

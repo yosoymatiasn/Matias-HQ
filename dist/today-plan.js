@@ -271,8 +271,8 @@ ${esc(intention)}</textarea>
           </div>
           <div class="focus-task-actions">
             ${inline ? taskRowDetailsButton(text, type) : ''}
-            <button type="button" class="focus-remove" data-remove-today="${esc(priority.id)}"
-              aria-label="Remove from Today’s Focus: ${esc(text)}"><span aria-hidden="true">×</span></button>
+            <button type="button" class="portal-icon-button row-remove" data-remove-today="${esc(priority.id)}"
+              aria-label="Remove from Today’s Focus: ${esc(text)}"></button>
           </div>
         </li>`;
       }).join('')}
