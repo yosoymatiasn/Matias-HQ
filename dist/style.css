@@ -596,6 +596,24 @@ dialog{padding:24px}
 .untitled-note .dashboard-card-heading { margin-inline-end: auto; }
 .dashboard-card-origin { justify-self: start; color: var(--muted); font-size: 12px; }
 .dashboard-card-origin:hover { color: var(--green); text-decoration: underline; text-underline-offset: 2px; }
+dialog details:not(.history-add-input) > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+  cursor: pointer;
+}
+dialog details:not(.history-add-input) > summary::-webkit-details-marker { display: none; }
+dialog details:not(.history-add-input) > summary::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 1px 1px 0 0;
+  transform: rotate(45deg);
+}
+dialog details[open]:not(.history-add-input) > summary::before { transform: rotate(135deg); }
 #edit-title:focus { outline: none; }
 #edit-heading-action:empty, #edit-secondary-action:empty { display: none; }
 #edit-secondary-action { margin-inline-end: auto; }
@@ -723,28 +741,12 @@ dialog{padding:24px}
 .action-weekdays { display: flex; flex-wrap: wrap; gap: 4px 12px; }
 #editor .editor-disclosure { margin-top: 14px; border-top: 1px solid var(--divider); }
 #editor .editor-disclosure > summary {
-  display: flex;
-  align-items: center;
-  gap: 8px;
   min-height: 44px;
   padding-inline: 4px;
   border-radius: 6px;
-  list-style: none;
   color: var(--muted);
   font-size: 13px;
-  cursor: pointer;
 }
-#editor .editor-disclosure > summary::-webkit-details-marker { display: none; }
-#editor .editor-disclosure > summary::before {
-  content: "";
-  flex: none;
-  width: 6px;
-  height: 6px;
-  border: solid currentColor;
-  border-width: 1px 1px 0 0;
-  transform: rotate(45deg);
-}
-#editor .editor-disclosure[open] > summary::before { transform: rotate(135deg); }
 #editor .editor-disclosure > summary:is(:hover, :focus-visible) { color: var(--green); }
 .editor-disclosure-body { padding-inline-start: 14px; border-inline-start: 1px solid var(--line); }
 #editor .editor-disclosure-body .task-links-editor { margin-top: 8px; }
