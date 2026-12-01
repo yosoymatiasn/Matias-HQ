@@ -708,13 +708,35 @@ dialog details[open]:not(.history-add-input) > summary::before,
 .upcoming-card .roundup-sections { gap: 10px; }
 .upcoming-card .roundup-section + .roundup-section { padding-top: 10px; }
 .upcoming-config, .upcoming-sources { min-width: 0; padding: 0; margin: 0; border: 0; }
-#editor .upcoming-view-settings > summary {
-  padding-inline: 0;
+#editor .editor-disclosure.upcoming-view-settings > summary {
+  position: relative;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 3px 12px;
+  padding: 12px 4px 12px 18px;
   color: var(--ink);
   font-weight: 600;
+  line-height: 20px;
+}
+#editor .upcoming-view-settings > summary::before {
+  position: absolute;
+  inset-block-start: 19px;
+  inset-inline-start: 4px;
 }
 .upcoming-view-label { white-space: nowrap; }
-.upcoming-view-settings > summary > .editor-disclosure-value { color: var(--muted); font-weight: 400; line-height: 1.4; }
+.upcoming-view-settings > summary > .editor-disclosure-value {
+  width: max-content;
+  max-width: 100%;
+  margin-inline-start: 0;
+  color: var(--muted);
+  font-weight: 400;
+  line-height: 1.5;
+  text-align: start;
+}
+.upcoming-view-settings > summary > .editor-disclosure-value > span {
+  display: inline-block;
+  max-width: 100%;
+}
 .upcoming-view-settings[open] > summary > [data-upcoming-summary] { display: none; }
 #editor .upcoming-view-settings > .editor-disclosure-body {
   padding: 0;
