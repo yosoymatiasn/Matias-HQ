@@ -71,7 +71,8 @@ function renderPortalTabs(portal, portalId) {
           ` data-reorder-item="${esc(tab.id)}"`)).join('')}
       </nav>
       ${people ? '' : `<div class="portal-tab-actions">
-        <button type="button" class="text-button portal-tab-add" data-edit="new-tab" aria-haspopup="dialog"><span aria-hidden="true">+</span> Add tab</button>
+        <button type="button" class="portal-icon-button portal-tab-add" data-edit="new-tab"
+          aria-label="Add tab" title="Add tab" aria-haspopup="dialog"><span aria-hidden="true">+</span></button>
         ${canRename ? `<details class="portal-tab-menu">
           <summary class="portal-icon-button" aria-label="Options for ${esc(active.title)}" title="Tab options">⋯</summary>
           <div><button type="button" class="text-button" data-edit="rename-tab">Rename tab</button>
@@ -86,6 +87,20 @@ function renderPortalTabs(portal, portalId) {
     </form>` : ''}
   </div>`;
 }
+
+document.addEventListener('click', event => {
+  const menu = document.querySelector('.portal-tab-menu[open]');
+  if (menu && !menu.contains(event.target)) menu.open = false;
+});
+
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || event.defaultPrevented || document.querySelector('dialog[open]')) return;
+  const menu = document.querySelector('.portal-tab-menu[open]');
+  if (!menu) return;
+  event.preventDefault();
+  menu.open = false;
+  menu.querySelector('summary')?.focus({preventScroll: true});
+});
 
 function addPortalTab(portal) {
   portalEditor('Add tab', '<label>Tab name<input name="tabTitle" maxlength="250" required autofocus></label>', fields => {

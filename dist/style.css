@@ -1990,8 +1990,7 @@ dialog .avatar-picker-option { position: relative; margin: 0; cursor: pointer; }
   .portal-tab-list a, .area-options { min-height: 44px; }
 }
 .portal-tab-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
-.portal-tab-add { min-height: 40px; padding-inline: 8px; color: var(--green); white-space: nowrap; }
-.portal-tab-add span { margin-inline-end: 3px; }
+.portal-tab-add { font-size: 19px; }
 .portal-tab-menu { position: relative; }
 .portal-tab-menu summary { list-style: none; }
 .portal-tab-menu summary::-webkit-details-marker { display: none; }
