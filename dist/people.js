@@ -176,7 +176,7 @@ function editPerson(id) {
         ${birthdayMonths.map((name, index) => `<option value="${index + 1}"${birthday?.month === index + 1 ? ' selected' : ''}>${name}</option>`).join('')}
       </select></label>
       <label>Day<input type="number" name="birthDay" min="1" max="31" value="${esc(birthday?.day)}"></label>
-      <label>Year (optional)<input type="number" name="birthYear" min="1" max="9999" value="${esc(birthday?.year)}"></label>
+      <label>Year<input type="number" name="birthYear" min="1" max="9999" value="${esc(birthday?.year)}"></label>
     </fieldset>
     ${optionalField('Obsidian note link', 'personObsidian', person?.obsidian)}
     ${person ? '<button type="button" class="text-button nyc-delete" data-delete-person>Delete person</button>' : ''}`, fields => {

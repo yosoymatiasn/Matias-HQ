@@ -596,6 +596,7 @@ dialog{padding:24px}
 .untitled-note .dashboard-card-heading { margin-inline-end: auto; }
 .dashboard-card-origin { justify-self: start; color: var(--muted); font-size: 12px; }
 .dashboard-card-origin:hover { color: var(--green); text-decoration: underline; text-underline-offset: 2px; }
+#edit-title:focus { outline: none; }
 #edit-heading-action:empty, #edit-secondary-action:empty { display: none; }
 #edit-secondary-action { margin-inline-end: auto; }
 #editor:has(.card-settings-fields) .editor-heading {
@@ -721,7 +722,6 @@ dialog{padding:24px}
 .action-schedule:not(:has(option[value="weekly"]:checked)) .action-weekdays { display: none; }
 .action-weekdays { display: flex; flex-wrap: wrap; gap: 4px 12px; }
 #editor .editor-disclosure { margin-top: 14px; border-top: 1px solid var(--divider); }
-#editor:has(.editor-disclosure) #edit-title:focus { outline: none; }
 #editor .editor-disclosure > summary {
   display: flex;
   align-items: center;
@@ -748,7 +748,6 @@ dialog{padding:24px}
 #editor .editor-disclosure > summary:is(:hover, :focus-visible) { color: var(--green); }
 .editor-disclosure-body { padding-inline-start: 14px; border-inline-start: 1px solid var(--line); }
 #editor .editor-disclosure-body .task-links-editor { margin-top: 8px; }
-#editor .editor-disclosure-body .task-details-delete { min-height: 36px; padding-inline: 0; }
 #editor .action-weekdays label { display: flex; align-items: center; gap: 5px; margin: 0; min-height: 36px; }
 #editor .action-weekdays input { width: 16px; min-height: 0; margin: 0; accent-color: var(--green); }
 .action-repeat-label { color: var(--muted); font-size: 12px; }

@@ -292,7 +292,7 @@ document.addEventListener('click', event => {
 });
 
 function taskNotesField(task) {
-  return `<label class="task-notes-field">Notes (optional)
+  return `<label class="task-notes-field">Notes
     <textarea name="taskNotes" rows="3" maxlength="${taskNotesLimit}">${esc(task.notes)}</textarea>
   </label>`;
 }
@@ -385,7 +385,7 @@ function editTaskDate(type, areaId, cardId, id) {
   const reminder = type === PERSON_TASK_TYPE || areaId === PINBOARD_ROUTE;
   const area = type === 'area-task' && areaId !== DASHBOARD_PORTAL_ID && areaId !== PROFILE_ROUTE ? portalById(areaId) : undefined;
   const destinations = area ? area.cards.filter(card => card.type === 'tasks' && card.id !== cardId) : [];
-  const moveField = destinations.length ? `<label>Move to (optional)<select name="taskDestination">
+  const moveField = destinations.length ? `<label>Move to<select name="taskDestination">
     <option value="">Keep in this card</option>
     ${destinations.map(card => {
       const tab = tabForCard(area, card);
@@ -405,7 +405,6 @@ function editTaskDate(type, areaId, cardId, id) {
           ${linksField}
           ${routineReadingField(item, rotations)}
           ${musicField}
-          ${deleteAction}
         </div>
       </details>`
     : linksField + scheduleField + musicField + moveField;
@@ -444,7 +443,7 @@ function editTaskDate(type, areaId, cardId, id) {
     updateActionSchedule(current, type, areaId, cardId, schedule);
     snapshotTodayTask(current, type, areaId, cardId);
     if (destinationId) moveAreaTask(areaId, cardId, destinationId, id);
-  }, 'Save changes', {secondaryAction: !routine && usesInlineTaskEdit(type) ? deleteAction : ''});
+  }, 'Save changes', {secondaryAction: usesInlineTaskEdit(type) ? deleteAction : ''});
   const deleteButton = dialog.querySelector('[data-delete-edited-task]');
   deleteButton?.addEventListener('click', event => {
     const items = collection(type, areaId, cardId);

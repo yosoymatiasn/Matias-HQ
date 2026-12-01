@@ -369,7 +369,7 @@ function editProfileItem(portalId, card, item, addCard, galleryCard = card) {
   </div>`;
   const editor = portalEditor(item ? `Edit ${label}` : `Add ${label}`,
     imagePreview + (single ? extra + framing : cropControls) +
-    optionalField(single ? 'Caption (optional)' : label === 'headshot' ? 'Look or use (optional)' : 'Photo title (optional)', 'itemTitle', item?.title) +
+    optionalField(single ? 'Caption' : label === 'headshot' ? 'Look or use' : 'Photo title', 'itemTitle', item?.title) +
     (single ? '' : `<label>Note<textarea name="itemDetail" maxlength="800">${esc(item?.detail)}</textarea></label>`) +
     (single ? '' : extra) + (item && !single ? '<button type="button" class="text-button nyc-delete" data-delete-profile-item>Remove item</button>' : ''),
     fields => {

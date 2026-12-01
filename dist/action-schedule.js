@@ -52,7 +52,7 @@ function actionScheduleField(item, type) {
     <label>Repeat<select name="actionRepeat">
       ${Object.entries(actionRepeatModes).map(([mode, label]) => `<option value="${mode}"${mode === repeat ? ' selected' : ''}>${label}</option>`).join('')}
     </select></label>
-    <label class="action-due-field">Due date (optional)<input type="date" name="dueDate" value="${esc(item.dueDate)}"></label>
+    <label class="action-due-field">Due date<input type="date" name="dueDate" value="${esc(item.dueDate)}"></label>
     <fieldset class="action-weekdays"><legend>Days of the week</legend>
       ${[1, 2, 3, 4, 5, 6, 0].map(day => `<label><input type="checkbox" name="actionDay${day}"${item.schedule?.days?.includes(day) ? ' checked' : ''}>
         ${actionWeekdays[day]}</label>`).join('')}

@@ -203,7 +203,7 @@ function renderDailyRoutine(card) {
 
 function createDailyRoutine() {
   dismissSidebarDrawer();
-  return portalEditor('New routine', optionalField('Name (optional)', 'name'), fields => {
+  return portalEditor('New routine', optionalField('Name', 'name'), fields => {
     const title = fields.name.value.trim().slice(0, 250);
     const card = makePortalCard('routine', title);
     state.daily.cards.push(card);

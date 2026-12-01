@@ -129,7 +129,7 @@ function renderMusicFavorites(card, portalId) {
 }
 
 function musicTaskField(task) {
-  return `<label>Spotify song or album (optional)
+  return `<label>Spotify song or album
     <input type="text" inputmode="url" name="taskMusic" maxlength="400" value="${esc(spotifyLink(task.spotify))}" placeholder="Paste a Spotify link">
   </label>`;
 }

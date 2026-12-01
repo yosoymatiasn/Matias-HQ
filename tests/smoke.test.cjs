@@ -545,7 +545,9 @@ test('routine steps share the inline editor across their source and live views',
   assert.match(hq.run('renderDashboardBoard(new Date())'), /aria-label="Edit title of Vocal warm-up"/);
   assert.equal(openHq(hq.storage).state().areas[0].cards.find(card => card.title === 'Practice').items[0].text, 'Vocal warm-up');
   hq.run('editTaskDate(source.type, source.area, source.card, source.id)');
-  assert.match(hq.select('#fields').innerHTML, /<details class="editor-disclosure">\s*<summary>Additional actions<\/summary>[\s\S]*?Delete step[\s\S]*?<\/details>/);
+  assert.match(hq.select('#fields').innerHTML, /<details class="editor-disclosure">\s*<summary>Additional actions<\/summary>/);
+  assert.doesNotMatch(hq.select('#fields').innerHTML, /Delete step|\(optional\)/);
+  assert.match(hq.select('#edit-secondary-action').innerHTML, /Delete step/);
 });
 
 test('inline title edits save on blur or Enter, cancel on Escape, and can clear the title', () => {

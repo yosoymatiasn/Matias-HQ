@@ -505,7 +505,7 @@ function editPortalCard(portal, card, portalId, pin) {
   const standalone = portalId === DAILY_ROUTINES_ID;
   const single = card?.photoLayout === 'single';
   const choices = portalCardChoices(portal, portalId);
-  const titleField = card ? '' : '<label>Title (optional)<input name="cardTitle" maxlength="250"></label>';
+  const titleField = card ? '' : '<label>Title<input name="cardTitle" maxlength="250"></label>';
   const initialType = {type: choices[0][0]};
   const widthCard = card && isPhotoGallery(card) ? {...card, width: photoGalleryWidth(portalId, card)}
     : card?.type === 'reading' && portalId === 'spanish' && card.id === 'reading' && !card.width ? {...card, width: 'wide'} : card;
@@ -535,10 +535,9 @@ function editPortalCard(portal, card, portalId, pin) {
     </select></label><button type="button" class="text-button" data-move-card disabled>Move card</button>
   </div>` : '';
   const canScheduleRoutine = card?.type === 'routine' && (standalone || state.areas.includes(portal));
-  const routineNote = card?.type === 'routine' ? `<details class="nyc-edit-details card-routine-note">
-    <summary>Routine note</summary>
-    <textarea name="routineNote" aria-label="Routine note" placeholder="Add a note…">${esc(card.note)}</textarea>
-  </details>` : '';
+  const routineNote = card?.type === 'routine' ? `<label class="card-routine-note">Routine note
+    <textarea name="routineNote" rows="2" placeholder="Add a note…">${esc(card.note)}</textarea>
+  </label>` : '';
   const schedule = canScheduleRoutine ? `<button class="card-settings-action" type="button" data-edit-dashboard-routine>
     <span>On Dashboard</span>
     <span>${esc(dashboardRoutineLabel(dashboardRoutineSettings(portalId, card)))} <span aria-hidden="true">›</span></span>
@@ -568,7 +567,7 @@ function editPortalCard(portal, card, portalId, pin) {
   </div>` : '';
   const linkIcon = card?.type === 'links' ? linkVisualFields(card.visual, false, 'Card icon') : '';
   const settingsFields = card
-    ? group(photoAction + readingAction + upcoming + schedule + routineNote + linkLayout)
+    ? group(photoAction + readingAction + upcoming + routineNote + schedule + linkLayout)
       + group(galleryLayout) + group((galleryLayout ? '' : width) + colors + linkIcon) + group(tabPicker + destination)
     : types + titleField + upcoming + width + colors + tabPicker;
   const editor = portalEditor(card ? 'Card settings' : 'Add a card',
