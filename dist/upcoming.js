@@ -17,7 +17,9 @@ function validUpcomingSettings(config) {
 }
 
 function renderUpcomingNyc(events, {builtin, compact}) {
-  const renderList = rows => renderNycUpcomingList(rows, !compact, !compact);
+  const renderList = rows => renderNycUpcomingList(rows, {
+    showEndTime: !compact, showDate: !compact, quietCalendar: builtin,
+  });
   if (!builtin) return renderList(events);
 
   const preview = [];
@@ -48,15 +50,19 @@ function renderUpcomingSections(config, {now = new Date(), builtin = false, comp
   for (const [kind, label] of [['tasks', 'Tasks'], ['routines', 'Routine steps']]) {
     if (!config.kinds.includes(kind)) continue;
     const {due, later} = renderUpcomingTaskGroups(config.taskScope, today, config.days, builtin, kind === 'routines', now);
-    if (due.length || later.length) {
-      const laterOpen = document.querySelector('.dashboard-roundup .roundup-later')?.open;
-      const tasks = builtin ? [due.length ? taskRows(due) : '',
-        later.length ? `<details class="roundup-later"${laterOpen ? ' open' : ''}>
-          <summary>${compact ? 'Later this week' : 'Later'} <small>${later.length} ${later.length === 1 ? 'task' : 'tasks'}</small></summary>
-          ${taskRows(later)}
-        </details>` : ''].join('') : taskRows([...due, ...later]);
-      sections.push(`<section class="roundup-section"><h3>${label}</h3>${tasks}</section>`);
-    }
+    if (!due.length && !later.length) continue;
+
+    const onlyLater = builtin && !due.length;
+    const laterOpen = document.querySelector(`.dashboard-roundup .roundup-later[data-roundup-kind="${kind}"]`)?.open;
+    const item = kind === 'routines' ? 'step' : 'task';
+    const laterLabel = onlyLater ? `<strong>${label}</strong><small>· ${later.length} later</small>`
+      : `${compact ? 'Later this week' : 'Later'} <small>${later.length} ${item}${later.length === 1 ? '' : 's'}</small>`;
+    const tasks = builtin ? [due.length ? taskRows(due) : '',
+      later.length ? `<details class="roundup-later" data-roundup-kind="${kind}"${laterOpen ? ' open' : ''}>
+        <summary>${laterLabel}</summary>
+        ${taskRows(later)}
+      </details>` : ''].join('') : taskRows([...due, ...later]);
+    sections.push(`<section class="roundup-section">${onlyLater ? '' : `<h3>${label}</h3>`}${tasks}</section>`);
   }
   if (config.kinds.includes('birthdays')) {
     const birthdays = renderUpcomingBirthdays(today, config.days);

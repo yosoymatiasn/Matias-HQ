@@ -1540,10 +1540,29 @@ test('Dashboard previews two distinct events and keeps every other occurrence in
   assert.equal((preview.match(/class="nyc-upcoming-name"/g) ?? []).length, 2);
   assert.match(preview, /Play reading[\s\S]*Open rehearsal/);
   assert.doesNotMatch(preview, /Matinee/);
+  assert.match(preview, /aria-label="Add to Google Calendar for Play reading">\+ Calendar<\/a>/);
   assert.match(more, /Show 3 more events[\s\S]*Play reading[\s\S]*Matinee[\s\S]*Play reading/);
   const area = hq.run('renderUpcomingSections(eventConfig, {now: eventNow})');
   assert.doesNotMatch(area, /roundup-nyc-more/);
   assert.equal((area.match(/class="nyc-upcoming-name"/g) ?? []).length, 5);
+});
+
+test('Dashboard puts the task heading in the disclosure when all tasks are due later', () => {
+  const hq = openHq();
+  createArea(hq, 'Studio');
+  const area = hq.state().areas[0].id;
+  hq.submitInline({add: 'area-task', area, card: 'tasks'}, 'Send the tape');
+  hq.run("state.areas[0].tasks[0].dueDate = '2026-12-04'");
+  const render = () => hq.run(`
+    renderUpcomingSections(defaultUpcomingSettings(DASHBOARD_PORTAL_ID),
+      {builtin: true, now: new Date('2026-12-01T15:00:00Z')})
+  `);
+  const later = render();
+  assert.doesNotMatch(later, /<h3>Tasks<\/h3>/);
+  assert.match(later, /<summary><strong>Tasks<\/strong><small>· 1 later<\/small><\/summary>/);
+  assert.match(later, /Send the tape/);
+  hq.run("state.areas[0].tasks[0].dueDate = '2026-12-01'");
+  assert.match(render(), /<h3>Tasks<\/h3>/);
 });
 
 test('a repeating task has its own dated completion in Focus, Upcoming, and History', async () => {

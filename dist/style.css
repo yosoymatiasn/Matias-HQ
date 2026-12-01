@@ -713,7 +713,9 @@ dialog details[open]:not(.history-add-input) > summary::before,
   display: grid;
   gap: 14px;
 }
-.dashboard-roundup .panel-head { margin-bottom: 16px; }
+.dashboard-roundup .panel-head { margin-bottom: 12px; }
+.dashboard-roundup .roundup-sections { gap: 10px; }
+.dashboard-roundup .roundup-section + .roundup-section { padding-top: 10px; }
 .upcoming-config, .upcoming-kinds { min-width: 0; padding: 0; margin: 0; border: 0; }
 .upcoming-kinds { display: flex; flex-wrap: wrap; gap: 3px 14px; }
 .upcoming-kinds legend { padding: 0; font-size: 12px; color: var(--muted); }
@@ -759,6 +761,8 @@ dialog details[open]:not(.history-add-input) > summary::before,
 .roundup-nyc-more { border-top: 1px solid var(--upcoming-divider); }
 .roundup-nyc-more:not([open]) summary span:last-child, .roundup-nyc-more[open] summary span:first-child { display: none; }
 .roundup-later summary small { font-size: inherit; }
+.roundup-later summary strong { font-weight: 650; }
+.roundup-later summary strong + small { margin-inline-start: -4px; }
 .upcoming-task {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -1172,12 +1176,26 @@ dialog .nyc-checkboxes input { width: 16px; min-height: auto; margin: 0; accent-
 }
 .dashboard-roundup .nyc-upcoming-link {
   grid-template: 'name' auto 'when' auto / minmax(0, 1fr);
-  gap: 2px;
-  padding-block: 8px;
+  flex-basis: 0;
+  gap: 1px;
+  padding-block: 6px;
 }
 .dashboard-roundup .nyc-upcoming-name { grid-area: name; font-weight: 500; }
-.dashboard-roundup .nyc-upcoming-name small { display: inline; margin-inline-start: 5px; color: var(--muted); }
+.dashboard-roundup .nyc-upcoming-name small {
+  display: inline;
+  margin-inline-start: 5px;
+  color: var(--muted);
+  font-size: 11px;
+}
 .dashboard-roundup .nyc-upcoming-when { grid-area: when; color: var(--muted); }
+.dashboard-roundup .nyc-calendar-link { flex: none; padding-inline: 6px; font-size: 11px; }
+@media (hover: hover) and (pointer: fine) {
+  .dashboard-roundup .nyc-calendar-link { opacity: 0; pointer-events: none; }
+  .dashboard-roundup .nyc-upcoming-row:is(:hover, :focus-within) .nyc-calendar-link {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
 .dashboard-roundup .birthday-list a { margin-inline: -8px; }
 @media (max-width: 380px) {
   .nyc-schedule-pair { grid-template-columns: minmax(0, 1fr); gap: 0; }

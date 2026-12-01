@@ -152,12 +152,12 @@ function renderNycUpcoming(entries) {
           `<button type="button" class="nyc-filter" data-nyc-range="${id}" aria-pressed="${nycEventRange === id}">${label}</button>`).join('')}
       </div>
     </div>
-    ${events.length ? renderNycUpcomingList(events, true) : '<p class="empty">No saved events in this range.</p>'}
+    ${events.length ? renderNycUpcomingList(events, {showEndTime: true}) : '<p class="empty">No saved events in this range.</p>'}
     ${events.length ? '<p class="nyc-upcoming-note">Check the listing before heading out.</p>' : ''}
   </section>`;
 }
 
-function renderNycUpcomingList(events, showEndTime = false, showDate = false) {
+function renderNycUpcomingList(events, {showEndTime = false, showDate = false, quietCalendar = false} = {}) {
   return `<ul class="nyc-upcoming-list">
       ${events.map(event => {
         const {date, offset, entry, schedule} = event;
@@ -165,6 +165,8 @@ function renderNycUpcomingList(events, showEndTime = false, showDate = false) {
         const time = schedule.time ? nycTimeText(schedule.time) : '';
         const hours = showEndTime && schedule.endTime ? `${time}–${nycTimeText(schedule.endTime)}` : time;
         const draft = nycCalendarDraft(event);
+        const calendarLabel = quietCalendar ? '+ Calendar' : 'Add to calendar';
+        const calendarName = quietCalendar ? 'Add to Google Calendar' : calendarLabel;
         return `<li class="nyc-upcoming-row"${offset === 0 && schedule.endTime ? ` data-nyc-ends="${esc(schedule.endTime)}"` : ''}>
           <a class="nyc-upcoming-link" href="${esc(schedule.url || entry.url)}" target="_blank" rel="noopener noreferrer">
             <span class="nyc-upcoming-when">${when}${hours ? ` · ${hours}` : ''}</span>
@@ -173,7 +175,7 @@ function renderNycUpcomingList(events, showEndTime = false, showDate = false) {
             </span>
           </a>
           ${draft ? `<a class="nyc-calendar-link" href="${esc(draft)}" target="_blank" rel="noopener noreferrer"
-            aria-label="Add to calendar for ${esc(schedule.label || entry.name)}">Add to calendar</a>` : ''}
+            aria-label="${calendarName} for ${esc(schedule.label || entry.name)}">${calendarLabel}</a>` : ''}
         </li>`;
       }).join('')}
     </ul>`;
