@@ -1434,9 +1434,12 @@ dialog .nyc-checkboxes input { width: 16px; min-height: auto; margin: 0; accent-
 .profile-gallery {
   --gallery-ratio: 1;
   --gallery-tile-width: 128px;
+  --gallery-gap: 10px;
   display: grid;
-  grid-template-columns: repeat(auto-fill, min(100%, var(--gallery-tile-width)));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--gallery-tile-width)), 1fr));
+  gap: var(--gallery-gap);
+  /* Stop stretching sparse galleries when there is room for another whole tile. */
+  max-inline-size: calc(var(--gallery-photo-count) * (var(--gallery-tile-width) + var(--gallery-gap)) + var(--gallery-tile-width));
 }
 .profile-gallery[data-gallery-shape="landscape"] { --gallery-ratio: 3 / 2; }
 .profile-gallery[data-gallery-shape="portrait"] { --gallery-ratio: 4 / 5; }

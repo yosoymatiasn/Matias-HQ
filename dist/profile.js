@@ -259,7 +259,7 @@ function renderProfileCard(portalId, card, head) {
   const add = `<button type="button" class="portal-icon-button profile-gallery-add" data-edit="profile-item"
     data-card="${esc(card.id)}" aria-label="Add ${label}" title="Add ${label}" aria-haspopup="dialog"><span aria-hidden="true">+</span></button>`;
   return `${head(add)}
-    ${items.length ? `<div class="profile-gallery" data-gallery-shape="${galleryTileShape(card)}"
+    ${items.length ? `<div class="profile-gallery" data-gallery-shape="${galleryTileShape(card)}" style="--gallery-photo-count:${items.length}"
       data-gallery-size="${card.galleryThumbnailSize ?? 'small'}" data-reorder-group
       data-reorder-list="card-item" data-reorder-area="${esc(portalId)}" data-reorder-card="${esc(card.id)}"
       data-reorder-layout="grid">
