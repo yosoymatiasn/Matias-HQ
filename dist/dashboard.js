@@ -1,17 +1,14 @@
 const dashboardColumns = window.matchMedia('(min-width: 1001px)');
 
-function renderDashboardRoundup(now) {
-  const saved = state.dashboard.upcoming;
-  const config = saved ?? defaultUpcomingSettings(DASHBOARD_PORTAL_ID);
-  const sections = renderUpcomingSections(config, {now, builtin: true});
-  if (!sections && !saved) return '';
-  return `<section class="panel dashboard-roundup" ${cardGridItemAttributes('dashboard:upcoming', 'left')} aria-labelledby="dashboard-roundup-title">
-    <div class="panel-head portal-card-head" data-reorder-handle><h2 id="dashboard-roundup-title">Coming up</h2>
-      <button type="button" class="portal-icon-button card-options" id="dashboard-upcoming-settings"
-        data-edit="dashboard-upcoming" aria-label="Coming up filters" aria-haspopup="dialog" title="Coming up filters">⋯</button>
-    </div>
-    ${sections || '<p class="empty">Nothing coming up.</p>'}
-  </section>`;
+function renderDashboardRoundup(now, hideFocused = false) {
+  const card = {id: 'dashboard:upcoming', title: 'Coming up', type: 'upcoming', items: [],
+    upcoming: state.dashboard.upcoming};
+  const head = `<div class="panel-head portal-card-head" data-reorder-handle><h2>Coming up</h2>
+    <button type="button" class="portal-icon-button card-options" id="dashboard-upcoming-settings"
+      data-edit="dashboard-upcoming" aria-label="Coming up filters" aria-haspopup="dialog" title="Coming up filters">⋯</button>
+  </div>`;
+  return portalCardMarkup(state.dashboard, DASHBOARD_PORTAL_ID, card, undefined, undefined,
+    {id: card.id, column: 'left'}, {now, hideFocused, hideEmpty: !card.upcoming, head});
 }
 
 function validRoutineTime(time) {
@@ -216,7 +213,8 @@ function pruneDashboardPins(data) {
 function renderDashboardBoard(now) {
   const cards = state.dashboard.cards;
   const focus = focusPanel();
-  const roundup = renderDashboardRoundup(now);
+  const upcomingContext = {now, hideFocused: Boolean(focus)};
+  const roundup = renderDashboardRoundup(now, upcomingContext.hideFocused);
   const time = dashboardRoutineTime(now);
   const routines = renderDashboardRoutines(time);
   const cardMarkup = (entry, index) => {
@@ -227,7 +225,7 @@ function renderDashboardBoard(now) {
     const id = scheduled ? dashboardRoutineGridId(source.areaId, card.id) : dashboardGridCardId(entry.id);
     const column = entry.dashboardColumn ?? (scheduled || index % 2 === 0 ? 'right' : 'left');
     return portalCardMarkup(source?.area ?? state.dashboard, source?.areaId ?? DASHBOARD_PORTAL_ID,
-      card, source ? entry : undefined, time, {id, column});
+      card, source ? entry : undefined, time, {id, column}, upcomingContext);
   };
   const markup = cards.map(cardMarkup);
   // Scheduled pins share the same initial row priority as routines added directly.

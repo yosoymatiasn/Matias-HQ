@@ -1528,7 +1528,7 @@ test('NYC event rows link to Google Calendar drafts using the occurrence time an
   assert.doesNotMatch(row, /nyc-upcoming-arrow|nyc-calendar-icon/);
 });
 
-test('Dashboard collapses the full chronological event list under one header', () => {
+test('Dashboard and Area use the same collapsed chronological event list', () => {
   const hq = openHq();
   hq.run(`
     state.nyc = [{
@@ -1542,14 +1542,11 @@ test('Dashboard collapses the full chronological event list under one header', (
     const eventConfig = {kinds: ['nyc'], days: 7, taskScope: [], nycCategory: ''};
     const eventNow = new Date('2026-12-01T15:00:00Z');
   `);
-  const markup = hq.run('renderUpcomingSections(eventConfig, {builtin: true, now: eventNow})');
-  const [header, list] = markup.split('<div id="roundup-nyc-events"');
-  assert.doesNotMatch(header, /class="nyc-upcoming-name"/);
-  assert.match(header, /aria-expanded="false" aria-controls="roundup-nyc-events">\s*<strong>Around NYC<\/strong><small>· 5<\/small>\s*<\/button>/);
-  assert.doesNotMatch(header, /href="#around-nyc"/);
-  assert.match(list, /^ hidden>/);
-  assert.match(list, /aria-label="Add to Google Calendar for Play reading">\+ Calendar<\/a>/);
-  assert.deepEqual([...list.matchAll(/class="nyc-upcoming-name">([^\n]+)/g)].map(match => match[1]),
+  const markup = hq.run('renderUpcomingSections(eventConfig, {hideFocused: true, now: eventNow})');
+  assert.match(markup, /<details class="roundup-disclosure" data-roundup-kind="nyc">/);
+  assert.match(markup, /<strong>Around NYC<\/strong><small>· 5<\/small>/);
+  assert.match(markup, /aria-label="Add to Google Calendar for Play reading">\+ Calendar<\/a>/);
+  assert.deepEqual([...markup.matchAll(/class="nyc-upcoming-name">([^\n]+)/g)].map(match => match[1]),
     ['Play reading', 'Play reading', 'Open rehearsal', 'Matinee', 'Play reading']);
   const beforeSave = hq.run('renderDashboardRoundup(eventNow)');
   hq.clickButton({edit: 'dashboard-upcoming'});
@@ -1557,8 +1554,7 @@ test('Dashboard collapses the full chronological event list under one header', (
   hq.submitEditor({upcomingDays: '7', upcomingSources: JSON.stringify({tasks: [], nyc: ''})});
   assert.equal(hq.run('renderDashboardRoundup(eventNow)'), beforeSave);
   const area = hq.run('renderUpcomingSections(eventConfig, {now: eventNow})');
-  assert.doesNotMatch(area, /roundup-nyc-toggle/);
-  assert.equal((area.match(/class="nyc-upcoming-name"/g) ?? []).length, 5);
+  assert.equal(area, markup);
 });
 
 test('Dashboard shows all scoped tasks in one disclosure that starts open', () => {
@@ -1575,18 +1571,28 @@ test('Dashboard shows all scoped tasks in one disclosure that starts open', () =
   `);
   const render = () => hq.run(`
     renderUpcomingSections(defaultUpcomingSettings(DASHBOARD_PORTAL_ID),
-      {builtin: true, now: new Date('2026-12-01T15:00:00Z')})
+      {hideFocused: true, viewKey: 'dashboard', now: new Date('2026-12-01T15:00:00Z')})
   `);
   const markup = render();
-  assert.match(markup, /<details class="roundup-tasks" data-roundup-kind="tasks" open>/);
+  assert.match(markup, /<details class="roundup-disclosure" data-roundup-kind="tasks" open>/);
   assert.match(markup, /<summary><strong>Tasks<\/strong><small>· 2<\/small><\/summary>/);
   assert.match(markup, /Check the script[\s\S]*Send the tape/);
   assert.doesNotMatch(markup, /Review next month|Later/);
   assert.match(markup, /class="task-row-actions">\s*<button[^>]*focus-pick-compact/);
   assert.match(markup, /class="task-row-meta"[\s\S]*data-urgency="today"/);
   assert.doesNotMatch(markup, /data-task-date-trigger/);
-  hq.select('.dashboard-roundup .roundup-tasks[data-roundup-kind="tasks"]').open = false;
-  assert.match(render(), /<details class="roundup-tasks" data-roundup-kind="tasks">/);
+  hq.run(`
+    const queryAll = document.querySelectorAll;
+    document.querySelectorAll = selector => selector === '[data-upcoming-view]' ? [
+      {dataset: {upcomingView: 'another-card'}, querySelector: () => ({open: true})},
+      {dataset: {upcomingView: 'dashboard'}, querySelector: () => ({open: false})},
+    ] : queryAll(selector);
+  `);
+  assert.match(render(), /<details class="roundup-disclosure" data-roundup-kind="tasks">/);
+  assert.match(hq.run(`
+    renderUpcomingSections(defaultUpcomingSettings(DASHBOARD_PORTAL_ID),
+      {viewKey: 'another-card', now: new Date('2026-12-01T15:00:00Z')})
+  `), /<details class="roundup-disclosure" data-roundup-kind="tasks" open>/);
 });
 
 test('a repeating task has its own dated completion in Focus, Upcoming, and History', async () => {
@@ -1616,7 +1622,7 @@ test('a repeating task has its own dated completion in Focus, Upcoming, and Hist
   assert.equal(hq.run('todayPlan().priorities[0].status'), 'done');
   assert.equal(hq.run('dailyEntry(today).tasks[0].text'), 'Warm up');
   assert.equal(hq.run('nextActionDate(repeating, "area-task", area.id, "tasks", today)'), hq.run('tomorrow'));
-  const upcoming = hq.run('renderUpcomingSections(defaultUpcomingSettings(DASHBOARD_PORTAL_ID), {builtin: true})');
+  const upcoming = hq.run('renderUpcomingSections(defaultUpcomingSettings(DASHBOARD_PORTAL_ID), {hideFocused: true})');
   assert.match(upcoming, /Warm up/);
   assert.match(upcoming, /data-action-date="[^"]+" disabled/);
   assert.match(upcoming, /Due tomorrow/);

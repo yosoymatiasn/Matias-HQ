@@ -571,8 +571,7 @@ dialog{padding:24px}
 .dashboard-card-origin { justify-self: start; color: var(--muted); font-size: 12px; }
 .dashboard-card-origin:hover { color: var(--green); text-decoration: underline; text-underline-offset: 2px; }
 dialog details:not(.history-add-input) > summary,
-.roundup-tasks > summary,
-.roundup-nyc-toggle {
+.roundup-disclosure > summary {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -580,10 +579,9 @@ dialog details:not(.history-add-input) > summary,
   cursor: pointer;
 }
 dialog details:not(.history-add-input) > summary::-webkit-details-marker,
-.roundup-tasks > summary::-webkit-details-marker { display: none; }
+.roundup-disclosure > summary::-webkit-details-marker { display: none; }
 dialog details:not(.history-add-input) > summary::before,
-.roundup-tasks > summary::before,
-.roundup-nyc-toggle::before {
+.roundup-disclosure > summary::before {
   content: "";
   flex: none;
   width: 6px;
@@ -593,8 +591,7 @@ dialog details:not(.history-add-input) > summary::before,
   transform: rotate(45deg);
 }
 dialog details[open]:not(.history-add-input) > summary::before,
-.roundup-tasks[open] > summary::before,
-.roundup-nyc-toggle[aria-expanded="true"]::before { transform: rotate(135deg); }
+.roundup-disclosure[open] > summary::before { transform: rotate(135deg); }
 #edit-title:focus { outline: none; }
 #edit-heading-action:empty, #edit-secondary-action:empty { display: none; }
 #edit-secondary-action { margin-inline-end: auto; }
@@ -707,9 +704,9 @@ dialog details[open]:not(.history-add-input) > summary::before,
   display: grid;
   gap: 14px;
 }
-.dashboard-roundup .panel-head { margin-bottom: 12px; }
-.dashboard-roundup .roundup-sections { gap: 10px; }
-.dashboard-roundup .roundup-section + .roundup-section { padding-top: 10px; }
+.upcoming-card .panel-head { margin-bottom: 12px; }
+.upcoming-card .roundup-sections { gap: 10px; }
+.upcoming-card .roundup-section + .roundup-section { padding-top: 10px; }
 .upcoming-config, .upcoming-sources { min-width: 0; padding: 0; margin: 0; border: 0; }
 .upcoming-sources legend { padding: 0; color: var(--muted); font-size: 12px; }
 .upcoming-source-controls { display: grid; gap: 6px; margin-top: 7px; }
@@ -749,16 +746,16 @@ dialog details[open]:not(.history-add-input) > summary::before,
 .roundup-section h3 a:hover { color: var(--green); text-decoration: underline; text-underline-offset: 3px; }
 .roundup-section h3 a span { color: var(--muted); font-size: 12px; }
 .upcoming-task-list, .history-actions { margin: 0; padding: 0; list-style: none; }
-.roundup-tasks > summary, .roundup-nyc-toggle {
+.roundup-disclosure > summary {
   width: fit-content;
   padding: 7px 0;
   color: var(--muted);
   font-size: 12px;
 }
-:is(.roundup-tasks > summary, .roundup-nyc-toggle):is(:hover, :focus-visible) { color: var(--green); }
-:is(.roundup-tasks > summary, .roundup-nyc-toggle) small { font-size: inherit; }
-:is(.roundup-tasks > summary, .roundup-nyc-toggle) strong { font-weight: 650; }
-:is(.roundup-tasks > summary, .roundup-nyc-toggle) strong + small { margin-inline-start: -4px; }
+.roundup-disclosure > summary:is(:hover, :focus-visible) { color: var(--green); }
+.roundup-disclosure > summary small { font-size: inherit; }
+.roundup-disclosure > summary strong { font-weight: 650; }
+.roundup-disclosure > summary strong + small { margin-inline-start: -4px; }
 .birthday-list, .people-list { margin: 0; padding: 0; list-style: none; }
 .birthday-list li + li { border-top: 1px solid var(--divider); }
 .birthday-list a, .people-list a {
@@ -1155,29 +1152,29 @@ dialog .nyc-checkboxes input { width: 16px; min-height: auto; margin: 0; accent-
   .nyc-upcoming-link { grid-template-columns: minmax(0, 1fr); }
   .nyc-upcoming-name small { display: block; margin-left: 0; }
 }
-.dashboard-roundup .nyc-upcoming-link {
+.upcoming-card .nyc-upcoming-link {
   grid-template: 'name' auto 'when' auto / minmax(0, 1fr);
   flex-basis: 0;
   gap: 1px;
   padding-block: 6px;
 }
-.dashboard-roundup .nyc-upcoming-name { grid-area: name; font-weight: 500; }
-.dashboard-roundup .nyc-upcoming-name small {
+.upcoming-card .nyc-upcoming-name { grid-area: name; font-weight: 500; }
+.upcoming-card .nyc-upcoming-name small {
   display: inline;
   margin-inline-start: 5px;
   color: var(--muted);
   font-size: 11px;
 }
-.dashboard-roundup .nyc-upcoming-when { grid-area: when; color: var(--muted); }
-.dashboard-roundup .nyc-calendar-link { flex: none; padding-inline: 6px; font-size: 11px; }
+.upcoming-card .nyc-upcoming-when { grid-area: when; color: var(--muted); }
+.upcoming-card .nyc-calendar-link { flex: none; padding-inline: 6px; font-size: 11px; }
 @media (hover: hover) and (pointer: fine) {
-  .dashboard-roundup .nyc-calendar-link { opacity: 0; pointer-events: none; }
-  .dashboard-roundup .nyc-upcoming-row:is(:hover, :focus-within) .nyc-calendar-link {
+  .upcoming-card .nyc-calendar-link { opacity: 0; pointer-events: none; }
+  .upcoming-card .nyc-upcoming-row:is(:hover, :focus-within) .nyc-calendar-link {
     opacity: 1;
     pointer-events: auto;
   }
 }
-.dashboard-roundup .birthday-list a { margin-inline: -8px; }
+.upcoming-card .birthday-list a { margin-inline: -8px; }
 @media (max-width: 380px) {
   .nyc-schedule-pair { grid-template-columns: minmax(0, 1fr); gap: 0; }
 }

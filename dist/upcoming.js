@@ -16,48 +16,22 @@ function validUpcomingSettings(config) {
     (taskScope.length !== 3 || ['area-task', PERSON_TASK_TYPE, 'routine'].includes(taskScope[2]));
 }
 
-function renderUpcomingNyc(events, builtin) {
-  const renderList = rows => renderNycUpcomingList(rows, {
-    showEndTime: true, showDate: true, quietCalendar: builtin,
-  });
-  if (!builtin) return `<section class="roundup-section">
-    <h3><a href="${NYC_ROUTE}">Around NYC <span aria-hidden="true">↗</span></a></h3>
-    ${renderList(events)}
-  </section>`;
-
-  const open = document.querySelector('.roundup-nyc-toggle')?.getAttribute('aria-expanded') === 'true';
-  return `<section class="roundup-section roundup-nyc">
-    <button type="button" class="roundup-nyc-toggle" aria-expanded="${open}" aria-controls="roundup-nyc-events">
-      <strong>Around NYC</strong><small>· ${events.length}</small>
-    </button>
-    <div id="roundup-nyc-events"${open ? '' : ' hidden'}>${renderList(events)}</div>
-  </section>`;
-}
-
-document.addEventListener('click', event => {
-  const toggle = event.target.closest('.roundup-nyc-toggle');
-  if (!toggle) return;
-  const open = toggle.getAttribute('aria-expanded') === 'true';
-  const section = toggle.closest('.roundup-nyc');
-  toggle.setAttribute('aria-expanded', String(!open));
-  section.querySelector('#roundup-nyc-events').hidden = open;
-});
-
-function renderUpcomingSections(config, {now = new Date(), builtin = false} = {}) {
+function renderUpcomingSections(config, {now = new Date(), hideFocused = false, viewKey = ''} = {}) {
   const today = day(now);
   const sections = [];
-  for (const [kind, label] of [['tasks', 'Tasks'], ['routines', 'Routine steps']]) {
-    if (!config.kinds.includes(kind)) continue;
-    const rows = renderUpcomingTaskRows(config.taskScope, today, config.days, builtin, kind === 'routines', now);
-    if (!rows.length) continue;
-
-    const list = `<ul class="upcoming-task-list">${rows.join('')}</ul>`;
-    const open = document.querySelector(`.dashboard-roundup .roundup-tasks[data-roundup-kind="${kind}"]`)?.open ?? true;
-    const content = builtin ? `<details class="roundup-tasks" data-roundup-kind="${kind}"${open ? ' open' : ''}>
-      <summary><strong>${label}</strong><small>· ${rows.length}</small></summary>
+  const previous = [...document.querySelectorAll('[data-upcoming-view]')]
+    .find(view => view.dataset.upcomingView === viewKey);
+  const disclosure = (kind, count, list) => {
+    const open = previous?.querySelector(`[data-roundup-kind="${kind}"]`)?.open ?? (kind !== 'nyc');
+    return `<section class="roundup-section"><details class="roundup-disclosure" data-roundup-kind="${kind}"${open ? ' open' : ''}>
+      <summary><strong>${upcomingKinds[kind]}</strong><small>· ${count}</small></summary>
       ${list}
-    </details>` : `<h3>${label}</h3>${list}`;
-    sections.push(`<section class="roundup-section">${content}</section>`);
+    </details></section>`;
+  };
+  for (const kind of ['tasks', 'routines']) {
+    if (!config.kinds.includes(kind)) continue;
+    const rows = renderUpcomingTaskRows(config.taskScope, today, config.days, hideFocused, kind === 'routines', now);
+    if (rows.length) sections.push(disclosure(kind, rows.length, `<ul class="upcoming-task-list">${rows.join('')}</ul>`));
   }
   if (config.kinds.includes('birthdays')) {
     const birthdays = renderUpcomingBirthdays(today, config.days);
@@ -66,9 +40,11 @@ function renderUpcomingSections(config, {now = new Date(), builtin = false} = {}
   if (config.kinds.includes('nyc')) {
     const entries = nycEntries().filter(entry => !config.nycCategory || entry.section === config.nycCategory);
     const events = nycOccurrences(entries, now, config.days);
-    if (events.length) sections.push(renderUpcomingNyc(events, builtin));
+    if (events.length) sections.push(disclosure('nyc', events.length, renderNycUpcomingList(events, {
+      showEndTime: true, showDate: true, quietCalendar: true,
+    })));
   }
-  return sections.length ? `<div class="roundup-sections">${sections.join('')}</div>` : '';
+  return sections.length ? `<div class="roundup-sections" data-upcoming-view="${esc(viewKey)}">${sections.join('')}</div>` : '';
 }
 
 function upcomingSourceControls(sources, portalId) {

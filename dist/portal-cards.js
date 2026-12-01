@@ -355,7 +355,7 @@ function portalCardAddButton(card, action, label) {
   </button>`;
 }
 
-function portalCardMarkup(portal, portalId, card, pin, time, placement) {
+function portalCardMarkup(portal, portalId, card, pin, time, placement, context = {}) {
   const items = portalCardItems(portal, card);
   const cardId = esc(card.id);
   const person = isPersonPortal(portal);
@@ -405,8 +405,11 @@ ${esc(note)}</textarea>`;
   } else if (card.type === 'reading') {
     body = renderReadingCard(portalId, card, head);
   } else if (card.type === 'upcoming') {
-    const sections = renderUpcomingSections(card.upcoming ?? defaultUpcomingSettings(portalId));
-    body = `${head()}${sections || '<p class="empty">Nothing coming up.</p>'}`;
+    const viewKey = JSON.stringify([portalId, placement?.id ?? card.id]);
+    const sections = renderUpcomingSections(card.upcoming ?? defaultUpcomingSettings(portalId),
+      {now: context.now, hideFocused: context.hideFocused, viewKey});
+    if (!sections && context.hideEmpty) return '';
+    body = `${context.head ?? head()}${sections || '<p class="empty">Nothing coming up.</p>'}`;
   } else {
     body = renderProfileCard(portalId, card, head);
   }
@@ -415,7 +418,8 @@ ${esc(note)}</textarea>`;
   const readingStyle = card.type === 'reading'
     ? ` reading-rotation${(card.width ?? (legacyReading ? 'wide' : 'full')) === 'wide' ? ' reading-rotation--wide' : ''}` : '';
   const untitledNote = card.type === 'notes' && !card.title.trim();
-  const style = readingStyle || (wideGallery ? ' profile-photos' : untitledNote ? ' untitled-note' : '');
+  const style = readingStyle || (wideGallery ? ' profile-photos' : untitledNote ? ' untitled-note' :
+    card.type === 'upcoming' ? ' upcoming-card' : '');
   const dropAttributes = taskDrop ? ` data-task-drop-area="${esc(portalId)}" data-task-drop-card="${cardId}"` : '';
   const availability = pin && card.type === 'routine' ? dashboardRoutineAttributes(portalId, card, time) : '';
   const readingAttributes = readingStyle && readingLocale(portalId) === 'es'
