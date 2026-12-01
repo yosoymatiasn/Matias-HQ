@@ -219,6 +219,8 @@ function valid(data) {
   return (spanishReadingOffset === undefined || (Number.isSafeInteger(spanishReadingOffset) && spanishReadingOffset >= 0)) &&
     validDashboardPortal(data.dashboard) && validLegacyShortcuts(data.shortcuts) &&
     validDailyData(data.dayHistory, data.dailyInputs) && validFocus(data.focus) && validNyc(data.nyc, data.nycCategories) &&
+    validNyc(data.nycArchive, data.nycCategories) &&
+    !(data.nycArchive ?? []).some(entry => data.nyc?.some(active => active.id === entry.id)) &&
     (profile === undefined || profile && validProfileAvatar(profile.avatar) && validPortalCards(profile.cards, true) &&
       (profile.areaId === undefined || typeof profile.areaId === 'string') &&
       (profile.dashboardGallery === undefined || (typeof profile.dashboardGallery?.areaId === 'string' &&
@@ -323,23 +325,60 @@ function confirmHqAction(message, action = 'Remove') {
   });
 }
 let toastTimer;
+const pendingUndo = [];
+
 function toast(message, undo) {
+  const now = Date.now();
+  while (pendingUndo.length && pendingUndo[0].expires <= now) pendingUndo.shift();
+  if (undo) pendingUndo.push({message, undo, expires: now + 10_000});
+  const notice = pendingUndo.at(-1);
   const container = document.querySelector('#toast');
   const action = document.querySelector('#toast-undo');
-  document.querySelector('#toast-message').textContent = message;
-  action.hidden = !undo;
-  action.onclick = undo ? () => {
-    action.onclick = null;
-    action.hidden = true;
-    undo();
+  const toastParent = document.querySelector('#editor[open]') ?? document.body;
+  if (container.parentElement && container.parentElement !== toastParent) toastParent.append(container);
+  document.querySelector('#toast-message').textContent = notice?.message ?? message ?? '';
+  action.hidden = !notice;
+  action.onclick = notice ? () => {
+    pendingUndo.pop();
+    if (Date.now() < notice.expires) notice.undo();
+    else toast();
   } : null;
-  container.classList.add('show');
+  const show = Boolean(notice || message);
+  container.classList.toggle('show', show);
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => {
-    container.classList.remove('show');
-    action.hidden = true;
-    action.onclick = null;
-  }, undo ? 10_000 : 4500);
+  if (show) toastTimer = setTimeout(() => toast(), notice ? notice.expires - now : 4500);
+}
+
+function restoreListPosition(items, item, index, previousId, nextId) {
+  const before = items.findIndex(entry => entry.id === nextId);
+  const after = items.findIndex(entry => entry.id === previousId);
+  const position = before >= 0 ? before : after >= 0 ? after + 1 : Math.min(index, items.length);
+  items.splice(position, 0, item);
+}
+
+function removeListItem(findItems, id, label, {onRemove, onRestore, refresh = render,
+    removed = `${label} deleted.`, restored = `${label} restored.`} = {}) {
+  const items = findItems();
+  const index = items?.findIndex(item => item.id === id) ?? -1;
+  if (index < 0) return false;
+  const restoreId = state.restoreId;
+  const previousId = items[index - 1]?.id;
+  const nextId = items[index + 1]?.id;
+  const [item] = items.splice(index, 1);
+  onRemove?.(item);
+  save();
+  refresh();
+  toast(storageOK ? removed : 'Item removed here. Browser storage is unavailable.', () => {
+    const destination = state.restoreId === restoreId && findItems();
+    if (!destination) return toast('The original list is unavailable.');
+    if (destination.some(entry => entry.id === id)) return toast('This item is already in the list.');
+    restoreListPosition(destination, item, index, previousId, nextId);
+    onRestore?.(item);
+    save();
+    refresh();
+    if (storageOK) toast(restored);
+  });
+  return true;
 }
 function currentPortalId() {
   if (location.hash === PROFILE_ROUTE) return personalPhotoPortal()?.id ?? '';
@@ -390,8 +429,8 @@ function row(item, done, type, area = '', card = '') {
         data-task-date-trigger aria-haspopup="dialog" aria-expanded="false" title="Change due date">${timing}</button>` : timing}${music}</div>` : ''}</div>
     <div class="task-row-actions">
       ${todayTaskAction(item, type, area, card, {compact: true})}
-      ${inline ? taskRowDetailsButton(item.text, type)
-        : `<button type="button" class="remove" aria-label="Delete ${esc(item.text)}" data-remove="${type}" ${attributes}>×</button>`}
+      ${inline ? taskRowDetailsButton(item.text, type) : ''}
+      ${taskRemoveButton(item, type, area, card)}
     </div>
   </div>`;
 }
@@ -567,12 +606,11 @@ document.addEventListener('click', event => {
     return;
   }
   if (removeToday) {
-    const plan = todayPlan();
-    if (!plan) return;
-    plan.priorities = plan.priorities.filter(priority => priority.id !== removeToday);
-    save();
-    render();
-    document.querySelector('#today-add-task')?.focus({preventScroll: true});
+    const date = day();
+    if (removeListItem(() => todayPlan(date)?.priorities, removeToday, 'Focus item', {
+      removed: 'Removed from Today’s Focus.',
+      restored: 'Restored to Today’s Focus.',
+    }) && event.detail === 0) document.querySelector('#toast-undo').focus({preventScroll: true});
     return;
   }
   if (todayShort) {
@@ -616,23 +654,27 @@ document.addEventListener('click', event => {
     save();
     return;
   }
-  if (remove) {
-    const items = collection(remove, area, card);
-    if (!items) return;
-    const index = items.findIndex(item => item.id === id);
-    if (index < 0) return;
-    if (['area-task', PERSON_TASK_TYPE, 'priorities', 'tasks', 'routine'].includes(remove)) {
-      removeTaskWithUndo(remove, area, card, id, items, index);
-      if (event.detail === 0) document.querySelector('#toast-undo').focus({preventScroll: true});
-      return;
+  if (button.dataset.archiveNyc) {
+    if (archiveNycLink(button.dataset.archiveNyc) && event.detail === 0) {
+      document.querySelector('#toast-undo').focus({preventScroll: true});
     }
-    items.splice(index, 1);
-    save();
-    render();
+    return;
+  }
+  if (button.dataset.restoreNyc) return restoreNycLink(button.dataset.restoreNyc);
+  if (remove) {
+    const removed = ['area-task', PERSON_TASK_TYPE, 'priorities', 'tasks', 'routine'].includes(remove)
+      ? removeTaskWithUndo(remove, area, card, id)
+      : removeListItem(() => collection(remove, area, card), id, remove === 'link' ? 'Link' : 'Photo');
+    if (removed && event.detail === 0) document.querySelector('#toast-undo').focus({preventScroll: true});
+    return;
   }
   if (editType) edit(editType, id, card, pin);
 });
 let onEdit;const dialog=document.querySelector('#editor');function field(label,name,value='',textarea=false){return `<label>${label}${textarea?`<textarea name="${name}">${esc(value)}</textarea>`:`<input name="${name}" value="${esc(value)}" required maxlength="250">`}</label>`}
+dialog.addEventListener('close', () => {
+  const container = document.querySelector('#toast');
+  if (!dialog.open && container.parentElement === dialog) document.body.append(container);
+});
 function edit(type, id, cardId, pin) {
   if (type === 'dashboard-routine') return editDashboardRoutine(id, cardId);
   if (type === 'dashboard-upcoming') return editUpcomingSettings(DASHBOARD_PORTAL_ID);

@@ -29,37 +29,33 @@ function appendTask(items, text) {
   return task;
 }
 
-function removeTaskWithUndo(type, area, card, id, items, index) {
-  const [task, next] = items.slice(index, index + 2);
-  const previous = items[index - 1];
+function removeTaskWithUndo(type, area, card, id) {
+  const findTasks = () => collection(type, area, card);
+  const task = findTasks()?.find(item => item.id === id);
+  if (!task) return false;
   const date = day();
   const source = {type, area, card, id, taskKey: task.taskKey};
   const plan = todayPlan(date);
   const priority = todayPriorityFor(source, plan);
   const priorityIndex = priority ? plan.priorities.indexOf(priority) : -1;
-  const restoreId = state.restoreId;
-  items.splice(index, 1);
-  if (priority) plan.priorities.splice(priorityIndex, 1);
-  save();
-  render();
-
-  toast(storageOK ? 'Task deleted.' : 'Task removed here. Browser storage is unavailable.', () => {
-    const destination = state.restoreId === restoreId && collection(type, area, card);
-    if (!destination) return toast('The original task list is unavailable.');
-    if (destination.some(item => item.id === id)) return toast('This task is already in the list.');
-    const before = next ? destination.findIndex(item => item.id === next.id) : -1;
-    const after = previous ? destination.findIndex(item => item.id === previous.id) : -1;
-    const position = before >= 0 ? before : after >= 0 ? after + 1 : Math.min(index, destination.length);
-    destination.splice(position, 0, task);
-    const restoredPlan = todayPlan(date);
-    if (priority && restoredPlan && !todayPriorityFor(source, restoredPlan) &&
-        !restoredPlan.priorities.some(item => item.id === priority.id)) {
-      restoredPlan.priorities.splice(priorityIndex, 0, priority);
-    }
-    save();
-    render();
-    if (storageOK) toast('Task restored.');
+  return removeListItem(findTasks, id, type === 'routine' ? 'Step' : 'Task', {
+    onRemove() {
+      if (priority) plan.priorities.splice(priorityIndex, 1);
+    },
+    onRestore() {
+      const restoredPlan = todayPlan(date);
+      if (priority && restoredPlan && !todayPriorityFor(source, restoredPlan) &&
+          !restoredPlan.priorities.some(item => item.id === priority.id)) {
+        restoredPlan.priorities.splice(priorityIndex, 0, priority);
+      }
+    },
   });
+}
+
+function taskRemoveButton(item, type, area, card) {
+  return `<button type="button" class="portal-icon-button row-remove" data-remove="${esc(type)}"
+    data-area="${esc(area)}" data-card="${esc(card)}" data-id="${esc(item.id)}"
+    aria-label="Delete ${esc(item.text)}" title="Delete ${type === 'routine' ? 'step' : 'task'}"></button>`;
 }
 
 function taskDetailsAttributes(key) {
@@ -449,7 +445,7 @@ function editTaskDate(type, areaId, cardId, id) {
     const index = items?.findIndex(task => task.id === id) ?? -1;
     if (index < 0) return;
     dialog.close();
-    removeTaskWithUndo(type, areaId, cardId, id, items, index);
+    removeTaskWithUndo(type, areaId, cardId, id);
     if (event.detail === 0) document.querySelector('#toast-undo').focus({preventScroll: true});
   });
   bindTaskLinksField(editor);
@@ -520,6 +516,7 @@ function renderUpcomingTaskGroups(taskScope, today, days, hideFocused, routines,
       <div class="upcoming-task-actions">
         ${taskDueDate({dueDate: date}, today)}
         ${taskRowDetailsButton(item.text, type)}
+        ${taskRemoveButton(item, type, areaId, cardId)}
       </div>
     </li>`);
   }

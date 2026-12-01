@@ -164,6 +164,47 @@ function nycEntries() {
   return state.nyc ?? [];
 }
 
+function archiveNycLink(id) {
+  return removeListItem(nycEntries, id, 'Link', {
+    removed: 'Moved to Archive.',
+    restored: 'Link restored.',
+    onRemove(entry) {
+      (state.nycArchive ??= []).push(entry);
+    },
+    onRestore(entry) {
+      const archived = state.nycArchive?.find(item => item.id === id);
+      if (archived) entry.section = archived.section;
+      state.nycArchive = (state.nycArchive ?? []).filter(item => item.id !== id);
+    },
+  });
+}
+
+function restoreNycLink(id) {
+  const index = state.nycArchive?.findIndex(entry => entry.id === id) ?? -1;
+  if (index < 0) return;
+  const [entry] = state.nycArchive.splice(index, 1);
+  (state.nyc ??= []).push(entry);
+  save();
+  render();
+  document.querySelector('[data-nyc-archive] summary')?.focus({preventScroll: true});
+  if (storageOK) toast('Link restored.');
+}
+
+function renderNycArchive() {
+  const entries = state.nycArchive ?? [];
+  const open = document.querySelector('[data-nyc-archive]')?.open;
+  return `<details class="nyc-archive" data-nyc-archive${open ? ' open' : ''}>
+    <summary>Archive <small>${entries.length}</small></summary>
+    ${entries.length ? `<ul>${entries.map(entry => `<li>
+      <a class="nyc-entry-link" href="${esc(entry.url)}" target="_blank" rel="noopener noreferrer">
+        ${linkVisualMarkup(entry.visual, entry.url, entry.name)}<span class="link-visual-text">${esc(entry.name)}</span>
+      </a>
+      <button type="button" class="text-button" data-restore-nyc="${esc(entry.id)}"
+        aria-label="Restore ${esc(entry.name)}">Restore</button>
+    </li>`).join('')}</ul>` : '<p class="empty">No archived links.</p>'}
+  </details>`;
+}
+
 function nycMatches(entry) {
   return [...nycFilters].every(filter => filter === 'starred' ? entry.starred : entry.flags.includes(filter));
 }
@@ -176,10 +217,14 @@ function nycEntryRow(entry) {
         <a class="nyc-entry-link link-row-target" draggable="false" href="${esc(entry.url)}" target="_blank" rel="noopener noreferrer">
           ${linkVisualMarkup(entry.visual, entry.url, entry.name)}<span class="link-visual-text">${esc(entry.name)}</span>
         </a>
-        <button type="button" class="nyc-edit" data-edit="nyc" data-id="${esc(entry.id)}"
-          aria-label="Edit ${esc(entry.name)}" title="Edit link"><span aria-hidden="true">✎</span></button>
-        <button type="button" class="nyc-edit nyc-star" data-nyc-star="${esc(entry.id)}" aria-pressed="${Boolean(entry.starred)}"
-          aria-label="Star ${esc(entry.name)}" title="Toggle favorite"><span aria-hidden="true">${entry.starred ? '★' : '☆'}</span></button>
+        <div class="nyc-entry-actions">
+          <button type="button" class="nyc-edit" data-edit="nyc" data-id="${esc(entry.id)}"
+            aria-label="Edit ${esc(entry.name)}" title="Edit link"><span aria-hidden="true">✎</span></button>
+          <button type="button" class="nyc-edit nyc-star" data-nyc-star="${esc(entry.id)}" aria-pressed="${Boolean(entry.starred)}"
+            aria-label="Star ${esc(entry.name)}" title="Toggle favorite"><span aria-hidden="true">${entry.starred ? '★' : '☆'}</span></button>
+          <button type="button" class="portal-icon-button row-remove" data-archive-nyc="${esc(entry.id)}"
+            aria-label="Archive ${esc(entry.name)}" title="Move to Archive"></button>
+        </div>
       </div>
       ${entry.note ? `<p class="nyc-note">${esc(entry.note)}</p>` : ''}
       ${detail.length ? `<p class="nyc-meta">${esc(detail.join(' · '))}</p>` : ''}
@@ -229,7 +274,8 @@ function renderNycResults() {
     </div>
     ${filtered && !entries.length ? '<p class="empty">No saved links match.</p>' : ''}
     ${renderAddCardTile('new-nyc-category', 'Add category')}
-  </section>`;
+  </section>
+  ${renderNycArchive()}`;
 }
 
 function refreshNycResults() {
@@ -275,7 +321,9 @@ function editNycCategory(id) {
   }, category ? 'Save changes' : 'Add category');
   editor.querySelector('[data-delete-nyc-category]')?.addEventListener('click', async () => {
     if (!await confirmHqAction('Remove this category and move its links to Unsorted?')) return;
-    state.nyc = nycEntries().map(entry => entry.section === id ? {...entry, section: nycUnsorted.id} : entry);
+    for (const entry of [...nycEntries(), ...(state.nycArchive ?? [])]) {
+      if (entry.section === id) entry.section = nycUnsorted.id;
+    }
     state.nycCategories = state.nycCategories.filter(item => item.id !== id);
     removeCardGridSlot(state.nycLayout, id);
     save();
@@ -383,17 +431,15 @@ function editNyc(id, categoryId) {
     };
     storeNycLink(next);
   }, entry ? 'Save changes' : 'Save link', {secondaryAction: entry
-    ? '<button type="button" class="text-button nyc-delete" id="delete-nyc">Delete link</button>' : ''});
+    ? '<button type="button" class="text-button nyc-delete" id="archive-nyc">Move to Archive</button>' : ''});
   wireNycScheduleEditor(editor);
   const linkInput = editor.querySelector('[name="url"]');
   linkInput.addEventListener('input', () => linkInput.setCustomValidity(''));
 
-  dialog.querySelector('#delete-nyc')?.addEventListener('click', async () => {
-    if (!await confirmHqAction('Delete this saved link?', 'Delete')) return;
-    state.nyc = nycEntries().filter(item => item.id !== entry.id);
-    save();
+  dialog.querySelector('#archive-nyc')?.addEventListener('click', event => {
     dialog.close();
-    render();
-    document.querySelector('#nyc-save-link')?.focus();
+    if (archiveNycLink(entry.id) && event.detail === 0) {
+      document.querySelector('#toast-undo').focus({preventScroll: true});
+    }
   });
 }

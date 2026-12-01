@@ -94,13 +94,16 @@ function toggleCurrentMusicFavorite() {
   if (storageOK) toast('Saved to Favorites.');
 }
 
-function removeMusicFavorite(card, id) {
-  const index = card?.items.findIndex(track => track.id === id) ?? -1;
-  if (index < 0) return;
-  card.items.splice(index, 1);
-  save();
-  render();
-  if (storageOK) toast('Removed from Favorites.');
+function removeMusicFavorite(card, id, areaId) {
+  if (!card) return false;
+  const findCard = () => areaId
+    ? portalById(areaId)?.cards.find(entry => entry.id === card.id && entry.type === 'music-favorites')
+    : [state.dashboard, ...state.areas].flatMap(portal => portal.cards)
+      .find(entry => entry.id === card.id && entry.type === 'music-favorites');
+  return removeListItem(() => findCard()?.items, id, 'Track', {
+    removed: 'Removed from Favorites.',
+    restored: 'Restored to Favorites.',
+  });
 }
 
 function syncMusicFavoriteButton() {
@@ -123,8 +126,8 @@ function renderMusicFavorites(card, portalId) {
       <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 11 7-11 7z"/></svg>
       <span><strong>${esc(track.title)}</strong>${track.artist ? `<small>${esc(track.artist)}</small>` : ''}</span>
     </button>
-    <button type="button" class="portal-icon-button music-favorite-remove" data-remove-music-favorite="${esc(track.id)}"
-      data-favorite-area="${esc(portalId)}" data-favorite-card="${esc(card.id)}" aria-label="Remove ${esc(track.title)} from Favorites" title="Remove from Favorites">×</button>
+    <button type="button" class="portal-icon-button row-remove music-favorite-remove" data-remove-music-favorite="${esc(track.id)}"
+      data-favorite-area="${esc(portalId)}" data-favorite-card="${esc(card.id)}" aria-label="Remove ${esc(track.title)} from Favorites" title="Remove from Favorites"></button>
   </li>`).join('')}</ul>`;
 }
 
@@ -763,7 +766,8 @@ function initializeMusic() {
       const owner = portalById(favoriteArea);
       const card = owner?.cards.find(card => card.id === favoriteCard && card.type === 'music-favorites');
       const pin = remove.closest('[data-dashboard-pin]')?.dataset.dashboardPin;
-      removeMusicFavorite(card, id);
+      if (!removeMusicFavorite(card, id, favoriteArea)) return;
+      if (event.detail === 0) return document.querySelector('#toast-undo').focus({preventScroll: true});
       const panel = [...document.querySelectorAll(pin ? '[data-dashboard-pin]' : '[data-reorder-item]')]
         .find(panel => pin ? panel.dataset.dashboardPin === pin : panel.dataset.reorderItem === favoriteCard);
       (panel?.querySelector('[data-play-music]') ?? panel?.querySelector('[data-edit-card-title]'))?.focus({preventScroll: true});

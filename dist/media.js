@@ -83,7 +83,7 @@ function mediaInUse(id) {
 
 function hqLinkVisuals(data) {
   const cards = hqCardOwners(data).flatMap(owner => owner.cards ?? []).filter(card => card.type === 'links');
-  return [...(data.nyc ?? []), ...(data.nycCategories ?? []), ...data.areas.flatMap(area => area.links),
+  return [...(data.nyc ?? []), ...(data.nycArchive ?? []), ...(data.nycCategories ?? []), ...data.areas.flatMap(area => area.links),
     ...cards.flatMap(card => [card, ...(card.items ?? [])])].map(entry => entry.visual);
 }
 

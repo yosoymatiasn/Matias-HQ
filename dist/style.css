@@ -760,8 +760,8 @@ dialog details[open]:not(.history-add-input) > summary::before { transform: rota
   gap: 10px;
 }
 .upcoming-task + .upcoming-task { border-top: 1px solid var(--divider); }
-.upcoming-task-actions { display: flex; align-items: start; gap: 4px; }
-.upcoming-task-actions > .task-deadline { display: grid; justify-items: end; margin-top: 1px; }
+.upcoming-task-actions { display: grid; grid-template-columns: repeat(2, auto); gap: 2px; justify-content: end; }
+.upcoming-task-actions > .task-deadline { grid-column: 1 / -1; display: grid; justify-items: end; margin-top: 1px; }
 .birthday-list, .people-list { margin: 0; padding: 0; list-style: none; }
 .birthday-list li + li { border-top: 1px solid var(--divider); }
 .birthday-list a, .people-list a {
@@ -1005,6 +1005,15 @@ main > .nyc-toolbar, main > #nyc-results { max-width: 1160px; }
 .nyc-entry:hover, .nyc-entry:focus-within { background: var(--hover); }
 .nyc-entry-copy { min-width: 0; }
 .nyc-entry-heading { display: flex; align-items: center; gap: 4px; }
+.nyc-entry-actions { display: flex; flex: none; margin-inline-start: auto; }
+.nyc-archive { margin-top: 24px; border-top: 1px solid var(--line); }
+.nyc-archive summary { width: fit-content; padding-block: 12px; color: var(--muted); cursor: pointer; }
+.nyc-archive summary small { margin-inline-start: 6px; font-size: inherit; }
+.nyc-archive ul { margin: 0; padding: 0; list-style: none; }
+.nyc-archive li { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--divider); }
+.nyc-archive li a { display: flex; align-items: center; gap: 8px; overflow-wrap: anywhere; }
+.nyc-archive li button { min-height: 44px; color: var(--green); }
+.nyc-archive .empty { margin: 0; }
 .nyc-entry-link { display: block; min-width: 0; font-weight: 650; font-size: 15px; line-height: 1.35; }
 .nyc-entry-link:hover, .nyc-entry-link:focus-visible { text-decoration: underline; text-underline-offset: .2em; }
 .nyc-link-arrow {
@@ -1089,6 +1098,7 @@ dialog .nyc-checkboxes input { width: 16px; min-height: auto; margin: 0; accent-
 }
 @media (hover: none), (pointer: coarse) {
   .nyc-entry { --nyc-edit-size: 44px; }
+  .nyc-list.link-visual-grid { grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); }
 }
 @media (max-width:520px) {
   .nyc-filter { min-height: 44px; }
@@ -1346,6 +1356,7 @@ dialog .nyc-checkboxes input { width: 16px; min-height: auto; margin: 0; accent-
   border-bottom: 1px solid var(--line);
   overflow-wrap: anywhere;
 }
+.reading-pool-actions { display: flex; }
 .reading-pool li:last-child { border-bottom: 0; }
 #editor .reading-pool input, #editor .reading-read-control input {
   inline-size: 17px;
@@ -1507,13 +1518,15 @@ dialog .nyc-checkboxes input { width: 16px; min-height: auto; margin: 0; accent-
   object-fit: cover;
   object-position: var(--photo-x, 50%) var(--photo-y, 50%);
 }
-.profile-shot-edit {
+.profile-shot-edit, .portal-icon-button.profile-shot-remove {
   position: absolute;
   inset: 3px 3px auto auto;
   display: grid;
   place-items: center;
   width: 28px;
   height: 28px;
+  min-width: 28px;
+  min-height: 28px;
   padding: 0;
   border-radius: 6px;
   border: 1px solid var(--line);
@@ -1522,10 +1535,11 @@ dialog .nyc-checkboxes input { width: 16px; min-height: auto; margin: 0; accent-
   font-size: 16px;
   line-height: 1;
 }
-.profile-shot-edit:focus-visible { outline-offset: -3px; }
+.portal-icon-button.profile-shot-remove { inset: 3px auto auto 3px; }
+:is(.profile-shot-edit, .profile-shot-remove):focus-visible { outline-offset: -3px; }
 @media (hover: hover) and (pointer: fine) {
-  .profile-shot-edit { opacity: 0; pointer-events: none; }
-  .profile-shot:hover .profile-shot-edit, .profile-shot:focus-within .profile-shot-edit {
+  :is(.profile-shot-edit, .profile-shot-remove) { opacity: 0; pointer-events: none; }
+  .profile-shot:is(:hover, :focus-within) :is(.profile-shot-edit, .profile-shot-remove) {
     opacity: 1;
     pointer-events: auto;
   }

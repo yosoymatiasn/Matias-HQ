@@ -223,7 +223,7 @@ function viewGalleryPhoto(card, item) {
     ${original ? `<div class="gallery-photo-original">${original}</div>` : ''}`, null);
 }
 
-function profileItemMarkup(card, item) {
+function profileItemMarkup(portalId, card, item) {
   const label = profileItemName(card);
   const name = item.title || label;
   const preview = photoPreview(item);
@@ -245,6 +245,8 @@ function profileItemMarkup(card, item) {
         ${tile}
         <button type="button" class="profile-shot-edit" data-edit="profile-item" ${target}
           aria-label="Edit ${esc(name)}" title="Edit ${label}" aria-haspopup="dialog"><span aria-hidden="true">✎</span></button>
+        <button type="button" class="portal-icon-button row-remove profile-shot-remove" data-remove="card-item"
+          data-area="${esc(portalId)}" ${target} aria-label="Delete ${esc(name)}" title="Delete ${label}"></button>
       </div>
       ${title || description ? `<div class="profile-shot-caption">${title}${description}</div>` : ''}
     </article>`;
@@ -263,7 +265,7 @@ function renderProfileCard(portalId, card, head) {
       data-gallery-size="${card.galleryThumbnailSize ?? 'small'}" data-reorder-group
       data-reorder-list="card-item" data-reorder-area="${esc(portalId)}" data-reorder-card="${esc(card.id)}"
       data-reorder-layout="grid">
-      ${items.map(item => profileItemMarkup(card, item)).join('')}
+      ${items.map(item => profileItemMarkup(portalId, card, item)).join('')}
     </div>` : `<p class="empty">No ${label}s yet.</p>`}`;
 }
 
@@ -471,11 +473,10 @@ function editProfileItem(portalId, card, item, addCard, galleryCard = card) {
     updatePreview();
     editor.querySelector('[data-preview-status]').textContent = 'Thumbnail removed.';
   });
-  editor.querySelector('[data-delete-profile-item]')?.addEventListener('click', async () => {
-    if (!await confirmHqAction('Remove this item?')) return;
-    card.items = card.items.filter(entry => entry !== item);
-    save();
+  editor.querySelector('[data-delete-profile-item]')?.addEventListener('click', event => {
     dialog.close();
-    render();
+    if (removeListItem(() => collection('card-item', portalId, card.id), item.id, 'Photo') && event.detail === 0) {
+      document.querySelector('#toast-undo').focus({preventScroll: true});
+    }
   });
 }

@@ -53,7 +53,7 @@ const readingCopy = {
     mark: 'Mark as read', unread: 'Mark as unread', another: 'Another', empty: 'No readings yet.',
     caughtUp: 'You’re caught up.', title: 'Title', url: 'Web or Obsidian link', text: 'Reading text',
     details: 'Source, format, and duration', source: 'Source', kind: 'Format', minutes: 'Approximate minutes',
-    remove: 'Remove reading', confirm: 'Remove this reading?', save: 'Save', open: 'Open reading',
+    remove: 'Remove reading', removed: 'Reading deleted.', restored: 'Reading restored.', save: 'Save', open: 'Open reading',
     close: 'Close', invalid: 'Enter a title and add reading text or a valid web or Obsidian link.',
   },
   es: {
@@ -61,7 +61,7 @@ const readingCopy = {
     mark: 'Marcar como leída', unread: 'Marcar como no leída', another: 'Otra lectura', empty: 'Todavía no hay lecturas.',
     caughtUp: 'Ya leíste todo.', title: 'Título', url: 'Enlace web o de Obsidian', text: 'Texto de la lectura',
     details: 'Fuente, formato y duración', source: 'Fuente', kind: 'Formato', minutes: 'Minutos aproximados',
-    remove: 'Eliminar lectura', confirm: '¿Eliminar esta lectura?', save: 'Guardar', open: 'Abrir lectura',
+    remove: 'Eliminar lectura', removed: 'Lectura eliminada.', restored: 'Lectura restaurada.', save: 'Guardar', open: 'Abrir lectura',
     close: 'Cerrar', invalid: 'Ingresá un título y agregá un texto o un enlace web o de Obsidian válido.',
   },
 };
@@ -124,6 +124,44 @@ function readingCardAt(areaId, cardId) {
   return portalById(areaId)?.cards.find(card => card.id === cardId && card.type === 'reading');
 }
 
+function readingRemoveButton(item, copy, attributes) {
+  return `<button type="button" class="portal-icon-button row-remove" ${attributes}
+    aria-label="${esc(copy.remove + ': ' + item.title)}" title="${copy.remove}"></button>`;
+}
+
+function removeReading(areaId, cardId, id) {
+  const findCard = () => readingCardAt(areaId, cardId);
+  const card = findCard();
+  const item = card?.items.find(entry => entry.id === id);
+  if (!item) return false;
+  const copy = readingCopy[readingLocale(areaId)];
+  const pick = currentReading(card);
+  const nextId = (pick?.id === id ? nextUnreadReading(card, item) : pick)?.id;
+  const updatedPickId = nextId && nextId !== id ? nextId : '';
+  const pool = () => document.querySelector('#editor[open] .reading-pool');
+  const currentPool = pool();
+  return removeListItem(() => findCard()?.items, id, 'Reading', {
+    removed: copy.removed,
+    restored: copy.restored,
+    onRemove() {
+      card.readingPickId = updatedPickId;
+    },
+    onRestore() {
+      const restored = findCard();
+      if (restored.readingPickId === updatedPickId && pick?.id === id && !item.read) {
+        restored.readingPickId = id;
+      }
+    },
+    refresh() {
+      render();
+      const openPool = pool();
+      if (currentPool && openPool?.dataset.readingArea === areaId && openPool.dataset.readingCard === cardId) {
+        editReadingPool(areaId, findCard());
+      }
+    },
+  });
+}
+
 function renderReadingCard(areaId, card, head) {
   const locale = readingLocale(areaId);
   const copy = readingCopy[locale];
@@ -137,6 +175,7 @@ function renderReadingCard(areaId, card, head) {
       ${readingOpenMarkup(item, copy.read, `data-reading-action="open" data-reading-item="${esc(item.id)}"`, 'primary')}
       <button type="button" class="text-button" data-reading-action="read" data-reading-item="${esc(item.id)}">${copy.mark}</button>
       ${card.items.filter(item => !item.read).length > 1 ? `<button type="button" class="text-button" data-reading-action="another">${copy.another}</button>` : ''}
+      ${readingRemoveButton(item, copy, `data-reading-action="remove" data-reading-item="${esc(item.id)}"`)}
     </div>` : `<div class="reading-rotation-empty"><p>${card.items.length ? copy.caughtUp : copy.empty}</p>
       <button type="button" class="text-button" data-reading-action="${card.items.length ? 'manage' : 'add'}">${card.items.length ? copy.manage : copy.add}</button></div>`}
   </div>`;
@@ -173,7 +212,7 @@ function editReadingPool(areaId, card, focusId) {
   const locale = readingLocale(areaId);
   const copy = readingCopy[locale];
   const restoreId = state.restoreId;
-  const editor = portalEditor(copy.manage, `<div class="reading-pool" lang="${locale === 'es' ? 'es-AR' : 'en'}">
+  const editor = portalEditor(copy.manage, `<div class="reading-pool" data-reading-area="${esc(areaId)}" data-reading-card="${esc(card.id)}" lang="${locale === 'es' ? 'es-AR' : 'en'}">
     <div class="reading-pool-head"><span>${esc(portalCardLabel(card))}</span>
       <button type="button" class="text-button" data-edit-reading>+ ${copy.add}</button></div>
     ${card.items.length ? `<ul>${card.items.map(item => {
@@ -184,8 +223,11 @@ function editReadingPool(areaId, card, focusId) {
           ${readingOpenMarkup(item, item.title, `data-open-pool-reading="${esc(item.id)}"`, 'reading-pool-title')}
           ${meta ? `<small>${esc(meta)}</small>` : ''}
         </span>
-        <button type="button" class="portal-icon-button" data-edit-reading="${esc(item.id)}"
-          aria-label="${esc(copy.edit + ': ' + item.title)}" title="${copy.edit}"><span aria-hidden="true">✎</span></button>
+        <div class="reading-pool-actions">
+          <button type="button" class="portal-icon-button" data-edit-reading="${esc(item.id)}"
+            aria-label="${esc(copy.edit + ': ' + item.title)}" title="${copy.edit}"><span aria-hidden="true">✎</span></button>
+          ${readingRemoveButton(item, copy, `data-remove-pool-reading="${esc(item.id)}"`)}
+        </div>
       </li>`;
     }).join('')}</ul>` : `<p class="empty">${copy.empty}</p>`}
   </div>`, null);
@@ -198,6 +240,10 @@ function editReadingPool(areaId, card, focusId) {
     if (button?.hasAttribute('data-edit-reading')) {
       const item = current.items.find(item => item.id === button.dataset.editReading);
       if (item || !button.dataset.editReading) editReading(areaId, current, item);
+    } else if (button?.dataset.removePoolReading) {
+      if (removeReading(areaId, card.id, button.dataset.removePoolReading) && event.detail === 0) {
+        document.querySelector('#toast-undo').focus({preventScroll: true});
+      }
     } else if (button?.dataset.openPoolReading) {
       const item = current.items.find(entry => entry.id === button.dataset.openPoolReading);
       if (item) readingDocument(areaId, current, item, true);
@@ -259,16 +305,12 @@ function editReading(areaId, card, item) {
   }, copy.save, {secondaryAction: `<button type="button" class="text-button" data-return-reading-pool>${copy.pool}</button>
     ${item ? `<button type="button" class="text-button nyc-delete" data-remove-reading>${copy.remove}</button>` : ''}`});
   document.querySelector('[data-return-reading-pool]').addEventListener('click', returnToPool);
-  document.querySelector('[data-remove-reading]')?.addEventListener('click', async () => {
-    if (!await confirmHqAction(copy.confirm, copy.remove)) return;
-    const current = currentCard();
-    const entry = current?.items.find(entry => entry.id === item.id);
-    if (!entry) return returnToPool();
-    setReadingRead(current, entry, true);
-    current.items = current.items.filter(reading => reading !== entry);
-    save();
-    render();
+  document.querySelector('[data-remove-reading]')?.addEventListener('click', event => {
+    if (!currentCard()) return;
     returnToPool();
+    if (removeReading(areaId, card.id, item.id) && event.detail === 0) {
+      document.querySelector('#toast-undo').focus({preventScroll: true});
+    }
   });
   editor.querySelector('[name="readingTitle"]').focus();
 }
@@ -285,6 +327,12 @@ document.addEventListener('click', event => {
   if (action === 'manage') return editReadingPool(areaId, card);
   if (action === 'add') return editReading(areaId, card);
   if (!item || (button.dataset.readingItem && button.dataset.readingItem !== item.id)) return;
+  if (action === 'remove') {
+    if (removeReading(areaId, cardId, item.id) && event.detail === 0) {
+      document.querySelector('#toast-undo').focus({preventScroll: true});
+    }
+    return;
+  }
   if (action === 'open') return readingDocument(areaId, card, item);
   if (action === 'another') card.readingPickId = nextUnreadReading(card, item).id;
   else if (action === 'read') setReadingRead(card, item, true);

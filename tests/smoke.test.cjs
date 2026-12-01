@@ -2114,3 +2114,44 @@ test('saved weather shows DST-aware offsets and switches their baseline when reo
   assert.doesNotMatch(listMarkup(), /relative to Crown Heights/);
   assert.equal(openHq(hq.storage, '#pinboard').state().preferences.savedWeatherLocations[0].name, 'London');
 });
+
+test('list deletions keep separate undo deadlines and restore the newest item first', () => {
+  const hq = openHq();
+  createArea(hq, 'Studio');
+  const {id: area} = hq.state().areas[0];
+  hq.run(`
+    let undoClock = 0;
+    Date.now = () => undoClock;
+    const links = portalById(${JSON.stringify(area)}).links;
+    links.push(...['first', 'second', 'third'].map(id => ({id, name: id, url: 'https://example.org/' + id})));
+  `);
+  hq.clickButton({remove: 'link', area, id: 'first'});
+  hq.run('undoClock = 5000');
+  hq.clickButton({remove: 'link', area, id: 'second'});
+  hq.run('undoClock = 10_001; toast("Preferences saved.")');
+  hq.select('#toast-undo').onclick();
+  assert.deepEqual(hq.state().areas[0].links.map(link => link.id), ['second', 'third']);
+  assert.equal(hq.select('#toast-undo').hidden, true);
+});
+
+test('archived NYC links retain their data in backups and can be restored', async () => {
+  const hq = openHq(new Map(), '#around-nyc');
+  hq.run(`
+    state.nycCategories.push({id: 'places', name: 'Places'});
+    state.nyc.push({id: 'museum', section: 'places', name: 'Sample museum', url: 'https://example.org/museum',
+      note: 'Weekend visit', tags: 'art', neighborhood: '', flags: [], starred: true});
+    render();
+  `);
+  const [link] = hq.state().nyc;
+  assert.match(hq.view(), /data-archive-nyc="museum"/);
+  hq.clickButton({archiveNyc: 'museum'});
+  assert.deepEqual(hq.state().nyc, []);
+  assert.doesNotMatch(hq.view(), /data-archive-nyc="museum"/);
+  assert.match(hq.view(), /data-restore-nyc="museum"/);
+  const restored = openHq(new Map(), '#around-nyc');
+  await restored.restore(await hq.export());
+  assert.deepEqual(restored.state().nycArchive, [link]);
+  restored.clickButton({restoreNyc: 'museum'});
+  assert.deepEqual(restored.state().nyc, [link]);
+  assert.deepEqual(restored.state().nycArchive, []);
+});
