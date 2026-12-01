@@ -436,16 +436,11 @@ dialog textarea{resize:vertical;line-height:1.6}
 .dialog-actions{gap:12px;border-top:1px solid var(--line);padding-top:20px;margin-top:24px}
 .dialog-actions button{min-height:44px;padding:10px 16px;border-radius:7px}
 #editor[data-live-card-settings] {
-  position: fixed;
-  inset: 20px 20px auto auto;
-  margin: 0;
-  --settings-gutter: 26px;
-  width: min(420px, calc(100% - 40px));
+  --settings-gutter: clamp(18px, 5.5vw, 26px);
   padding: 0;
   overflow: hidden;
 }
-#editor[data-live-card-settings="left"] { inset-inline: 20px auto; }
-#editor[data-live-card-settings]::backdrop { background: #192a270d; backdrop-filter: none; }
+#editor[data-live-card-settings]::backdrop { background: #192a273d; backdrop-filter: none; }
 #editor[data-live-card-settings] #cancel {
   min-height: 44px;
   padding: 10px 21px;
@@ -455,17 +450,6 @@ dialog textarea{resize:vertical;line-height:1.6}
 }
 .routine-window-error:empty { display: none; }
 .routine-window-error { margin-block: 0 8px; color: var(--danger); }
-@media (max-width: 760px) {
-  #editor[data-live-card-settings] {
-    inset: auto 0 0;
-    width: 100%;
-    max-width: 100%;
-    max-height: min(58dvh, 480px);
-    --settings-gutter: 20px;
-    border-radius: 14px 14px 0 0;
-  }
-  body:has(#editor[data-live-card-settings][open]) #main { padding-bottom: 60dvh; }
-}
 #toast{z-index:100;left:50%;max-width:calc(100vw - 32px);width:max-content;bottom:24px;transform:translate(-50%,8px);transition:opacity 180ms ease,transform 220ms var(--ease);box-shadow:0 6px 24px #27362f24}
 #toast.show{transform:translate(-50%,0)}
 #toast:has(#toast-undo:not([hidden])) { display: flex; align-items: center; gap: 12px; padding-block: 5px; }

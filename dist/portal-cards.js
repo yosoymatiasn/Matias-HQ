@@ -457,10 +457,10 @@ function renderAddCardTile(action = 'new-card', label = 'Add card', id = '') {
 let finishLiveCardSettings;
 
 function portalEditor(title, markup, submit, label = 'Save changes', {
-  headingAction = '', secondaryAction = '', liveSide = '',
+  headingAction = '', secondaryAction = '', liveSettings = false,
 } = {}) {
   finishLiveCardSettings?.();
-  if (liveSide) dialog.dataset.liveCardSettings = liveSide;
+  if (liveSettings) dialog.dataset.liveCardSettings = 'true';
   else delete dialog.dataset.liveCardSettings;
   document.querySelector('#edit-title').textContent = title;
   const editor = document.querySelector('#fields');
@@ -471,7 +471,7 @@ function portalEditor(title, markup, submit, label = 'Save changes', {
   primary.textContent = label;
   primary.hidden = !submit;
   primary.disabled = !submit;
-  document.querySelector('#cancel').textContent = liveSide ? 'Done' : submit ? 'Cancel' : 'Close';
+  document.querySelector('#cancel').textContent = liveSettings ? 'Done' : submit ? 'Cancel' : 'Close';
   onEdit = submit;
   if (!dialog.open) dialog.showModal();
   else editor.querySelector('input, button, select, textarea')?.focus();
@@ -484,9 +484,6 @@ function sameCardSetting(a, b) {
 }
 
 function liveCardEditor(title, markup, currentOwner, {opener, pinSource, ...actions} = {}) {
-  const card = opener?.closest?.('.panel');
-  const bounds = card?.getBoundingClientRect();
-  const side = bounds && bounds.left + bounds.width / 2 > window.innerWidth / 2 ? 'left' : 'right';
   const restoreId = state.restoreId;
   const fields = new Map();
   let pinChange;
@@ -508,11 +505,8 @@ function liveCardEditor(title, markup, currentOwner, {opener, pinSource, ...acti
     save();
     render();
   };
-  const editor = portalEditor(title, markup, null, '', {...actions, liveSide: side});
+  const editor = portalEditor(title, markup, null, '', {...actions, liveSettings: true});
   document.querySelector('#edit-title').focus({preventScroll: true});
-  if (bounds && window.matchMedia('(max-width: 760px)').matches && bounds.top > window.innerHeight * .22) {
-    card.scrollIntoView({block: 'start', behavior: 'instant'});
-  }
   const finish = () => {
     finishLiveCardSettings = undefined;
     delete dialog.dataset.liveCardSettings;
