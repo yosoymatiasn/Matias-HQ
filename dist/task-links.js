@@ -55,6 +55,8 @@ function readTaskLinks(editor) {
     if (!name && !url) continue;
     if (!name || !safePortalLink(url)) {
       error.textContent = 'Enter a label and a web or Obsidian address for each link.';
+      const disclosure = row.closest('details');
+      if (disclosure) disclosure.open = true;
       (name ? address : label).focus();
       return;
     }

@@ -48,7 +48,7 @@ function nextActionDate(item, type, area, card, from) {
 function actionScheduleField(item, type) {
   const repeat = actionRepeat(item, type);
   return `<fieldset class="action-schedule">
-    <legend>Schedule</legend>
+    <legend${type === 'routine' ? ' class="visually-hidden"' : ''}>Schedule</legend>
     <label>Repeat<select name="actionRepeat">
       ${Object.entries(actionRepeatModes).map(([mode, label]) => `<option value="${mode}"${mode === repeat ? ' selected' : ''}>${label}</option>`).join('')}
     </select></label>

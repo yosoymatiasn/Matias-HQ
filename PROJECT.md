@@ -6,6 +6,7 @@
 - Carry unfinished work forward by choice. A short practice counts for today while the original task stays available.
 - Give activities the rhythm they need. A daily routine, a planned session, a weekly review, and a one-off task serve different purposes. Test those distinctions in use before adding scheduling controls.
 - Keep the interface quiet. Use plain labels, keep optional actions out of the way, and put longer reflections in Obsidian. Judge success by whether HQ helped you start something that mattered.
+- Lead with the fields and actions people need for the usual workflow. Put specialized settings and rarely used actions in a clearly labeled disclosure, and open it when a hidden field needs attention.
 
 ## First version
 Home priorities and tasks, eight editable life areas, per-area tasks, daily routine definitions and completion, external resources, lightweight notes, add/delete areas, JSON backup and restore, browser-local persistence and responsive layout.

@@ -720,6 +720,35 @@ dialog{padding:24px}
 .action-schedule:not(:has(option[value="once"]:checked)) .action-due-field,
 .action-schedule:not(:has(option[value="weekly"]:checked)) .action-weekdays { display: none; }
 .action-weekdays { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+#editor .editor-disclosure { margin-top: 14px; border-top: 1px solid var(--divider); }
+#editor:has(.editor-disclosure) #edit-title:focus { outline: none; }
+#editor .editor-disclosure > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-inline: 4px;
+  border-radius: 6px;
+  list-style: none;
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+#editor .editor-disclosure > summary::-webkit-details-marker { display: none; }
+#editor .editor-disclosure > summary::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 1px 1px 0 0;
+  transform: rotate(45deg);
+}
+#editor .editor-disclosure[open] > summary::before { transform: rotate(135deg); }
+#editor .editor-disclosure > summary:is(:hover, :focus-visible) { color: var(--green); }
+.editor-disclosure-body { padding-inline-start: 14px; border-inline-start: 1px solid var(--line); }
+#editor .editor-disclosure-body .task-links-editor { margin-top: 8px; }
+#editor .editor-disclosure-body .task-details-delete { min-height: 36px; padding-inline: 0; }
 #editor .action-weekdays label { display: flex; align-items: center; gap: 5px; margin: 0; min-height: 36px; }
 #editor .action-weekdays input { width: 16px; min-height: 0; margin: 0; accent-color: var(--green); }
 .action-repeat-label { color: var(--muted); font-size: 12px; }

@@ -394,14 +394,25 @@ function editTaskDate(type, areaId, cardId, id) {
   </select></label>` : '';
   const originalNotes = item.notes ?? '';
   const rotations = routine ? readingRotationOptions() : [];
+  const linksField = taskLinksField(item);
+  const musicField = musicTaskField(item);
+  const scheduleField = actionScheduleField(item, type);
+  const deleteAction = `<button type="button" class="text-button task-details-delete" data-delete-edited-task>Delete ${routine ? 'step' : 'task'}</button>`;
+  const fieldsAfterNotes = routine
+    ? `${scheduleField}<details class="editor-disclosure">
+        <summary>Additional actions</summary>
+        <div class="editor-disclosure-body">
+          ${linksField}
+          ${routineReadingField(item, rotations)}
+          ${musicField}
+          ${deleteAction}
+        </div>
+      </details>`
+    : linksField + scheduleField + musicField + moveField;
   const editor = portalEditor(routine ? 'Routine step' : reminder ? 'Edit reminder' : 'Edit task', `
     ${field(routine ? 'Step' : reminder ? 'Reminder' : 'Task', 'taskText', item.text)}
     ${taskNotesField(item)}
-    ${taskLinksField(item)}
-    ${routine ? routineReadingField(item, rotations) : ''}
-    ${actionScheduleField(item, type)}
-    ${musicTaskField(item)}
-    ${moveField}`, fields => {
+    ${fieldsAfterNotes}`, fields => {
     const current = collection(type, areaId, cardId)?.find(entry => entry.id === id);
     if (!current) return false;
     const text = fields.taskText.value.trim();
@@ -415,8 +426,12 @@ function editTaskDate(type, areaId, cardId, id) {
     if (rotationValue && rotationValue !== previousValue && !rotation) return false;
     if (destinationId && !portalById(areaId)?.cards.some(card =>
       card.type === 'tasks' && card.id === destinationId)) return false;
-    if (!text || !schedule || !links ||
-        !updateMusicAttachment(current, fields.taskMusic.value)) return false;
+    if (!text || !schedule || !links) return false;
+    if (!updateMusicAttachment(current, fields.taskMusic.value)) {
+      if (routine) editor.querySelector('.editor-disclosure').open = true;
+      fields.taskMusic.focus();
+      return false;
+    }
     current.text = text;
     if (fields.taskNotes.value !== originalNotes) updateTaskNotes(current, fields.taskNotes.value);
     if (links.length) current.links = links;
@@ -429,8 +444,7 @@ function editTaskDate(type, areaId, cardId, id) {
     updateActionSchedule(current, type, areaId, cardId, schedule);
     snapshotTodayTask(current, type, areaId, cardId);
     if (destinationId) moveAreaTask(areaId, cardId, destinationId, id);
-  }, 'Save changes', {secondaryAction: usesInlineTaskEdit(type)
-    ? `<button type="button" class="text-button task-details-delete" data-delete-edited-task>Delete ${routine ? 'step' : 'task'}</button>` : ''});
+  }, 'Save changes', {secondaryAction: !routine && usesInlineTaskEdit(type) ? deleteAction : ''});
   const deleteButton = dialog.querySelector('[data-delete-edited-task]');
   deleteButton?.addEventListener('click', event => {
     const items = collection(type, areaId, cardId);

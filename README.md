@@ -10,7 +10,7 @@ Use the plus beside **Daily rhythm** to add a standalone routine. Its card setti
 
 Use **History** in the top bar to open the daily log and, when configured, the selected day’s Obsidian note. An overnight routine stays on the day its window began and resets when its next window starts.
 
-Open a task, reminder, or routine step and use **Links → Add link** to attach a named web or Obsidian link. Older shortcuts attached to steps become item links. Unassigned shortcuts are saved in a **Saved links** card on the Dashboard.
+Use **Links → Add link** in a task or reminder to attach a named web or Obsidian link. In routine **Step details**, find links, Reading Rotation, and Spotify under **Additional actions**. Older shortcuts attached to steps become item links. Unassigned shortcuts are saved in a **Saved links** card on the Dashboard.
 
 Dashboard, Areas, Pinboard, and People offer the same common cards. Notes can be untitled. Notes, single photos, tasks, routines, and links share the **Width** setting. Half-column cards use a full column when they need more room.
 

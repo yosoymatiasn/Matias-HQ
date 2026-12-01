@@ -545,7 +545,7 @@ test('routine steps share the inline editor across their source and live views',
   assert.match(hq.run('renderDashboardBoard(new Date())'), /aria-label="Edit title of Vocal warm-up"/);
   assert.equal(openHq(hq.storage).state().areas[0].cards.find(card => card.title === 'Practice').items[0].text, 'Vocal warm-up');
   hq.run('editTaskDate(source.type, source.area, source.card, source.id)');
-  assert.match(hq.select('#edit-secondary-action').innerHTML, /Delete step/);
+  assert.match(hq.select('#fields').innerHTML, /<details class="editor-disclosure">\s*<summary>Additional actions<\/summary>[\s\S]*?Delete step[\s\S]*?<\/details>/);
 });
 
 test('inline title edits save on blur or Enter, cancel on Escape, and can clear the title', () => {
@@ -1857,6 +1857,7 @@ test('named task links validate and persist on the source item, Focus, and Upcom
   const originalQuery = editor.querySelectorAll;
   const showLinkFields = rows => {
     editor.querySelectorAll = selector => selector === '[data-task-link]' ? rows.map(({name, url}) => ({
+      closest: () => null,
       querySelector: selector => ({value: selector === '[data-task-link-name]' ? name : url, focus() {}}),
     })) : originalQuery(selector);
   };
