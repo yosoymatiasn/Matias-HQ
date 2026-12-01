@@ -254,6 +254,8 @@ ${esc(intention)}</textarea>
             ${status === 'done' ? 'checked' : ''} ${missing || unavailable ? 'disabled' : ''}>
           <div class="task-row-copy focus-priority-copy">
             ${taskRowText(linked?.task ?? priority, inline, type)}
+            ${type === 'routine' ? routineReadingMarkup(linked.task, linked.list.areaId, linked.list.cardId,
+              priority.source?.occurrence ?? actionDate(type, linked.list.areaId, linked.list.cardId)) : ''}
             ${linked ? `<div class="task-row-meta">
               ${linked.list.href ? `<a href="${esc(linked.list.href)}">${esc(linked.list.name)}</a>` : ''}
               ${actionTiming(linked.task, linked.list.type, date)}

@@ -50,6 +50,9 @@ function rememberCompletion(type, areaId, cardId, item, done, date = day()) {
 
 function setTaskDone(type, areaId, cardId, item, done, date = actionDate(type, areaId, cardId)) {
   if (!actionOccurs(item, type, date)) return false;
+  if (type === 'routine' && item.readingRotation && done && !actionDone(item, type, areaId, cardId, date)) {
+    completeRoutineReading(item, date);
+  }
   const once = actionRepeat(item, type) === 'once';
   if (once) item.done = done;
   else if (type !== 'routine') item.taskKey ??= uid();

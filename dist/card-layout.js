@@ -472,7 +472,7 @@ function refreshPortalLayout() {
     const cards = visible.map(element => ({
       id: element.dataset.reorderItem,
       label: element.querySelector('h2')?.textContent.trim() || undefined,
-      wide: element.matches('.spanish-reading, .profile-photos'),
+      wide: element.matches('.reading-rotation--wide, .profile-photos'),
       half: element.hasAttribute('data-card-half'),
       defaultColumn: element.dataset.cardDefaultColumn,
       scheduled: element.hasAttribute('data-dashboard-routine'),

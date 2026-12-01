@@ -1182,30 +1182,35 @@ dialog .nyc-checkboxes input { width: 16px; min-height: auto; margin: 0; accent-
 .area[data-reorder-drop="before-inline"] { box-shadow: inset 3px 0 var(--green); }
 .area[data-reorder-drop="after-inline"] { box-shadow: inset -3px 0 var(--green); }
 
-.spanish-reading {
-  grid-column: 1 / -1;
+.reading-rotation--wide { grid-column: 1 / -1; }
+.reading-rotation[data-reading-default-tint] {
   background: var(--highlight);
   border-color: var(--highlight-line);
 }
-.spanish-reading .panel-head { margin-bottom: 10px; }
-.spanish-reading-content {
+.reading-rotation .panel-head { margin-bottom: 12px; }
+.reading-rotation-content {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 14px 24px;
+  gap: 12px 24px;
 }
-.spanish-reading-pick { min-width: 0; }
-.spanish-reading-pick h3 {
+.reading-rotation-pick { flex: 1 1 12rem; min-width: 0; }
+.reading-rotation-pick h3 {
   margin: 0;
   font-size: clamp(18px, 2.5vw, 24px);
   line-height: 1.3;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
-.spanish-reading-pick p { margin: 6px 0 0; color: var(--muted); }
-.spanish-reading-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.spanish-reading-actions .text-button { min-height: 44px; }
+.reading-rotation-pick p { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
+.reading-rotation-actions { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.reading-rotation-actions .text-button { min-height: 44px; padding-inline: 8px; }
+.reading-rotation-empty { color: var(--muted); }
+.reading-rotation-empty p { margin: 0 0 5px; }
+.reading-rotation-empty .text-button { min-height: 40px; padding-inline: 0; color: var(--green); }
+.routine-reading-status { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; }
+.routine-reading-link:is(button) { padding: 5px 0; color: var(--green); font-size: 12px; text-align: start; }
 
 .portal-card-actions {
   display: flex;
@@ -1315,18 +1320,33 @@ dialog .nyc-checkboxes input { width: 16px; min-height: auto; margin: 0; accent-
 }
 .portal-grid > [data-reorder-drop="before-inline"] { box-shadow: inset 3px 0 var(--green); }
 .portal-grid > [data-reorder-drop="after-inline"] { box-shadow: inset -3px 0 var(--green); }
-.reading-pool ul { list-style: none; margin: 8px 0 0; padding: 0; }
+.reading-pool-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; color: var(--muted); }
+.reading-pool-head button { min-height: 40px; color: var(--green); }
+.reading-pool ul { list-style: none; margin: 4px 0 0; padding: 0; }
 .reading-pool li {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
-  padding: 8px 0;
+  gap: 10px;
+  padding: 6px 0;
   border-bottom: 1px solid var(--line);
   overflow-wrap: anywhere;
 }
-.reading-pool li span { min-width: 0; }
-.reading-pool small { display: block; color: var(--muted); }
+.reading-pool li:last-child { border-bottom: 0; }
+#editor .reading-pool input, #editor .reading-read-control input {
+  inline-size: 17px;
+  block-size: 17px;
+  margin: 0;
+  accent-color: var(--green);
+}
+.reading-pool-title { display: inline-block; padding: 4px 0; text-align: start; font-weight: 600; overflow-wrap: anywhere; }
+.reading-pool-title:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: 3px; }
+.reading-pool li:has(input:checked) .reading-pool-title, .reading-pool small { color: var(--muted); }
+.reading-pool small { display: block; }
+#editor .reading-read-control { display: flex; align-items: center; gap: 8px; min-height: 40px; margin-bottom: 0; }
+.reading-document-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; }
+.reading-document-meta { margin: 0 0 12px; color: var(--muted); }
+.reading-document .text-button { display: inline-block; margin-top: 10px; color: var(--green); }
 .profile-hero {
   max-width: 1160px;
   margin-inline: auto;
@@ -1570,7 +1590,7 @@ dialog .nyc-checkboxes input { width: 16px; min-height: auto; margin: 0; accent-
   .portal-grid.portal-masonry {
     grid-template-columns: repeat(2, minmax(0, var(--portal-left-track))) repeat(2, minmax(0, 1fr));
   }
-  .portal-grid.portal-masonry > :is(.spanish-reading, .profile-photos) { grid-column: 1 / -1; }
+  .portal-grid.portal-masonry > :is(.reading-rotation--wide, .profile-photos) { grid-column: 1 / -1; }
 }
 @media (max-width: 1000px) {
   .portal-grid.portal-masonry {

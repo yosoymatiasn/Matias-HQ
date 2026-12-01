@@ -668,6 +668,69 @@ test('an untitled gallery keeps its tile shape and each photo crop after reload'
   assert.match(reopened.view(), /--photo-x:25%;--photo-y:72%/);
 });
 
+test('Reading Rotation preserves the legacy Spanish pick and skips read items independently', () => {
+  const hq = openHq();
+  hq.run(`
+    const reading = (id, title) => ({id, title, kind: '', source: '', minutes: '', url:'https://example.org/' + id});
+    const spanish = makeArea('spanish', 'Spanish', '◇', '');
+    const rotation = {id:'reading', type:'reading', title:'Para leer',
+      offset:1, items:[reading('a', 'First'), reading('b', 'Second'), reading('c', 'Third')]};
+    spanish.cards = [rotation];
+    state.areas.push(spanish);
+    const legacyIndex = ((Date.parse(day()) - spanishReadingStart) / readingDayMs + 1) % 3;
+    const expected = rotation.items[(legacyIndex + 3) % 3];
+    initializeReadingRotations(state);
+    const other = nextUnreadReading(rotation, expected);
+    setReadingRead(rotation, other, true);
+    save();
+  `);
+  assert.equal(hq.run('currentReading(rotation).id === expected.id'), true);
+  assert.equal(hq.run('rotation.offset'), undefined);
+  const reopened = openHq(hq.storage, '#spanish');
+  assert.match(reopened.view(), /reading-rotation--wide/);
+  assert.match(reopened.view(), /Marcar como leída/);
+  assert.equal(reopened.run("currentReading(state.areas[0].cards[0]).id"), hq.run('expected.id'));
+  assert.equal(reopened.run("state.areas[0].cards[0].items.find(item => item.read).id"), hq.run('other.id'));
+});
+
+test('linked routine marks the reading it opened and keeps collection progress on uncheck', () => {
+  const hq = openHq();
+  hq.run(`
+    const area = makeArea('learning', 'Learning', '◇', '');
+    const rotation = makePortalCard('reading', 'History', [
+      {id:'first', title:'Notes on Rome', kind:'', source:'', minutes:'5',
+        url:'obsidian://open?vault=Notes&file=Rome'},
+      {id:'second', title:'The ancient world', kind:'', source:'', minutes:'',
+        url:'', text:'A short reading.'},
+    ]);
+    rotation.readingPickId = 'first';
+    area.cards = [rotation];
+    state.areas.push(area);
+    const step = {id:'read', text:'Read history', readingRotation:{areaId:area.id, cardId:rotation.id},
+      routineReadingPick:{date:day(), itemId:'first'}};
+    const routine = makePortalCard('routine', 'Morning', [step]);
+    state.daily.cards.push(routine);
+    rotation.readingPickId = 'second';
+    setTaskDone('routine', DAILY_ROUTINES_ID, routine.id, step, true);
+    setTaskDone('routine', DAILY_ROUTINES_ID, routine.id, step, false);
+    setTaskDone('routine', DAILY_ROUTINES_ID, routine.id, step, true);
+    save();
+  `);
+  assert.equal(hq.run('rotation.items[0].read'), true);
+  assert.equal(hq.run('currentReading(rotation).id'), 'second');
+  assert.equal(hq.run("dailyEntry(day()).routines.find(entry => entry.id === 'read').text"), 'Read history');
+  assert.equal(hq.run("collectHqSearchResults().find(entry => entry.title === 'The ancient world').type"), 'Reading');
+  const reopened = openHq(hq.storage, '#learning');
+  assert.match(reopened.view(), /The ancient world/);
+  assert.match(reopened.view(), /Mark as read/);
+  reopened.run(`
+    const rotation = state.areas[0].cards[0];
+    setReadingRead(rotation, rotation.items[1], true);
+    render();
+  `);
+  assert.match(reopened.view(), /You’re caught up/);
+});
+
 test('photo galleries save all three widths and older galleries keep their layout', () => {
   const hq = openHq();
   createArea(hq, 'Studio');

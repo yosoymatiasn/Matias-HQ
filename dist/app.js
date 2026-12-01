@@ -176,6 +176,7 @@ function initializeHqState(data, preferences) {
   if (migrateHqMedia(data)) changed = true;
   if (migrateProfileCards(data)) changed = true;
   if (migrateLegacyNoteCards(data)) changed = true;
+  if (initializeReadingRotations(data)) changed = true;
   if (pruneDashboardPins(data)) changed = true;
   if (data.profile.avatar && !profileAvatarPhoto(data.profile, data.profile.avatar, data)) {
     delete data.profile.avatar;
@@ -384,6 +385,7 @@ function row(item, done, type, area = '', card = '') {
     <input aria-label="Complete ${esc(item.text)}" id="c-${esc(item.id)}" type="checkbox"
       data-toggle="${type}" ${attributes}${repeats ? ` data-action-date="${occurrence}"` : ''} ${done ? 'checked' : ''}${available ? '' : ' disabled title="Scheduled for another day"'}>
     <div class="task-row-copy">${taskRowText(item, inline, type)}
+      ${type === 'routine' ? routineReadingMarkup(item, area, card, occurrence) : ''}
       ${timing || music ? `<div class="task-row-meta">${dateButton ? `<button type="button" class="task-date-trigger"
         data-task-date-trigger aria-haspopup="dialog" aria-expanded="false" title="Change due date">${timing}</button>` : timing}${music}</div>` : ''}</div>
     <div class="task-row-actions">
@@ -579,11 +581,6 @@ document.addEventListener('click', event => {
     }
     return;
   }
-  if (Object.hasOwn(button.dataset, 'nextSpanishReading')) {
-    const source = pin ? dashboardPinSource(pin)?.card : current()?.cards.find(item => item.id === card);
-    advanceSpanishReading(source, button.closest('section'));
-    return;
-  }
   if (nycFilter) {
     if (nycFilters.has(nycFilter)) nycFilters.delete(nycFilter);
     else nycFilters.add(nycFilter);
@@ -654,7 +651,6 @@ function edit(type, id, cardId, pin) {
   if (type === 'media-library') return openMediaLibrary();
   if (type === 'new-card' && portal) return editPortalCard(portal, undefined, portalId);
   if (type === 'card-settings' && card) return editPortalCard(portal, card, portalId, pin);
-  if (type === 'reading-pool' && card) return editReadingPool(card);
   if (type === 'new-tab' && state.areas.includes(portal)) return addPortalTab(portal);
   if (type === 'rename-tab' || type === 'remove-tab') {
     const tab = activePortalTab(portal);

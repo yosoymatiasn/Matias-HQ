@@ -33,6 +33,13 @@ function collectHqSearchResults() {
       results.push({title:card.type === 'notes' && !card.title.trim() ? 'Untitled note' : cardLabel,
         context:daily ? 'Daily rhythm' : trail, type:daily ? 'Routine' : 'Card', href:destination, scope, person, cardId:card.id, owner,
         keywords:card.type === 'notes' ? (card.id === 'notes' ? portal.notes : card.note) : undefined});
+      if (card.type === 'reading') {
+        for (const item of card.items) results.push({
+          title: item.title, context: `${trail} › ${cardLabel}`, type: 'Reading', href: destination, scope,
+          cardId: card.id, itemId: item.id, keywords: [item.kind, item.source, item.url, item.text].join(' '),
+        });
+        continue;
+      }
       const photos = scope === PINBOARD_ROUTE && card.type === 'photos';
       if (!['tasks', 'routine', 'links'].includes(card.type) && !photos) continue;
       for (const item of portalCardItems(portal, card) ?? []) {
@@ -125,7 +132,7 @@ function openHqSearch() {
 
 function revealHqSearchResult() {
   if (!pendingSearchResult || pendingSearchResult.href !== location.hash) return false;
-  const {cardId, itemId} = pendingSearchResult;
+  const {cardId, itemId, scope, type} = pendingSearchResult;
   pendingSearchResult = undefined;
   const main = document.querySelector('#main');
   const card = cardId ? [...main.querySelectorAll('[data-reorder-item], [data-nyc-category]')]
@@ -141,6 +148,11 @@ function revealHqSearchResult() {
   target.setAttribute('tabindex', '-1');
   target.focus({preventScroll:true});
   target.scrollIntoView({block:'center', behavior:'instant'});
+  if (type === 'Reading') {
+    const rotation = readingCardAt(scope, cardId);
+    const reading = rotation?.items.find(item => item.id === itemId);
+    if (reading) readingDocument(scope, rotation, reading);
+  }
   return true;
 }
 

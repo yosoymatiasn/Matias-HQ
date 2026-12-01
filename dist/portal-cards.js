@@ -22,11 +22,15 @@ const legacyCardTypes = {routine: 'routine', tasks: 'tasks', links: 'links', not
 const cardWidths = {full: 'Full column', half: 'Half column'};
 
 function supportsCardWidth(card) {
-  return ['notes', 'tasks', 'routine', 'links', 'photos'].includes(card.type);
+  return ['notes', 'tasks', 'routine', 'links', 'photos', 'reading'].includes(card.type);
+}
+
+function isPhotoGallery(card) {
+  return card.type === 'photos' && card.photoLayout !== 'single';
 }
 
 function canSpanColumns(card) {
-  return card.type === 'photos' && card.photoLayout !== 'single';
+  return isPhotoGallery(card) || card.type === 'reading';
 }
 
 function validCardWidth(card, width) {
@@ -184,8 +188,9 @@ function validPortalCards(cards, profile = false) {
         card.sharedPhotoId !== undefined || card.items?.length !== 1 || !(card.items[0]?.image || card.items[0]?.mediaId))) return false;
     if (card.photoWidth !== undefined && (card.photoLayout !== 'single' || typeof card.photoWidth !== 'string' ||
         !Object.hasOwn(cardWidths, card.photoWidth))) return false;
-    if (card.galleryShape !== undefined && (!canSpanColumns(card) || !Object.hasOwn(galleryTileShapes, card.galleryShape))) return false;
-    if (card.galleryThumbnailSize !== undefined && (!canSpanColumns(card) || !Object.hasOwn(galleryThumbnailSizes, card.galleryThumbnailSize))) return false;
+    if (card.galleryShape !== undefined && (!isPhotoGallery(card) || !Object.hasOwn(galleryTileShapes, card.galleryShape))) return false;
+    if (card.galleryThumbnailSize !== undefined && (!isPhotoGallery(card) || !Object.hasOwn(galleryThumbnailSizes, card.galleryThumbnailSize))) return false;
+    if (card.readingPickId !== undefined && (card.type !== 'reading' || !isText(card, 'readingPickId'))) return false;
     if (card.width !== undefined && (typeof card.width !== 'string' || !validCardWidth(card, card.width))) return false;
     if (card.sharedPhotoId !== undefined && (profile || card.type !== 'photos' || typeof card.sharedPhotoId !== 'string' || !card.sharedPhotoId)) return false;
     if (Object.hasOwn(legacyCardTypes, card.id)) {
@@ -200,14 +205,14 @@ function validPortalCards(cards, profile = false) {
       itemIds.add(item.id);
       if ((card.type === 'routine' || card.type === 'tasks') && !validTaskItem(item)) return false;
       if (card.type === 'links' && (!isText(item, 'name') || !safePortalLink(item.url) || !validLinkVisual(item.visual))) return false;
-      if (card.type === 'reading' && (!['title', 'source', 'kind', 'minutes'].every(key => isText(item, key)) || !safeURL(item.url))) return false;
+      if (card.type === 'reading' && !validReadingItem(item)) return false;
       if (['facts', 'moments', 'photos'].includes(card.type) && (!isText(item, 'title') || !isText(item, 'detail'))) return false;
       if (card.type === 'moments' && !nycValidDate(item.date)) return false;
       if (card.type === 'music-favorites' && !validMusicFavorite(item)) return false;
       if (card.type === 'photos' && ((item.image !== undefined && (!isText(item, 'image') || item.image && !hqPreviewPattern.test(item.image))) ||
           (item.mediaId !== undefined && (!isText(item, 'mediaId') || !item.mediaId)) ||
           (!isText(item, 'url') || item.url && !safeURL(item.url)))) return false;
-      if (item.galleryCrop !== undefined && (!canSpanColumns(card) || !validPhotoCropPosition(item.galleryCrop))) return false;
+      if (item.galleryCrop !== undefined && (!isPhotoGallery(card) || !validPhotoCropPosition(item.galleryCrop))) return false;
       if (item.photoFrame !== undefined && (card.photoLayout !== 'single' || !validPhotoFrame(item.photoFrame))) return false;
     }
   }
@@ -398,19 +403,24 @@ ${esc(note)}</textarea>`;
   } else if (card.type === 'music-favorites') {
     body = head() + renderMusicFavorites(card, portalId);
   } else if (card.type === 'reading') {
-    body = renderReadingCard(card, head);
+    body = renderReadingCard(portalId, card, head);
   } else if (card.type === 'upcoming') {
     const sections = renderUpcomingSections(card.upcoming ?? defaultUpcomingSettings(portalId));
     body = `${head()}${sections || '<p class="empty">Nothing scheduled in this view.</p>'}`;
   } else {
     body = renderProfileCard(portalId, card, head);
   }
-  const wideGallery = canSpanColumns(card) && photoGalleryWidth(portalId, card) === 'wide';
+  const wideGallery = isPhotoGallery(card) && photoGalleryWidth(portalId, card) === 'wide';
+  const legacyReading = card.type === 'reading' && portalId === 'spanish' && card.id === 'reading';
+  const readingStyle = card.type === 'reading'
+    ? ` reading-rotation${(card.width ?? (legacyReading ? 'wide' : 'full')) === 'wide' ? ' reading-rotation--wide' : ''}` : '';
   const untitledNote = card.type === 'notes' && !card.title.trim();
-  const style = card.type === 'reading' ? ' spanish-reading' : wideGallery ? ' profile-photos' : untitledNote ? ' untitled-note' : '';
+  const style = readingStyle || (wideGallery ? ' profile-photos' : untitledNote ? ' untitled-note' : '');
   const dropAttributes = taskDrop ? ` data-task-drop-area="${esc(portalId)}" data-task-drop-card="${cardId}"` : '';
   const availability = pin && card.type === 'routine' ? dashboardRoutineAttributes(portalId, card, time) : '';
-  return `<section class="panel${style}"${portalCardTint(card)}${halfWidth} ${reorder}${pin ? ` data-dashboard-pin="${esc(pin.id)}"` : ''}${dropAttributes}${availability}${card.type === 'reading' ? ' lang="es-AR"' : ''}>
+  const readingAttributes = readingStyle && readingLocale(portalId) === 'es'
+    ? ` lang="es-AR"${legacyReading && card.tint === undefined ? ' data-reading-default-tint' : ''}` : '';
+  return `<section class="panel${style}"${portalCardTint(card)}${halfWidth} ${reorder}${pin ? ` data-dashboard-pin="${esc(pin.id)}"` : ''}${dropAttributes}${availability}${readingAttributes}>
     ${body}
   </section>`;
 }
@@ -497,7 +507,8 @@ function editPortalCard(portal, card, portalId, pin) {
   const choices = portalCardChoices(portal, portalId);
   const titleField = card ? '' : '<label>Title (optional)<input name="cardTitle" maxlength="250"></label>';
   const initialType = {type: choices[0][0]};
-  const widthCard = card && canSpanColumns(card) ? {...card, width: photoGalleryWidth(portalId, card)} : card;
+  const widthCard = card && isPhotoGallery(card) ? {...card, width: photoGalleryWidth(portalId, card)}
+    : card?.type === 'reading' && portalId === 'spanish' && card.id === 'reading' && !card.width ? {...card, width: 'wide'} : card;
   const width = card ? (supportsCardWidth(card) ? cardWidthField(widthCard) : '')
     : cardWidthField(initialType, !supportsCardWidth(initialType), true);
   const tabs = person ? [] : portalCardTabs(portal);
@@ -548,14 +559,16 @@ function editPortalCard(portal, card, portalId, pin) {
   const group = contents => contents ? `<div class="card-settings-group">${contents}</div>` : '';
   const photoAction = single ? '<button class="card-settings-action" type="button" data-edit-single-photo><span>Edit photo</span><span aria-hidden="true">›</span></button>' : '';
   const linkLayout = card?.type === 'links' ? linkLayoutField(card.linkLayout) : '';
-  const galleryLayout = card && canSpanColumns(card) ? `<div class="gallery-card-settings">
+  const readingAction = card?.type === 'reading' ? `<button class="card-settings-action" type="button" data-manage-readings>
+    <span>${readingCopy[readingLocale(portalId)].manage}</span><span aria-hidden="true">›</span></button>` : '';
+  const galleryLayout = card && isPhotoGallery(card) ? `<div class="gallery-card-settings">
     ${width}
     ${galleryIconField('galleryShape', 'Tile shape', galleryTileShapes, galleryTileShape(card))}
     ${galleryIconField('galleryThumbnailSize', 'Thumbnail size', galleryThumbnailSizes, card.galleryThumbnailSize ?? 'small')}
   </div>` : '';
   const linkIcon = card?.type === 'links' ? linkVisualFields(card.visual, false, 'Card icon') : '';
   const settingsFields = card
-    ? group(photoAction + upcoming + schedule + routineNote + linkLayout)
+    ? group(photoAction + readingAction + upcoming + schedule + routineNote + linkLayout)
       + group(galleryLayout) + group((galleryLayout ? '' : width) + colors + linkIcon) + group(tabPicker + destination)
     : types + titleField + upcoming + width + colors + tabPicker;
   const editor = portalEditor(card ? 'Card settings' : 'Add a card',
@@ -582,6 +595,7 @@ function editPortalCard(portal, card, portalId, pin) {
       const title = fields.cardTitle.value.trim();
       const tint = fields.cardTint?.value;
       const next = makePortalCard(type, title);
+      if (type === 'reading') next.readingPickId = '';
       if (supportsCardWidth(next) && fields.cardWidth) {
         if (!validCardWidth(next, fields.cardWidth.value)) return false;
         setCardWidth(next, fields.cardWidth.value);
@@ -618,6 +632,10 @@ function editPortalCard(portal, card, portalId, pin) {
   }
   dialog.querySelector('#edit-title').focus({preventScroll: true});
   const currentCard = () => portalById(portalId)?.cards.find(item => item.id === card.id);
+  editor.querySelector('[data-manage-readings]')?.addEventListener('click', () => {
+    const current = currentCard();
+    if (current) editReadingPool(portalId, current);
+  });
   editor.querySelector('[data-edit-upcoming]')?.addEventListener('click', () => editUpcomingSettings(portalId, card.id));
   editor.querySelector('[data-edit-dashboard-routine]')?.addEventListener('click', () => editDashboardRoutine(portalId, card.id));
   editor.querySelector('[data-edit-single-photo]')?.addEventListener('click', () => {
@@ -643,8 +661,8 @@ function editPortalCard(portal, card, portalId, pin) {
     const {name, value} = target;
     if (name === 'cardTint' && Object.hasOwn(portalCardTints, value)) current.tint = value;
     else if (name === 'cardWidth' && validCardWidth(current, value)) setCardWidth(current, value);
-    else if (name === 'galleryShape' && canSpanColumns(current) && Object.hasOwn(galleryTileShapes, value)) current.galleryShape = value;
-    else if (name === 'galleryThumbnailSize' && canSpanColumns(current) && Object.hasOwn(galleryThumbnailSizes, value)) current.galleryThumbnailSize = value;
+    else if (name === 'galleryShape' && isPhotoGallery(current) && Object.hasOwn(galleryTileShapes, value)) current.galleryShape = value;
+    else if (name === 'galleryThumbnailSize' && isPhotoGallery(current) && Object.hasOwn(galleryThumbnailSizes, value)) current.galleryThumbnailSize = value;
     else if (name === 'linkLayout' && current.type === 'links' && validLinkLayout(value)) current.linkLayout = value;
     else if (name === 'cardTab' && portalCardTabs(portalById(portalId)).some(tab => tab.id === value)) current.tabId = value;
     else return;

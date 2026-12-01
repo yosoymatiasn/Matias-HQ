@@ -46,87 +46,330 @@ const spanishReadings = spanishReadingRounds.flat();
 const spanishReadingStart = Date.parse('2026-11-29');
 const readingDayMs = 86_400_000;
 
-function readingFor(card, date) {
-  const {length} = card.items;
-  if (!length) return undefined;
-  const dayIndex = (Date.parse(date) - spanishReadingStart) / readingDayMs;
-  const index = ((dayIndex + ((card.offset ?? 0) % length)) % length + length) % length;
-  return card.items[index];
+const readingTextLimit = 20_000;
+const readingCopy = {
+  en: {
+    manage: 'Manage readings', add: 'Add reading', edit: 'Edit reading', pool: 'Readings', read: 'Read',
+    mark: 'Mark as read', unread: 'Mark as unread', another: 'Another', empty: 'No readings yet.',
+    caughtUp: 'You’re caught up.', title: 'Title', url: 'Web or Obsidian link', text: 'Reading text',
+    details: 'Source, format, and duration', source: 'Source', kind: 'Format', minutes: 'Approximate minutes',
+    remove: 'Remove reading', confirm: 'Remove this reading?', save: 'Save', open: 'Open reading',
+    close: 'Close', invalid: 'Enter a title and add reading text or a valid web or Obsidian link.',
+  },
+  es: {
+    manage: 'Editar lecturas', add: 'Añadir lectura', edit: 'Editar lectura', pool: 'Lecturas', read: 'Leer',
+    mark: 'Marcar como leída', unread: 'Marcar como no leída', another: 'Otra lectura', empty: 'Todavía no hay lecturas.',
+    caughtUp: 'Ya leíste todo.', title: 'Título', url: 'Enlace web o de Obsidian', text: 'Texto de la lectura',
+    details: 'Fuente, formato y duración', source: 'Fuente', kind: 'Formato', minutes: 'Minutos aproximados',
+    remove: 'Eliminar lectura', confirm: '¿Eliminar esta lectura?', save: 'Guardar', open: 'Abrir lectura',
+    close: 'Cerrar', invalid: 'Ingresá un título y agregá un texto o un enlace web o de Obsidian válido.',
+  },
+};
+
+function readingLocale(areaId) {
+  return areaId === 'spanish' ? 'es' : 'en';
 }
 
-function readingMeta(item) {
-  return [item.kind, item.source, item.minutes && `${item.minutes} min aprox.`].filter(Boolean).join(' · ');
+function validReadingItem(item) {
+  return ['title', 'source', 'kind', 'minutes', 'url'].every(key => typeof item[key] === 'string') &&
+    (!item.url || safePortalLink(item.url)) &&
+    (item.text === undefined || (typeof item.text === 'string' && item.text.length <= readingTextLimit)) &&
+    Boolean(item.url || item.text?.trim()) && (item.read === undefined || typeof item.read === 'boolean');
 }
 
-function renderReadingCard(card, head) {
-  const item = readingFor(card, day());
-  const edit = `<button type="button" class="text-button" data-edit="reading-pool" data-card="${esc(card.id)}">Editar lecturas</button>`;
-  if (!item) return `${head(edit)}<p class="empty">Todavía no hay lecturas.</p>`;
-  return `${head(edit)}
-    <div class="spanish-reading-content">
-      <div class="spanish-reading-pick" aria-live="polite" aria-atomic="true">
-        <h3 data-spanish-reading-pick>${esc(item.title)}</h3>
-        <p data-spanish-reading-meta>${esc(readingMeta(item))}</p>
-      </div>
-      <div class="spanish-reading-actions">
-        <a class="primary" data-spanish-reading-link href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">Leer ↗</a>
-        ${card.items.length > 1 ? `<button type="button" class="text-button" data-next-spanish-reading data-card="${esc(card.id)}">Otra lectura</button>` : ''}
-      </div>
-    </div>`;
+function initializeReadingRotations(data) {
+  let changed = false;
+  for (const area of data.areas) for (const card of area.cards) {
+    if (card.type !== 'reading' || card.readingPickId !== undefined) continue;
+    const {length} = card.items;
+    const dayIndex = (Date.parse(day()) - spanishReadingStart) / readingDayMs;
+    const index = length ? ((dayIndex + (card.offset ?? 0) % length) % length + length) % length : 0;
+    card.readingPickId = card.items[index]?.id ?? '';
+    delete card.offset;
+    changed = true;
+  }
+  return changed;
 }
 
-function advanceSpanishReading(card, section) {
-  if (!card || card.items.length < 2) return;
-  card.offset = (((card.offset ?? 0) % card.items.length) + 1) % card.items.length;
-  save();
-  const item = readingFor(card, day());
-  section.querySelector('[data-spanish-reading-pick]').textContent = item.title;
-  section.querySelector('[data-spanish-reading-meta]').textContent = readingMeta(item);
-  section.querySelector('[data-spanish-reading-link]').href = item.url;
+function currentReading(card) {
+  return card.items.find(item => item.id === card.readingPickId && !item.read) ?? card.items.find(item => !item.read);
 }
 
-function editReadingPool(card) {
-  const editor = portalEditor('Editar lecturas', `<div lang="es-AR" class="reading-pool">
-    <button type="button" class="text-button" data-edit-reading>+ Añadir lectura</button>
-    ${card.items.length ? `<ul>${card.items.map(item => `<li>
-      <span><strong>${esc(item.title)}</strong><small>${esc(readingMeta(item))}</small></span>
-      <button type="button" class="text-button" data-edit-reading="${esc(item.id)}" aria-label="Editar ${esc(item.title)}">Editar</button>
-    </li>`).join('')}</ul>` : ''}
-  </div>`, () => {}, 'Listo');
-  editor.querySelector('.reading-pool').addEventListener('click', event => {
-    const button = event.target.closest('[data-edit-reading]');
-    if (button) editReading(card, card.items.find(item => item.id === button.dataset.editReading));
+function nextUnreadReading(card, item) {
+  const index = card.items.indexOf(item) + 1;
+  return card.items.slice(index).find(entry => !entry.read) ?? card.items.slice(0, index).find(entry => !entry.read);
+}
+
+function setReadingRead(card, item, read) {
+  const current = currentReading(card);
+  item.read = read;
+  card.readingPickId = (current?.read ? nextUnreadReading(card, current) : current ?? currentReading(card))?.id ?? '';
+}
+
+function readingMeta(item, locale) {
+  return [item.kind, item.source, item.minutes && `${item.minutes} ${locale === 'es' ? 'min aprox.' : 'min'}`].filter(Boolean).join(' · ');
+}
+
+function readingLink(url, label, attributes, className) {
+  return `<a class="${className}" href="${esc(url)}" ${attributes} draggable="false" data-no-reorder${new URL(url).protocol === 'obsidian:'
+    ? '' : ' target="_blank" rel="noopener noreferrer"'}>${esc(label)}</a>`;
+}
+
+function readingOpenMarkup(item, label, attributes, className) {
+  return item.text ? `<button class="${className}" type="button" aria-haspopup="dialog" ${attributes}>${esc(label)}</button>`
+    : readingLink(item.url, label, attributes, className);
+}
+
+function readingCardAt(areaId, cardId) {
+  return portalById(areaId)?.cards.find(card => card.id === cardId && card.type === 'reading');
+}
+
+function renderReadingCard(areaId, card, head) {
+  const locale = readingLocale(areaId);
+  const copy = readingCopy[locale];
+  const item = currentReading(card);
+  return `${head()}<div class="reading-rotation-content" data-reading-area="${esc(areaId)}" data-reading-card="${esc(card.id)}">
+    ${item ? `<div class="reading-rotation-pick">
+      <h3>${esc(item.title)}</h3>
+      ${readingMeta(item, locale) ? `<p>${esc(readingMeta(item, locale))}</p>` : ''}
+    </div>
+    <div class="reading-rotation-actions">
+      ${readingOpenMarkup(item, copy.read, `data-reading-action="open" data-reading-item="${esc(item.id)}"`, 'primary')}
+      <button type="button" class="text-button" data-reading-action="read" data-reading-item="${esc(item.id)}">${copy.mark}</button>
+      ${card.items.filter(item => !item.read).length > 1 ? `<button type="button" class="text-button" data-reading-action="another">${copy.another}</button>` : ''}
+    </div>` : `<div class="reading-rotation-empty"><p>${card.items.length ? copy.caughtUp : copy.empty}</p>
+      <button type="button" class="text-button" data-reading-action="${card.items.length ? 'manage' : 'add'}">${card.items.length ? copy.manage : copy.add}</button></div>`}
+  </div>`;
+}
+
+function readingDocument(areaId, card, item, fromPool = false) {
+  const locale = readingLocale(areaId);
+  const copy = readingCopy[locale];
+  const meta = readingMeta(item, locale);
+  const restoreId = state.restoreId;
+  const editor = portalEditor(item.title, `<div class="reading-document" lang="${locale === 'es' ? 'es-AR' : 'en'}">
+    ${meta ? `<p class="reading-document-meta">${esc(meta)}</p>` : ''}
+    ${item.text ? `<div class="reading-document-text">${esc(item.text)}</div>` : ''}
+    ${item.url ? readingLink(item.url, copy.open, '', 'text-button') : ''}
+    <label class="reading-read-control"><input type="checkbox" data-reading-status${item.read ? ' checked' : ''}> ${copy.mark}</label>
+  </div>`, null, undefined, {secondaryAction: fromPool ?
+    `<button type="button" class="text-button" data-return-reading-pool>${copy.pool}</button>` : ''});
+  document.querySelector('#cancel').textContent = copy.close;
+  editor.querySelector('[data-reading-status]').addEventListener('change', event => {
+    const current = restoreId === state.restoreId && readingCardAt(areaId, card.id);
+    const entry = current?.items.find(entry => entry.id === item.id);
+    if (!entry) {
+      event.target.checked = Boolean(item.read);
+      return;
+    }
+    setReadingRead(current, entry, event.target.checked);
+    save();
+    render();
   });
+  document.querySelector('[data-return-reading-pool]')?.addEventListener('click', () => editReadingPool(areaId, card, item.id));
 }
 
-function editReading(card, item) {
-  const returnToPool = () => { save(); render(); editReadingPool(card); };
-  const editor = portalEditor(item ? 'Editar lectura' : 'Añadir lectura', `<div lang="es-AR">
-    <button type="button" class="text-button" data-return-pool>← Lecturas</button>
-    ${field('Título', 'readingTitle', item?.title)}
-    ${field('Enlace', 'readingURL', item?.url)}
-    ${optionalField('Fuente', 'readingSource', item?.source)}
-    ${optionalField('Tipo', 'readingKind', item?.kind)}
-    ${optionalField('Minutos aproximados', 'readingMinutes', item?.minutes)}
-    ${item ? '<button type="button" class="text-button nyc-delete" data-remove-reading>Eliminar lectura</button>' : ''}
+function editReadingPool(areaId, card, focusId) {
+  const locale = readingLocale(areaId);
+  const copy = readingCopy[locale];
+  const restoreId = state.restoreId;
+  const editor = portalEditor(copy.manage, `<div class="reading-pool" lang="${locale === 'es' ? 'es-AR' : 'en'}">
+    <div class="reading-pool-head"><span>${esc(portalCardLabel(card))}</span>
+      <button type="button" class="text-button" data-edit-reading>+ ${copy.add}</button></div>
+    ${card.items.length ? `<ul>${card.items.map(item => {
+      const meta = readingMeta(item, locale);
+      return `<li>
+        <input type="checkbox" data-pool-read="${esc(item.id)}" aria-label="${esc((item.read ? copy.unread : copy.mark) + ': ' + item.title)}"${item.read ? ' checked' : ''}>
+        <span class="reading-pool-entry">
+          ${readingOpenMarkup(item, item.title, `data-open-pool-reading="${esc(item.id)}"`, 'reading-pool-title')}
+          ${meta ? `<small>${esc(meta)}</small>` : ''}
+        </span>
+        <button type="button" class="portal-icon-button" data-edit-reading="${esc(item.id)}"
+          aria-label="${esc(copy.edit + ': ' + item.title)}" title="${copy.edit}"><span aria-hidden="true">✎</span></button>
+      </li>`;
+    }).join('')}</ul>` : `<p class="empty">${copy.empty}</p>`}
+  </div>`, null);
+  document.querySelector('#cancel').textContent = copy.close;
+  const pool = editor.querySelector('.reading-pool');
+  pool.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    const current = restoreId === state.restoreId && readingCardAt(areaId, card.id);
+    if (!current) return;
+    if (button?.hasAttribute('data-edit-reading')) {
+      const item = current.items.find(item => item.id === button.dataset.editReading);
+      if (item || !button.dataset.editReading) editReading(areaId, current, item);
+    } else if (button?.dataset.openPoolReading) {
+      const item = current.items.find(entry => entry.id === button.dataset.openPoolReading);
+      if (item) readingDocument(areaId, current, item, true);
+    }
+  });
+  pool.addEventListener('change', event => {
+    const current = restoreId === state.restoreId && readingCardAt(areaId, card.id);
+    const item = current?.items.find(item => item.id === event.target.dataset.poolRead);
+    if (!item) return;
+    setReadingRead(current, item, event.target.checked);
+    event.target.setAttribute('aria-label', `${item.read ? copy.unread : copy.mark}: ${item.title}`);
+    save();
+    render();
+  });
+  if (focusId) [...pool.querySelectorAll('[data-edit-reading]')].find(button =>
+    button.dataset.editReading === focusId)?.focus({preventScroll: true});
+}
+
+function editReading(areaId, card, item) {
+  const locale = readingLocale(areaId);
+  const copy = readingCopy[locale];
+  const restoreId = state.restoreId;
+  const currentCard = () => restoreId === state.restoreId ? readingCardAt(areaId, card.id) : undefined;
+  const returnToPool = () => {
+    const current = currentCard();
+    if (current) editReadingPool(areaId, current, item?.id);
+    else dialog.close();
+  };
+  const editor = portalEditor(item ? copy.edit : copy.add, `<div lang="${locale === 'es' ? 'es-AR' : 'en'}">
+    ${field(copy.title, 'readingTitle', item?.title)}
+    <label>${copy.url}<input name="readingURL" inputmode="url" maxlength="1500" value="${esc(item?.url)}"></label>
+    <label>${copy.text}<textarea name="readingText" maxlength="${readingTextLimit}">${esc(item?.text)}</textarea></label>
+    <details class="nyc-edit-details"><summary>${copy.details}</summary>
+      ${optionalField(copy.source, 'readingSource', item?.source)}
+      ${optionalField(copy.kind, 'readingKind', item?.kind)}
+      ${optionalField(copy.minutes, 'readingMinutes', item?.minutes)}
+    </details>
+    <label class="reading-read-control"><input type="checkbox" name="readingRead"${item?.read ? ' checked' : ''}> ${copy.mark}</label>
   </div>`, fields => {
     const title = fields.readingTitle.value.trim();
     const url = fields.readingURL.value.trim();
-    if (!title || !safeURL(url)) {
-      toast('Ingresá un título y un enlace válido.');
+    const text = fields.readingText.value.trim();
+    if (!title || (!url && !text) || (url && !safePortalLink(url)) || text.length > readingTextLimit) {
+      toast(copy.invalid);
       return false;
     }
-    const data = {id: item?.id ?? uid(), title, url, source: fields.readingSource.value.trim(),
-      kind: fields.readingKind.value.trim(), minutes: fields.readingMinutes.value.trim()};
-    if (item) Object.assign(item, data);
-    else card.items.push(data);
-    returnToPool();
+    const current = currentCard();
+    if (!current) return false;
+    const entry = item ? current.items.find(entry => entry.id === item.id) : {id: uid()};
+    if (!entry) return false;
+    Object.assign(entry, {title, url, text, source: fields.readingSource.value.trim(),
+      kind: fields.readingKind.value.trim(), minutes: fields.readingMinutes.value.trim()});
+    if (!item) current.items.push(entry);
+    if (!item || Boolean(item.read) !== fields.readingRead.checked) setReadingRead(current, entry, fields.readingRead.checked);
+    save();
+    render();
+    editReadingPool(areaId, current, entry.id);
     return false;
-  }, 'Guardar');
-  editor.querySelector('[data-return-pool]').addEventListener('click', () => editReadingPool(card));
-  editor.querySelector('[data-remove-reading]')?.addEventListener('click', async () => {
-    if (!await confirmHqAction('¿Eliminar esta lectura?', 'Eliminar')) return;
-    card.items = card.items.filter(reading => reading !== item);
+  }, copy.save, {secondaryAction: `<button type="button" class="text-button" data-return-reading-pool>${copy.pool}</button>
+    ${item ? `<button type="button" class="text-button nyc-delete" data-remove-reading>${copy.remove}</button>` : ''}`});
+  document.querySelector('[data-return-reading-pool]').addEventListener('click', returnToPool);
+  document.querySelector('[data-remove-reading]')?.addEventListener('click', async () => {
+    if (!await confirmHqAction(copy.confirm, copy.remove)) return;
+    const current = currentCard();
+    const entry = current?.items.find(entry => entry.id === item.id);
+    if (!entry) return returnToPool();
+    setReadingRead(current, entry, true);
+    current.items = current.items.filter(reading => reading !== entry);
+    save();
+    render();
     returnToPool();
   });
+  editor.querySelector('[name="readingTitle"]').focus();
 }
+
+document.addEventListener('click', event => {
+  const button = event.target.closest('button[data-reading-action]');
+  const rotation = button?.closest('[data-reading-card]');
+  if (!rotation) return;
+  const {readingArea: areaId, readingCard: cardId} = rotation.dataset;
+  const card = readingCardAt(areaId, cardId);
+  if (!card) return;
+  const action = button.dataset.readingAction;
+  const item = currentReading(card);
+  if (action === 'manage') return editReadingPool(areaId, card);
+  if (action === 'add') return editReading(areaId, card);
+  if (!item || (button.dataset.readingItem && button.dataset.readingItem !== item.id)) return;
+  if (action === 'open') return readingDocument(areaId, card, item);
+  if (action === 'another') card.readingPickId = nextUnreadReading(card, item).id;
+  else if (action === 'read') setReadingRead(card, item, true);
+  else return;
+  const owner = rotation.closest('[data-dashboard-pin]')?.dataset.dashboardPin;
+  save();
+  render();
+  const refreshed = [...document.querySelectorAll('[data-reading-card]')].find(element =>
+    element.dataset.readingArea === areaId && element.dataset.readingCard === cardId &&
+    element.closest('[data-dashboard-pin]')?.dataset.dashboardPin === owner);
+  (refreshed?.querySelector(`[data-reading-action="${action}"]`) ?? refreshed?.querySelector('[data-reading-action]'))
+    ?.focus({preventScroll: true});
+});
+
+function validRoutineReading(item) {
+  const rotation = item.readingRotation;
+  const pick = item.routineReadingPick;
+  if (rotation === undefined) return pick === undefined;
+  return Boolean(rotation && typeof rotation.areaId === 'string' && rotation.areaId &&
+    typeof rotation.cardId === 'string' && rotation.cardId &&
+    (pick === undefined || (pick && nycValidDate(pick.date) && typeof pick.itemId === 'string' && pick.itemId)));
+}
+
+function readingRotationOptions() {
+  return state.areas.flatMap(area => {
+    const rotations = area.cards.filter(card => card.type === 'reading').map(card => ({
+      value: JSON.stringify([area.id, card.id]), areaId: area.id, cardId: card.id, title: portalCardLabel(card),
+    }));
+    return rotations.length ? [{name: area.name, rotations}] : [];
+  });
+}
+
+function routineReadingField(item, groups) {
+  if (!groups.length && !item.readingRotation) return '';
+  const {areaId, cardId} = item.readingRotation ?? {};
+  const selected = item.readingRotation ? JSON.stringify([areaId, cardId]) : '';
+  const unavailable = selected && !groups.some(group => group.rotations.some(rotation => rotation.value === selected));
+  return `<label>Reading rotation<select name="readingRotation">
+    <option value="">None</option>
+    ${unavailable ? `<option value="${esc(selected)}" selected>Unavailable collection</option>` : ''}
+    ${groups.map(group => `<optgroup label="${esc(group.name)}">${group.rotations.map(rotation =>
+      `<option value="${esc(rotation.value)}"${rotation.value === selected ? ' selected' : ''}>${esc(rotation.title)}</option>`).join('')}</optgroup>`).join('')}
+  </select></label>`;
+}
+
+function routineReading(item, date) {
+  const {areaId, cardId} = item.readingRotation;
+  const card = readingCardAt(areaId, cardId);
+  const pick = item.routineReadingPick;
+  const reading = pick?.date === date ? card?.items.find(entry => entry.id === pick.itemId) : card && currentReading(card);
+  return {card, reading, areaId};
+}
+
+function completeRoutineReading(item, date) {
+  const {card, reading} = routineReading(item, date);
+  if (!reading) return;
+  item.routineReadingPick = {date, itemId: reading.id};
+  setReadingRead(card, reading, true);
+}
+
+function routineReadingMarkup(item, areaId, cardId, date) {
+  if (!item.readingRotation || !actionOccurs(item, 'routine', date)) return '';
+  const {card, reading} = routineReading(item, date);
+  if (!reading) return `<small class="routine-reading-status">${!card ? 'Reading rotation unavailable'
+    : item.routineReadingPick?.date === date ? 'Reading unavailable' : card.items.length ? 'Caught up' : 'No readings yet'}</small>`;
+  const attrs = `data-routine-reading data-area="${esc(areaId)}" data-card="${esc(cardId)}"
+    data-id="${esc(item.id)}" data-date="${esc(date)}" data-reading-item="${esc(reading.id)}"`;
+  return `<div class="task-links">${readingOpenMarkup(reading, reading.title, attrs, 'routine-reading-link')}</div>`;
+}
+
+document.addEventListener('click', event => {
+  const control = event.target.closest('[data-routine-reading]');
+  if (!control || dialog.open) return;
+  const {area, card, id, date, readingItem} = control.dataset;
+  const step = collection('routine', area, card)?.find(item => item.id === id);
+  if (!step?.readingRotation || !actionOccurs(step, 'routine', date)) return event.preventDefault();
+  const {card: rotation, reading, areaId} = routineReading(step, date);
+  if (!reading || reading.id !== readingItem) {
+    event.preventDefault();
+    render();
+    return;
+  }
+  if (step.routineReadingPick?.date !== date) {
+    step.routineReadingPick = {date, itemId: reading.id};
+    save();
+  }
+  if (reading.text) readingDocument(areaId, rotation, reading);
+});

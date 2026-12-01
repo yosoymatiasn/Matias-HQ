@@ -19,7 +19,7 @@ function validTaskContent(item) {
 
 function validTaskItem(item) {
   return validTaskContent(item) && (item.dueDate === undefined || nycValidDate(item.dueDate)) &&
-    validActionSchedule(item.schedule) &&
+    validActionSchedule(item.schedule) && validRoutineReading(item) &&
     (item.taskKey === undefined || (typeof item.taskKey === 'string' && Boolean(item.taskKey)));
 }
 
@@ -393,10 +393,12 @@ function editTaskDate(type, areaId, cardId, id) {
     }).join('')}
   </select></label>` : '';
   const originalNotes = item.notes ?? '';
+  const rotations = routine ? readingRotationOptions() : [];
   const editor = portalEditor(routine ? 'Routine step' : reminder ? 'Edit reminder' : 'Edit task', `
     ${field(routine ? 'Step' : reminder ? 'Reminder' : 'Task', 'taskText', item.text)}
     ${taskNotesField(item)}
     ${taskLinksField(item)}
+    ${routine ? routineReadingField(item, rotations) : ''}
     ${actionScheduleField(item, type)}
     ${musicTaskField(item)}
     ${moveField}`, fields => {
@@ -406,6 +408,11 @@ function editTaskDate(type, areaId, cardId, id) {
     const destinationId = fields.taskDestination?.value;
     const schedule = readActionSchedule(fields);
     const links = readTaskLinks(editor);
+    const rotationValue = fields.readingRotation?.value;
+    const previousRotation = current.readingRotation;
+    const previousValue = previousRotation ? JSON.stringify([previousRotation.areaId, previousRotation.cardId]) : '';
+    const rotation = rotationValue && rotations.flatMap(group => group.rotations).find(option => option.value === rotationValue);
+    if (rotationValue && rotationValue !== previousValue && !rotation) return false;
     if (destinationId && !portalById(areaId)?.cards.some(card =>
       card.type === 'tasks' && card.id === destinationId)) return false;
     if (!text || !schedule || !links ||
@@ -414,6 +421,11 @@ function editTaskDate(type, areaId, cardId, id) {
     if (fields.taskNotes.value !== originalNotes) updateTaskNotes(current, fields.taskNotes.value);
     if (links.length) current.links = links;
     else delete current.links;
+    if (routine && rotationValue !== undefined && rotationValue !== previousValue) {
+      if (rotation) current.readingRotation = {areaId: rotation.areaId, cardId: rotation.cardId};
+      else delete current.readingRotation;
+      delete current.routineReadingPick;
+    }
     updateActionSchedule(current, type, areaId, cardId, schedule);
     snapshotTodayTask(current, type, areaId, cardId);
     if (destinationId) moveAreaTask(areaId, cardId, destinationId, id);
@@ -486,6 +498,7 @@ function renderUpcomingTaskGroups(taskScope, today, days, hideFocused, routines,
         data-area="${esc(areaId)}" data-card="${esc(cardId)}" data-id="${esc(item.id)}"${repeats ? ` data-action-date="${date}"` : ''}${available ? '' : ' disabled title="Scheduled for another day"'}>
       <div class="task-row-copy">
         ${taskRowText(item, true, type)}
+        ${type === 'routine' && available ? routineReadingMarkup(item, areaId, cardId, date) : ''}
         <div class="task-row-meta">
           ${href ? `<a href="${esc(href)}">${esc(name)}</a>` : `<span>${esc(name)}</span>`}
           ${available ? todayTaskAction(item, type, areaId, cardId) : ''}
