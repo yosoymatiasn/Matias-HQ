@@ -25,27 +25,13 @@ function renderUpcomingNyc(events, builtin) {
     ${renderList(events)}
   </section>`;
 
-  const preview = [];
-  const shown = new Set();
-  for (const event of events) {
-    const {entry, schedule} = event;
-    const key = JSON.stringify([entry.id, schedule.label || entry.name, schedule.url || entry.url]);
-    if (shown.has(key)) continue;
-    preview.push(event);
-    shown.add(key);
-    if (preview.length === 2) break;
-  }
-  const more = events.length - preview.length;
   const open = document.querySelector('.roundup-nyc-toggle')?.getAttribute('aria-expanded') === 'true';
   return `<section class="roundup-section roundup-nyc">
     <div class="roundup-nyc-header">
-      ${more ? `<button type="button" class="roundup-nyc-toggle" aria-expanded="${open}" aria-controls="roundup-nyc-events">
-        <strong>Events</strong><small>· ${more} more</small>
-      </button>` : '<h3>Events</h3>'}
+      <button type="button" class="roundup-nyc-toggle" aria-expanded="${open}" aria-controls="roundup-nyc-events">Events</button>
       <a class="roundup-nyc-page" href="${NYC_ROUTE}">Around NYC</a>
     </div>
-    <div data-roundup-nyc-preview${more && open ? ' hidden' : ''}>${renderList(preview)}</div>
-    ${more ? `<div id="roundup-nyc-events"${open ? '' : ' hidden'}>${renderList(events)}</div>` : ''}
+    <div id="roundup-nyc-events"${open ? '' : ' hidden'}>${renderList(events)}</div>
   </section>`;
 }
 
@@ -55,7 +41,6 @@ document.addEventListener('click', event => {
   const open = toggle.getAttribute('aria-expanded') === 'true';
   const section = toggle.closest('.roundup-nyc');
   toggle.setAttribute('aria-expanded', String(!open));
-  section.querySelector('[data-roundup-nyc-preview]').hidden = !open;
   section.querySelector('#roundup-nyc-events').hidden = open;
 });
 
