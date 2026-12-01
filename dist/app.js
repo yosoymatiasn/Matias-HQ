@@ -291,8 +291,8 @@ document.addEventListener('input', event => {
   queueInlineEdit(JSON.stringify(['note', inlineNote, cardId]), () => {
     const owner = portalById(inlineNote);
     const card = owner?.cards.find(item => item.id === cardId);
-    if (card?.type !== 'notes') return false;
-    if (cardId === 'notes') owner.notes = value;
+    if (!card || !['notes', 'routine'].includes(card.type)) return false;
+    if (card.type === 'notes' && cardId === 'notes') owner.notes = value;
     else card.note = value;
     return true;
   });
@@ -376,19 +376,19 @@ function row(item, done, type, area = '', card = '') {
   const timing = actionTiming(item, type);
   const occurrence = actionDate(type, area, card);
   const available = actionOccurs(item, type, occurrence);
-  const inline = type === 'area-task';
+  const inline = usesInlineTaskEdit(type);
   const repeats = actionRepeat(item, type) !== 'once';
   const dateButton = inline && item.dueDate && !repeats;
   const music = musicTaskButton(item);
   return `<div class="row ${done ? 'done' : ''}" data-reorder-item="${esc(item.id)}" ${taskRowAttributes(type, area, card, item.id)}${inline ? ' data-inline-task-row' : ''}>
     <input aria-label="Complete ${esc(item.text)}" id="c-${esc(item.id)}" type="checkbox"
       data-toggle="${type}" ${attributes}${repeats ? ` data-action-date="${occurrence}"` : ''} ${done ? 'checked' : ''}${available ? '' : ' disabled title="Scheduled for another day"'}>
-    <div class="task-row-copy">${taskRowText(item, inline)}
+    <div class="task-row-copy">${taskRowText(item, inline, type)}
       ${timing || music ? `<div class="task-row-meta">${dateButton ? `<button type="button" class="task-date-trigger"
         data-task-date-trigger aria-haspopup="dialog" aria-expanded="false" title="Change due date">${timing}</button>` : timing}${music}</div>` : ''}</div>
     <div class="task-row-actions">
       ${todayTaskAction(item, type, area, card, {compact: true})}
-      ${inline ? taskRowDetailsButton(item.text)
+      ${inline ? taskRowDetailsButton(item.text, type)
         : `<button type="button" class="remove" aria-label="Delete ${esc(item.text)}" data-remove="${type}" ${attributes}>×</button>`}
     </div>
   </div>`;

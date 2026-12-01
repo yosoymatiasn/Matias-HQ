@@ -590,7 +590,7 @@ dialog{padding:24px}
   letter-spacing: -.02em;
   overflow-wrap: anywhere;
 }
-.routine-note { margin: 0 0 14px; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+.portal-note.routine-note { min-height: 0; margin: 0 0 14px; padding: 0; color: var(--muted); overflow-wrap: anywhere; }
 .dashboard-card-heading { display: grid; gap: 3px; min-width: 0; }
 .untitled-note .portal-card-head { margin-bottom: 4px; justify-content: flex-end; }
 .untitled-note .dashboard-card-heading { margin-inline-end: auto; }

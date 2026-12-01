@@ -151,7 +151,7 @@ function renderDashboardRoutines(time) {
         <a class="text-button" href="${href}">Open ${daily ? 'routine' : 'portal'} ↗</a>
         ${dashboardRoutineButton(id, card)}
       </div></div>
-      ${routineNoteMarkup(card)}${routineRows(id, card.id, portalCardItems(portal, card), 'Add a small step to make starting easier.')}
+      ${routineNoteMarkup(id, card)}${routineRows(id, card.id, portalCardItems(portal, card), 'Add a small step to make starting easier.')}
     </section>`;
   }).join('');
 }

@@ -191,8 +191,10 @@ function migrateDailyRoutineResources(data) {
   return true;
 }
 
-function routineNoteMarkup(card) {
-  return card.note?.trim() ? `<p class="routine-note">${esc(card.note)}</p>` : '';
+function routineNoteMarkup(portalId, card) {
+  return card.note?.trim() ? `<textarea class="portal-note routine-note inline-text-edit" rows="1"
+    data-inline-note="${esc(portalId)}" data-card="${esc(card.id)}" aria-label="Routine note" placeholder="Add a routine note…">
+${esc(card.note)}</textarea>` : '';
 }
 
 function renderDailyRoutine(card) {

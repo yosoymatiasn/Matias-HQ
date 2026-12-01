@@ -353,7 +353,7 @@ function portalCardMarkup(portal, portalId, card, pin, time, placement) {
       ${items.length ? taskCardRows(items, type, area, listId, taskDrop) : ''}
       ${addForm(type, prompt, area, listId)}`;
   } else if (card.type === 'routine') {
-    body = `${head()}${routineNoteMarkup(card)}${routineRows(portalId, card.id, items)}
+    body = `${head()}${routineNoteMarkup(portalId, card)}${routineRows(portalId, card.id, items)}
       ${addForm('routine', 'Add a routine step…', portalId, card.id)}`;
   } else if (card.type === 'links') {
     body = `${head()}

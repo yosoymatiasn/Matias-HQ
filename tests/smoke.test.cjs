@@ -515,6 +515,39 @@ test('task cards edit title, note, and date at the source and keep details separ
   assert.equal(hq.run('task.dueDate'), undefined);
 });
 
+test('routine steps share the inline editor across their source and live views', () => {
+  const hq = openHq();
+  createArea(hq, 'Studio');
+  hq.run(
+    "const step = {id: 'voice', text: 'Warm up', notes: 'Start easy.'}; " +
+    "const routine = makePortalCard('routine', 'Practice', [step]); " +
+    "routine.note = 'Make time for it.'; " +
+    "routine.dashboardRoutine = {mode: 'always'}; " +
+    "state.areas[0].cards.push(routine); " +
+    "const areaId = state.areas[0].id; " +
+    "const source = {type: 'routine', area: areaId, card: routine.id, id: step.id}; " +
+    "addTodayTask(source); render()"
+  );
+  for (const markup of [hq.view(), hq.run('renderDashboardBoard(new Date())'), hq.run('focusPanel()'),
+    hq.run("renderUpcomingSections({kinds: ['routines'], days: 7, taskScope: [], nycCategory: ''})")]) {
+    assert.match(markup, /data-edit-task-text\s+data-reorder-button aria-label="Edit title of Warm up"/);
+    assert.match(markup, /aria-label="Edit note for Warm up"/);
+    assert.match(markup, /aria-label="Step details for Warm up"/);
+  }
+  assert.match(hq.view(), /<textarea class="portal-note routine-note inline-text-edit"/);
+  hq.run(
+    "taskTextEdit = {row: {dataset: {...source, taskRow: 'routine'}}, editor: {dataset: {taskField: 'text'}}, " +
+    "input: {value: 'Vocal warm-up'}, original: step.text, restoreId: state.restoreId}; " +
+    "finishTaskTextEdit({rendering: true}); render()"
+  );
+  assert.equal(hq.run('todayPlan().priorities[0].text'), 'Vocal warm-up');
+  assert.match(hq.view(), /aria-label="Step details for Vocal warm-up"/);
+  assert.match(hq.run('renderDashboardBoard(new Date())'), /aria-label="Edit title of Vocal warm-up"/);
+  assert.equal(openHq(hq.storage).state().areas[0].cards.find(card => card.title === 'Practice').items[0].text, 'Vocal warm-up');
+  hq.run('editTaskDate(source.type, source.area, source.card, source.id)');
+  assert.match(hq.select('#edit-secondary-action').innerHTML, /Delete step/);
+});
+
 test('inline title edits save on blur or Enter, cancel on Escape and keep required titles', () => {
   const hq = openHq();
   createArea(hq, 'Studio');

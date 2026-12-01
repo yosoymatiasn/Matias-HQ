@@ -244,7 +244,8 @@ ${esc(intention)}</textarea>
         const missing = priority.source && !linked;
         const unavailable = linked && !actionOccurs(linked.task, linked.list.type,
           priority.source?.occurrence ?? actionDate(linked.list.type, linked.list.areaId, linked.list.cardId));
-        const inline = linked?.list.type === 'area-task';
+        const type = linked?.list.type;
+        const inline = usesInlineTaskEdit(type);
         const attributes = linked
           ? taskRowAttributes(linked.list.type, linked.list.areaId, linked.list.cardId, linked.task.id)
           : taskRowAttributes('focus', '', '', priority.id);
@@ -252,7 +253,7 @@ ${esc(intention)}</textarea>
           <input type="checkbox" data-today-priority="${esc(priority.id)}" aria-label="Complete ${esc(text)}"
             ${status === 'done' ? 'checked' : ''} ${missing || unavailable ? 'disabled' : ''}>
           <div class="task-row-copy focus-priority-copy">
-            ${taskRowText(linked?.task ?? priority, inline)}
+            ${taskRowText(linked?.task ?? priority, inline, type)}
             ${linked ? `<div class="task-row-meta">
               ${linked.list.href ? `<a href="${esc(linked.list.href)}">${esc(linked.list.name)}</a>` : ''}
               ${actionTiming(linked.task, linked.list.type, date)}
@@ -267,7 +268,7 @@ ${esc(intention)}</textarea>
             </details>` : ''}
           </div>
           <div class="focus-task-actions">
-            ${inline ? taskRowDetailsButton(text) : ''}
+            ${inline ? taskRowDetailsButton(text, type) : ''}
             <button type="button" class="focus-remove" data-remove-today="${esc(priority.id)}"
               aria-label="Remove from Today’s Focus: ${esc(text)}"><span aria-hidden="true">×</span></button>
           </div>

@@ -86,15 +86,24 @@ function taskNotePreview(task) {
   return task?.notes?.trim() ? `<span class="task-note-preview">${esc(task.notes.replace(/\s+/g, ' '))}</span>` : '';
 }
 
-function taskRowText(item, inline) {
-  const text = inline ? taskTextEditor(item, 'text') + taskTextEditor(item, 'notes')
+function usesInlineTaskEdit(type) {
+  return type === 'area-task' || type === 'routine';
+}
+
+function taskRowText(item, inline, type) {
+  const text = inline ? taskTextEditor(item, 'text', type) + taskTextEditor(item, 'notes', type)
     : taskRowTitle(item.text) + taskNotePreview(item);
   return text + taskLinksMarkup(item) + musicTaskProgressMarkup(item);
 }
 
-function taskRowDetailsButton(text) {
+function taskDetailsLabel(type) {
+  return type === 'routine' ? 'Step details' : 'Task details';
+}
+
+function taskRowDetailsButton(text, type) {
+  const label = taskDetailsLabel(type);
   return `<button type="button" class="portal-icon-button task-row-details" data-task-open data-inline-task-details
-    aria-label="Task details for ${esc(text)}" title="Task details" aria-haspopup="dialog"><span aria-hidden="true">⋯</span></button>`;
+    aria-label="${label} for ${esc(text)}" title="${label}" aria-haspopup="dialog"><span aria-hidden="true">⋯</span></button>`;
 }
 
 document.addEventListener('click', event => {
@@ -107,10 +116,11 @@ document.addEventListener('click', event => {
   else editTaskDate(type, area, card, id);
 });
 
-function taskTextEditor(item, field) {
+function taskTextEditor(item, field, type) {
   const note = field === 'notes';
   if (note && !item.notes?.trim()) return '';
-  const label = note ? 'Task note' : 'Task title';
+  const fieldKind = type === 'routine' ? 'Step' : 'Task';
+  const label = `${fieldKind} ${note ? 'note' : 'title'}`;
   const copy = note ? item.notes.replace(/\s+/g, ' ').trim() : item.text;
   return `<div class="task-text-editor" data-task-field="${field}">
     <button type="button" class="${note ? 'task-note-preview' : 'task-row-title'}" data-edit-task-text
@@ -173,7 +183,7 @@ function finishTaskTextEdit({cancel = false, restoreFocus = false, rendering = f
       if (title) title.textContent = value;
       current.querySelector('[data-edit-task-text].task-row-title')?.setAttribute('aria-label', `Edit title of ${value}`);
       current.querySelector('[data-edit-task-text].task-note-preview')?.setAttribute('aria-label', `Edit note for ${value}`);
-      current.querySelector('[data-inline-task-details]')?.setAttribute('aria-label', `Task details for ${value}`);
+      current.querySelector('[data-inline-task-details]')?.setAttribute('aria-label', `${taskDetailsLabel(type)} for ${value}`);
       current.querySelector('input[type="checkbox"]')?.setAttribute('aria-label', `Complete ${value}`);
       current.querySelector('[data-focus-task]')?.setAttribute('aria-label', `Focus for today: ${value}`);
       current.querySelector('[data-remove-today]')?.setAttribute('aria-label', `Remove from Today’s Focus: ${value}`);
@@ -407,10 +417,10 @@ function editTaskDate(type, areaId, cardId, id) {
     updateActionSchedule(current, type, areaId, cardId, schedule);
     snapshotTodayTask(current, type, areaId, cardId);
     if (destinationId) moveAreaTask(areaId, cardId, destinationId, id);
-  }, 'Save changes', {secondaryAction: type === 'area-task'
-    ? '<button type="button" class="text-button task-details-delete" data-delete-edited-task>Delete task</button>' : ''});
+  }, 'Save changes', {secondaryAction: usesInlineTaskEdit(type)
+    ? `<button type="button" class="text-button task-details-delete" data-delete-edited-task>Delete ${routine ? 'step' : 'task'}</button>` : ''});
   const deleteButton = dialog.querySelector('[data-delete-edited-task]');
-  if (type === 'area-task') deleteButton?.addEventListener('click', event => {
+  deleteButton?.addEventListener('click', event => {
     const items = collection(type, areaId, cardId);
     const index = items?.findIndex(task => task.id === id) ?? -1;
     if (index < 0) return;
@@ -467,16 +477,15 @@ function renderUpcomingTaskGroups(taskScope, today, days, hideFocused, routines,
     return [{item, list, date, repeats}];
   }));
   upcoming.sort((a, b) => a.date.localeCompare(b.date));
-  const inline = !routines;
   for (const {item, list, date, repeats} of upcoming) {
     const {type, areaId, cardId, name, href} = list;
     const rows = date <= tomorrow ? due : later;
     const available = !repeats || date === actionDate(type, areaId, cardId, now);
-    rows.push(`<li class="upcoming-task" ${taskRowAttributes(type, areaId, cardId, item.id)}${inline ? ' data-inline-task-row' : ''}>
+    rows.push(`<li class="upcoming-task" ${taskRowAttributes(type, areaId, cardId, item.id)} data-inline-task-row>
       <input type="checkbox" aria-label="Complete ${esc(item.text)}" data-toggle="${type}"
         data-area="${esc(areaId)}" data-card="${esc(cardId)}" data-id="${esc(item.id)}"${repeats ? ` data-action-date="${date}"` : ''}${available ? '' : ' disabled title="Scheduled for another day"'}>
       <div class="task-row-copy">
-        ${taskRowText(item, inline)}
+        ${taskRowText(item, true, type)}
         <div class="task-row-meta">
           ${href ? `<a href="${esc(href)}">${esc(name)}</a>` : `<span>${esc(name)}</span>`}
           ${available ? todayTaskAction(item, type, areaId, cardId) : ''}
@@ -485,7 +494,7 @@ function renderUpcomingTaskGroups(taskScope, today, days, hideFocused, routines,
       </div>
       <div class="upcoming-task-actions">
         ${taskDueDate({dueDate: date}, today)}
-        ${inline ? taskRowDetailsButton(item.text) : ''}
+        ${taskRowDetailsButton(item.text, type)}
       </div>
     </li>`);
   }
