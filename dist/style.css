@@ -756,13 +756,10 @@ dialog details[open]:not(.history-add-input) > summary::before,
   color: var(--muted);
   font-size: 12px;
 }
-:is(.roundup-later > summary, .roundup-nyc-toggle, .roundup-nyc-page):is(:hover, :focus-visible) { color: var(--green); }
+:is(.roundup-later > summary, .roundup-nyc-toggle):is(:hover, :focus-visible) { color: var(--green); }
 :is(.roundup-later > summary, .roundup-nyc-toggle) small { font-size: inherit; }
 :is(.roundup-later > summary, .roundup-nyc-toggle) strong { font-weight: 650; }
 :is(.roundup-later > summary, .roundup-nyc-toggle) strong + small { margin-inline-start: -4px; }
-.roundup-nyc-header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 10px; }
-.roundup-nyc-page { padding-block: 7px; color: var(--muted); font-size: 12px; }
-.roundup-nyc-page:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: 3px; }
 .birthday-list, .people-list { margin: 0; padding: 0; list-style: none; }
 .birthday-list li + li { border-top: 1px solid var(--divider); }
 .birthday-list a, .people-list a {

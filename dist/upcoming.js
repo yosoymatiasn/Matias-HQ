@@ -27,12 +27,9 @@ function renderUpcomingNyc(events, builtin) {
 
   const open = document.querySelector('.roundup-nyc-toggle')?.getAttribute('aria-expanded') === 'true';
   return `<section class="roundup-section roundup-nyc">
-    <div class="roundup-nyc-header">
-      <button type="button" class="roundup-nyc-toggle" aria-expanded="${open}" aria-controls="roundup-nyc-events">
-        <strong>Events</strong><small>· ${events.length}</small>
-      </button>
-      <a class="roundup-nyc-page" href="${NYC_ROUTE}">Around NYC</a>
-    </div>
+    <button type="button" class="roundup-nyc-toggle" aria-expanded="${open}" aria-controls="roundup-nyc-events">
+      <strong>Around NYC</strong><small>· ${events.length}</small>
+    </button>
     <div id="roundup-nyc-events"${open ? '' : ' hidden'}>${renderList(events)}</div>
   </section>`;
 }

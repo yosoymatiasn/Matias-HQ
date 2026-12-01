@@ -1538,8 +1538,8 @@ test('Dashboard collapses the full chronological event list under one header', (
   const markup = hq.run('renderUpcomingSections(eventConfig, {builtin: true, now: eventNow})');
   const [header, list] = markup.split('<div id="roundup-nyc-events"');
   assert.doesNotMatch(header, /class="nyc-upcoming-name"/);
-  assert.match(header, /aria-expanded="false" aria-controls="roundup-nyc-events">\s*<strong>Events<\/strong><small>· 5<\/small>\s*<\/button>/);
-  assert.match(header, /class="roundup-nyc-page" href="#around-nyc">Around NYC<\/a>/);
+  assert.match(header, /aria-expanded="false" aria-controls="roundup-nyc-events">\s*<strong>Around NYC<\/strong><small>· 5<\/small>\s*<\/button>/);
+  assert.doesNotMatch(header, /href="#around-nyc"/);
   assert.match(list, /^ hidden>/);
   assert.match(list, /aria-label="Add to Google Calendar for Play reading">\+ Calendar<\/a>/);
   assert.deepEqual([...list.matchAll(/class="nyc-upcoming-name">([^\n]+)/g)].map(match => match[1]),
