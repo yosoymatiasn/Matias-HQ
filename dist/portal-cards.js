@@ -44,12 +44,24 @@ function halfCardAttributes(card) {
 function cardWidthField(card, hidden = false, offerWide = canSpanColumns(card)) {
   const options = offerWide ? {...cardWidths, wide: 'Both columns'} : cardWidths;
   const hideWide = !canSpanColumns(card);
-  return `<fieldset class="card-width-field"${hidden ? ' hidden disabled' : ''}>
+  return `<fieldset class="card-width-field card-icon-field"${hidden ? ' hidden disabled' : ''}>
     <legend>Width</legend>
-    <div class="card-width-options">
-      ${Object.entries(options).map(([width, label]) => `<label class="card-width-option" title="${label}"${width === 'wide' && hideWide ? ' hidden' : ''}>
+    <div class="card-icon-options">
+      ${Object.entries(options).map(([width, label]) => `<label class="card-icon-option" title="${label}"${width === 'wide' && hideWide ? ' hidden' : ''}>
         <input class="visually-hidden" type="radio" name="cardWidth" value="${width}" aria-label="${label}"${portalCardWidth(card) === width ? ' checked' : ''}${width === 'wide' && hideWide ? ' disabled' : ''}>
         <span class="card-width-icon" data-width-icon="${width}" aria-hidden="true"></span>
+      </label>`).join('')}
+    </div>
+  </fieldset>`;
+}
+
+function galleryIconField(name, legend, options, selected) {
+  return `<fieldset class="card-icon-field">
+    <legend>${legend}</legend>
+    <div class="card-icon-options">
+      ${Object.entries(options).map(([value, label]) => `<label class="card-icon-option" title="${label}">
+        <input class="visually-hidden" type="radio" name="${name}" value="${value}" aria-label="${label}"${value === selected ? ' checked' : ''}>
+        <span class="gallery-option-icon" data-gallery-option="${value}" aria-hidden="true"></span>
       </label>`).join('')}
     </div>
   </fieldset>`;
@@ -536,18 +548,15 @@ function editPortalCard(portal, card, portalId, pin) {
   const group = contents => contents ? `<div class="card-settings-group">${contents}</div>` : '';
   const photoAction = single ? '<button class="card-settings-action" type="button" data-edit-single-photo><span>Edit photo</span><span aria-hidden="true">›</span></button>' : '';
   const linkLayout = card?.type === 'links' ? linkLayoutField(card.linkLayout) : '';
-  const galleryShape = card && canSpanColumns(card) ? `<label>Tile shape<select name="galleryShape">
-    ${Object.entries(galleryTileShapes).map(([shape, label]) =>
-      `<option value="${shape}"${galleryTileShape(card) === shape ? ' selected' : ''}>${label}</option>`).join('')}
-  </select></label>` : '';
-  const gallerySize = card && canSpanColumns(card) ? `<label>Thumbnail size<select name="galleryThumbnailSize">
-    ${Object.entries(galleryThumbnailSizes).map(([size, label]) =>
-      `<option value="${size}"${(card.galleryThumbnailSize ?? 'small') === size ? ' selected' : ''}>${label}</option>`).join('')}
-  </select></label>` : '';
+  const galleryLayout = card && canSpanColumns(card) ? `<div class="gallery-card-settings">
+    ${width}
+    ${galleryIconField('galleryShape', 'Tile shape', galleryTileShapes, galleryTileShape(card))}
+    ${galleryIconField('galleryThumbnailSize', 'Thumbnail size', galleryThumbnailSizes, card.galleryThumbnailSize ?? 'small')}
+  </div>` : '';
   const linkIcon = card?.type === 'links' ? linkVisualFields(card.visual, false, 'Card icon') : '';
   const settingsFields = card
     ? group(photoAction + upcoming + schedule + routineNote + linkLayout)
-      + group(galleryShape + gallerySize) + group(width + colors + linkIcon) + group(tabPicker + destination)
+      + group(galleryLayout) + group((galleryLayout ? '' : width) + colors + linkIcon) + group(tabPicker + destination)
     : types + titleField + upcoming + width + colors + tabPicker;
   const editor = portalEditor(card ? 'Card settings' : 'Add a card',
     `<div class="card-editor-fields${card ? ' card-settings-fields' : ''}">

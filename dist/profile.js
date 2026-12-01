@@ -48,7 +48,7 @@ const defaultAvatarCrop = {...centeredPhotoCrop, zoom: 100};
 const photoFrames = {original: 'Original', square: 'Square', landscape: 'Landscape'};
 const defaultPhotoFrame = {shape: 'original', ...centeredPhotoCrop};
 const galleryTileShapes = {square: 'Square', landscape: 'Landscape', portrait: 'Portrait'};
-const galleryThumbnailSizes = {tiny: 'Tiny', small: 'Small', medium: 'Medium'};
+const galleryThumbnailSizes = {tiny: 'Tiny', small: 'Small', medium: 'Medium', large: 'Large'};
 
 function galleryTileShape(card) {
   return card.galleryShape ?? (card.photoUse === 'headshots' ? 'portrait' : 'square');

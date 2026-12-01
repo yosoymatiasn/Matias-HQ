@@ -1433,15 +1433,16 @@ dialog .nyc-checkboxes input { width: 16px; min-height: auto; margin: 0; accent-
 .photo-frame-position input { min-height: 30px; margin: 2px 0 0; padding: 0; accent-color: var(--green); }
 .profile-gallery {
   --gallery-ratio: 1;
-  --gallery-tile-width: 88px;
+  --gallery-tile-width: 128px;
   display: grid;
   grid-template-columns: repeat(auto-fill, min(100%, var(--gallery-tile-width)));
   gap: 10px;
 }
 .profile-gallery[data-gallery-shape="landscape"] { --gallery-ratio: 3 / 2; }
 .profile-gallery[data-gallery-shape="portrait"] { --gallery-ratio: 4 / 5; }
-.profile-gallery[data-gallery-size="tiny"] { --gallery-tile-width: 56px; }
-.profile-gallery[data-gallery-size="medium"] { --gallery-tile-width: 128px; }
+.profile-gallery[data-gallery-size="tiny"] { --gallery-tile-width: 80px; }
+.profile-gallery[data-gallery-size="medium"] { --gallery-tile-width: 184px; }
+.profile-gallery[data-gallery-size="large"] { --gallery-tile-width: 256px; }
 .portal-card-actions:has(.profile-gallery-add) { flex-wrap: nowrap; gap: 2px; }
 .profile-shot { min-width: 0; }
 .profile-shot-frame {
@@ -1486,7 +1487,6 @@ dialog .nyc-checkboxes input { width: 16px; min-height: auto; margin: 0; accent-
   line-height: 1;
 }
 .profile-shot-edit:focus-visible { outline-offset: -3px; }
-.profile-gallery[data-gallery-size="tiny"] .profile-shot-edit { width: 24px; height: 24px; }
 @media (hover: hover) and (pointer: fine) {
   .profile-shot-edit { opacity: 0; pointer-events: none; }
   .profile-shot:hover .profile-shot-edit, .profile-shot:focus-within .profile-shot-edit {
@@ -2055,16 +2055,18 @@ dialog .avatar-picker-option { position: relative; margin: 0; cursor: pointer; }
   border: 0;
 }
 .card-editor-fields > :is(label, .upcoming-config) { margin: 0 0 16px; }
-.card-colors legend, .card-width-field legend { padding: 0; margin-bottom: 6px; font-size: 12px; }
-.card-width-field { min-inline-size: 0; margin: 0 0 16px; padding: 0; border: 0; }
-.card-width-options {
+.card-colors legend, .card-icon-field legend { padding: 0; margin-bottom: 6px; font-size: 12px; }
+.card-icon-field { min-inline-size: 0; margin: 0 0 16px; padding: 0; border: 0; }
+.gallery-card-settings { display: flex; flex-wrap: wrap; gap: 14px 16px; }
+.gallery-card-settings .card-icon-field { margin: 0; }
+.card-icon-options {
   display: inline-flex;
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 2px;
   gap: 2px;
 }
-#editor .card-width-option {
+#editor .card-icon-option {
   position: relative;
   display: grid;
   place-items: center;
@@ -2075,9 +2077,10 @@ dialog .avatar-picker-option { position: relative; margin: 0; cursor: pointer; }
   color: var(--muted);
   cursor: pointer;
 }
-#editor .card-width-option:hover { background: var(--hover); }
-#editor .card-width-option:has(input:checked) { background: var(--selected); color: var(--green); }
-#editor .card-width-option:has(input:focus-visible) { outline: 1px solid var(--focus-edge); outline-offset: -2px; }
+#editor .card-icon-option:hover { background: var(--hover); }
+#editor .card-icon-option:has(input:checked) { background: var(--selected); color: var(--green); }
+#editor .card-icon-option:has(input:focus-visible) { outline: 1px solid var(--focus-edge); outline-offset: -2px; }
+#editor .card-icon-option[hidden] { display: none; }
 .card-width-icon {
   display: grid;
   place-items: center;
@@ -2086,7 +2089,6 @@ dialog .avatar-picker-option { position: relative; margin: 0; cursor: pointer; }
   border: 1px solid currentColor;
   border-radius: 3px;
 }
-#editor .card-width-option[hidden] { display: none; }
 .card-width-icon[data-width-icon="wide"] { inline-size: 36px; }
 .card-width-icon::after {
   content: "";
@@ -2096,6 +2098,20 @@ dialog .avatar-picker-option { position: relative; margin: 0; cursor: pointer; }
   background: currentColor;
 }
 .card-width-icon[data-width-icon="half"]::after { inline-size: calc(50% - 2px); }
+.gallery-option-icon {
+  inline-size: var(--gallery-icon-width);
+  aspect-ratio: var(--gallery-icon-ratio, 1);
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  background: color-mix(in srgb, currentColor 16%, transparent);
+}
+.gallery-option-icon[data-gallery-option="square"] { --gallery-icon-width: 19px; }
+.gallery-option-icon[data-gallery-option="landscape"] { --gallery-icon-width: 26px; --gallery-icon-ratio: 3 / 2; }
+.gallery-option-icon[data-gallery-option="portrait"] { --gallery-icon-width: 16px; --gallery-icon-ratio: 4 / 5; }
+.gallery-option-icon[data-gallery-option="tiny"] { --gallery-icon-width: 9px; }
+.gallery-option-icon[data-gallery-option="small"] { --gallery-icon-width: 14px; }
+.gallery-option-icon[data-gallery-option="medium"] { --gallery-icon-width: 20px; }
+.gallery-option-icon[data-gallery-option="large"] { --gallery-icon-width: 28px; }
 #editor .card-color {
   position: relative;
   display: grid;
