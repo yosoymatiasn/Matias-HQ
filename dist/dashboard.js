@@ -239,7 +239,8 @@ function renderDashboardBoard(now) {
 
 function dashboardGreeting(now) {
   const hour = now.getHours();
-  const salutation = hour < 5 ? 'Hi' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  if (hour < 5) return 'Go to sleep, <strong>Matías.</strong>';
+  const salutation = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   return `${salutation}, Matías.`;
 }
 
@@ -247,7 +248,7 @@ function refreshDashboardGreeting(now) {
   const heading = document.querySelector('[data-dashboard-greeting]');
   if (!heading) return;
   const greeting = dashboardGreeting(now);
-  if (heading.textContent !== greeting) heading.textContent = greeting;
+  if (heading.innerHTML !== greeting) heading.innerHTML = greeting;
 }
 
 function renderDashboard() {

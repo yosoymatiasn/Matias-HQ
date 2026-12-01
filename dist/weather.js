@@ -81,22 +81,24 @@ function weatherCondition(code) {
   return '';
 }
 
-function weatherPackingNote(current, hourly, precipitation, chance) {
+function weatherPackingNote(current, hourly, forecastCondition, chance) {
   const temperatures = [current.apparent_temperature ?? current.temperature_2m,
     ...(hourly?.apparent_temperature ?? []).slice(0, 6)].filter(Number.isFinite);
   const coolest = Math.min(...temperatures);
   const warmest = Math.max(...temperatures);
   const condition = weatherCondition(current.weather_code);
-  const snow = condition === 'Snow' || (precipitation === 'Snow' && chance >= 45);
-  const wet = ['Rain', 'Freezing rain', 'Thunderstorms'].includes(condition)
-    || (precipitation === 'Rain' && chance >= 45);
+  const hasWeather = kind => condition === kind || (chance >= 45 && forecastCondition === kind);
   const clothes = coolest <= 32 ? 'Bundle up in a winter coat.'
     : coolest < 48 ? 'Wear a warm jacket.'
+    : coolest < 65 && warmest - coolest >= 15 ? 'Dress in layers.'
     : coolest < 62 ? 'Take a light layer.'
     : warmest >= 85 ? 'Dress light.' : '';
-  const extra = snow ? 'Wear shoes with grip.'
-    : wet ? 'Bring an umbrella.'
+  const extra = hasWeather('Thunderstorms') ? 'Check storm timing before heading out.'
+    : hasWeather('Freezing rain') ? 'Watch for icy sidewalks.'
+    : hasWeather('Snow') ? 'Wear shoes with grip.'
+    : hasWeather('Rain') ? 'Bring an umbrella.'
     : chance >= 50 ? 'Pack a waterproof layer.'
+    : coolest <= 20 ? 'Bring a hat and gloves.'
     : warmest >= 85 ? 'Bring water.' : '';
   return [clothes, extra].filter(Boolean).join(' ');
 }
@@ -121,7 +123,7 @@ function parseDashboardForecast({current, daily, hourly}, received) {
   const condition = weatherCondition(current.weather_code);
   return {date, received, condition, temperature: `${Math.round(temperature)}°F`, symbol: weatherSymbols[condition] ?? '',
     feelsLike: current.apparent_temperature, hourly, daily,
-    note: weatherPackingNote(current, hourly, precipitation, peak), text: [condition,
+    note: weatherPackingNote(current, hourly, forecastCondition, peak), text: [condition,
     `H ${Math.round(high)}° / L ${Math.round(low)}°`, peak >= 35 ? `${precipitation} ${Math.round(peak)}%` : '',
   ].filter(Boolean).join(' · ')};
 }

@@ -152,7 +152,7 @@ test('compact page headers retain navigation while Dashboard keeps date, clock a
   hq.clickButton({openDailyHistory: ''});
   assert.equal(hq.select('#daily-history-dialog').open, true);
   hq.select('#daily-history-dialog').close();
-  assert.match(hq.view(), /<h1 data-dashboard-greeting>(?:Hi|Good (?:morning|afternoon|evening)), Matías\.<\/h1>/);
+  assert.match(hq.view(), /<h1 data-dashboard-greeting>(?:Go to sleep, <strong>Matías\.<\/strong>|Good (?:morning|afternoon|evening), Matías\.)<\/h1>/);
 
   createArea(hq, 'Studio');
   assert.match(header(), /app-top-bar--compact/);
@@ -195,12 +195,12 @@ test('the open Dashboard updates its greeting without redrawing Focus', () => {
     };
     refreshTimeSensitiveContent();
   `);
-  assert.match(hq.run('renderDashboard()'), /data-dashboard-greeting>Hi, Matías\./);
+  assert.match(hq.run('renderDashboard()'), /data-dashboard-greeting>Go to sleep, <strong>Matías\.<\/strong>/);
   const main = hq.select('#main');
   main.innerHTML = 'Dashboard with a draft';
   for (const [hour, text] of [[5, 'Good morning'], [12, 'Good afternoon'], [18, 'Good evening']]) {
     hq.run(`greetingClock = new RealDate(2026, 11, 1, ${hour}); refreshTimeSensitiveContent()`);
-    assert.equal(hq.select('[data-dashboard-greeting]').textContent, `${text}, Matías.`);
+    assert.equal(hq.select('[data-dashboard-greeting]').innerHTML, `${text}, Matías.`);
     assert.equal(main.innerHTML, 'Dashboard with a draft');
   }
 });
