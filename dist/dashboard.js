@@ -147,10 +147,12 @@ function renderDashboardRoutines(time) {
     const href = daily ? dailyRoutineURL(card.id) : portalTabURL(id, tabForCard(portal, card)?.id);
     return `<section class="panel"${portalCardTint(card)}${halfCardAttributes(card)}
       ${cardGridItemAttributes(dashboardRoutineGridId(id, card.id), 'right')}${dashboardRoutineAttributes(id, card, time)}>
-      <div class="panel-head portal-card-head" data-reorder-handle>${portalCardTitle(card, id)}<div class="portal-card-actions">
-        <a class="text-button" href="${href}">Open ${daily ? 'routine' : 'portal'} ↗</a>
+      <div class="panel-head portal-card-head" data-reorder-handle>
+        <div class="portal-card-heading">${portalCardTitle(card, id)}
+          <a class="dashboard-card-origin" href="${href}" data-no-reorder>Open ${daily ? 'routine' : 'portal'} ↗</a>
+        </div>
         ${dashboardRoutineButton(id, card)}
-      </div></div>
+      </div>
       ${routineNoteMarkup(id, card)}${routineRows(id, card.id, portalCardItems(portal, card), 'Add a small step to make starting easier.')}
     </section>`;
   }).join('');

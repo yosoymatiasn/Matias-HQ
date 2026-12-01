@@ -336,10 +336,10 @@ document.addEventListener('keydown', event => {
   finishCardTitleEdit({cancel: event.key === 'Escape', restoreFocus: true});
 });
 
-function portalCardHead(card, portalId, actions = '', origin = '', heading = 'h2') {
+function portalCardHead(card, portalId, actions = '', origin = '', heading = 'h2', metadata = '') {
   const title = portalCardTitle(card, portalId, heading);
   return `<div class="panel-head portal-card-head" data-reorder-handle>
-    ${origin ? `<div class="dashboard-card-heading">${title}${origin}</div>` : title}
+    ${origin || metadata ? `<div class="portal-card-heading">${title}${origin}${metadata}</div>` : title}
     <div class="portal-card-actions">${actions}${portalCardOptions(card)}</div>
   </div>`;
 }
@@ -374,7 +374,7 @@ function portalCardMarkup(portal, portalId, card, pin, time, placement) {
       <div class="single-photo-options">${portalCardOptions(card)}</div>
     </section>`;
   }
-  const head = (actions = '') => portalCardHead(card, portalId, actions, origin, dailyRoutine && !pin ? 'h1' : 'h2');
+  const head = (actions = '', metadata = '') => portalCardHead(card, portalId, actions, origin, dailyRoutine && !pin ? 'h1' : 'h2', metadata);
   const taskDrop = card.type === 'tasks' && !pin && !person && portalId !== PROFILE_ROUTE && portalId !== DASHBOARD_PORTAL_ID;
   let body;
   if (card.type === 'tasks') {
@@ -385,7 +385,7 @@ function portalCardMarkup(portal, portalId, card, pin, time, placement) {
     const available = items.filter(item => actionOccurs(item, type, date));
     const progress = person || !available.length ? '' : `<small>${available.filter(item => actionDone(item, type, area, listId, date)).length}/${available.length} complete</small>`;
     const prompt = reminderList ? 'Add a reminder…' : portalId === DASHBOARD_PORTAL_ID ? 'Add a task…' : 'Add a next action…';
-    body = `${head(progress)}
+    body = `${head('', progress)}
       ${items.length ? taskCardRows(items, type, area, listId, taskDrop) : ''}
       ${addForm(type, prompt, area, listId)}`;
   } else if (card.type === 'routine') {

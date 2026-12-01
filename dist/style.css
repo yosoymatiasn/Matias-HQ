@@ -591,9 +591,10 @@ dialog{padding:24px}
   overflow-wrap: anywhere;
 }
 .portal-note.routine-note { min-height: 0; margin: 0 0 14px; padding: 0; color: var(--muted); overflow-wrap: anywhere; }
-.dashboard-card-heading { display: grid; gap: 3px; min-width: 0; }
+.portal-card-heading { display: grid; gap: 3px; min-width: 0; }
+.portal-card-heading small { white-space: normal; }
 .untitled-note .portal-card-head { margin-bottom: 4px; justify-content: flex-end; }
-.untitled-note .dashboard-card-heading { margin-inline-end: auto; }
+.untitled-note .portal-card-heading { margin-inline-end: auto; }
 .dashboard-card-origin { justify-self: start; color: var(--muted); font-size: 12px; }
 .dashboard-card-origin:hover { color: var(--green); text-decoration: underline; text-underline-offset: 2px; }
 dialog details:not(.history-add-input) > summary {
@@ -1236,9 +1237,10 @@ dialog .nyc-checkboxes input { width: 16px; min-height: auto; margin: 0; accent-
 .portal-card-actions {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 8px;
+  flex-shrink: 0;
+  gap: 2px;
 }
+.portal-card-actions:empty { display: none; }
 .portal-icon-button {
   display: grid;
   place-items: center;
@@ -1286,7 +1288,7 @@ dialog .nyc-checkboxes input { width: 16px; min-height: auto; margin: 0; accent-
 @media (hover: none), (pointer: coarse) {
   .portal-icon-button { min-width: 44px; min-height: 44px; }
 }
-.portal-card-head { cursor: grab; user-select: none; }
+.portal-card-head { flex-wrap: nowrap; align-items: flex-start; cursor: grab; user-select: none; }
 .portal-card-head h2 { min-width: 0; overflow-wrap: anywhere; }
 .reorder-dragging > .portal-card-head { cursor: grabbing; }
 .inline-card-heading { display: flex; align-items: center; gap: 8px; }
@@ -1487,7 +1489,6 @@ dialog .nyc-checkboxes input { width: 16px; min-height: auto; margin: 0; accent-
 .profile-gallery[data-gallery-size="tiny"] { --gallery-tile-width: 80px; }
 .profile-gallery[data-gallery-size="medium"] { --gallery-tile-width: 184px; }
 .profile-gallery[data-gallery-size="large"] { --gallery-tile-width: 256px; }
-.portal-card-actions:has(.profile-gallery-add) { flex-wrap: nowrap; gap: 2px; }
 .profile-shot { min-width: 0; }
 .profile-shot-frame {
   position: relative;
