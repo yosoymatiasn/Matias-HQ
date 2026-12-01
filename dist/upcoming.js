@@ -104,8 +104,7 @@ function upcomingSummary(sources, portalId, days) {
   }
   if (sources.nyc) {
     const label = upcomingNycSelection(sources.nyc, upcomingNycOptions(sources.nyc));
-    summary.push(sources.nyc.length === 1 ? `Around NYC (${label})`
-      : sources.nyc.length ? `${sources.nyc.length} Around NYC categories` : 'All Around NYC categories');
+    summary.push(`Around NYC (${sources.nyc.length ? label : 'all categories'})`);
   }
   summary.push(`${days} days`);
   return summary.join(' · ');
