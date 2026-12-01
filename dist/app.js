@@ -479,7 +479,7 @@ function quickLaunchRows(area, items, card, layout) {
         ${linkVisualMarkup(link.visual, link.url, link.name)}
         <span class="link-visual-text">${esc(link.name)}<small>${obsidian ? 'Obsidian' : esc(url.hostname)}</small></span>
       </a>
-      <button type="button" class="portal-icon-button" aria-label="Edit ${esc(link.name)}" data-edit="link"
+      <button type="button" class="portal-icon-button item-edit-button" aria-label="Edit ${esc(link.name)}" data-edit="link"
         data-card="${esc(card)}" data-id="${esc(link.id)}" aria-haspopup="dialog"><span aria-hidden="true">✎</span></button>
     </div>`;
   }).join('');

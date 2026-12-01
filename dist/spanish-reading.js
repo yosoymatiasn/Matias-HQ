@@ -217,7 +217,7 @@ function editReadingPool(areaId, card, focusId) {
           ${readingOpenMarkup(item, item.title, `data-open-pool-reading="${esc(item.id)}"`, 'reading-pool-title')}
           ${meta ? `<small>${esc(meta)}</small>` : ''}
         </span>
-        <button type="button" class="portal-icon-button" data-edit-reading="${esc(item.id)}"
+        <button type="button" class="portal-icon-button item-edit-button" data-edit-reading="${esc(item.id)}"
           aria-label="${esc(copy.edit + ': ' + item.title)}" title="${copy.edit}"><span aria-hidden="true">✎</span></button>
       </li>`;
     }).join('')}</ul>` : `<p class="empty">${copy.empty}</p>`}

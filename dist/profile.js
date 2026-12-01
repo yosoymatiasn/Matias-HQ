@@ -243,7 +243,7 @@ function profileItemMarkup(card, item) {
   return `<article class="profile-shot" data-reorder-item="${esc(item.id)}">
       <div class="profile-shot-frame">
         ${tile}
-        <button type="button" class="profile-shot-edit" data-edit="profile-item" ${target}
+        <button type="button" class="profile-shot-edit item-edit-button" data-edit="profile-item" ${target}
           aria-label="Edit ${esc(name)}" title="Edit ${label}" aria-haspopup="dialog"><span aria-hidden="true">✎</span></button>
       </div>
       ${title || description ? `<div class="profile-shot-caption">${title}${description}</div>` : ''}

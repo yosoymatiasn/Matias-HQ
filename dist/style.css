@@ -992,10 +992,6 @@ main > .nyc-toolbar, main > #nyc-results { max-width: 1160px; }
 }
 .nyc-entry {
   --nyc-edit-size: 32px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
-  gap: 12px;
   padding: 13px 4px 14px;
   border-bottom: 1px solid var(--line);
   overflow-wrap: anywhere;
@@ -1015,14 +1011,6 @@ main > .nyc-toolbar, main > #nyc-results { max-width: 1160px; }
 .nyc-archive .empty { margin: 0; }
 .nyc-entry-link { display: block; min-width: 0; font-weight: 650; font-size: 15px; line-height: 1.35; }
 .nyc-entry-link:hover, .nyc-entry-link:focus-visible { text-decoration: underline; text-underline-offset: .2em; }
-.nyc-link-arrow {
-  display: grid;
-  align-content: center;
-  min-height: var(--nyc-edit-size);
-  color: var(--green);
-  font-size: 12px;
-  pointer-events: none;
-}
 .nyc-meta, .nyc-note { margin: 4px 0 0; font-size: 13px; line-height: 1.5; }
 .nyc-meta { color: var(--muted); font-size: 12px; }
 .nyc-edit {
@@ -1255,8 +1243,9 @@ dialog .nyc-checkboxes input { width: 16px; min-height: auto; margin: 0; accent-
 .row-remove::after { transform: rotate(-45deg); }
 .row-remove:is(:hover, :focus-visible) { color: var(--ink); }
 @media (hover: hover) and (pointer: fine) {
-  .row-remove { opacity: 0; pointer-events: none; }
-  :is(.focus-priority, .music-favorite-list li):is(:hover, :focus-within) .row-remove {
+  :is(.row-remove, .item-edit-button) { opacity: 0; pointer-events: none; }
+  :is(.focus-priority, .music-favorite-list li):is(:hover, :focus-within) .row-remove,
+  :is([data-task-row], .link-row, .profile-shot, .reading-pool li):is(:hover, :focus-within) .item-edit-button {
     opacity: 1;
     pointer-events: auto;
   }
@@ -1538,13 +1527,6 @@ dialog .nyc-checkboxes input { width: 16px; min-height: auto; margin: 0; accent-
   line-height: 1;
 }
 .profile-shot-edit:focus-visible { outline-offset: -3px; }
-@media (hover: hover) and (pointer: fine) {
-  .profile-shot-edit { opacity: 0; pointer-events: none; }
-  .profile-shot:is(:hover, :focus-within) .profile-shot-edit {
-    opacity: 1;
-    pointer-events: auto;
-  }
-}
 .gallery-photo-preview {
   display: block;
   max-width: 100%;
@@ -2360,10 +2342,6 @@ dialog .task-notes-field textarea { min-height: 84px; max-height: min(45dvh, 340
 [data-task-field="notes"] .task-text-input { font-size: 12px; }
 .task-text-input[hidden], .task-text-editor[data-editing] [data-edit-task-text] { display: none; }
 .task-row-details { flex: none; }
-@media (hover: hover) and (pointer: fine) {
-  .task-row-details { opacity: .55; }
-  [data-inline-task-row]:is(:hover, :focus-within) .task-row-details { opacity: 1; }
-}
 .task-date-trigger { border-radius: 6px; color: inherit; padding: 0; text-align: start; }
 .task-date-trigger:hover { opacity: 1; color: var(--green); text-decoration: underline; text-underline-offset: 3px; }
 .task-date-popover {

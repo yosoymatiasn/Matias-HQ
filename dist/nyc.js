@@ -218,8 +218,8 @@ function nycEntryRow(entry) {
           ${linkVisualMarkup(entry.visual, entry.url, entry.name)}<span class="link-visual-text">${esc(entry.name)}</span>
         </a>
         <div class="nyc-entry-actions">
-          <button type="button" class="nyc-edit" data-edit="nyc" data-id="${esc(entry.id)}"
-            aria-label="Edit ${esc(entry.name)}" title="Edit link"><span aria-hidden="true">✎</span></button>
+          <button type="button" class="nyc-edit item-edit-button" data-edit="nyc" data-id="${esc(entry.id)}"
+            aria-label="Edit ${esc(entry.name)}" title="Edit link" aria-haspopup="dialog"><span aria-hidden="true">✎</span></button>
           <button type="button" class="nyc-edit nyc-star" data-nyc-star="${esc(entry.id)}" aria-pressed="${Boolean(entry.starred)}"
             aria-label="Star ${esc(entry.name)}" title="Toggle favorite"><span aria-hidden="true">${entry.starred ? '★' : '☆'}</span></button>
         </div>
@@ -227,7 +227,6 @@ function nycEntryRow(entry) {
       ${entry.note ? `<p class="nyc-note">${esc(entry.note)}</p>` : ''}
       ${detail.length ? `<p class="nyc-meta">${esc(detail.join(' · '))}</p>` : ''}
     </div>
-    <span class="nyc-link-arrow" aria-hidden="true">↗</span>
   </li>`;
 }
 
