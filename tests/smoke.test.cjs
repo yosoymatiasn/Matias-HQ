@@ -1420,7 +1420,8 @@ test('Around NYC uses the shared link editor and preselects the add location', (
   assert.equal(hq.select('#edit-title').textContent, 'Add link');
   assert.match(fields(), /name="url"[^>]* autofocus/);
   assert.match(fields(), /<option value="unsorted" selected>Unsorted<\/option>/);
-  assert.match(fields(), /<details[^>]*data-nyc-link-details>\s*<summary>More details<\/summary>/);
+  assert.match(fields(), /<details class="editor-disclosure">\s*<summary>Details<\/summary>/);
+  assert.match(fields(), /<details class="editor-disclosure">\s*<summary>Schedule<\/summary>/);
   editor.close();
   assert.equal(hq.state().nyc.length, 0);
 

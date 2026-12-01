@@ -169,7 +169,7 @@ function editPerson(id) {
   const birthday = person?.birthday;
   const editor = portalEditor(person ? 'Edit person' : 'Add person', `
     ${field('Name', 'personName', person?.name)}
-    <fieldset class="person-birthday-fields">
+    ${editorDisclosure('Details', `<fieldset class="person-birthday-fields">
       <legend>Birthday</legend>
       <label>Month<select name="birthMonth">
         <option value="">—</option>
@@ -178,14 +178,15 @@ function editPerson(id) {
       <label>Day<input type="number" name="birthDay" min="1" max="31" value="${esc(birthday?.day)}"></label>
       <label>Year<input type="number" name="birthYear" min="1" max="9999" value="${esc(birthday?.year)}"></label>
     </fieldset>
-    ${optionalField('Obsidian note link', 'personObsidian', person?.obsidian)}
-    ${person ? '<button type="button" class="text-button nyc-delete" data-delete-person>Delete person</button>' : ''}`, fields => {
+    ${optionalField('Obsidian note link', 'personObsidian', person?.obsidian)}`, birthday
+      ? personBirthdayLabel(birthday) : person?.obsidian ? 'Obsidian note linked' : '')}`, fields => {
     const currentArea = relationshipsArea();
     const current = id ? personById(id) : null;
     const name = fields.personName.value.trim();
     if (!currentArea || (id && !current) || !name) return false;
     const obsidian = fields.personObsidian.value.trim();
     if (obsidian && !isObsidianPersonLink(obsidian)) {
+      editor.querySelector('.editor-disclosure').open = true;
       toast('Paste the note’s Obsidian URL.');
       return false;
     }
@@ -195,6 +196,7 @@ function editPerson(id) {
       ...(birthYear.value ? {year: Number(birthYear.value)} : {}),
     } : undefined;
     if (nextBirthday && !validBirthday(nextBirthday)) {
+      editor.querySelector('.editor-disclosure').open = true;
       toast('Enter a valid birthday month and day.');
       return false;
     }
@@ -206,8 +208,9 @@ function editPerson(id) {
       (currentArea.people ??= []).push(next);
       location.hash = personURL(next.id);
     }
-  }, person ? 'Save changes' : 'Add person');
-  editor.querySelector('[data-delete-person]')?.addEventListener('click', async () => {
+  }, person ? 'Save changes' : 'Add person', {secondaryAction: person
+    ? '<button type="button" class="text-button nyc-delete" data-delete-person>Delete person</button>' : ''});
+  dialog.querySelector('[data-delete-person]')?.addEventListener('click', async () => {
     const current = personById(id);
     if (!current || !await confirmHqAction(`Delete ${current.name} and their cards?`, 'Delete')) return;
     const area = relationshipsArea();

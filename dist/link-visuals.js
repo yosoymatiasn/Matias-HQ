@@ -10,15 +10,14 @@ function validLinkLayout(value) {
 }
 
 function linkVisualFields(visual, automatic = false, label = 'Appearance') {
-  return `<details class="nyc-edit-details"${visual ? ' open' : ''}>
-    <summary>${label}</summary>
+  return editorDisclosure(label, `
     <label>Icon <input name="linkIcon" maxlength="12" placeholder="Emoji or initials" value="${esc(visual?.icon)}"></label>
     ${state.media?.length ? `<label>Image from Media Library<select name="linkMedia">
       <option value="">None</option>
       ${state.media.map((photo, index) => `<option value="${esc(photo.id)}"${photo.id === visual?.mediaId ? ' selected' : ''}>${esc(photo.title || `Photo ${index + 1}`)}</option>`).join('')}
     </select></label>` : ''}
     ${automatic ? `<label class="link-favicon-option"><input type="checkbox" name="hideLinkFavicon"${visual?.hideFavicon ? ' checked' : ''}> Hide automatic icon</label>` : ''}
-  </details>`;
+  `, visual ? 'Custom' : '');
 }
 
 function readLinkVisual(fields, current) {

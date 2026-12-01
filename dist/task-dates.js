@@ -398,25 +398,24 @@ function editTaskDate(type, areaId, cardId, id) {
   const musicField = musicTaskField(item);
   const scheduleField = actionScheduleField(item, type);
   const deleteAction = `<button type="button" class="text-button task-details-delete" data-delete-edited-task>Delete ${routine ? 'step' : 'task'}</button>`;
-  const fieldsAfterNotes = routine
-    ? `${scheduleField}<details class="editor-disclosure">
-        <summary>Additional actions</summary>
-        <div class="editor-disclosure-body">
-          ${linksField}
-          ${routineReadingField(item, rotations)}
-          ${musicField}
-        </div>
-      </details>`
-    : linksField + scheduleField + musicField + moveField;
+  const additional = editorDisclosure('Additional actions', linksField +
+    (routine ? routineReadingField(item, rotations) : '') + musicField + moveField);
   const editor = portalEditor(routine ? 'Routine step' : reminder ? 'Edit reminder' : 'Edit task', `
     ${field(routine ? 'Step' : reminder ? 'Reminder' : 'Task', 'taskText', item.text)}
     ${taskNotesField(item)}
-    ${fieldsAfterNotes}`, fields => {
+    ${scheduleField}
+    ${additional}`, fields => {
     const current = collection(type, areaId, cardId)?.find(entry => entry.id === id);
     if (!current) return false;
     const text = fields.taskText.value.trim();
     const destinationId = fields.taskDestination?.value;
     const schedule = readActionSchedule(fields);
+    const scheduleError = editor.querySelector('[data-action-schedule-error]');
+    scheduleError.textContent = schedule ? '' : 'Choose at least one day for a weekly repeat or enter a valid due date.';
+    if (!schedule) {
+      scheduleError.closest('details').open = true;
+      return false;
+    }
     const links = readTaskLinks(editor);
     const rotationValue = fields.readingRotation?.value;
     const previousRotation = current.readingRotation;
@@ -425,9 +424,9 @@ function editTaskDate(type, areaId, cardId, id) {
     if (rotationValue && rotationValue !== previousValue && !rotation) return false;
     if (destinationId && !portalById(areaId)?.cards.some(card =>
       card.type === 'tasks' && card.id === destinationId)) return false;
-    if (!text || !schedule || !links) return false;
+    if (!text || !links) return false;
     if (!updateMusicAttachment(current, fields.taskMusic.value)) {
-      if (routine) editor.querySelector('.editor-disclosure').open = true;
+      editor.querySelector('details:has([name="taskMusic"])').open = true;
       fields.taskMusic.focus();
       return false;
     }

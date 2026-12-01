@@ -329,8 +329,6 @@ function editNyc(id, categoryId) {
   const section = entry?.section ?? categoryId ?? nycUnsorted.id;
   const details = `
     <label class="nyc-link-note">Note<textarea name="note" maxlength="500" rows="2">${esc(entry?.note)}</textarea></label>
-    <details class="nyc-edit-details" ${entry?.neighborhood || entry?.tags || entry?.flags.length ? 'open' : ''}>
-      <summary>Neighborhood & filters</summary>
       <label>Neighborhood<input name="neighborhood" maxlength="100" value="${esc(entry?.neighborhood)}"></label>
       <label>Tags<input name="tags" maxlength="120" placeholder="Film, Spanish, climbing…" value="${esc(entry?.tags)}"></label>
       <fieldset class="nyc-checkboxes"><legend class="visually-hidden">Filters</legend>
@@ -338,24 +336,21 @@ function editNyc(id, categoryId) {
           `<label><input type="checkbox" name="${flag}" ${entry?.flags.includes(flag) ? 'checked' : ''}> ${label}</label>`
         ).join('')}
       </fieldset>
-    </details>
-    <details class="nyc-edit-details nyc-recurrence" ${entry?.schedules?.length ? 'open' : ''}>
-      <summary>Recurring schedule</summary>
+  `;
+  const scheduleCount = entry?.schedules?.length ?? 0;
+  const schedule = editorDisclosure('Schedule', `
       <p class="nyc-schedule-caption">New York time</p>
       <div data-schedule-rules>${(entry?.schedules ?? []).map(nycScheduleFields).join('')}</div>
       <p class="nyc-schedule-error" data-schedule-error role="alert"></p>
       <button type="button" class="text-button" data-add-schedule>+ Add schedule</button>
-    </details>
-    ${linkVisualFields(entry?.visual, true)}
-  `;
+  `, scheduleCount ? `${scheduleCount} ${scheduleCount === 1 ? 'schedule' : 'schedules'}` : '');
   const editor = portalEditor(entry ? 'Edit link' : 'Add link', `
     <label>Address<input name="url" inputmode="url" required${entry ? '' : ' autofocus'} maxlength="2048" placeholder="https://…" value="${esc(entry?.url)}"></label>
     <label>Name<input name="title" maxlength="120" placeholder="Uses the website name if blank" value="${esc(entry?.name)}"></label>
     <label>Category<select name="section">${nycCategoryOptions(section)}</select></label>
-    ${entry ? details : `<details class="nyc-link-details" data-nyc-link-details>
-      <summary>More details</summary><div class="nyc-link-details-body">${details}</div>
-    </details>`}
-    ${entry ? '<button type="button" class="text-button nyc-delete" id="delete-nyc">Delete link</button>' : ''}
+    ${editorDisclosure('Details', details, entry?.neighborhood ?? '')}
+    ${schedule}
+    ${linkVisualFields(entry?.visual, true)}
   `, fields => {
     const items = nycEntries();
     const current = entry && items.find(item => item.id === entry.id);
@@ -370,9 +365,7 @@ function editNyc(id, categoryId) {
     const {schedules, error} = readNycSchedules(editor);
     editor.querySelector('[data-schedule-error]').textContent = error ?? '';
     if (error) {
-      const more = editor.querySelector('[data-nyc-link-details]');
-      if (more) more.open = true;
-      editor.querySelector('.nyc-recurrence').open = true;
+      editor.querySelector('details:has([data-schedule-rules])').open = true;
       return false;
     }
     const next = {
@@ -389,12 +382,13 @@ function editNyc(id, categoryId) {
       flags: Object.keys(nycFlagLabels).filter(flag => fields[flag].checked),
     };
     storeNycLink(next);
-  }, entry ? 'Save changes' : 'Save link');
+  }, entry ? 'Save changes' : 'Save link', {secondaryAction: entry
+    ? '<button type="button" class="text-button nyc-delete" id="delete-nyc">Delete link</button>' : ''});
   wireNycScheduleEditor(editor);
   const linkInput = editor.querySelector('[name="url"]');
   linkInput.addEventListener('input', () => linkInput.setCustomValidity(''));
 
-  editor.querySelector('#delete-nyc')?.addEventListener('click', async () => {
+  dialog.querySelector('#delete-nyc')?.addEventListener('click', async () => {
     if (!await confirmHqAction('Delete this saved link?', 'Delete')) return;
     state.nyc = nycEntries().filter(item => item.id !== entry.id);
     save();

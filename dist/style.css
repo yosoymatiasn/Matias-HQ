@@ -748,6 +748,12 @@ dialog details[open]:not(.history-add-input) > summary::before { transform: rota
   font-size: 13px;
 }
 #editor .editor-disclosure > summary:is(:hover, :focus-visible) { color: var(--green); }
+.editor-disclosure-value {
+  margin-inline-start: auto;
+  text-align: end;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
 .editor-disclosure-body { padding-inline-start: 14px; border-inline-start: 1px solid var(--line); }
 #editor .editor-disclosure-body .task-links-editor { margin-top: 8px; }
 #editor .action-weekdays label { display: flex; align-items: center; gap: 5px; margin: 0; min-height: 36px; }
@@ -1042,21 +1048,6 @@ main > .nyc-toolbar, main > #nyc-results { max-width: 1160px; }
 .nyc-edit:hover, .nyc-edit:focus-visible { color: var(--green); background: var(--selected); }
 .nyc-star[aria-pressed="true"] { color: var(--green); }
 .nyc-edit-details summary { color: var(--green); cursor: pointer; }
-.nyc-link-details { border-block-start: 1px solid var(--divider); }
-.nyc-link-details > summary {
-  padding-block: 10px;
-  color: var(--green);
-  font-weight: 600;
-  cursor: pointer;
-}
-.nyc-link-details-body {
-  margin-inline-start: 3px;
-  padding-inline-start: 14px;
-  border-inline-start: 1px solid var(--line);
-}
-.nyc-link-details-body .nyc-link-note { margin: 2px 0 10px; }
-.nyc-link-details-body > .nyc-edit-details > summary { padding-block: 8px; color: var(--muted); }
-.nyc-link-details-body > .nyc-edit-details > summary:is(:hover, :focus-visible) { color: var(--green); }
 select {
   --select-padding-start: 12px;
   --select-chevron-inset: 13px;
@@ -1175,8 +1166,8 @@ dialog .nyc-checkboxes input { width: 16px; min-height: auto; margin: 0; accent-
 .nyc-schedule-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .nyc-schedule-pair input { min-width: 0; }
 .nyc-schedule-options summary { cursor: pointer; color: var(--green); }
-.nyc-schedule-error { color: var(--danger); font-size: 12px; margin: 8px 0; }
-.nyc-schedule-error:empty { margin: 0; }
+:is(.nyc-schedule-error, .action-schedule-error) { color: var(--danger); font-size: 12px; margin: 8px 0; }
+:is(.nyc-schedule-error, .action-schedule-error):empty { margin: 0; }
 @media (max-width: 520px) {
   .nyc-upcoming-link { grid-template-columns: minmax(0, 1fr) auto; }
   .nyc-upcoming-when { grid-column: 1; }

@@ -47,8 +47,12 @@ function nextActionDate(item, type, area, card, from) {
 
 function actionScheduleField(item, type) {
   const repeat = actionRepeat(item, type);
-  return `<fieldset class="action-schedule">
-    <legend${type === 'routine' ? ' class="visually-hidden"' : ''}>Schedule</legend>
+  const summary = repeat === 'weekly' ? [1, 2, 3, 4, 5, 6, 0]
+    .filter(day => item.schedule.days.includes(day)).map(day => actionWeekdays[day]).join(', ')
+    : repeat === 'daily' ? 'Every day'
+      : item.dueDate ? 'Due ' + shortTaskDate(item.dueDate) : type === 'routine' ? 'One time' : '';
+  return editorDisclosure('Schedule', `<fieldset class="action-schedule">
+    <legend class="visually-hidden">Schedule</legend>
     <label>Repeat<select name="actionRepeat">
       ${Object.entries(actionRepeatModes).map(([mode, label]) => `<option value="${mode}"${mode === repeat ? ' selected' : ''}>${label}</option>`).join('')}
     </select></label>
@@ -57,7 +61,8 @@ function actionScheduleField(item, type) {
       ${[1, 2, 3, 4, 5, 6, 0].map(day => `<label><input type="checkbox" name="actionDay${day}"${item.schedule?.days?.includes(day) ? ' checked' : ''}>
         ${actionWeekdays[day]}</label>`).join('')}
     </fieldset>
-  </fieldset>`;
+    <p class="action-schedule-error" data-action-schedule-error role="alert"></p>
+  </fieldset>`, summary);
 }
 
 function readActionSchedule(fields) {
@@ -66,10 +71,7 @@ function readActionSchedule(fields) {
     ? {repeat, days: actionWeekdays.flatMap((_, day) => fields[`actionDay${day}`].checked ? [day] : [])}
     : {repeat};
   const dueDate = fields.dueDate.value;
-  if (!validActionSchedule(schedule) || (dueDate && !nycValidDate(dueDate))) {
-    toast('Choose a valid schedule and at least one day for a weekly repeat.');
-    return;
-  }
+  if (!validActionSchedule(schedule) || (dueDate && !nycValidDate(dueDate))) return;
   return {schedule, dueDate};
 }
 

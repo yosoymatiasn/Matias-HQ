@@ -30,7 +30,7 @@ const sandboxCatalog = {
   addLink: {group: 'Dialogs', label: 'Around NYC · Add link', route: NYC_ROUTE, open: () => editNyc()},
   linkDetails: {group: 'Dialogs', label: 'Around NYC · Link details', route: NYC_ROUTE, open: () => {
     editNyc();
-    document.querySelector('[data-nyc-link-details]').open = true;
+    document.querySelector('details:has(.nyc-link-note)').open = true;
   }},
   editTask: {group: 'Dialogs', label: 'Edit task', open: () => editTaskDate('area-task', sandboxAreaId, 'tasks', 'submit')},
   cardSettings: {group: 'Dialogs', label: 'Card settings', open: () => edit('card-settings', undefined, 'tasks')},

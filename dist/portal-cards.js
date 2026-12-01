@@ -467,6 +467,19 @@ function portalEditor(title, markup, submit, label = 'Save changes', {headingAct
   return editor;
 }
 
+document.querySelector('#editor').addEventListener('invalid', event => {
+  for (let section = event.target.closest('details'); section; section = section.parentElement.closest('details')) {
+    section.open = true;
+  }
+}, true);
+
+function editorDisclosure(label, content, summary = '') {
+  return `<details class="editor-disclosure">
+    <summary>${esc(label)}${summary ? `<span class="editor-disclosure-value">${esc(summary)}</span>` : ''}</summary>
+    <div class="editor-disclosure-body">${content}</div>
+  </details>`;
+}
+
 function optionalField(label, name, value = '', type = 'text') {
   return `<label>${label}<input type="${type}" name="${name}" value="${esc(value)}" maxlength="500"></label>`;
 }
