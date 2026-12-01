@@ -654,21 +654,33 @@ dialog{padding:24px}
 .card-move label { min-width: 0; flex: 1; margin: 0; }
 .card-move select { display: block; width: 100%; margin-top: 7px; }
 .card-move button { flex: none; }
-.card-routine-schedule {
+#editor .card-settings-group { display: grid; gap: 14px; }
+#editor .card-settings-group + .card-settings-group {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+#editor .card-settings-group > :is(label, fieldset, details, .card-move) { margin: 0; }
+#editor .card-routine-note textarea {
+  min-height: 72px;
+  max-height: 160px;
+  resize: vertical;
+}
+.card-settings-action {
   width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 42px;
-  padding: 8px 10px;
-  margin-top: 14px;
-  border-radius: 7px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
   background: var(--field);
   text-align: start;
 }
-.card-routine-schedule > span:last-child { color: var(--muted); font-size: 12px; white-space: nowrap; }
-.card-routine-schedule:is(:hover, :focus-visible) { background: var(--hover); opacity: 1; }
+.card-settings-action > span:last-child { min-width: 0; color: var(--muted); font-size: 12px; text-align: end; }
+.card-settings-action:is(:hover, :focus-visible) { background: var(--hover); opacity: 1; }
 #editor button:disabled { cursor: default; opacity: .5; }
 .routine-window { border: 1px solid var(--line); border-radius: 7px; }
 .routine-window legend { color: var(--muted); font-size: 12px; }
@@ -1403,10 +1415,12 @@ dialog .nyc-checkboxes input { width: 16px; min-height: auto; margin: 0; accent-
 .photo-frame-position label { margin: 4px 0 0; }
 .photo-frame-position input { min-height: 30px; margin: 2px 0 0; padding: 0; accent-color: var(--green); }
 .profile-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); gap: 14px; }
+.panel[data-half-card-type="photos"] .profile-gallery:not(.profile-gallery--compact) { gap: 8px; }
+.panel[data-half-card-type="photos"] .profile-shot-caption { padding: 8px; }
 .profile-gallery--compact {
   grid-template-columns: none;
   grid-auto-flow: column;
-  grid-auto-columns: calc((100% - 24px) / 4);
+  grid-auto-columns: max(48px, calc((100% - 24px) / 4));
   max-width: 376px;
   gap: 8px;
   overflow-x: auto;
@@ -2054,7 +2068,7 @@ dialog .avatar-picker-option { position: relative; margin: 0; cursor: pointer; }
   padding: 0;
   border: 0;
 }
-.card-editor-fields > label { margin: 0 0 16px; }
+.card-editor-fields > :is(label, .upcoming-config) { margin: 0 0 16px; }
 .card-colors legend, .card-width-field legend { padding: 0; margin-bottom: 6px; font-size: 12px; }
 .card-width-field { min-inline-size: 0; margin: 0 0 16px; padding: 0; border: 0; }
 .card-width-options {
@@ -2086,6 +2100,8 @@ dialog .avatar-picker-option { position: relative; margin: 0; cursor: pointer; }
   border: 1px solid currentColor;
   border-radius: 3px;
 }
+#editor .card-width-option[hidden] { display: none; }
+.card-width-icon[data-width-icon="wide"] { inline-size: 36px; }
 .card-width-icon::after {
   content: "";
   inline-size: calc(100% - 4px);

@@ -208,6 +208,15 @@ function canExpandPhotoGallery(portalId, items) {
   return usesCompactPhotoGallery(portalId) && items?.some(item => photoPreview(item));
 }
 
+function photoGalleryWidth(portalId, card) {
+  return card.width ?? (usesCompactPhotoGallery(portalId) ? 'full' : 'wide');
+}
+
+function photoGalleryUsesWideLayout(portalId, card, items) {
+  return photoGalleryWidth(portalId, card) === 'wide' ||
+    (canExpandPhotoGallery(portalId, items) && photoGalleryExpanded(portalId, card.id));
+}
+
 function togglePhotoGallery(button) {
   const card = button.closest('.panel');
   const gallery = card.querySelector('.profile-gallery--compact');
@@ -225,7 +234,8 @@ function togglePhotoGallery(button) {
     const opened = expandedPhotoGalleries.get(portalId);
     if (expand) opened.add(cardId);
     else opened.delete(cardId);
-    card.classList.toggle('profile-photos', expand);
+    const source = portalById(portalId)?.cards.find(item => item.id === cardId);
+    card.classList.toggle('profile-photos', expand || source?.width === 'wide');
     gallery.classList.toggle('profile-gallery--expanded', expand);
     for (const thumbnail of gallery.querySelectorAll('[data-expand-photo-gallery]')) {
       thumbnail.setAttribute('aria-expanded', String(expand));

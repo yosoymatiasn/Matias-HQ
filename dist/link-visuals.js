@@ -9,9 +9,9 @@ function validLinkLayout(value) {
   return value === undefined || value === 'list' || value === 'grid';
 }
 
-function linkVisualFields(visual, automatic = false) {
+function linkVisualFields(visual, automatic = false, label = 'Appearance') {
   return `<details class="nyc-edit-details"${visual ? ' open' : ''}>
-    <summary>Appearance</summary>
+    <summary>${label}</summary>
     <label>Icon <input name="linkIcon" maxlength="12" placeholder="Emoji or initials" value="${esc(visual?.icon)}"></label>
     ${state.media?.length ? `<label>Image from Media Library<select name="linkMedia">
       <option value="">None</option>

@@ -643,6 +643,21 @@ test('task lists, links, and routines accept a saved half-column width', () => {
   assert.equal(openHq(hq.storage).state().areas[0].cards.at(-1).width, 'half');
 });
 
+test('photo galleries save all three widths and older galleries keep their layout', () => {
+  const hq = openHq();
+  createArea(hq, 'Studio');
+  for (const width of ['half', 'full', 'wide']) {
+    hq.run("edit('new-card')");
+    hq.submitEditor({cardType: 'photos', cardTitle: width, cardWidth: width});
+  }
+  hq.run("state.areas[0].cards.push(makePortalCard('photos', 'Original gallery')); save()");
+  const reopened = openHq(hq.storage, hq.location.hash);
+  assert.deepEqual(reopened.state().areas[0].cards.slice(-4).map(card => card.width),
+    ['half', 'full', 'wide', undefined]);
+  assert.equal(reopened.view().match(/class="panel profile-photos"/g).length, 2);
+  assert.match(reopened.view(), /data-card-width="half" data-half-card-type="photos"/);
+});
+
 test('paired half-column cards fill height on all grids and older Pinboard backups still load', async () => {
   const hq = openHq(new Map(), '#pinboard');
   hq.run(`
