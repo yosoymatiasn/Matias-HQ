@@ -223,7 +223,7 @@ function viewGalleryPhoto(card, item) {
     ${original ? `<div class="gallery-photo-original">${original}</div>` : ''}`, null);
 }
 
-function profileItemMarkup(portalId, card, item) {
+function profileItemMarkup(card, item) {
   const label = profileItemName(card);
   const name = item.title || label;
   const preview = photoPreview(item);
@@ -245,8 +245,6 @@ function profileItemMarkup(portalId, card, item) {
         ${tile}
         <button type="button" class="profile-shot-edit" data-edit="profile-item" ${target}
           aria-label="Edit ${esc(name)}" title="Edit ${label}" aria-haspopup="dialog"><span aria-hidden="true">✎</span></button>
-        <button type="button" class="portal-icon-button row-remove profile-shot-remove" data-remove="card-item"
-          data-area="${esc(portalId)}" ${target} aria-label="Delete ${esc(name)}" title="Delete ${label}"></button>
       </div>
       ${title || description ? `<div class="profile-shot-caption">${title}${description}</div>` : ''}
     </article>`;
@@ -265,7 +263,7 @@ function renderProfileCard(portalId, card, head) {
       data-gallery-size="${card.galleryThumbnailSize ?? 'small'}" data-reorder-group
       data-reorder-list="card-item" data-reorder-area="${esc(portalId)}" data-reorder-card="${esc(card.id)}"
       data-reorder-layout="grid">
-      ${items.map(item => profileItemMarkup(portalId, card, item)).join('')}
+      ${items.map(item => profileItemMarkup(card, item)).join('')}
     </div>` : `<p class="empty">No ${label}s yet.</p>`}`;
 }
 
@@ -373,7 +371,7 @@ function editProfileItem(portalId, card, item, addCard, galleryCard = card) {
     imagePreview + (single ? extra + framing : cropControls) +
     optionalField(single ? 'Caption' : label === 'headshot' ? 'Look or use' : 'Photo title', 'itemTitle', item?.title) +
     (single ? '' : `<label>Note<textarea name="itemDetail" maxlength="800">${esc(item?.detail)}</textarea></label>`) +
-    (single ? '' : extra) + (item && !single ? '<button type="button" class="text-button nyc-delete" data-delete-profile-item>Remove item</button>' : ''),
+    (single ? '' : extra) + (item && !single ? '<button type="button" class="text-button item-remove-action" data-delete-profile-item>Delete photo</button>' : ''),
     fields => {
       const title = fields.itemTitle.value.trim();
       if (pending) return false;

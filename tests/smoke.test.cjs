@@ -1248,7 +1248,7 @@ test('Focus creates a Dashboard Tasks card only when its default destination is 
   assert.equal(openHq(hq.storage).state().dashboard.cards[0].items.length, 2);
 });
 
-test('quick task deletion can restore the original metadata, position, and Focus link', () => {
+test('deleting from task details can restore the original metadata, position, and Focus link', () => {
   const hq = openHq();
   createArea(hq, 'Studio');
   const area = hq.state().areas[0].id;
@@ -1262,7 +1262,9 @@ test('quick task deletion can restore the original metadata, position, and Focus
   `);
   const original = hq.state();
   const {id} = original.areas[0].tasks[1];
-  hq.clickButton({remove: 'area-task', area, card: 'tasks', id});
+  hq.run(`editTaskDate('area-task', ${JSON.stringify(area)}, 'tasks', ${JSON.stringify(id)})`);
+  assert.match(hq.select('#edit-secondary-action').innerHTML, /Delete task/);
+  hq.select('[data-delete-edited-task]').dispatch('click');
   assert.equal(hq.select('#toast-undo').hidden, false);
   assert.equal(hq.state().areas[0].tasks.length, 2);
   assert.equal(hq.run('todayPlan().priorities.length'), 1);
@@ -2125,9 +2127,13 @@ test('list deletions keep separate undo deadlines and restore the newest item fi
     const links = portalById(${JSON.stringify(area)}).links;
     links.push(...['first', 'second', 'third'].map(id => ({id, name: id, url: 'https://example.org/' + id})));
   `);
-  hq.clickButton({remove: 'link', area, id: 'first'});
+  hq.location.hash = '#' + area;
+  hq.clickButton({edit: 'link', card: 'links', id: 'first'});
+  assert.match(hq.select('#edit-secondary-action').innerHTML, /Delete link/);
+  hq.select('[data-delete-link]').dispatch('click');
   hq.run('undoClock = 5000');
-  hq.clickButton({remove: 'link', area, id: 'second'});
+  hq.clickButton({edit: 'link', card: 'links', id: 'second'});
+  hq.select('[data-delete-link]').dispatch('click');
   hq.run('undoClock = 10_001; toast("Preferences saved.")');
   hq.select('#toast-undo').onclick();
   assert.deepEqual(hq.state().areas[0].links.map(link => link.id), ['second', 'third']);
@@ -2143,10 +2149,12 @@ test('archived NYC links retain their data in backups and can be restored', asyn
     render();
   `);
   const [link] = hq.state().nyc;
-  assert.match(hq.view(), /data-archive-nyc="museum"/);
-  hq.clickButton({archiveNyc: 'museum'});
+  assert.match(hq.view(), /data-edit="nyc" data-id="museum"/);
+  hq.clickButton({edit: 'nyc', id: 'museum'});
+  assert.match(hq.select('#edit-secondary-action').innerHTML, /Move to Archive/);
+  hq.select('#archive-nyc').dispatch('click');
   assert.deepEqual(hq.state().nyc, []);
-  assert.doesNotMatch(hq.view(), /data-archive-nyc="museum"/);
+  assert.doesNotMatch(hq.view(), /data-edit="nyc" data-id="museum"/);
   assert.match(hq.view(), /data-restore-nyc="museum"/);
   const restored = openHq(new Map(), '#around-nyc');
   await restored.restore(await hq.export());

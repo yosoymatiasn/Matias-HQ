@@ -222,8 +222,6 @@ function nycEntryRow(entry) {
             aria-label="Edit ${esc(entry.name)}" title="Edit link"><span aria-hidden="true">✎</span></button>
           <button type="button" class="nyc-edit nyc-star" data-nyc-star="${esc(entry.id)}" aria-pressed="${Boolean(entry.starred)}"
             aria-label="Star ${esc(entry.name)}" title="Toggle favorite"><span aria-hidden="true">${entry.starred ? '★' : '☆'}</span></button>
-          <button type="button" class="portal-icon-button row-remove" data-archive-nyc="${esc(entry.id)}"
-            aria-label="Archive ${esc(entry.name)}" title="Move to Archive"></button>
         </div>
       </div>
       ${entry.note ? `<p class="nyc-note">${esc(entry.note)}</p>` : ''}
@@ -431,7 +429,7 @@ function editNyc(id, categoryId) {
     };
     storeNycLink(next);
   }, entry ? 'Save changes' : 'Save link', {secondaryAction: entry
-    ? '<button type="button" class="text-button nyc-delete" id="archive-nyc">Move to Archive</button>' : ''});
+    ? '<button type="button" class="text-button item-remove-action" id="archive-nyc">Move to Archive</button>' : ''});
   wireNycScheduleEditor(editor);
   const linkInput = editor.querySelector('[name="url"]');
   linkInput.addEventListener('input', () => linkInput.setCustomValidity(''));

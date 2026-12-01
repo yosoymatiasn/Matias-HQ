@@ -124,11 +124,6 @@ function readingCardAt(areaId, cardId) {
   return portalById(areaId)?.cards.find(card => card.id === cardId && card.type === 'reading');
 }
 
-function readingRemoveButton(item, copy, attributes) {
-  return `<button type="button" class="portal-icon-button row-remove" ${attributes}
-    aria-label="${esc(copy.remove + ': ' + item.title)}" title="${copy.remove}"></button>`;
-}
-
 function removeReading(areaId, cardId, id) {
   const findCard = () => readingCardAt(areaId, cardId);
   const card = findCard();
@@ -175,7 +170,6 @@ function renderReadingCard(areaId, card, head) {
       ${readingOpenMarkup(item, copy.read, `data-reading-action="open" data-reading-item="${esc(item.id)}"`, 'primary')}
       <button type="button" class="text-button" data-reading-action="read" data-reading-item="${esc(item.id)}">${copy.mark}</button>
       ${card.items.filter(item => !item.read).length > 1 ? `<button type="button" class="text-button" data-reading-action="another">${copy.another}</button>` : ''}
-      ${readingRemoveButton(item, copy, `data-reading-action="remove" data-reading-item="${esc(item.id)}"`)}
     </div>` : `<div class="reading-rotation-empty"><p>${card.items.length ? copy.caughtUp : copy.empty}</p>
       <button type="button" class="text-button" data-reading-action="${card.items.length ? 'manage' : 'add'}">${card.items.length ? copy.manage : copy.add}</button></div>`}
   </div>`;
@@ -223,11 +217,8 @@ function editReadingPool(areaId, card, focusId) {
           ${readingOpenMarkup(item, item.title, `data-open-pool-reading="${esc(item.id)}"`, 'reading-pool-title')}
           ${meta ? `<small>${esc(meta)}</small>` : ''}
         </span>
-        <div class="reading-pool-actions">
-          <button type="button" class="portal-icon-button" data-edit-reading="${esc(item.id)}"
-            aria-label="${esc(copy.edit + ': ' + item.title)}" title="${copy.edit}"><span aria-hidden="true">✎</span></button>
-          ${readingRemoveButton(item, copy, `data-remove-pool-reading="${esc(item.id)}"`)}
-        </div>
+        <button type="button" class="portal-icon-button" data-edit-reading="${esc(item.id)}"
+          aria-label="${esc(copy.edit + ': ' + item.title)}" title="${copy.edit}"><span aria-hidden="true">✎</span></button>
       </li>`;
     }).join('')}</ul>` : `<p class="empty">${copy.empty}</p>`}
   </div>`, null);
@@ -240,10 +231,6 @@ function editReadingPool(areaId, card, focusId) {
     if (button?.hasAttribute('data-edit-reading')) {
       const item = current.items.find(item => item.id === button.dataset.editReading);
       if (item || !button.dataset.editReading) editReading(areaId, current, item);
-    } else if (button?.dataset.removePoolReading) {
-      if (removeReading(areaId, card.id, button.dataset.removePoolReading) && event.detail === 0) {
-        document.querySelector('#toast-undo').focus({preventScroll: true});
-      }
     } else if (button?.dataset.openPoolReading) {
       const item = current.items.find(entry => entry.id === button.dataset.openPoolReading);
       if (item) readingDocument(areaId, current, item, true);
@@ -303,7 +290,7 @@ function editReading(areaId, card, item) {
     editReadingPool(areaId, current, entry.id);
     return false;
   }, copy.save, {secondaryAction: `<button type="button" class="text-button" data-return-reading-pool>${copy.pool}</button>
-    ${item ? `<button type="button" class="text-button nyc-delete" data-remove-reading>${copy.remove}</button>` : ''}`});
+    ${item ? `<button type="button" class="text-button item-remove-action" data-remove-reading>${copy.remove}</button>` : ''}`});
   document.querySelector('[data-return-reading-pool]').addEventListener('click', returnToPool);
   document.querySelector('[data-remove-reading]')?.addEventListener('click', event => {
     if (!currentCard()) return;
@@ -327,12 +314,6 @@ document.addEventListener('click', event => {
   if (action === 'manage') return editReadingPool(areaId, card);
   if (action === 'add') return editReading(areaId, card);
   if (!item || (button.dataset.readingItem && button.dataset.readingItem !== item.id)) return;
-  if (action === 'remove') {
-    if (removeReading(areaId, cardId, item.id) && event.detail === 0) {
-      document.querySelector('#toast-undo').focus({preventScroll: true});
-    }
-    return;
-  }
   if (action === 'open') return readingDocument(areaId, card, item);
   if (action === 'another') card.readingPickId = nextUnreadReading(card, item).id;
   else if (action === 'read') setReadingRead(card, item, true);

@@ -429,8 +429,7 @@ function row(item, done, type, area = '', card = '') {
         data-task-date-trigger aria-haspopup="dialog" aria-expanded="false" title="Change due date">${timing}</button>` : timing}${music}</div>` : ''}</div>
     <div class="task-row-actions">
       ${todayTaskAction(item, type, area, card, {compact: true})}
-      ${inline ? taskRowDetailsButton(item.text, type) : ''}
-      ${taskRemoveButton(item, type, area, card)}
+      ${taskRowDetailsButton(item.text, type)}
     </div>
   </div>`;
 }
@@ -480,11 +479,8 @@ function quickLaunchRows(area, items, card, layout) {
         ${linkVisualMarkup(link.visual, link.url, link.name)}
         <span class="link-visual-text">${esc(link.name)}<small>${obsidian ? 'Obsidian' : esc(url.hostname)}</small></span>
       </a>
-      <div>
-        <button type="button" class="portal-icon-button" aria-label="Edit ${esc(link.name)}" data-edit="link" data-card="${esc(card)}" data-id="${esc(link.id)}"><span aria-hidden="true">✎</span></button>
-        <button type="button" class="portal-icon-button row-remove" aria-label="Delete ${esc(link.name)}"
-          data-remove="link" data-card="${esc(card)}" data-id="${esc(link.id)}" data-area="${esc(area)}"></button>
-      </div>
+      <button type="button" class="portal-icon-button" aria-label="Edit ${esc(link.name)}" data-edit="link"
+        data-card="${esc(card)}" data-id="${esc(link.id)}" aria-haspopup="dialog"><span aria-hidden="true">✎</span></button>
     </div>`;
   }).join('');
   return `<div class="links link-visual-list${layout === 'grid' ? ' link-visual-grid' : ''}" data-reorder-group${layout === 'grid' ? ' data-reorder-layout="grid"' : ''} data-reorder-list="link" data-reorder-area="${esc(area)}" data-reorder-card="${esc(card)}">
@@ -600,7 +596,7 @@ document.addEventListener('click', event => {
     openDailyHistory();
     return;
   }
-  const {focusTask: type, area, id, card, remove, edit: editType, nycFilter, removeToday, todayShort} = button.dataset;
+  const {focusTask: type, area, id, card, edit: editType, nycFilter, removeToday, todayShort} = button.dataset;
   if (type) {
     toggleTodayTask({type, area, card, id});
     return;
@@ -654,20 +650,7 @@ document.addEventListener('click', event => {
     save();
     return;
   }
-  if (button.dataset.archiveNyc) {
-    if (archiveNycLink(button.dataset.archiveNyc) && event.detail === 0) {
-      document.querySelector('#toast-undo').focus({preventScroll: true});
-    }
-    return;
-  }
   if (button.dataset.restoreNyc) return restoreNycLink(button.dataset.restoreNyc);
-  if (remove) {
-    const removed = ['area-task', PERSON_TASK_TYPE, 'priorities', 'tasks', 'routine'].includes(remove)
-      ? removeTaskWithUndo(remove, area, card, id)
-      : removeListItem(() => collection(remove, area, card), id, remove === 'link' ? 'Link' : 'Photo');
-    if (removed && event.detail === 0) document.querySelector('#toast-undo').focus({preventScroll: true});
-    return;
-  }
   if (editType) edit(editType, id, card, pin);
 });
 let onEdit;const dialog=document.querySelector('#editor');function field(label,name,value='',textarea=false){return `<label>${label}${textarea?`<textarea name="${name}">${esc(value)}</textarea>`:`<input name="${name}" value="${esc(value)}" required maxlength="250">`}</label>`}
@@ -753,7 +736,7 @@ function edit(type, id, cardId, pin) {
   if (type === 'link' && card) {
     const links = portalCardItems(portal, card);
     const link = links.find(item => item.id === id);
-    return portalEditor(link ? 'Edit link' : 'Add link',
+    const editor = portalEditor(link ? 'Edit link' : 'Add link',
       field('Name', 'name', link?.name) + field('Address', 'url', link?.url ?? 'https://') + linkVisualFields(link?.visual, true), fields => {
         const items = collection('link', portalId, card.id);
         const existing = id ? items?.find(item => item.id === id) : undefined;
@@ -767,7 +750,15 @@ function edit(type, id, cardId, pin) {
         const visual = readLinkVisual(fields, existing?.visual);
         if (existing) Object.assign(existing, {name, url, visual});
         else items.push({id:uid(),name,url,visual});
-      });
+      }, link ? 'Save changes' : 'Add link', {secondaryAction: link
+        ? '<button type="button" class="text-button item-remove-action" data-delete-link>Delete link</button>' : ''});
+    dialog.querySelector('[data-delete-link]')?.addEventListener('click', event => {
+      dialog.close();
+      if (removeListItem(() => collection('link', portalId, card.id), id, 'Link') && event.detail === 0) {
+        document.querySelector('#toast-undo').focus({preventScroll: true});
+      }
+    });
+    return editor;
   }
 }
 document.querySelector('#edit-form').addEventListener('submit', event => {

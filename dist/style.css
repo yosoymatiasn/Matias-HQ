@@ -56,7 +56,7 @@ button:hover,a:hover{opacity:1}
 .link-row-target:focus-visible::after { outline: 1px solid var(--focus-edge); outline-offset: -1px; }
 .resource:hover, .resource:focus-within{border-color:var(--outline);background:var(--field-hover)}
 .resource>a{flex:1;min-width:0;overflow-wrap:anywhere;padding:4px 0}
-.resource>div{display:flex;flex-shrink:0}
+.resource > .portal-icon-button { flex: none; }
 .resource small{font-size:11px;margin-top:5px;overflow-wrap:anywhere}
 .link-visual {
   position: relative;
@@ -760,8 +760,8 @@ dialog details[open]:not(.history-add-input) > summary::before { transform: rota
   gap: 10px;
 }
 .upcoming-task + .upcoming-task { border-top: 1px solid var(--divider); }
-.upcoming-task-actions { display: grid; grid-template-columns: repeat(2, auto); gap: 2px; justify-content: end; }
-.upcoming-task-actions > .task-deadline { grid-column: 1 / -1; display: grid; justify-items: end; margin-top: 1px; }
+.upcoming-task-actions { display: flex; align-items: start; gap: 4px; }
+.upcoming-task-actions > .task-deadline { display: grid; justify-items: end; margin-top: 1px; }
 .birthday-list, .people-list { margin: 0; padding: 0; list-style: none; }
 .birthday-list li + li { border-top: 1px solid var(--divider); }
 .birthday-list a, .people-list a {
@@ -961,10 +961,9 @@ dialog details[open]:not(.history-add-input) > summary::before { transform: rota
   .task-link-fields button { grid-column: 2; grid-row: 2; }
 }
 @media (hover: hover) and (pointer: fine) {
-  .focus-pick:not([aria-pressed="true"]), .focus-task-actions .row-remove { opacity: 0; }
+  .focus-pick:not([aria-pressed="true"]) { opacity: 0; }
   .row:hover .focus-pick, .row:focus-within .focus-pick,
-  .upcoming-task:hover .focus-pick, .upcoming-task:focus-within .focus-pick,
-  .focus-priority:is(:hover, :focus-within) .focus-task-actions .row-remove { opacity: 1; }
+  .upcoming-task:hover .focus-pick, .upcoming-task:focus-within .focus-pick { opacity: 1; }
 }
 
 /* Around NYC */
@@ -1098,7 +1097,6 @@ dialog .nyc-checkboxes input { width: 16px; min-height: auto; margin: 0; accent-
 }
 @media (hover: none), (pointer: coarse) {
   .nyc-entry { --nyc-edit-size: 44px; }
-  .nyc-list.link-visual-grid { grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); }
 }
 @media (max-width:520px) {
   .nyc-filter { min-height: 44px; }
@@ -1256,6 +1254,13 @@ dialog .nyc-checkboxes input { width: 16px; min-height: auto; margin: 0; accent-
 }
 .row-remove::after { transform: rotate(-45deg); }
 .row-remove:is(:hover, :focus-visible) { color: var(--ink); }
+@media (hover: hover) and (pointer: fine) {
+  .row-remove { opacity: 0; pointer-events: none; }
+  :is(.focus-priority, .music-favorite-list li):is(:hover, :focus-within) .row-remove {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
 .portal-add-card {
   display: flex;
   align-items: center;
@@ -1356,7 +1361,6 @@ dialog .nyc-checkboxes input { width: 16px; min-height: auto; margin: 0; accent-
   border-bottom: 1px solid var(--line);
   overflow-wrap: anywhere;
 }
-.reading-pool-actions { display: flex; }
 .reading-pool li:last-child { border-bottom: 0; }
 #editor .reading-pool input, #editor .reading-read-control input {
   inline-size: 17px;
@@ -1518,15 +1522,13 @@ dialog .nyc-checkboxes input { width: 16px; min-height: auto; margin: 0; accent-
   object-fit: cover;
   object-position: var(--photo-x, 50%) var(--photo-y, 50%);
 }
-.profile-shot-edit, .portal-icon-button.profile-shot-remove {
+.profile-shot-edit {
   position: absolute;
   inset: 3px 3px auto auto;
   display: grid;
   place-items: center;
   width: 28px;
   height: 28px;
-  min-width: 28px;
-  min-height: 28px;
   padding: 0;
   border-radius: 6px;
   border: 1px solid var(--line);
@@ -1535,11 +1537,10 @@ dialog .nyc-checkboxes input { width: 16px; min-height: auto; margin: 0; accent-
   font-size: 16px;
   line-height: 1;
 }
-.portal-icon-button.profile-shot-remove { inset: 3px auto auto 3px; }
-:is(.profile-shot-edit, .profile-shot-remove):focus-visible { outline-offset: -3px; }
+.profile-shot-edit:focus-visible { outline-offset: -3px; }
 @media (hover: hover) and (pointer: fine) {
-  :is(.profile-shot-edit, .profile-shot-remove) { opacity: 0; pointer-events: none; }
-  .profile-shot:is(:hover, :focus-within) :is(.profile-shot-edit, .profile-shot-remove) {
+  .profile-shot-edit { opacity: 0; pointer-events: none; }
+  .profile-shot:is(:hover, :focus-within) .profile-shot-edit {
     opacity: 1;
     pointer-events: auto;
   }
@@ -2391,7 +2392,8 @@ dialog .task-notes-field textarea { min-height: 84px; max-height: min(45dvh, 340
 }
 .task-date-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
 .task-date-actions .primary { min-height: 36px; padding: 6px 12px; font-size: 12px; }
-.task-details-delete:hover, .task-details-delete:focus-visible { color: var(--danger); }
+.item-remove-action { min-height: 44px; }
+.item-remove-action:is(:hover, :focus-visible) { color: var(--danger); }
 
 .task-listening-progress { display: grid; grid-template-columns: minmax(36px, 1fr) auto; align-items: center; gap: 3px 8px; max-width: 240px; margin-top: 5px; color: var(--muted); font-size: 11px; }
 .task-listening-progress[hidden], .task-listening-track:empty { display: none; }
@@ -2490,10 +2492,6 @@ dialog .task-notes-field textarea { min-height: 84px; max-height: min(45dvh, 340
 .music-favorite-track svg { width: 16px; height: 16px; flex: none; fill: var(--green); }
 .music-favorite-track strong { display: block; font-weight: 550; }
 .music-favorite-track small { display: block; color: var(--muted); font-size: 12px; }
-@media (hover: hover) and (pointer: fine) {
-  .music-favorite-remove { opacity: .55; }
-  .music-favorite-list li:is(:hover, :focus-within) .music-favorite-remove { opacity: 1; }
-}
 #music-dock button:disabled { opacity: .45; cursor: default; }
 .music-setup-help { font-size: 12px; color: var(--muted); }
 .music-setup-help a { text-decoration: underline; }

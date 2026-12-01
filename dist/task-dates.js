@@ -52,12 +52,6 @@ function removeTaskWithUndo(type, area, card, id) {
   });
 }
 
-function taskRemoveButton(item, type, area, card) {
-  return `<button type="button" class="portal-icon-button row-remove" data-remove="${esc(type)}"
-    data-area="${esc(area)}" data-card="${esc(card)}" data-id="${esc(item.id)}"
-    aria-label="Delete ${esc(item.text)}" title="Delete ${type === 'routine' ? 'step' : 'task'}"></button>`;
-}
-
 function taskDetailsAttributes(key) {
   return `data-task-disclosure="${esc(key)}"${expandedTaskDetails.has(key) ? ' open' : ''}`;
 }
@@ -393,7 +387,7 @@ function editTaskDate(type, areaId, cardId, id) {
   const linksField = taskLinksField(item);
   const musicField = musicTaskField(item);
   const scheduleField = actionScheduleField(item, type);
-  const deleteAction = `<button type="button" class="text-button task-details-delete" data-delete-edited-task>Delete ${routine ? 'step' : 'task'}</button>`;
+  const deleteAction = `<button type="button" class="text-button item-remove-action" data-delete-edited-task>Delete ${routine ? 'step' : reminder ? 'reminder' : 'task'}</button>`;
   const additional = editorDisclosure('Additional actions', linksField +
     (routine ? routineReadingField(item, rotations) : '') + musicField + moveField);
   const editor = portalEditor(routine ? 'Routine step' : reminder ? 'Edit reminder' : 'Edit task', `
@@ -438,15 +432,13 @@ function editTaskDate(type, areaId, cardId, id) {
     updateActionSchedule(current, type, areaId, cardId, schedule);
     snapshotTodayTask(current, type, areaId, cardId);
     if (destinationId) moveAreaTask(areaId, cardId, destinationId, id);
-  }, 'Save changes', {secondaryAction: usesInlineTaskEdit(type) ? deleteAction : ''});
+  }, 'Save changes', {secondaryAction: deleteAction});
   const deleteButton = dialog.querySelector('[data-delete-edited-task]');
   deleteButton?.addEventListener('click', event => {
-    const items = collection(type, areaId, cardId);
-    const index = items?.findIndex(task => task.id === id) ?? -1;
-    if (index < 0) return;
     dialog.close();
-    removeTaskWithUndo(type, areaId, cardId, id);
-    if (event.detail === 0) document.querySelector('#toast-undo').focus({preventScroll: true});
+    if (removeTaskWithUndo(type, areaId, cardId, id) && event.detail === 0) {
+      document.querySelector('#toast-undo').focus({preventScroll: true});
+    }
   });
   bindTaskLinksField(editor);
 }
@@ -516,7 +508,6 @@ function renderUpcomingTaskGroups(taskScope, today, days, hideFocused, routines,
       <div class="upcoming-task-actions">
         ${taskDueDate({dueDate: date}, today)}
         ${taskRowDetailsButton(item.text, type)}
-        ${taskRemoveButton(item, type, areaId, cardId)}
       </div>
     </li>`);
   }
