@@ -1517,7 +1517,33 @@ test('NYC event rows link to Google Calendar drafts using the occurrence time an
   const row = hq.run("renderNycUpcomingList([fixtureEvent('2026-12-31', {label: 'Doors & music', time: '20:30'})])");
   assert.match(row, /class="nyc-upcoming-link" href="https:\/\/example.com\//);
   assert.match(row, /class="nyc-calendar-link" href="https:\/\/calendar.google.com\/calendar\/r\/eventedit/);
-  assert.match(row, /aria-label="Add Doors &amp; music to Google Calendar"/);
+  assert.match(row, /aria-label="Add to calendar for Doors &amp; music">Add to calendar<\/a>/);
+  assert.doesNotMatch(row, /nyc-upcoming-arrow|nyc-calendar-icon/);
+});
+
+test('Dashboard previews two distinct events and keeps every other occurrence in the disclosure', () => {
+  const hq = openHq();
+  hq.run(`
+    state.nyc = [{
+      id: 'series', name: 'Local theater', url: 'https://example.com/', section: 'unsorted', flags: [],
+      schedules: [
+        {repeat: 'weekly', days: [2, 3], label: 'Play reading', time: '17:00'},
+        {repeat: 'weekly', days: [4], label: 'Open rehearsal', time: '18:00'},
+        {repeat: 'weekly', days: [5], label: 'Matinee', time: '14:00'},
+      ],
+    }];
+    const eventConfig = {kinds: ['nyc'], days: 7, taskScope: [], nycCategory: ''};
+    const eventNow = new Date('2026-12-01T15:00:00Z');
+  `);
+  const markup = hq.run('renderUpcomingSections(eventConfig, {builtin: true, now: eventNow})');
+  const [preview, more] = markup.split('<details class="roundup-nyc-more"');
+  assert.equal((preview.match(/class="nyc-upcoming-name"/g) ?? []).length, 2);
+  assert.match(preview, /Play reading[\s\S]*Open rehearsal/);
+  assert.doesNotMatch(preview, /Matinee/);
+  assert.match(more, /Show 3 more events[\s\S]*Play reading[\s\S]*Matinee[\s\S]*Play reading/);
+  const area = hq.run('renderUpcomingSections(eventConfig, {now: eventNow})');
+  assert.doesNotMatch(area, /roundup-nyc-more/);
+  assert.equal((area.match(/class="nyc-upcoming-name"/g) ?? []).length, 5);
 });
 
 test('a repeating task has its own dated completion in Focus, Upcoming, and History', async () => {

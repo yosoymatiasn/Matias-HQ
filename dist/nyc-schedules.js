@@ -171,12 +171,9 @@ function renderNycUpcomingList(events, showEndTime = false, showDate = false) {
             <span class="nyc-upcoming-name">${esc(schedule.label || entry.name)}
               ${schedule.label && schedule.label !== entry.name ? `<small>${esc(entry.name)}</small>` : ''}
             </span>
-            <span class="nyc-upcoming-arrow" aria-hidden="true">↗</span>
           </a>
           ${draft ? `<a class="nyc-calendar-link" href="${esc(draft)}" target="_blank" rel="noopener noreferrer"
-            aria-label="Add ${esc(schedule.label || entry.name)} to Google Calendar" title="Add to Google Calendar">
-            <span class="nyc-calendar-icon" aria-hidden="true"></span>
-          </a>` : ''}
+            aria-label="Add to calendar for ${esc(schedule.label || entry.name)}">Add to calendar</a>` : ''}
         </li>`;
       }).join('')}
     </ul>`;

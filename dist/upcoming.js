@@ -16,6 +16,31 @@ function validUpcomingSettings(config) {
     (taskScope.length !== 3 || ['area-task', PERSON_TASK_TYPE, 'routine'].includes(taskScope[2]));
 }
 
+function renderUpcomingNyc(events, {builtin, compact}) {
+  const renderList = rows => renderNycUpcomingList(rows, !compact, !compact);
+  if (!builtin) return renderList(events);
+
+  const preview = [];
+  const more = [];
+  const shown = new Set();
+  for (const event of events) {
+    const {entry, schedule} = event;
+    const key = JSON.stringify([entry.id, schedule.label || entry.name, schedule.url || entry.url]);
+    if (preview.length < 2 && !shown.has(key)) {
+      preview.push(event);
+      shown.add(key);
+    } else more.push(event);
+  }
+  if (!more.length) return renderList(preview);
+
+  const open = document.querySelector('.dashboard-roundup .roundup-nyc-more')?.open;
+  return `${renderList(preview)}
+    <details class="roundup-nyc-more"${open ? ' open' : ''}>
+      <summary><span>Show ${more.length} more ${more.length === 1 ? 'event' : 'events'}</span><span>Show fewer events</span></summary>
+      ${renderList(more)}
+    </details>`;
+}
+
 function renderUpcomingSections(config, {now = new Date(), builtin = false, compact = false} = {}) {
   const today = day(now);
   const sections = [];
@@ -42,7 +67,7 @@ function renderUpcomingSections(config, {now = new Date(), builtin = false, comp
     const events = nycOccurrences(entries, now, compact ? 2 : config.days);
     if (events.length) sections.push(`<section class="roundup-section">
       <h3><a href="${NYC_ROUTE}">Around NYC <span aria-hidden="true">↗</span></a></h3>
-      ${renderNycUpcomingList(compact ? events.slice(0, 3) : events, !compact, !compact)}
+      ${renderUpcomingNyc(events, {builtin, compact})}
     </section>`);
   }
   return sections.length ? `<div class="roundup-sections">${sections.join('')}</div>` : '';

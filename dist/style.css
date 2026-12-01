@@ -750,8 +750,10 @@ dialog details[open]:not(.history-add-input) > summary::before { transform: rota
 .roundup-section h3 a:hover { color: var(--green); text-decoration: underline; text-underline-offset: 3px; }
 .roundup-section h3 a span { color: var(--muted); font-size: 12px; }
 .upcoming-task-list, .history-actions { margin: 0; padding: 0; list-style: none; }
-.roundup-later summary { width: fit-content; padding-block: 7px; color: var(--muted); cursor: pointer; font-size: 12px; }
-.roundup-later summary:hover, .roundup-later summary:focus-visible { color: var(--green); }
+:is(.roundup-later, .roundup-nyc-more) > summary { width: fit-content; padding-block: 7px; color: var(--muted); cursor: pointer; font-size: 12px; }
+:is(.roundup-later, .roundup-nyc-more) > summary:is(:hover, :focus-visible) { color: var(--green); }
+.roundup-nyc-more { border-top: 1px solid var(--upcoming-divider); }
+.roundup-nyc-more:not([open]) summary span:last-child, .roundup-nyc-more[open] summary span:first-child { display: none; }
 .roundup-later summary small { margin-inline-start: 5px; font-size: inherit; }
 .upcoming-task {
   display: grid;
@@ -1080,8 +1082,8 @@ dialog .nyc-checkboxes input { width: 16px; min-height: auto; margin: 0; accent-
   border: 0;
 }
 @media (hover:hover) and (pointer:fine) {
-  .nyc-entry .nyc-edit:not([aria-pressed="true"]) { opacity: .55; }
-  .nyc-entry:hover .nyc-edit, .nyc-entry:focus-within .nyc-edit { opacity: 1; }
+  .nyc-entry .nyc-star:not([aria-pressed="true"]) { opacity: .55; }
+  .nyc-entry:is(:hover, :focus-within) .nyc-star { opacity: 1; }
 }
 @media (hover: none), (pointer: coarse) {
   .nyc-entry { --nyc-edit-size: 44px; }
@@ -1102,19 +1104,32 @@ dialog .nyc-checkboxes input { width: 16px; min-height: auto; margin: 0; accent-
 .nyc-upcoming .panel-head { margin-bottom: 6px; }
 .nyc-upcoming-list { margin: 0; padding: 0; list-style: none; }
 .nyc-upcoming-list li + li { border-top: 1px solid var(--upcoming-divider); }
-.nyc-upcoming-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 6px; }
-.nyc-calendar-link { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 6px; color: var(--muted); }
-.nyc-calendar-link:is(:hover, :focus-visible) { background: var(--upcoming-hover); color: var(--green); opacity: 1; }
-.nyc-calendar-icon { position: relative; width: 15px; height: 14px; border: 1px solid currentColor; border-radius: 3px; }
-.nyc-calendar-icon::before { content: ""; position: absolute; inset: 3px 0 auto; border-top: 1px solid currentColor; }
-.nyc-calendar-icon::after { content: ""; position: absolute; top: -3px; left: 3px; width: 1px; height: 4px;
-  background: currentColor; box-shadow: 5px 0 currentColor; }
+.nyc-upcoming-row { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; }
+.nyc-calendar-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding-inline: 8px;
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.nyc-calendar-link:is(:hover, :focus-visible) {
+  background: var(--upcoming-hover);
+  color: var(--green);
+  opacity: 1;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 @media (pointer: coarse) {
-  .nyc-calendar-link { width: 44px; height: 44px; }
+  .nyc-calendar-link { min-height: 44px; }
 }
 .nyc-upcoming-link {
   display: grid;
-  grid-template-columns: minmax(130px, 25%) minmax(0, 1fr) auto;
+  flex: 1 1 13rem;
+  min-width: 0;
+  grid-template-columns: minmax(115px, 25%) minmax(0, 1fr);
   gap: 6px 16px;
   align-items: baseline;
   min-height: 44px;
@@ -1126,7 +1141,7 @@ dialog .nyc-checkboxes input { width: 16px; min-height: auto; margin: 0; accent-
 .nyc-upcoming-row:has(.nyc-calendar-link) .nyc-upcoming-link { margin-inline-end: 0; }
 .nyc-upcoming-name { font-weight: 600; overflow-wrap: anywhere; }
 .nyc-upcoming-name small { display: inline-block; margin-left: 6px; font-weight: 400; }
-.nyc-upcoming-when, .nyc-upcoming-name small, .nyc-upcoming-note, .nyc-upcoming-arrow {
+.nyc-upcoming-when, .nyc-upcoming-name small, .nyc-upcoming-note {
   color: var(--green);
   font-size: 12px;
 }
@@ -1148,21 +1163,17 @@ dialog .nyc-checkboxes input { width: 16px; min-height: auto; margin: 0; accent-
 :is(.nyc-schedule-error, .action-schedule-error) { color: var(--danger); font-size: 12px; margin: 8px 0; }
 :is(.nyc-schedule-error, .action-schedule-error):empty { margin: 0; }
 @media (max-width: 520px) {
-  .nyc-upcoming-link { grid-template-columns: minmax(0, 1fr) auto; }
-  .nyc-upcoming-when { grid-column: 1; }
-  .nyc-upcoming-name { grid-column: 1; }
+  .nyc-upcoming-link { grid-template-columns: minmax(0, 1fr); }
   .nyc-upcoming-name small { display: block; margin-left: 0; }
-  .nyc-upcoming-arrow { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
 }
 .dashboard-roundup .nyc-upcoming-link {
-  grid-template: 'name arrow' auto 'when arrow' auto / minmax(0, 1fr) auto;
-  gap: 2px 10px;
+  grid-template: 'name' auto 'when' auto / minmax(0, 1fr);
+  gap: 2px;
   padding-block: 8px;
 }
 .dashboard-roundup .nyc-upcoming-name { grid-area: name; font-weight: 500; }
 .dashboard-roundup .nyc-upcoming-name small { display: inline; margin-inline-start: 5px; color: var(--muted); }
 .dashboard-roundup .nyc-upcoming-when { grid-area: when; color: var(--muted); }
-.dashboard-roundup .nyc-upcoming-arrow { grid-area: arrow; align-self: center; }
 .dashboard-roundup .birthday-list a { margin-inline: -8px; }
 @media (max-width: 380px) {
   .nyc-schedule-pair { grid-template-columns: minmax(0, 1fr); gap: 0; }
