@@ -1,0 +1,221 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f5f3ed"><title>Matias HQ</title><script src="account.js?v=daily-flow1"></script><link rel="stylesheet" href="themes.css?v=deadline-urgency1"><link rel="stylesheet" href="style.css?v=inline-add-focus1"><link rel="stylesheet" href="sandbox.css?v=3"></head><body><button id="sidebar-toggle" class="sidebar-toggle" type="button" aria-controls="sidebar" aria-expanded="true" aria-label="Hide sidebar" title="Hide sidebar"><span class="sidebar-icon" aria-hidden="true"></span></button>
+<div id="sidebar-backdrop" hidden></div>
+<aside id="sidebar" aria-label="Matias HQ sidebar">
+  <div class="sidebar-heading">
+    <a class="brand" href="#home">Matias HQ</a>
+    <button id="sidebar-pin" class="sidebar-pin" type="button" aria-label="Keep sidebar open" aria-pressed="true" title="Unpin sidebar"><span class="pin-icon" aria-hidden="true"></span></button>
+  </div>
+  <nav id="nav" aria-label="Main navigation"></nav>
+  <details class="sidebar-bottom" id="sidebar-backups">
+    <summary>Backups</summary>
+    <button type="button" id="export">Export backup ↗</button>
+    <button type="button" id="import">Import backup ↙</button>
+    <input id="file" type="file" accept="application/json" hidden>
+    <small>Saved in this browser · no sync</small>
+  </details>
+</aside>
+<button type="button" id="dev-open" aria-label="Open Dev panel" aria-controls="dev-panel" aria-haspopup="dialog" title="Dev"><span aria-hidden="true">&lt;/&gt;</span></button>
+<main id="main"></main>
+<dialog id="weather-forecast-dialog" aria-labelledby="weather-forecast-title">
+  <div class="panel-head">
+    <h2 id="weather-forecast-title">Weather forecast</h2>
+    <form method="dialog"><button type="submit" class="portal-icon-button" aria-label="Close forecast">×</button></form>
+  </div>
+  <p class="quiet-message" data-weather-forecast-status role="status"></p>
+  <div data-weather-forecast-content></div>
+  <p class="weather-forecast-external" data-weather-detailed-forecast hidden>
+    <a target="_blank" rel="noopener noreferrer" title="National Weather Service">Detailed forecast <span aria-hidden="true">↗</span></a>
+  </p>
+  <p class="weather-forecast-credit">Weather data from <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a></p>
+</dialog>
+<dialog id="weather-location-dialog" aria-labelledby="weather-location-title">
+  <div class="panel-head">
+    <h2 id="weather-location-title">Weather location</h2>
+    <form method="dialog"><button type="submit" class="portal-icon-button" aria-label="Close weather location">×</button></form>
+  </div>
+  <form class="weather-location-search" autocomplete="off" data-weather-location-search>
+    <input type="search" name="city" placeholder="Search for a city" aria-label="Search for a city" maxlength="80" minlength="2" required autofocus>
+    <button type="submit" class="text-button">Search</button>
+  </form>
+  <p class="quiet-message" data-weather-location-status role="status"></p>
+  <ul class="weather-location-results" data-weather-location-results aria-label="Matching locations"></ul>
+  <section class="weather-saved-section" data-weather-saved-section aria-labelledby="weather-saved-title" hidden>
+    <h3 id="weather-saved-title">Saved places</h3>
+    <ul class="weather-location-results weather-saved-list" data-weather-saved-list data-reorder-group data-reorder-scroll="vertical"></ul>
+  </section>
+</dialog>
+<dialog id="dev-panel" aria-labelledby="dev-title">
+  <div class="dev-heading">
+    <h2 id="dev-title">Dev</h2>
+    <div class="dev-heading-actions">
+      <a class="text-button" href="#sandbox" data-sandbox-nav>Sandbox</a>
+      <a class="text-button dev-trello-link" data-dev-board-link target="_blank" rel="noopener noreferrer" hidden>Trello <span aria-hidden="true">↗</span></a>
+      <button type="button" class="text-button" data-dev-board-edit aria-controls="dev-board-form" aria-expanded="false">Link Trello</button>
+      <form method="dialog"><button type="submit" class="portal-icon-button" aria-label="Close Dev" title="Close">×</button></form>
+    </div>
+  </div>
+  <div class="dev-content" data-dev-content>
+    <form class="dev-board-form" id="dev-board-form" autocomplete="off" data-dev-board-form hidden>
+      <label for="dev-board-url">Trello board URL</label>
+      <input id="dev-board-url" type="url" name="board" maxlength="500" placeholder="https://trello.com/b/…" aria-describedby="dev-board-error">
+      <div class="dev-board-actions">
+        <button type="button" class="text-button" data-dev-board-cancel>Cancel</button>
+        <button type="submit" class="primary">Save</button>
+      </div>
+      <p class="quiet-message" id="dev-board-error" data-dev-board-error role="status"></p>
+    </form>
+    <form class="dev-capture" autocomplete="off" data-dev-capture>
+      <label class="visually-hidden" for="dev-draft">Quick note</label>
+      <textarea id="dev-draft" name="note" rows="2" maxlength="3000" placeholder="Capture a thought…" required autofocus></textarea>
+      <button type="submit" class="primary">Add note</button>
+    </form>
+    <div class="dev-inbox-notes" data-dev-inbox-notes>
+      <section class="dev-inbox" data-dev-open-notes aria-labelledby="dev-inbox-title" hidden>
+        <h3 id="dev-inbox-title">Inbox</h3>
+        <ul class="dev-notes" data-dev-notes></ul>
+      </section>
+      <details class="dev-history" data-dev-history hidden>
+        <summary data-dev-history-label>Done</summary>
+        <ul class="dev-notes" data-dev-done aria-label="Completed Dev notes"></ul>
+      </details>
+    </div>
+    <details class="dev-connections">
+      <summary>APIs &amp; connections</summary>
+      <dl>
+        <div>
+          <dt>Spotify</dt>
+          <dd>The Web API starts playback and the Web Playback SDK streams audio in HQ. Connect in <strong>Music settings</strong> using your Spotify app’s Client ID and the redirect URL shown there.</dd>
+          <dd class="dev-connection-links">
+            <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener noreferrer">Developer dashboard</a>
+            <a href="https://developer.spotify.com/documentation/web-api/reference/start-a-users-playback" target="_blank" rel="noopener noreferrer">Playback API</a>
+            <a href="https://developer.spotify.com/documentation/web-api/reference/get-an-albums-tracks" target="_blank" rel="noopener noreferrer">Album tracks API</a>
+            <a href="https://developer.spotify.com/documentation/web-playback-sdk" target="_blank" rel="noopener noreferrer">Player SDK</a>
+            <a href="https://developer.spotify.com/documentation/web-api/tutorials/code-pkce-flow" target="_blank" rel="noopener noreferrer">Sign-in (PKCE)</a>
+          </dd>
+        </div>
+        <div>
+          <dt>Open-Meteo</dt>
+          <dd>Forecasts power the weather header and clothing tip. Geocoding powers city search. Both use public endpoints without an API key.</dd>
+          <dd class="dev-connection-links">
+            <a href="https://open-meteo.com/en/docs" target="_blank" rel="noopener noreferrer">Forecast API</a>
+            <a href="https://open-meteo.com/en/docs/geocoding-api" target="_blank" rel="noopener noreferrer">Geocoding API</a>
+          </dd>
+        </div>
+        <div>
+          <dt>National Weather Service</dt>
+          <dd>The Points API checks whether the selected location has an NWS forecast for the detailed weather link.</dd>
+          <dd class="dev-connection-links"><a href="https://www.weather.gov/documentation/services-web-api" target="_blank" rel="noopener noreferrer">NWS API docs</a></dd>
+        </div>
+        <div>
+          <dt>Obsidian</dt>
+          <dd>Daily history and note links open files in your local vault through <code>obsidian://</code> links.</dd>
+          <dd class="dev-connection-links"><a href="https://obsidian.md/help/uri" target="_blank" rel="noopener noreferrer">Obsidian URI docs</a></dd>
+        </div>
+        <div>
+          <dt>Trello and Google Calendar</dt>
+          <dd>The Trello board above and the calendar in your profile menu are shortcuts. They open those apps without syncing data to HQ.</dd>
+          <dd class="dev-connection-links"><a href="https://calendar.google.com/" target="_blank" rel="noopener noreferrer">Google Calendar</a></dd>
+        </div>
+        <div>
+          <dt>Google Fonts</dt>
+          <dd>Loads DM Sans and Libre Caslon Display. HQ uses fallback fonts if the stylesheet is unavailable.</dd>
+          <dd class="dev-connection-links"><a href="https://developers.google.com/fonts/docs/getting_started" target="_blank" rel="noopener noreferrer">Fonts CSS docs</a></dd>
+        </div>
+      </dl>
+    </details>
+  </div>
+  <div class="dev-feedback visually-hidden" data-dev-feedback>
+    <p data-dev-status role="status"></p>
+    <button type="button" class="text-button" data-dev-undo hidden>Undo delete</button>
+  </div>
+</dialog>
+<section id="music-dock" aria-label="Spotify player">
+  <div class="music-summary">
+    <button type="button" class="music-identity" data-music-action="expand" aria-label="Show music controls"
+      aria-controls="music-details" aria-describedby="music-playing" aria-expanded="false" title="Show music controls">
+      <span class="music-cover" aria-hidden="true"><span>♫</span><img data-music-artwork alt="" referrerpolicy="no-referrer" hidden></span>
+      <span class="music-reading" id="music-playing"><strong data-music-title>Music</strong><small data-music-secondary></small></span>
+      <span class="music-chevron" aria-hidden="true"></span>
+    </button>
+    <div class="music-transport">
+      <button type="button" class="music-note" data-music-action="notes" aria-label="Task notes" title="Task notes" hidden><span aria-hidden="true">✎</span></button>
+      <button type="button" class="music-skip music-previous" data-music-action="previous" aria-label="Previous track" title="Previous track" hidden><span aria-hidden="true"></span></button>
+      <button type="button" class="music-play" data-music-action="toggle" aria-label="Play music" title="Play"><span aria-hidden="true"></span></button>
+      <button type="button" class="music-skip" data-music-action="next" aria-label="Next track" title="Next track" hidden><span aria-hidden="true"></span></button>
+    </div>
+  </div>
+  <div id="music-details" hidden>
+    <div class="music-progress" data-music-progress hidden>
+      <time data-music-elapsed>0:00</time>
+      <input type="range" data-music-seek aria-label="Playback position" min="0" max="1" value="0" disabled>
+      <time data-music-duration>0:00</time>
+    </div>
+    <p data-music-status role="status" hidden></p>
+    <button type="button" class="music-background" data-music-action="background" hidden>Back to jazz</button>
+    <div class="music-tools">
+      <button type="button" class="music-favorite" data-music-action="favorite" aria-pressed="false" hidden>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 3 2.75 5.6 6.2.9-4.5 4.4 1.06 6.2L12 17.2 6.49 20.1l1.06-6.2-4.5-4.4 6.2-.9z"/></svg>
+        Save to Favorites
+      </button>
+      <a data-music-link target="_blank" rel="noopener noreferrer">Open in Spotify ↗</a>
+      <button type="button" data-music-action="settings" aria-label="Music settings">Settings</button>
+    </div>
+  </div>
+</section>
+<dialog id="task-notes" aria-labelledby="task-notes-title">
+  <div class="task-notes-heading">
+    <div><h2 id="task-notes-title">Notes</h2><p data-task-notes-name></p></div>
+    <form method="dialog"><button type="submit" class="portal-icon-button" aria-label="Close task notes">×</button></form>
+  </div>
+  <textarea data-task-notes-input aria-label="Task notes" rows="5" maxlength="5000" placeholder="Jot something down…" autofocus></textarea>
+</dialog>
+<dialog id="music-settings" aria-labelledby="music-settings-title">
+  <form method="dialog">
+    <h2 id="music-settings-title">Music settings</h2>
+    <label>Background playlist<input name="background" type="text" inputmode="url" maxlength="400" placeholder="Paste a Spotify playlist link" autocomplete="off"></label>
+    <label>Spotify Client ID<input name="clientId" type="text" autocapitalize="off" spellcheck="false" maxlength="32" autocomplete="off"></label>
+    <p class="music-setup-help">Create an app in the <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener noreferrer">Spotify developer dashboard ↗</a>, enable Web API and Web Playback SDK, and add this redirect URI.</p>
+    <code class="music-redirect" data-music-redirect></code>
+    <p class="music-setup-help" data-music-settings-message role="status"></p>
+    <button type="button" class="text-button" data-music-disconnect hidden>Disconnect Spotify</button>
+    <div class="dialog-actions">
+      <button type="submit" value="cancel">Close</button>
+      <button type="submit" value="save">Save playlist</button>
+      <button type="submit" value="connect" class="primary">Connect Spotify</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="hq-confirm" aria-labelledby="hq-confirm-title">
+  <form method="dialog">
+    <h2 id="hq-confirm-title"></h2>
+    <div class="dialog-actions">
+      <button type="submit" value="cancel" autofocus>Cancel</button>
+      <button type="submit" value="confirm" class="primary" data-confirm-action></button>
+    </div>
+  </form>
+</dialog>
+<dialog id="hq-search" aria-labelledby="hq-search-title">
+  <div class="hq-search-heading">
+    <h2 id="hq-search-title">Search HQ</h2>
+    <form method="dialog"><button type="submit" class="portal-icon-button" aria-label="Close search">×</button></form>
+  </div>
+  <div class="hq-search-fields">
+    <input type="search" id="hq-search-input" placeholder="Search…" aria-label="Search HQ" autocomplete="off">
+    <select id="hq-search-scope" aria-label="Search in"></select>
+  </div>
+  <p id="hq-search-status" role="status"></p>
+  <div id="hq-search-results" aria-label="Search results"></div>
+</dialog><dialog id="editor" aria-labelledby="edit-title">
+  <form id="edit-form" autocomplete="off">
+    <div class="editor-heading">
+      <h2 id="edit-title" tabindex="-1">Edit</h2>
+      <div id="edit-heading-action"></div>
+    </div>
+    <div id="fields"></div>
+    <div class="dialog-actions">
+      <div id="edit-secondary-action"></div>
+      <button type="button" id="cancel">Cancel</button>
+      <button type="submit" class="primary">Save changes</button>
+    </div>
+  </form>
+</dialog><dialog id="daily-history-dialog" aria-labelledby="daily-history-title"><div class="history-dialog-heading"><h2 id="daily-history-title">Daily history</h2><form method="dialog"><button class="portal-icon-button" type="submit" aria-label="Close daily history" title="Close"><span aria-hidden="true">×</span></button></form></div><div data-history-content></div></dialog><dialog id="appearance-dialog" aria-labelledby="appearance-title"><h2 id="appearance-title">Appearance</h2><form method="dialog"><div data-appearance-fields></div><div class="dialog-actions"><button type="submit" value="cancel">Cancel</button><button type="submit" class="primary" value="apply">Apply</button></div></form></dialog><div class="visually-hidden" role="status" id="list-order-status"></div><div id="toast"><span id="toast-message" role="status"></span><button id="toast-undo" type="button" hidden>Undo</button></div><script src="reorder.js?v=drag-cancel1"></script><script src="nyc-schedules.js?v=nyc-calendar1"></script><script src="nyc.js?v=sandbox1"></script><script src="spanish-reading.js?v=onboarding1"></script><script src="portal-tabs.js?v=compact-controls1"></script><script src="portal-cards.js?v=nyc-modal1"></script><script src="profile.js?v=regular-notes1"></script><script src="weather.js?v=weather-polish1"></script><script src="daily-routines.js?v=compact-headers1"></script><script src="dashboard.js?v=compact-greeting1"></script><script src="obsidian-references.js?v=empty-start1"></script><script src="people.js?v=compact-headers1"></script><script src="task-dates.js?v=shared-task-edit2"></script><script src="daily-history.js?v=daily-history-layout1"></script><script src="task-links.js?v=item-links1"></script><script src="today-plan.js?v=compact-controls1"></script><script src="search.js?v=media1"></script><script src="spotify-auth.js?v=sandbox1"></script><script src="music.js?v=sandbox1"></script><script src="backup.js?v=grid-spacing1"></script><script src="dev-notes.js?v=sandbox1"></script><script src="pinboard.js?v=slots-everywhere1"></script><script src="upcoming.js?v=media1"></script><script src="action-schedule.js?v=routine-card-schedules1"></script><script src="link-visuals.js?v=link-visuals1"></script><script src="media.js?v=link-visuals1"></script><script src="card-layout.js?v=grid-spacing1"></script><script src="sandbox.js?v=3"></script><script src="app.js?v=inline-add-focus1"></script></body></html>
