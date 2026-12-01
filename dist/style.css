@@ -1701,7 +1701,7 @@ dialog .nyc-checkboxes input { width: 16px; min-height: auto; margin: 0; accent-
 }
 [data-card-width="half"] { --card-half-min: 176px; }
 .single-photo-card[data-card-width="half"] { --card-half-min: 144px; }
-[data-half-card-type="tasks"], [data-half-card-type="routine"] { --card-half-min: 224px; }
+[data-half-card-type="routine"] { --card-half-min: 224px; }
 [data-half-card-type="links"] { --card-half-min: 208px; }
 .portal-grid[data-reorder-open-slots] { position: relative; gap: var(--grid-gap); }
 .portal-grid[data-grid-spacing="compact"] { --grid-gap: 12px; }
@@ -2425,6 +2425,13 @@ dialog .task-notes-field textarea { min-height: 84px; max-height: min(45dvh, 340
 }
 @media (pointer: coarse) {
   .task-row-actions > button { min-width: 38px; min-height: 40px; }
+}
+[data-half-card-type="tasks"][data-card-half] { padding-inline: 14px; }
+[data-half-card-type="tasks"][data-card-half] .portal-card-head { gap: 6px; }
+[data-half-card-type="tasks"][data-card-half] .portal-card-head h2 { font-size: 25px; }
+[data-half-card-type="tasks"][data-card-half] .row[data-task-row] { column-gap: 5px; }
+@media (pointer: fine) {
+  [data-half-card-type="tasks"][data-card-half] .task-row-actions > button { width: 28px; min-width: 28px; }
 }
 .row[data-task-row] > input[type="checkbox"] { margin-block-start: 9px; }
 .task-row-title {

@@ -56,6 +56,7 @@ function cardWidthField(card, hidden = false, offerWide = canSpanColumns(card)) 
         <span class="card-width-icon" data-width-icon="${width}" aria-hidden="true"></span>
       </label>`).join('')}
     </div>
+    <p class="quiet-message" data-card-width-note role="status" hidden>Full width here. Half width takes effect when there’s more room.</p>
   </fieldset>`;
 }
 
@@ -483,6 +484,15 @@ function sameCardSetting(a, b) {
     JSON.stringify(a) === JSON.stringify(b));
 }
 
+function findCardSettingsOpener(opener) {
+  if (!opener || opener.isConnected) return opener;
+  const pin = opener.closest('[data-dashboard-pin]')?.dataset.dashboardPin;
+  return [...document.querySelectorAll('button[data-edit]')].find(button =>
+    button.dataset.edit === opener.dataset.edit && button.dataset.card === opener.dataset.card &&
+    button.dataset.id === opener.dataset.id && button.id === opener.id &&
+    button.closest('[data-dashboard-pin]')?.dataset.dashboardPin === pin);
+}
+
 function liveCardEditor(title, markup, currentOwner, {opener, pinSource, ...actions} = {}) {
   const restoreId = state.restoreId;
   const fields = new Map();
@@ -511,11 +521,8 @@ function liveCardEditor(title, markup, currentOwner, {opener, pinSource, ...acti
     finishLiveCardSettings = undefined;
     delete dialog.dataset.liveCardSettings;
     if (!dialog.open && opener) {
-      const next = opener.isConnected ? opener : [...document.querySelectorAll('button[data-edit]')].find(button =>
-        button.dataset.edit === opener.dataset.edit && button.dataset.card === opener.dataset.card &&
-        button.dataset.id === opener.dataset.id && button.id === opener.id &&
-        button.closest('[data-dashboard-pin]')?.dataset.dashboardPin === opener.closest('[data-dashboard-pin]')?.dataset.dashboardPin);
-      (next ?? document.querySelector('.portal-card-footer .portal-add-card'))?.focus({preventScroll: true});
+      (findCardSettingsOpener(opener) ?? document.querySelector('.portal-card-footer .portal-add-card'))
+        ?.focus({preventScroll: true});
     }
     const changes = [...fields].filter(([, change]) => !sameCardSetting(change.before, change.after));
     const changedPin = pinChange && !sameCardSetting(pinChange.before?.id, pinChange.after?.id);
@@ -762,6 +769,14 @@ function editPortalCard(portal, card, portalId, pin, opener) {
     if (current) editReadingPool(portalId, current);
   });
   if (editsUpcoming) bindLiveUpcomingFields(editor, portalId, currentCard, apply);
+  const widthNote = editor.querySelector('[data-card-width-note]');
+  const syncWidthNote = () => {
+    if (!widthNote) return;
+    const panel = findCardSettingsOpener(opener)?.closest('.panel');
+    const grid = panel?.closest('.portal-masonry');
+    widthNote.hidden = !grid || panel.dataset.cardWidth !== 'half' || panel.hasAttribute('data-card-half');
+  };
+  syncWidthNote();
   if (canScheduleRoutine) bindDashboardRoutineFields(editor, pinSource, apply);
   editor.querySelector('[data-edit-single-photo]')?.addEventListener('click', () => {
     const current = currentCard();
@@ -775,7 +790,10 @@ function editPortalCard(portal, card, portalId, pin, opener) {
     if (!current) return;
     const {name, value} = target;
     if (name === 'cardTint' && Object.hasOwn(portalCardTints, value)) apply({tint: value});
-    else if (name === 'cardWidth' && validCardWidth(current, value)) apply({width: value, photoWidth: undefined});
+    else if (name === 'cardWidth' && validCardWidth(current, value)) {
+      apply({width: value, photoWidth: undefined});
+      syncWidthNote();
+    }
     else if (name === 'galleryShape' && isPhotoGallery(current) && Object.hasOwn(galleryTileShapes, value)) apply({galleryShape: value});
     else if (name === 'galleryThumbnailSize' && isPhotoGallery(current) && Object.hasOwn(galleryThumbnailSizes, value)) apply({galleryThumbnailSize: value});
     else if (name === 'linkLayout' && current.type === 'links' && validLinkLayout(value)) apply({linkLayout: value});
