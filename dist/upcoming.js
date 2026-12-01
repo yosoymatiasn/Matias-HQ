@@ -16,14 +16,13 @@ function validUpcomingSettings(config) {
     (taskScope.length !== 3 || ['area-task', PERSON_TASK_TYPE, 'routine'].includes(taskScope[2]));
 }
 
-function renderUpcomingNyc(events, {builtin, compact}) {
+function renderUpcomingNyc(events, builtin) {
   const renderList = rows => renderNycUpcomingList(rows, {
-    showEndTime: !compact, showDate: !compact, quietCalendar: builtin,
+    showEndTime: true, showDate: true, quietCalendar: builtin,
   });
   if (!builtin) return renderList(events);
 
   const preview = [];
-  const more = [];
   const shown = new Set();
   for (const event of events) {
     const {entry, schedule} = event;
@@ -31,19 +30,20 @@ function renderUpcomingNyc(events, {builtin, compact}) {
     if (preview.length < 2 && !shown.has(key)) {
       preview.push(event);
       shown.add(key);
-    } else more.push(event);
+    }
   }
-  if (!more.length) return renderList(preview);
+  const more = events.length - preview.length;
+  if (!more) return renderList(preview);
 
   const open = document.querySelector('.dashboard-roundup .roundup-nyc-more')?.open;
-  return `${renderList(preview)}
+  return `<div class="roundup-nyc-preview">${renderList(preview)}</div>
     <details class="roundup-nyc-more"${open ? ' open' : ''}>
-      <summary><span>Show ${more.length} more ${more.length === 1 ? 'event' : 'events'}</span><span>Show fewer events</span></summary>
-      ${renderList(more)}
+      <summary><span>Show ${more} more ${more === 1 ? 'event' : 'events'}</span><span>Show fewer events</span></summary>
+      ${renderList(events)}
     </details>`;
 }
 
-function renderUpcomingSections(config, {now = new Date(), builtin = false, compact = false} = {}) {
+function renderUpcomingSections(config, {now = new Date(), builtin = false} = {}) {
   const today = day(now);
   const sections = [];
   const taskRows = rows => `<ul class="upcoming-task-list">${rows.join('')}</ul>`;
@@ -56,7 +56,7 @@ function renderUpcomingSections(config, {now = new Date(), builtin = false, comp
     const laterOpen = document.querySelector(`.dashboard-roundup .roundup-later[data-roundup-kind="${kind}"]`)?.open;
     const item = kind === 'routines' ? 'step' : 'task';
     const laterLabel = onlyLater ? `<strong>${label}</strong><small>· ${later.length} later</small>`
-      : `${compact ? 'Later this week' : 'Later'} <small>${later.length} ${item}${later.length === 1 ? '' : 's'}</small>`;
+      : `Later <small>${later.length} ${item}${later.length === 1 ? '' : 's'}</small>`;
     const tasks = builtin ? [due.length ? taskRows(due) : '',
       later.length ? `<details class="roundup-later" data-roundup-kind="${kind}"${laterOpen ? ' open' : ''}>
         <summary>${laterLabel}</summary>
@@ -70,10 +70,10 @@ function renderUpcomingSections(config, {now = new Date(), builtin = false, comp
   }
   if (config.kinds.includes('nyc')) {
     const entries = nycEntries().filter(entry => !config.nycCategory || entry.section === config.nycCategory);
-    const events = nycOccurrences(entries, now, compact ? 2 : config.days);
+    const events = nycOccurrences(entries, now, config.days);
     if (events.length) sections.push(`<section class="roundup-section">
       <h3><a href="${NYC_ROUTE}">Around NYC <span aria-hidden="true">↗</span></a></h3>
-      ${renderUpcomingNyc(events, {builtin, compact})}
+      ${renderUpcomingNyc(events, builtin)}
     </section>`);
   }
   return sections.length ? `<div class="roundup-sections">${sections.join('')}</div>` : '';
@@ -133,6 +133,10 @@ function editUpcomingSettings(portalId, cardId) {
     if (!owner) return false;
     const config = readUpcomingFields(fields);
     if (!config) return false;
+    const current = owner.upcoming ?? defaultUpcomingSettings(portalId);
+    if (config.days === current.days && config.nycCategory === current.nycCategory &&
+        JSON.stringify(config.taskScope) === JSON.stringify(current.taskScope) &&
+        config.kinds.length === current.kinds.length && config.kinds.every(kind => current.kinds.includes(kind))) return;
     owner.upcoming = config;
   });
 }

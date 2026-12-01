@@ -486,30 +486,13 @@ function renderUpcomingTaskGroups(taskScope, today, days, hideFocused, routines,
     const date = nextActionDate(item, list.type, list.areaId, list.cardId, today);
     const repeats = actionRepeat(item, list.type) !== 'once';
     if (!date || date > end || (focused.has(item) && (!repeats || focused.get(item) === date))) return [];
-    return [{item, list, date, repeats}];
+    return [{item, list, date}];
   }));
   upcoming.sort((a, b) => a.date.localeCompare(b.date));
-  for (const {item, list, date, repeats} of upcoming) {
+  for (const {item, list, date} of upcoming) {
     const {type, areaId, cardId, name, href} = list;
     const rows = date <= tomorrow ? due : later;
-    const available = !repeats || date === actionDate(type, areaId, cardId, now);
-    rows.push(`<li class="upcoming-task" ${taskRowAttributes(type, areaId, cardId, item.id)} data-inline-task-row>
-      <input type="checkbox" aria-label="Complete ${esc(item.text)}" data-toggle="${type}"
-        data-area="${esc(areaId)}" data-card="${esc(cardId)}" data-id="${esc(item.id)}"${repeats ? ` data-action-date="${date}"` : ''}${available ? '' : ' disabled title="Scheduled for another day"'}>
-      <div class="task-row-copy">
-        ${taskRowText(item, true, type)}
-        ${type === 'routine' && available ? routineReadingMarkup(item, areaId, cardId, date) : ''}
-        <div class="task-row-meta">
-          ${href ? `<a href="${esc(href)}">${esc(name)}</a>` : `<span>${esc(name)}</span>`}
-          ${available ? todayTaskAction(item, type, areaId, cardId) : ''}
-          ${musicTaskButton(item)}
-        </div>
-      </div>
-      <div class="upcoming-task-actions">
-        ${taskDueDate({dueDate: date}, today)}
-        ${taskRowDetailsButton(item.text, type)}
-      </div>
-    </li>`);
+    rows.push(row(item, false, type, areaId, cardId, {date, today, now, name, href}));
   }
   return {due, later};
 }

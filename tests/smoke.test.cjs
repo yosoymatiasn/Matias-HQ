@@ -1521,7 +1521,7 @@ test('NYC event rows link to Google Calendar drafts using the occurrence time an
   assert.doesNotMatch(row, /nyc-upcoming-arrow|nyc-calendar-icon/);
 });
 
-test('Dashboard previews two distinct events and keeps every other occurrence in the disclosure', () => {
+test('Dashboard previews distinct events and expands into the full chronological list', () => {
   const hq = openHq();
   hq.run(`
     state.nyc = [{
@@ -1541,7 +1541,15 @@ test('Dashboard previews two distinct events and keeps every other occurrence in
   assert.match(preview, /Play reading[\s\S]*Open rehearsal/);
   assert.doesNotMatch(preview, /Matinee/);
   assert.match(preview, /aria-label="Add to Google Calendar for Play reading">\+ Calendar<\/a>/);
-  assert.match(more, /Show 3 more events[\s\S]*Play reading[\s\S]*Matinee[\s\S]*Play reading/);
+  assert.match(more, /Show 3 more events/);
+  assert.deepEqual([...more.matchAll(/class="nyc-upcoming-name">([^\n]+)/g)].map(match => match[1]),
+    ['Play reading', 'Play reading', 'Open rehearsal', 'Matinee', 'Play reading']);
+  const beforeSave = hq.run('renderDashboardRoundup(eventNow)');
+  hq.clickButton({edit: 'dashboard-upcoming'});
+  assert.match(hq.select('#fields').innerHTML, /<option value="7" selected>7<\/option>/);
+  hq.submitEditor({upcomingDays: '7', upcomingTaskScope: '[]', upcomingNycCategory: '',
+    'upcoming-tasks': true, 'upcoming-birthdays': true, 'upcoming-nyc': true});
+  assert.equal(hq.run('renderDashboardRoundup(eventNow)'), beforeSave);
   const area = hq.run('renderUpcomingSections(eventConfig, {now: eventNow})');
   assert.doesNotMatch(area, /roundup-nyc-more/);
   assert.equal((area.match(/class="nyc-upcoming-name"/g) ?? []).length, 5);
@@ -1562,7 +1570,11 @@ test('Dashboard puts the task heading in the disclosure when all tasks are due l
   assert.match(later, /<summary><strong>Tasks<\/strong><small>· 1 later<\/small><\/summary>/);
   assert.match(later, /Send the tape/);
   hq.run("state.areas[0].tasks[0].dueDate = '2026-12-01'");
-  assert.match(render(), /<h3>Tasks<\/h3>/);
+  const due = render();
+  assert.match(due, /<h3>Tasks<\/h3>/);
+  assert.match(due, /class="task-row-actions">\s*<button[^>]*focus-pick-compact/);
+  assert.match(due, /class="task-row-meta"[\s\S]*data-urgency="today"/);
+  assert.doesNotMatch(due, /data-task-date-trigger/);
 });
 
 test('a repeating task has its own dated completion in Focus, Upcoming, and History', async () => {

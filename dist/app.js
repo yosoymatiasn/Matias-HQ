@@ -411,27 +411,31 @@ function routineRows(portalId, cardId, steps, emptyMessage = '') {
   return draggableTaskRows(steps, 'routine', portalId, item => actionDone(item, 'routine', portalId, cardId, date), cardId);
 }
 
-function row(item, done, type, area = '', card = '') {
+function row(item, done, type, area = '', card = '', upcoming) {
   const attributes = `data-area="${esc(area)}" data-card="${esc(card)}" data-id="${esc(item.id)}"`;
-  const timing = actionTiming(item, type);
-  const occurrence = actionDate(type, area, card);
-  const available = actionOccurs(item, type, occurrence);
-  const inline = usesInlineTaskEdit(type);
+  const actionToday = actionDate(type, area, card, upcoming?.now);
+  const occurrence = upcoming?.date ?? actionToday;
   const repeats = actionRepeat(item, type) !== 'once';
-  const dateButton = inline && item.dueDate && !repeats;
+  const available = upcoming && repeats ? occurrence === actionToday : actionOccurs(item, type, occurrence);
+  const inline = upcoming || usesInlineTaskEdit(type);
+  const timing = upcoming ? taskDueDate({dueDate: occurrence}, upcoming.today) : actionTiming(item, type);
+  const dateButton = !upcoming && inline && item.dueDate && !repeats;
   const music = musicTaskButton(item);
-  return `<div class="row ${done ? 'done' : ''}" data-reorder-item="${esc(item.id)}" ${taskRowAttributes(type, area, card, item.id)}${inline ? ' data-inline-task-row' : ''}>
-    <input aria-label="Complete ${esc(item.text)}" id="c-${esc(item.id)}" type="checkbox"
-      data-toggle="${type}" ${attributes}${repeats ? ` data-action-date="${occurrence}"` : ''} ${done ? 'checked' : ''}${available ? '' : ' disabled title="Scheduled for another day"'}>
+  const source = upcoming ? (upcoming.href ? `<a href="${esc(upcoming.href)}">${esc(upcoming.name)}</a>`
+    : `<span>${esc(upcoming.name)}</span>`) : '';
+  const tag = upcoming ? 'li' : 'div';
+  return `<${tag} class="row ${done ? 'done' : ''}"${upcoming ? '' : ` data-reorder-item="${esc(item.id)}"`} ${taskRowAttributes(type, area, card, item.id)}${inline ? ' data-inline-task-row' : ''}>
+    <input aria-label="Complete ${esc(item.text)}"${upcoming ? '' : ` id="c-${esc(item.id)}"`} type="checkbox"
+      data-toggle="${type}" ${attributes}${repeats ? ` data-action-date="${occurrence}"` : ''}${done ? ' checked' : ''}${available ? '' : ' disabled title="Scheduled for another day"'}>
     <div class="task-row-copy">${taskRowText(item, inline, type)}
-      ${type === 'routine' ? routineReadingMarkup(item, area, card, occurrence) : ''}
-      ${timing || music ? `<div class="task-row-meta">${dateButton ? `<button type="button" class="task-date-trigger"
+      ${type === 'routine' && (!upcoming || available) ? routineReadingMarkup(item, area, card, occurrence) : ''}
+      ${source || timing || music ? `<div class="task-row-meta">${source}${dateButton ? `<button type="button" class="task-date-trigger"
         data-task-date-trigger aria-haspopup="dialog" aria-expanded="false" title="Change due date">${timing}</button>` : timing}${music}</div>` : ''}</div>
     <div class="task-row-actions">
-      ${todayTaskAction(item, type, area, card, {compact: true})}
+      ${available || !upcoming ? todayTaskAction(item, type, area, card) : ''}
       ${taskRowDetailsButton(item.text, type)}
     </div>
-  </div>`;
+  </${tag}>`;
 }
 function addForm(type, placeholder, area = '', card = '') {
   return `<form class="add" autocomplete="off" data-add="${type}" data-area="${esc(area)}" data-card="${esc(card)}">

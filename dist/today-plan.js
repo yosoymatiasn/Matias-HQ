@@ -146,16 +146,15 @@ function toggleTodayTask(source) {
   focusTask?.focus({preventScroll: true});
 }
 
-function todayTaskAction(item, type, area, card, {compact = false} = {}) {
+function todayTaskAction(item, type, area, card) {
   if (!actionOccurs(item, type, actionDate(type, area, card))) return '';
   const selected = Boolean(todayPriorityFor({type, area, card, id: item.id}));
   if (actionDone(item, type, area, card) && !selected) return '';
   const hint = selected ? 'Remove from Today’s Focus' : 'Add to Today’s Focus';
-  return `<button type="button" class="${compact ? 'portal-icon-button focus-pick-compact' : 'text-button focus-pick'}" data-focus-task="${type}"
+  return `<button type="button" class="portal-icon-button focus-pick-compact" data-focus-task="${type}"
     data-area="${esc(area)}" data-card="${esc(card)}" data-id="${esc(item.id)}"
     aria-label="Focus for today: ${esc(item.text)}" title="${hint}" aria-pressed="${selected}">
-    ${compact ? '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="10" cy="10" r="2.5" fill="currentColor"/></svg>'
-      : `<span class="focus-pick-icon" aria-hidden="true">${selected ? '✓' : '+'}</span><span>Focus</span>`}
+    <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="10" cy="10" r="2.5" fill="currentColor"/></svg>
   </button>`;
 }
 

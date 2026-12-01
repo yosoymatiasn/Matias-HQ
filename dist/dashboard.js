@@ -3,7 +3,7 @@ const dashboardColumns = window.matchMedia('(min-width: 1001px)');
 function renderDashboardRoundup(now) {
   const saved = state.dashboard.upcoming;
   const config = saved ?? defaultUpcomingSettings(DASHBOARD_PORTAL_ID);
-  const sections = renderUpcomingSections(config, {now, builtin: true, compact: !saved});
+  const sections = renderUpcomingSections(config, {now, builtin: true});
   if (!sections && !saved) return '';
   return `<section class="panel dashboard-roundup" ${cardGridItemAttributes('dashboard:upcoming', 'left')} aria-labelledby="dashboard-roundup-title">
     <div class="panel-head portal-card-head" data-reorder-handle><h2 id="dashboard-roundup-title">Coming up</h2>

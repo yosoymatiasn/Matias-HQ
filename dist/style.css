@@ -547,15 +547,6 @@ dialog{padding:24px}
 .focus-choice:hover, .focus-choice:focus-visible { background: var(--hover); opacity: 1; }
 .focus-choice[hidden], [data-today-empty][hidden] { display: none; }
 #editor:has(.focus-choices) .dialog-actions .primary { display: none; }
-.focus-pick {
-  flex-shrink: 0;
-  gap: 4px;
-  padding-inline: 6px;
-  font-weight: 550;
-  white-space: nowrap;
-}
-.focus-pick-icon { width: 1em; font-size: 13px; line-height: 1; text-align: center; }
-.focus-pick[aria-pressed="true"] { color: var(--green); font-weight: 650; }
 .dashboard-start-stack { display: grid; gap: 18px; min-width: 0; }
 [data-dashboard-routine][hidden] { display: none; }
 .daily-routine-page {
@@ -748,7 +739,7 @@ dialog details[open]:not(.history-add-input) > summary::before,
 #editor .action-weekdays label { display: flex; align-items: center; gap: 5px; margin: 0; min-height: 36px; }
 #editor .action-weekdays input { width: 16px; min-height: 0; margin: 0; accent-color: var(--green); }
 .action-repeat-label { color: var(--muted); font-size: 12px; }
-:is(.row, .upcoming-task, .focus-priority) input[type="checkbox"]:disabled { cursor: default; }
+:is(.row, .focus-priority) input[type="checkbox"]:disabled { cursor: default; }
 .upcoming-error:not(:empty) { color: var(--danger); }
 .roundup-section { min-width: 0; }
 .roundup-section + .roundup-section { padding-top: 12px; border-top: 1px solid var(--line); }
@@ -758,20 +749,12 @@ dialog details[open]:not(.history-add-input) > summary::before,
 .upcoming-task-list, .history-actions { margin: 0; padding: 0; list-style: none; }
 :is(.roundup-later, .roundup-nyc-more) > summary { width: fit-content; padding-block: 7px; color: var(--muted); font-size: 12px; }
 :is(.roundup-later, .roundup-nyc-more) > summary:is(:hover, :focus-visible) { color: var(--green); }
-.roundup-nyc-more { border-top: 1px solid var(--upcoming-divider); }
+.roundup-nyc-more:not([open]) { border-top: 1px solid var(--upcoming-divider); }
+.roundup-nyc-preview:has(+ .roundup-nyc-more[open]) { display: none; }
 .roundup-nyc-more:not([open]) summary span:last-child, .roundup-nyc-more[open] summary span:first-child { display: none; }
 .roundup-later summary small { font-size: inherit; }
 .roundup-later summary strong { font-weight: 650; }
 .roundup-later summary strong + small { margin-inline-start: -4px; }
-.upcoming-task {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: start;
-  gap: 10px;
-}
-.upcoming-task + .upcoming-task { border-top: 1px solid var(--divider); }
-.upcoming-task-actions { display: flex; align-items: start; gap: 4px; }
-.upcoming-task-actions > .task-deadline { display: grid; justify-items: end; margin-top: 1px; }
 .birthday-list, .people-list { margin: 0; padding: 0; list-style: none; }
 .birthday-list li + li { border-top: 1px solid var(--divider); }
 .birthday-list a, .people-list a {
@@ -970,12 +953,6 @@ dialog details[open]:not(.history-add-input) > summary::before,
   .task-link-fields label { grid-column: 1; }
   .task-link-fields button { grid-column: 2; grid-row: 2; }
 }
-@media (hover: hover) and (pointer: fine) {
-  .focus-pick:not([aria-pressed="true"]) { opacity: 0; }
-  .row:hover .focus-pick, .row:focus-within .focus-pick,
-  .upcoming-task:hover .focus-pick, .upcoming-task:focus-within .focus-pick { opacity: 1; }
-}
-
 /* Around NYC */
 main > .nyc-toolbar, main > #nyc-results { max-width: 1160px; }
 .nyc-saved-heading { justify-content: flex-start; align-items: center; min-height: 44px; margin: 0 0 10px; }
