@@ -581,7 +581,7 @@ dialog details:not(.history-add-input) > summary,
 dialog details:not(.history-add-input) > summary::-webkit-details-marker,
 :is(.roundup-later, .roundup-nyc-more) > summary::-webkit-details-marker { display: none; }
 dialog details:not(.history-add-input) > summary::before,
-:is(.roundup-later, .roundup-nyc-more) > summary::before {
+.roundup-later > summary::before {
   content: "";
   flex: none;
   width: 6px;
@@ -591,7 +591,7 @@ dialog details:not(.history-add-input) > summary::before,
   transform: rotate(45deg);
 }
 dialog details[open]:not(.history-add-input) > summary::before,
-:is(.roundup-later, .roundup-nyc-more)[open] > summary::before { transform: rotate(135deg); }
+.roundup-later[open] > summary::before { transform: rotate(135deg); }
 #edit-title:focus { outline: none; }
 #edit-heading-action:empty, #edit-secondary-action:empty { display: none; }
 #edit-secondary-action { margin-inline-end: auto; }
@@ -749,6 +749,7 @@ dialog details[open]:not(.history-add-input) > summary::before,
 .upcoming-task-list, .history-actions { margin: 0; padding: 0; list-style: none; }
 :is(.roundup-later, .roundup-nyc-more) > summary { width: fit-content; padding-block: 7px; color: var(--muted); font-size: 12px; }
 :is(.roundup-later, .roundup-nyc-more) > summary:is(:hover, :focus-visible) { color: var(--green); }
+.roundup-nyc-more > summary:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: 3px; }
 .roundup-nyc-more:not([open]) { border-top: 1px solid var(--upcoming-divider); }
 .roundup-nyc-preview:has(+ .roundup-nyc-more[open]) { display: none; }
 .roundup-nyc-more:not([open]) summary span:last-child, .roundup-nyc-more[open] summary span:first-child { display: none; }
