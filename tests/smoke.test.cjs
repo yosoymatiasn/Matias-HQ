@@ -1536,12 +1536,15 @@ test('Dashboard previews distinct events and expands into the full chronological
     const eventNow = new Date('2026-12-01T15:00:00Z');
   `);
   const markup = hq.run('renderUpcomingSections(eventConfig, {builtin: true, now: eventNow})');
-  const [preview, more] = markup.split('<details class="roundup-nyc-more"');
+  const [preview, more] = markup.split('<div id="roundup-nyc-events"');
   assert.equal((preview.match(/class="nyc-upcoming-name"/g) ?? []).length, 2);
   assert.match(preview, /Play reading[\s\S]*Open rehearsal/);
   assert.doesNotMatch(preview, /Matinee/);
   assert.match(preview, /aria-label="Add to Google Calendar for Play reading">\+ Calendar<\/a>/);
-  assert.match(more, /Show 3 more events/);
+  assert.match(preview, /aria-expanded="false" aria-controls="roundup-nyc-events"/);
+  assert.match(preview, /<strong>Events<\/strong><small>· 3 more<\/small>/);
+  assert.match(preview, /class="roundup-nyc-page" href="#around-nyc">Around NYC<\/a>/);
+  assert.match(more, /^ hidden>/);
   assert.deepEqual([...more.matchAll(/class="nyc-upcoming-name">([^\n]+)/g)].map(match => match[1]),
     ['Play reading', 'Play reading', 'Open rehearsal', 'Matinee', 'Play reading']);
   const beforeSave = hq.run('renderDashboardRoundup(eventNow)');
@@ -1551,7 +1554,7 @@ test('Dashboard previews distinct events and expands into the full chronological
     'upcoming-tasks': true, 'upcoming-birthdays': true, 'upcoming-nyc': true});
   assert.equal(hq.run('renderDashboardRoundup(eventNow)'), beforeSave);
   const area = hq.run('renderUpcomingSections(eventConfig, {now: eventNow})');
-  assert.doesNotMatch(area, /roundup-nyc-more/);
+  assert.doesNotMatch(area, /roundup-nyc-toggle/);
   assert.equal((area.match(/class="nyc-upcoming-name"/g) ?? []).length, 5);
 });
 

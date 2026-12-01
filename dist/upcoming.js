@@ -20,28 +20,44 @@ function renderUpcomingNyc(events, builtin) {
   const renderList = rows => renderNycUpcomingList(rows, {
     showEndTime: true, showDate: true, quietCalendar: builtin,
   });
-  if (!builtin) return renderList(events);
+  if (!builtin) return `<section class="roundup-section">
+    <h3><a href="${NYC_ROUTE}">Around NYC <span aria-hidden="true">↗</span></a></h3>
+    ${renderList(events)}
+  </section>`;
 
   const preview = [];
   const shown = new Set();
   for (const event of events) {
     const {entry, schedule} = event;
     const key = JSON.stringify([entry.id, schedule.label || entry.name, schedule.url || entry.url]);
-    if (preview.length < 2 && !shown.has(key)) {
-      preview.push(event);
-      shown.add(key);
-    }
+    if (shown.has(key)) continue;
+    preview.push(event);
+    shown.add(key);
+    if (preview.length === 2) break;
   }
   const more = events.length - preview.length;
-  if (!more) return renderList(preview);
-
-  const open = document.querySelector('.dashboard-roundup .roundup-nyc-more')?.open;
-  return `<div class="roundup-nyc-preview">${renderList(preview)}</div>
-    <details class="roundup-nyc-more"${open ? ' open' : ''}>
-      <summary><span>Show ${more} more ${more === 1 ? 'event' : 'events'}</span><span>Show fewer events</span></summary>
-      ${renderList(events)}
-    </details>`;
+  const open = document.querySelector('.roundup-nyc-toggle')?.getAttribute('aria-expanded') === 'true';
+  return `<section class="roundup-section roundup-nyc">
+    <div class="roundup-nyc-header">
+      ${more ? `<button type="button" class="roundup-nyc-toggle" aria-expanded="${open}" aria-controls="roundup-nyc-events">
+        <strong>Events</strong><small>· ${more} more</small>
+      </button>` : '<h3>Events</h3>'}
+      <a class="roundup-nyc-page" href="${NYC_ROUTE}">Around NYC</a>
+    </div>
+    <div data-roundup-nyc-preview${more && open ? ' hidden' : ''}>${renderList(preview)}</div>
+    ${more ? `<div id="roundup-nyc-events"${open ? '' : ' hidden'}>${renderList(events)}</div>` : ''}
+  </section>`;
 }
+
+document.addEventListener('click', event => {
+  const toggle = event.target.closest('.roundup-nyc-toggle');
+  if (!toggle) return;
+  const open = toggle.getAttribute('aria-expanded') === 'true';
+  const section = toggle.closest('.roundup-nyc');
+  toggle.setAttribute('aria-expanded', String(!open));
+  section.querySelector('[data-roundup-nyc-preview]').hidden = !open;
+  section.querySelector('#roundup-nyc-events').hidden = open;
+});
 
 function renderUpcomingSections(config, {now = new Date(), builtin = false} = {}) {
   const today = day(now);
@@ -71,10 +87,7 @@ function renderUpcomingSections(config, {now = new Date(), builtin = false} = {}
   if (config.kinds.includes('nyc')) {
     const entries = nycEntries().filter(entry => !config.nycCategory || entry.section === config.nycCategory);
     const events = nycOccurrences(entries, now, config.days);
-    if (events.length) sections.push(`<section class="roundup-section">
-      <h3><a href="${NYC_ROUTE}">Around NYC <span aria-hidden="true">↗</span></a></h3>
-      ${renderUpcomingNyc(events, builtin)}
-    </section>`);
+    if (events.length) sections.push(renderUpcomingNyc(events, builtin));
   }
   return sections.length ? `<div class="roundup-sections">${sections.join('')}</div>` : '';
 }

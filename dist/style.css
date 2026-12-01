@@ -571,7 +571,8 @@ dialog{padding:24px}
 .dashboard-card-origin { justify-self: start; color: var(--muted); font-size: 12px; }
 .dashboard-card-origin:hover { color: var(--green); text-decoration: underline; text-underline-offset: 2px; }
 dialog details:not(.history-add-input) > summary,
-:is(.roundup-later, .roundup-nyc-more) > summary {
+.roundup-later > summary,
+.roundup-nyc-toggle {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -579,9 +580,10 @@ dialog details:not(.history-add-input) > summary,
   cursor: pointer;
 }
 dialog details:not(.history-add-input) > summary::-webkit-details-marker,
-:is(.roundup-later, .roundup-nyc-more) > summary::-webkit-details-marker { display: none; }
+.roundup-later > summary::-webkit-details-marker { display: none; }
 dialog details:not(.history-add-input) > summary::before,
-.roundup-later > summary::before {
+.roundup-later > summary::before,
+.roundup-nyc-toggle::before {
   content: "";
   flex: none;
   width: 6px;
@@ -591,7 +593,8 @@ dialog details:not(.history-add-input) > summary::before,
   transform: rotate(45deg);
 }
 dialog details[open]:not(.history-add-input) > summary::before,
-.roundup-later[open] > summary::before { transform: rotate(135deg); }
+.roundup-later[open] > summary::before,
+.roundup-nyc-toggle[aria-expanded="true"]::before { transform: rotate(135deg); }
 #edit-title:focus { outline: none; }
 #edit-heading-action:empty, #edit-secondary-action:empty { display: none; }
 #edit-secondary-action { margin-inline-end: auto; }
@@ -747,15 +750,21 @@ dialog details[open]:not(.history-add-input) > summary::before,
 .roundup-section h3 a:hover { color: var(--green); text-decoration: underline; text-underline-offset: 3px; }
 .roundup-section h3 a span { color: var(--muted); font-size: 12px; }
 .upcoming-task-list, .history-actions { margin: 0; padding: 0; list-style: none; }
-:is(.roundup-later, .roundup-nyc-more) > summary { width: fit-content; padding-block: 7px; color: var(--muted); font-size: 12px; }
-:is(.roundup-later, .roundup-nyc-more) > summary:is(:hover, :focus-visible) { color: var(--green); }
-.roundup-nyc-more > summary:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: 3px; }
-.roundup-nyc-more:not([open]) { border-top: 1px solid var(--upcoming-divider); }
-.roundup-nyc-preview:has(+ .roundup-nyc-more[open]) { display: none; }
-.roundup-nyc-more:not([open]) summary span:last-child, .roundup-nyc-more[open] summary span:first-child { display: none; }
-.roundup-later summary small { font-size: inherit; }
-.roundup-later summary strong { font-weight: 650; }
-.roundup-later summary strong + small { margin-inline-start: -4px; }
+.roundup-later > summary, .roundup-nyc-toggle {
+  width: fit-content;
+  padding: 7px 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+:is(.roundup-later > summary, .roundup-nyc-toggle, .roundup-nyc-page):is(:hover, :focus-visible) { color: var(--green); }
+:is(.roundup-later > summary, .roundup-nyc-toggle) small { font-size: inherit; }
+:is(.roundup-later > summary, .roundup-nyc-toggle) strong { font-weight: 650; }
+:is(.roundup-later > summary, .roundup-nyc-toggle) strong + small { margin-inline-start: -4px; }
+.roundup-nyc-header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 10px; }
+.roundup-nyc-header h3 { margin: 0; padding-block: 7px; }
+.roundup-nyc-page { padding-block: 7px; color: var(--muted); font-size: 12px; }
+.roundup-nyc-page:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: 3px; }
+.roundup-nyc-toggle[aria-expanded="true"] small { display: none; }
 .birthday-list, .people-list { margin: 0; padding: 0; list-style: none; }
 .birthday-list li + li { border-top: 1px solid var(--divider); }
 .birthday-list a, .people-list a {
