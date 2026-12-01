@@ -1356,7 +1356,7 @@ test('legacy Focus reconnects an identifiable moved Dashboard task and preserves
   assert.equal(openHq(reopened.storage).state().dayHistory['2025-01-15'].plan.priorities[0].source.taskKey, linked.source.taskKey);
 });
 
-test('Upcoming can scope an Area card to one task list and update its original tasks', () => {
+test('Upcoming combines selected areas and preserves a saved single-list scope', () => {
   const hq = openHq();
   createArea(hq, 'Studio');
   const area = hq.state().areas[0].id;
@@ -1369,19 +1369,29 @@ test('Upcoming can scope an Area card to one task list and update its original t
       {id: 'later', text: 'Record a tape', done: false, dueDate: later},
     );
     studio.cards.push(makePortalCard('tasks', 'Others', [{id: 'else', text: 'Other task', dueDate: thisWeek}]));
+    for (const [id, name, text] of [['workshop', 'Workshop', 'Invite a reader'], ['home', 'Home', 'Set the table']]) {
+      const other = makeArea(id, name, '○', '');
+      other.cards = [makePortalCard('tasks', 'Tasks', [{id: text, text, dueDate: thisWeek}])];
+      state.areas.push(other);
+    }
   `);
   hq.clickButton({edit: 'new-card'});
   assert.match(hq.select('#fields').innerHTML, /value="upcoming">Upcoming/);
-  assert.match(hq.select('#fields').innerHTML, /Tasks · This area/);
+  assert.match(hq.select('#fields').innerHTML, /aria-label="Tasks scope"[\s\S]*This area[\s\S]*Workshop/);
   hq.submitEditor({cardType: 'upcoming', cardTitle: 'Rehearsal dates', upcomingDays: '7',
-    upcomingSources: JSON.stringify({tasks: [area], nyc: null})});
+    upcomingSources: JSON.stringify({tasks: [[area], ['workshop']], nyc: null})});
   const markup = () => hq.run("portalCardMarkup(state.areas[0], state.areas[0].id, state.areas[0].cards.at(-1))");
   assert.match(markup(), /Read the play/);
   assert.match(markup(), /Other task/);
-  assert.doesNotMatch(markup(), /Record a tape/);
-  hq.run("state.areas[0].cards.at(-1).upcoming.taskScope = [state.areas[0].id, 'tasks', 'area-task']");
+  assert.match(markup(), /Invite a reader/);
+  assert.doesNotMatch(markup(), /Record a tape|Set the table/);
+  hq.run(`
+    const upcoming = state.areas[0].cards.at(-1).upcoming;
+    delete upcoming.taskScopes;
+    upcoming.taskScope = [state.areas[0].id, 'tasks', 'area-task'];
+  `);
   hq.run("editPortalCard(state.areas[0], state.areas[0].cards.at(-1), state.areas[0].id)");
-  assert.match(hq.select('#fields').innerHTML, /selected>Tasks · Next actions/);
+  assert.match(hq.select('#fields').innerHTML, / checked> Next actions/);
   assert.doesNotMatch(markup(), /Other task/);
   hq.change({toggle: 'area-task', area, card: 'tasks', id: 'next'}, true);
   assert.equal(hq.state().areas[0].tasks[0].done, true);

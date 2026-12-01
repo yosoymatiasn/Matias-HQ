@@ -712,11 +712,11 @@ dialog details[open]:not(.history-add-input) > summary::before,
 .upcoming-source-controls { display: grid; gap: 6px; margin-top: 7px; }
 #editor .upcoming-source-controls select { margin: 0; }
 #editor select.upcoming-add-source { width: fit-content; max-width: 100%; color: var(--green); }
-#editor .upcoming-nyc-categories { margin-top: 0; }
-.upcoming-nyc-options { display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 0; margin: 0; border: 0; }
-#editor .upcoming-nyc-options label { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; margin: 0; }
-#editor .upcoming-nyc-options input { width: 16px; min-height: 0; margin: 0; accent-color: var(--green); }
-.upcoming-nyc-categories > button { min-height: 36px; padding-inline: 0; }
+#editor .upcoming-source-options { margin-top: 0; }
+.upcoming-source-choices { display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 0; margin: 0; border: 0; }
+#editor .upcoming-source-choices label { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; margin: 0; }
+#editor .upcoming-source-choices input { width: 16px; min-height: 0; margin: 0; accent-color: var(--green); }
+.upcoming-source-options > button { min-height: 36px; padding-inline: 0; }
 .upcoming-error:empty { display: none; }
 .action-schedule, .action-weekdays { min-width: 0; margin: 0; padding: 0; border: 0; }
 .action-schedule legend { padding: 0; color: var(--muted); font-size: 12px; }

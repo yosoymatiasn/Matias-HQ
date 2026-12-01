@@ -33,7 +33,9 @@ function migrateProfileCards(data) {
     for (const task of entry.tasks) task.id = taskIds.get(task.id) ?? task.id;
   }
   const moveScope = config => {
-    if (config?.taskScope?.[0] === PROFILE_ROUTE) config.taskScope[0] = personal.id;
+    for (const scope of config ? upcomingTaskScopes(config) : []) {
+      if (scope[0] === PROFILE_ROUTE) scope[0] = personal.id;
+    }
   };
   moveScope(data.dashboard.upcoming);
   for (const owner of hqCardOwners(data)) for (const card of owner.cards ?? []) moveScope(card.upcoming);

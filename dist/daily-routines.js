@@ -78,10 +78,12 @@ function migrateStandaloneRoutines(data) {
   const portals = [data.dashboard, data.profile, data.pinboard, ...data.areas,
     ...(data.areas.find(area => area.id === RELATIONSHIPS_ID)?.people ?? [])];
   function moveUpcomingScope(config) {
-    const [areaId, cardId, type] = config?.taskScope ?? [];
-    const move = moves.get(areaId);
-    if (move && ((cardId === move.oldCardId && type === 'routine') || (!cardId && !move.keepResources))) {
-      config.taskScope = [DAILY_ROUTINES_ID, move.card.id, 'routine'];
+    for (const scope of config ? upcomingTaskScopes(config) : []) {
+      const [areaId, cardId, type] = scope;
+      const move = moves.get(areaId);
+      if (move && ((cardId === move.oldCardId && type === 'routine') || (!cardId && !move.keepResources))) {
+        scope.splice(0, scope.length, DAILY_ROUTINES_ID, move.card.id, 'routine');
+      }
     }
   }
   moveUpcomingScope(data.dashboard.upcoming);
@@ -173,9 +175,11 @@ function migrateDailyRoutineResources(data) {
     for (const task of entry.tasks) task.id = completionIds.get(task.id) ?? task.id;
   }
   function moveScope(config) {
-    const [areaId, cardId, type] = config?.taskScope ?? [];
-    const card = moves.get(areaId)?.cards.get(cardId);
-    if (card) config.taskScope = [destination.id, card.id, type];
+    for (const scope of config ? upcomingTaskScopes(config) : []) {
+      const [areaId, cardId, type] = scope;
+      const card = moves.get(areaId)?.cards.get(cardId);
+      if (card) scope.splice(0, scope.length, destination.id, card.id, type);
+    }
   }
   moveScope(data.dashboard.upcoming);
   const portals = [data.dashboard, data.profile, data.pinboard, ...data.areas,

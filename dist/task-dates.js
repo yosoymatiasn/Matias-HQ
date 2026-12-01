@@ -466,7 +466,7 @@ function taskLists(data) {
   return lists;
 }
 
-function renderUpcomingTaskRows(taskScope, today, days, hideFocused, routines, now) {
+function renderUpcomingTaskRows(taskScopes, today, days, hideFocused, routines, now) {
   const end = localDateOffset(today, days);
   const lists = taskLists(state);
   const priorities = hideFocused ? todayPlan(today)?.priorities ?? [] : [];
@@ -474,11 +474,11 @@ function renderUpcomingTaskRows(taskScope, today, days, hideFocused, routines, n
     const linked = resolveTodayTask(priority.source, lists);
     return linked ? [[linked.task, priority.source.occurrence ?? actionDate(linked.list.type, linked.list.areaId, linked.list.cardId, now)]] : [];
   }));
-  const [area, card, type] = taskScope;
   const selected = lists.filter(list => (list.type === 'routine') === routines &&
-    (!area || list.areaId === area || (!card && (list.routineSourceAreaId === area ||
-      (list.type === PERSON_TASK_TYPE && list.href === area)))) &&
-    (!card || (list.cardId === card && list.type === type)));
+    (!taskScopes.length || taskScopes.some(([area, card, type]) =>
+      (list.areaId === area || (!card && (list.routineSourceAreaId === area ||
+        (list.type === PERSON_TASK_TYPE && list.href === area)))) &&
+      (!card || (list.cardId === card && list.type === type)))));
   const upcoming = selected.flatMap(list => list.items.flatMap(item => {
     const date = nextActionDate(item, list.type, list.areaId, list.cardId, today);
     const repeats = actionRepeat(item, list.type) !== 'once';
