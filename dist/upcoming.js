@@ -1,9 +1,9 @@
-const upcomingKinds = {tasks: 'Tasks', routines: 'Routine steps', birthdays: 'Birthdays', nyc: 'NYC events'};
+const upcomingKinds = {tasks: 'Tasks', routines: 'Routine steps', birthdays: 'Birthdays', nyc: 'Around NYC'};
 const upcomingWindows = [2, 7, 14, 30];
 
 function defaultUpcomingSettings(portalId) {
   const dashboard = portalId === DASHBOARD_PORTAL_ID;
-  return {kinds: dashboard ? ['tasks', 'birthdays', 'nyc'] : ['tasks'], days: 7,
+  return {kinds: dashboard ? ['tasks', 'nyc'] : ['tasks'], days: 7,
     taskScope: dashboard ? [] : [portalId], nycCategory: ''};
 }
 
@@ -71,56 +71,102 @@ function renderUpcomingSections(config, {now = new Date(), builtin = false} = {}
   return sections.length ? `<div class="roundup-sections">${sections.join('')}</div>` : '';
 }
 
-function upcomingFields(config) {
-  const sources = [[[], 'All HQ']];
-  const taskSources = taskLists(state);
-  const areas = [[DASHBOARD_PORTAL_ID, 'Dashboard'], [PINBOARD_ROUTE, 'Pinboard'],
-    ...(state.daily.cards.length ? [[DAILY_ROUTINES_ID, 'Daily rhythm']] : []),
-    ...state.areas.map(area => [area.id, area.name])];
-  for (const [areaId, name] of areas) {
-    sources.push([[areaId], name]);
-    for (const list of taskSources.filter(list => list.areaId === areaId)) {
-      const label = list.type === PERSON_TASK_TYPE ? `${name} · ${list.name} · ${list.cardName}` : `${name} · ${list.cardName}`;
-      sources.push([[areaId, list.cardId, list.type], label]);
+function upcomingSourceControls(sources, portalId) {
+  const groups = {
+    tasks: [[[], 'All HQ']],
+    nyc: [['', 'All categories'], ...state.nycCategories.map(category => [category.id, category.name]),
+      [nycUnsorted.id, nycUnsorted.name]],
+  };
+  if (portalId !== DASHBOARD_PORTAL_ID) groups.tasks.unshift([[portalId], 'This area']);
+  const taskScope = JSON.stringify(sources.tasks);
+  if (sources.tasks && !groups.tasks.some(([scope]) => JSON.stringify(scope) === taskScope)) {
+    const [area, card, type] = sources.tasks;
+    const list = taskLists(state).find(list => list.areaId === area && list.cardId === card && list.type === type);
+    groups.tasks.push([sources.tasks, list?.cardName ?? portalById(area)?.name ?? 'Saved task scope']);
+  }
+  if (sources.nyc !== null && !groups.nyc.some(([id]) => id === sources.nyc)) {
+    groups.nyc.push([sources.nyc, 'Unavailable category']);
+  }
+  const option = (kind, scope, label, selected) => `<option value="${esc(JSON.stringify([kind, scope]))}"${selected ? ' selected' : ''}>${esc(upcomingKinds[kind] + ' · ' + label)}</option>`;
+  const active = [];
+  const available = [];
+  for (const [kind, options] of Object.entries(groups)) {
+    const current = sources[kind];
+    const choices = options.map(([scope, label]) =>
+      option(kind, scope, label, JSON.stringify(scope) === JSON.stringify(current))).join('');
+    if (current === null) {
+      available.push(`<optgroup label="${upcomingKinds[kind]}">${choices}</optgroup>`);
+    } else {
+      active.push(`<select data-upcoming-source aria-label="${upcomingKinds[kind]} scope">${choices}
+        <option value="${esc(JSON.stringify([kind, null]))}">Remove from card</option>
+      </select>`);
     }
   }
-  for (const person of relationshipsArea()?.people ?? []) {
-    sources.push([[personURL(person.id)], `${person.name} · All reminders`]);
-  }
-  const selectedSource = JSON.stringify(config.taskScope);
-  const sourceOptions = sources.map(([scope, title]) => [JSON.stringify(scope), title]);
-  if (!sourceOptions.some(([value]) => value === selectedSource)) {
-    const legacy = config.taskScope.length === 1 && state.daily.cards.find(card => card.routineSourceAreaId === config.taskScope[0]);
-    sourceOptions.push([selectedSource, legacy ? `${legacy.title} · original scope` : 'Unavailable task source']);
-  }
-  const categories = [['', 'All NYC categories'], ...state.nycCategories.map(category => [category.id, category.name]),
-    [nycUnsorted.id, nycUnsorted.name]];
-  if (!categories.some(([id]) => id === config.nycCategory)) categories.push([config.nycCategory, 'Unavailable NYC category']);
-  const option = (value, label, selected) => `<option value="${esc(value)}"${value === selected ? ' selected' : ''}>${esc(label)}</option>`;
-  return `<fieldset class="upcoming-kinds"><legend>Show</legend>
-    ${Object.entries(upcomingKinds).map(([kind, label]) => `<label><input type="checkbox" name="upcoming-${kind}"${config.kinds.includes(kind) ? ' checked' : ''}> ${label}</label>`).join('')}
+  return `${active.join('')}${available.length ? `<select class="upcoming-add-source" data-upcoming-add-source aria-label="Add source">
+    <option value="" selected disabled>+ Add source</option>${available.join('')}
+  </select>` : ''}`;
+}
+
+function upcomingFields(config, portalId) {
+  const sources = {
+    tasks: config.kinds.includes('tasks') ? config.taskScope : null,
+    nyc: config.kinds.includes('nyc') ? config.nycCategory : null,
+  };
+  return `<fieldset class="upcoming-sources" data-upcoming-source-picker>
+    <legend>Sources</legend>
+    <input type="hidden" name="upcomingSources" value="${esc(JSON.stringify(sources))}">
+    <div class="upcoming-source-controls" data-upcoming-source-controls>${upcomingSourceControls(sources, portalId)}</div>
+    <p class="quiet-message upcoming-error" data-upcoming-error role="status">${Object.values(sources).every(scope => scope === null) ? 'Add a source to continue.' : ''}</p>
   </fieldset>
-  <label>Days ahead<select name="upcomingDays">${upcomingWindows.map(days => option(days, String(days), config.days)).join('')}</select></label>
-  <label>Task or routine source<select name="upcomingTaskScope">${sourceOptions.map(([value, label]) => option(value, label, selectedSource)).join('')}</select></label>
-  <label>NYC category<select name="upcomingNycCategory">${categories.map(([value, label]) => option(value, label, config.nycCategory)).join('')}</select></label>
-  <p class="quiet-message upcoming-error" data-upcoming-error role="status"></p>`;
+  <label>Days ahead<select name="upcomingDays">${upcomingWindows.map(days =>
+    `<option value="${days}"${days === config.days ? ' selected' : ''}>${days}</option>`).join('')}</select></label>`;
+}
+
+function bindUpcomingFields(editor, submit, portalId, container) {
+  const picker = editor.querySelector('[data-upcoming-source-picker]');
+  if (!picker) return () => {};
+  const input = picker.querySelector('[name="upcomingSources"]');
+  const controls = picker.querySelector('[data-upcoming-source-controls]');
+  const status = picker.querySelector('[data-upcoming-error]');
+  const sync = () => {
+    const sources = JSON.parse(input.value || '{}');
+    const empty = sources.tasks === null && sources.nyc === null;
+    submit.disabled = !container?.disabled && empty;
+    status.textContent = empty ? 'Add a source to continue.' : '';
+  };
+  picker.addEventListener('change', event => {
+    const select = event.target;
+    if (!select.matches('[data-upcoming-source], [data-upcoming-add-source]') || !select.value) return;
+    const [kind, scope] = JSON.parse(select.value);
+    const sources = JSON.parse(input.value);
+    sources[kind] = scope;
+    input.value = JSON.stringify(sources);
+    controls.innerHTML = upcomingSourceControls(sources, portalId);
+    sync();
+    const next = scope === null ? controls.querySelector('[data-upcoming-add-source]')
+      : controls.querySelector(`[aria-label="${upcomingKinds[kind]} scope"]`);
+    next?.focus({preventScroll: true});
+  });
+  sync();
+  return sync;
 }
 
 function readUpcomingFields(fields) {
+  const sources = JSON.parse(fields.upcomingSources.value);
   const config = {
     days: Number(fields.upcomingDays.value),
-    kinds: Object.keys(upcomingKinds).filter(kind => fields[`upcoming-${kind}`]?.checked),
-    taskScope: JSON.parse(fields.upcomingTaskScope.value),
-    nycCategory: fields.upcomingNycCategory.value,
+    kinds: ['tasks', 'nyc'].filter(kind => sources[kind] !== null),
+    taskScope: sources.tasks ?? [],
+    nycCategory: sources.nyc ?? '',
   };
   if (validUpcomingSettings(config)) return config;
-  document.querySelector('#fields [data-upcoming-error]').textContent = 'Choose at least one item type.';
+  document.querySelector('#fields [data-upcoming-error]').textContent = 'Add a source to continue.';
 }
 
 function editUpcomingSettings(portalId, cardId) {
   const initial = cardId ? portalById(portalId)?.cards.find(card => card.id === cardId) : state.dashboard;
   if (!initial) return;
-  portalEditor('Upcoming filters', upcomingFields(initial.upcoming ?? defaultUpcomingSettings(portalId)), fields => {
+  const editor = portalEditor('Upcoming filters', upcomingFields(initial.upcoming ?? defaultUpcomingSettings(portalId), portalId), fields => {
     const owner = cardId ? portalById(portalId)?.cards.find(card => card.id === cardId && card.type === 'upcoming') : state.dashboard;
     if (!owner) return false;
     const config = readUpcomingFields(fields);
@@ -131,4 +177,5 @@ function editUpcomingSettings(portalId, cardId) {
         config.kinds.length === current.kinds.length && config.kinds.every(kind => current.kinds.includes(kind))) return;
     owner.upcoming = config;
   });
+  bindUpcomingFields(editor, document.querySelector('#edit-form [type="submit"]'), portalId);
 }

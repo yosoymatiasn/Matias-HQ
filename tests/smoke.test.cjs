@@ -1372,16 +1372,20 @@ test('Upcoming can scope an Area card to one task list and update its original t
   `);
   hq.clickButton({edit: 'new-card'});
   assert.match(hq.select('#fields').innerHTML, /value="upcoming">Upcoming/);
-  assert.match(hq.select('#fields').innerHTML, /Studio · Next actions/);
+  assert.match(hq.select('#fields').innerHTML, /Tasks · This area/);
   hq.submitEditor({cardType: 'upcoming', cardTitle: 'Rehearsal dates', upcomingDays: '7',
-    upcomingTaskScope: JSON.stringify([area, 'tasks', 'area-task']), upcomingNycCategory: '',
-    'upcoming-tasks': true, 'upcoming-birthdays': false, 'upcoming-nyc': false});
+    upcomingSources: JSON.stringify({tasks: [area], nyc: null})});
   const markup = () => hq.run("portalCardMarkup(state.areas[0], state.areas[0].id, state.areas[0].cards.at(-1))");
   assert.match(markup(), /Read the play/);
-  assert.doesNotMatch(markup(), /Record a tape|Other task/);
+  assert.match(markup(), /Other task/);
+  assert.doesNotMatch(markup(), /Record a tape/);
+  hq.run("state.areas[0].cards.at(-1).upcoming.taskScope = [state.areas[0].id, 'tasks', 'area-task']");
+  hq.run("editUpcomingSettings(state.areas[0].id, state.areas[0].cards.at(-1).id)");
+  assert.match(hq.select('#fields').innerHTML, /selected>Tasks · Next actions/);
+  assert.doesNotMatch(markup(), /Other task/);
   hq.change({toggle: 'area-task', area, card: 'tasks', id: 'next'}, true);
   assert.equal(hq.state().areas[0].tasks[0].done, true);
-  assert.match(markup(), /Nothing scheduled/);
+  assert.match(markup(), /Nothing coming up/);
   assert.equal(hq.run('valid(state)'), true);
 });
 
@@ -1460,20 +1464,23 @@ test('Around NYC categories and Dashboard filters work independently and survive
     const view = makePortalCard('upcoming', 'Ticket opportunities');
     view.upcoming = {kinds: ['nyc'], days: 2, taskScope: [], nycCategory: 'stage'};
     studio.cards.push(view);
+    state.dashboard.upcoming = {...defaultUpcomingSettings(DASHBOARD_PORTAL_ID), kinds: ['birthdays', 'nyc']};
     location.hash = '#home';
     render();
   `);
-  assert.match(hq.view(), /Ticket lottery/);
-  assert.match(hq.view(), /Upcoming birthday/);
+  assert.match(hq.view(), /Ticket lottery|Upcoming birthday/);
   hq.clickButton({edit: 'dashboard-upcoming'});
-  hq.submitEditor({upcomingDays: '7', upcomingTaskScope: '[]', upcomingNycCategory: '',
-    'upcoming-tasks': false, 'upcoming-birthdays': true, 'upcoming-nyc': false});
+  assert.doesNotMatch(hq.select('#fields').innerHTML, /Birthdays|Routine steps/);
+  hq.submitEditor({upcomingDays: '7', upcomingSources: JSON.stringify({tasks: null, nyc: null})});
+  assert.match(hq.select('#fields [data-upcoming-error]').textContent, /Add a source/);
   assert.match(hq.view(), /Upcoming birthday/);
-  assert.doesNotMatch(hq.view(), /Ticket lottery|Free concert/);
+  hq.submitEditor({upcomingDays: '7', upcomingSources: JSON.stringify({tasks: null, nyc: 'stage'})});
+  assert.match(hq.view(), /Ticket lottery/);
+  assert.doesNotMatch(hq.view(), /Upcoming birthday|Free concert/);
   const restored = openHq();
   await restored.restore(await hq.export());
-  assert.match(restored.view(), /Upcoming birthday/);
-  assert.doesNotMatch(restored.view(), /Ticket lottery/);
+  assert.match(restored.view(), /Ticket lottery/);
+  assert.doesNotMatch(restored.view(), /Upcoming birthday|Free concert/);
   restored.location.hash = '#' + restored.state().areas[0].id;
   restored.run('render()');
   assert.match(restored.view(), /Ticket lottery/);
@@ -1547,8 +1554,7 @@ test('Dashboard collapses the full chronological event list under one header', (
   const beforeSave = hq.run('renderDashboardRoundup(eventNow)');
   hq.clickButton({edit: 'dashboard-upcoming'});
   assert.match(hq.select('#fields').innerHTML, /<option value="7" selected>7<\/option>/);
-  hq.submitEditor({upcomingDays: '7', upcomingTaskScope: '[]', upcomingNycCategory: '',
-    'upcoming-tasks': true, 'upcoming-birthdays': true, 'upcoming-nyc': true});
+  hq.submitEditor({upcomingDays: '7', upcomingSources: JSON.stringify({tasks: [], nyc: ''})});
   assert.equal(hq.run('renderDashboardRoundup(eventNow)'), beforeSave);
   const area = hq.run('renderUpcomingSections(eventConfig, {now: eventNow})');
   assert.doesNotMatch(area, /roundup-nyc-toggle/);

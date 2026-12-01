@@ -710,13 +710,12 @@ dialog details[open]:not(.history-add-input) > summary::before,
 .dashboard-roundup .panel-head { margin-bottom: 12px; }
 .dashboard-roundup .roundup-sections { gap: 10px; }
 .dashboard-roundup .roundup-section + .roundup-section { padding-top: 10px; }
-.upcoming-config, .upcoming-kinds { min-width: 0; padding: 0; margin: 0; border: 0; }
-.upcoming-kinds { display: flex; flex-wrap: wrap; gap: 3px 14px; }
-.upcoming-kinds legend { padding: 0; font-size: 12px; color: var(--muted); }
-#editor .upcoming-kinds label { display: flex; align-items: center; gap: 6px; min-height: 34px; margin: 0; }
-#editor .upcoming-kinds input { width: 16px; min-height: 0; margin: 0; accent-color: var(--green); }
-.upcoming-kinds:not(:has([name="upcoming-tasks"]:checked, [name="upcoming-routines"]:checked)) ~ label:has([name="upcomingTaskScope"]),
-.upcoming-kinds:not(:has([name="upcoming-nyc"]:checked)) ~ label:has([name="upcomingNycCategory"]) { display: none; }
+.upcoming-config, .upcoming-sources { min-width: 0; padding: 0; margin: 0; border: 0; }
+.upcoming-sources legend { padding: 0; color: var(--muted); font-size: 12px; }
+.upcoming-source-controls { display: grid; gap: 6px; margin-top: 7px; }
+#editor .upcoming-source-controls select { margin: 0; }
+#editor select.upcoming-add-source { width: fit-content; max-width: 100%; color: var(--green); }
+.upcoming-error:empty { display: none; }
 .action-schedule, .action-weekdays { min-width: 0; margin: 0; padding: 0; border: 0; }
 .action-schedule legend { padding: 0; color: var(--muted); font-size: 12px; }
 .action-schedule:not(:has(option[value="once"]:checked)) .action-due-field,

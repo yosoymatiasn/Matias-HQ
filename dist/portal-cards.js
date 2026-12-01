@@ -406,7 +406,7 @@ ${esc(note)}</textarea>`;
     body = renderReadingCard(portalId, card, head);
   } else if (card.type === 'upcoming') {
     const sections = renderUpcomingSections(card.upcoming ?? defaultUpcomingSettings(portalId));
-    body = `${head()}${sections || '<p class="empty">Nothing scheduled in this view.</p>'}`;
+    body = `${head()}${sections || '<p class="empty">Nothing coming up.</p>'}`;
   } else {
     body = renderProfileCard(portalId, card, head);
   }
@@ -566,7 +566,7 @@ function editPortalCard(portal, card, portalId, pin) {
   const secondaryAction = card && !pin ? `<button type="button" class="card-settings-remove" data-delete-card>Remove ${standalone ? 'routine' : 'card'}</button>` : '';
   const upcoming = card?.type === 'upcoming' ? '<button type="button" class="card-settings-action" data-edit-upcoming><span>Upcoming filters</span><span aria-hidden="true">›</span></button>'
     : !card && choices.some(([type]) => type === 'upcoming')
-      ? `<fieldset class="upcoming-config" data-upcoming-config hidden disabled>${upcomingFields(defaultUpcomingSettings(portalId))}</fieldset>`
+      ? `<fieldset class="upcoming-config" data-upcoming-config hidden disabled>${upcomingFields(defaultUpcomingSettings(portalId), portalId)}</fieldset>`
       : '';
   const group = contents => contents ? `<div class="card-settings-group">${contents}</div>` : '';
   const photoAction = single ? '<button class="card-settings-action" type="button" data-edit-single-photo><span>Edit photo</span><span aria-hidden="true">›</span></button>' : '';
@@ -628,6 +628,7 @@ function editPortalCard(portal, card, portalId, pin) {
     const swatches = editor.querySelector('.card-colors');
     const submit = dialog.querySelector('[type="submit"]');
     const filters = editor.querySelector('[data-upcoming-config]');
+    const syncUpcomingSubmit = bindUpcomingFields(editor, submit, portalId, filters);
     picker.addEventListener('change', () => {
       const photo = picker.value === 'photo';
       const scheduling = picker.value === 'upcoming';
@@ -638,6 +639,7 @@ function editPortalCard(portal, card, portalId, pin) {
       if (wide.disabled && wide.checked) width.querySelector('[value="full"]').checked = true;
       swatches.hidden = swatches.disabled = photo;
       if (filters) filters.hidden = filters.disabled = !scheduling;
+      syncUpcomingSubmit();
       submit.textContent = photo ? 'Choose photo…' : 'Add card';
     });
     return;

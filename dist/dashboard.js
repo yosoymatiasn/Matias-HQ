@@ -10,7 +10,7 @@ function renderDashboardRoundup(now) {
       <button type="button" class="portal-icon-button card-options" id="dashboard-upcoming-settings"
         data-edit="dashboard-upcoming" aria-label="Coming up filters" aria-haspopup="dialog" title="Coming up filters">⋯</button>
     </div>
-    ${sections || '<p class="empty">Nothing scheduled in this view.</p>'}
+    ${sections || '<p class="empty">Nothing coming up.</p>'}
   </section>`;
 }
 
