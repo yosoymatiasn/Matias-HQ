@@ -10,6 +10,9 @@ const weatherLocationResults = weatherLocationDialog.querySelector('[data-weathe
 const weatherSavedSection = weatherLocationDialog.querySelector('[data-weather-saved-section]');
 const weatherSavedList = weatherSavedSection.querySelector('[data-weather-saved-list]');
 const weatherForecastCache = new Map();
+const dashboardWeatherCacheKey = 'matias-hq:last-dashboard-weather';
+const weatherFreshMs = 45 * 60_000;
+const dashboardWeatherMaxAgeMs = 6 * 60 * 60_000;
 const nwsForecastLinks = new Map();
 const weatherRegionNames = typeof Intl.DisplayNames === 'function'
   ? new Intl.DisplayNames('en', {type: 'region', fallback: 'none'}) : undefined;
@@ -128,17 +131,17 @@ function parseDashboardForecast({current, daily, hourly}, received) {
   ].filter(Boolean).join(' · ')};
 }
 
-function showDashboardWeather(row, forecast) {
+function showDashboardWeather(row, forecast, updated = '') {
   if (forecast) {
     row.querySelector('[data-weather-icon]').textContent = forecast.symbol;
     row.querySelector('[data-weather-temperature]').textContent = forecast.temperature;
   }
   const summary = row.querySelector('[data-weather-summary]');
-  if (summary) summary.textContent = forecast?.text ?? '';
+  if (summary) summary.textContent = [forecast?.text, updated].filter(Boolean).join(' · ');
   row.querySelector('[data-weather-current]').hidden = !forecast;
   const note = document.querySelector('[data-weather-note]');
   if (!note) return;
-  note.textContent = forecast?.note ?? '';
+  note.textContent = updated ? '' : forecast?.note ?? '';
   note.hidden = !note.textContent;
 }
 
@@ -255,7 +258,40 @@ function weatherPlaceKey(place) {
 
 function cachedWeatherForecast(place, now) {
   const forecast = weatherForecastCache.get(weatherPlaceKey(place))?.forecast;
-  if (forecast?.date === weatherDate(now, place.timeZone) && now.getTime() - forecast.received < 45 * 60_000) return forecast;
+  if (forecast?.date === weatherDate(now, place.timeZone) && now.getTime() - forecast.received < weatherFreshMs) return forecast;
+}
+
+function rememberDashboardWeather(key, {date, received, symbol, temperature, text, note}) {
+  try {
+    localStorage.setItem(dashboardWeatherCacheKey, JSON.stringify({key, date, received, symbol, temperature, text, note}));
+  } catch {
+    // The in-memory forecast still works when browser storage is unavailable.
+  }
+}
+
+function lastDashboardWeather(key) {
+  try {
+    const snapshot = JSON.parse(localStorage.getItem(dashboardWeatherCacheKey));
+    return snapshot?.key === key && typeof snapshot.text === 'string' ? snapshot : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function showLastDashboardWeather(row, place, now) {
+  const key = weatherPlaceKey(place);
+  const entry = weatherForecastCache.get(key);
+  const forecast = entry?.forecast ?? lastDashboardWeather(key);
+  const age = now.getTime() - forecast?.received;
+  if (forecast?.date !== weatherDate(now, place.timeZone) || !(age >= 0 && age < dashboardWeatherMaxAgeMs)) {
+    showDashboardWeather(row);
+    return;
+  }
+  const stale = entry?.failed || navigator.onLine === false || age >= weatherFreshMs;
+  const updated = stale ? new Date(forecast.received).toLocaleTimeString('en-US', {
+    hour: 'numeric', minute: '2-digit', timeZone: place.timeZone,
+  }) : '';
+  showDashboardWeather(row, forecast, updated ? 'Updated ' + updated : '');
 }
 
 function requestWeatherForecast(place, now = new Date()) {
@@ -265,7 +301,7 @@ function requestWeatherForecast(place, now = new Date()) {
   const stored = weatherForecastCache.get(key);
   if (document.hidden || navigator.onLine === false) return;
   if (stored?.date === date && (stored.pending || now.getTime() < stored.retryAt)) return stored.pending;
-  const entry = {date, retryAt: now.getTime() + 5 * 60_000, forecast: stored?.forecast};
+  const entry = {date, retryAt: now.getTime() + 5 * 60_000, forecast: stored?.forecast, failed: stored?.failed};
   weatherForecastCache.set(key, entry);
   entry.pending = (async () => {
     const response = await fetch(url, {referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(8000)});
@@ -274,7 +310,12 @@ function requestWeatherForecast(place, now = new Date()) {
     if (forecast?.date !== weatherDate(new Date(), place.timeZone)) return;
     entry.forecast = forecast;
     entry.retryAt = forecast.received + 20 * 60_000;
-  })().catch(() => {}).finally(() => { entry.pending = undefined; });
+    const home = currentWeatherLocation();
+    if (home && weatherPlaceKey(home) === key) rememberDashboardWeather(key, forecast);
+  })().catch(() => {}).finally(() => {
+    entry.failed = entry.forecast === stored?.forecast;
+    entry.pending = undefined;
+  });
   return entry.pending;
 }
 
@@ -283,14 +324,14 @@ async function refreshDashboardWeather(now = new Date()) {
   if (!row) return;
   const place = currentWeatherLocation();
   if (!place) return showDashboardWeather(row);
-  showDashboardWeather(row, cachedWeatherForecast(place, now));
+  showLastDashboardWeather(row, place, now);
   const pending = requestWeatherForecast(place, now);
   if (pending) {
     await pending;
     const currentRow = document.querySelector('[data-dashboard-weather]');
     const currentPlace = currentWeatherLocation();
     if (currentRow && currentPlace && weatherPlaceKey(currentPlace) === weatherPlaceKey(place)) {
-      showDashboardWeather(currentRow, cachedWeatherForecast(place, new Date()));
+      showLastDashboardWeather(currentRow, place, new Date());
     }
   }
 }

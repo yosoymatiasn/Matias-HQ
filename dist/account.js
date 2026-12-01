@@ -138,8 +138,8 @@ function renderDashboardHeaderDetails(now, date) {
           aria-label="${city ? `Change weather location, ${city}` : 'Set weather location'}">${city || 'Set weather location'}<span class="weather-chevron" aria-hidden="true"></span></button>
       </div>
       ${city ? `<button type="button" class="dashboard-weather-forecast" data-open-weather-forecast aria-haspopup="dialog"
-        aria-label="Open forecast for ${city}">
-        <span data-weather-summary></span>
+        aria-label="Open forecast for ${city}" aria-describedby="dashboard-weather-summary">
+        <span id="dashboard-weather-summary" data-weather-summary></span>
         <span class="dashboard-weather-forecast-label">Forecast <span aria-hidden="true">›</span></span>
       </button>` : ''}
     </div>
