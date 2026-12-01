@@ -638,7 +638,7 @@ test('task lists, links, and routines accept a saved half-column width', () => {
     assert.deepEqual([card.type, card.title, card.width], [type, title, 'half']);
     assert.match(hq.view(), new RegExp(`data-card-width="half" data-half-card-type="${type}"`));
     hq.run(`edit('card-settings', undefined, '${card.id}')`);
-    assert.match(hq.select('#fields').innerHTML, /<option value="half" selected>/);
+    assert.match(hq.select('#fields').innerHTML, /type="radio" name="cardWidth" value="half" aria-label="Half column" checked/);
   }
   assert.equal(openHq(hq.storage).state().areas[0].cards.at(-1).width, 'half');
 });

@@ -34,10 +34,15 @@ function halfCardAttributes(card) {
 }
 
 function cardWidthField(card, hidden = false) {
-  return `<label${hidden ? ' hidden' : ''}>Width<select name="cardWidth"${hidden ? ' disabled' : ''}>
-    ${Object.entries(cardWidths).map(([width, label]) =>
-      `<option value="${width}"${portalCardWidth(card) === width ? ' selected' : ''}>${label}</option>`).join('')}
-  </select></label>`;
+  return `<fieldset class="card-width-field"${hidden ? ' hidden disabled' : ''}>
+    <legend>Width</legend>
+    <div class="card-width-options">
+      ${Object.entries(cardWidths).map(([width, label]) => `<label class="card-width-option" title="${label}">
+        <input class="visually-hidden" type="radio" name="cardWidth" value="${width}" aria-label="${label}"${portalCardWidth(card) === width ? ' checked' : ''}>
+        <span class="card-width-icon" data-width-icon="${width}" aria-hidden="true"></span>
+      </label>`).join('')}
+    </div>
+  </fieldset>`;
 }
 
 function setCardWidth(card, width) {
@@ -552,7 +557,7 @@ function editPortalCard(portal, card, portalId, pin) {
     const picker = editor.querySelector('[name="cardType"]');
     const title = editor.querySelector('[name="cardTitle"]');
     const optionalTitle = editor.querySelector('[data-optional-card-title]');
-    const width = editor.querySelector('[name="cardWidth"]');
+    const width = editor.querySelector('.card-width-field');
     const swatches = editor.querySelector('.card-colors');
     const submit = dialog.querySelector('[type="submit"]');
     const filters = editor.querySelector('[data-upcoming-config]');
@@ -563,7 +568,7 @@ function editPortalCard(portal, card, portalId, pin) {
       title.closest('label').hidden = title.disabled = photo;
       title.required = !photo && !note;
       optionalTitle.hidden = !note;
-      width.closest('label').hidden = width.disabled = !supportsCardWidth({type: picker.value});
+      width.hidden = width.disabled = !supportsCardWidth({type: picker.value});
       swatches.hidden = swatches.disabled = photo;
       if (filters) filters.hidden = filters.disabled = !scheduling;
       if (scheduling && !title.value.trim()) title.value = 'Upcoming';
