@@ -108,6 +108,7 @@ function reserveGridPlacement(cards, placements, nextRow, placement) {
 }
 
 function matchGridPair(cards, index, placement, partnerIndex, partner) {
+  if (cards[index].preserveHeight || cards[partnerIndex].preserveHeight) return;
   const height = gridCardHeight(cards[index], placement.start);
   const partnerHeight = gridCardHeight(cards[partnerIndex], partner.start);
   if (height < partnerHeight) placement.matchedHeight = partnerHeight;
@@ -448,7 +449,10 @@ function refreshPortalLayout() {
   const grids = [...document.querySelectorAll('.portal-grid[data-reorder-open-slots]')].map(grid => ({
     grid, elements: [...grid.children].filter(child => child.matches('.panel[data-reorder-item]')),
   }));
-  if (!grids.length) return;
+  if (!grids.length) {
+    syncLiveCardWidthNote?.();
+    return;
+  }
 
   function measureGrid({grid, elements}) {
     if (!grid.isConnected || !grid.clientWidth) return;
@@ -474,6 +478,7 @@ function refreshPortalLayout() {
       label: element.querySelector('h2')?.textContent.trim() || undefined,
       wide: element.matches('.reading-rotation--wide, .profile-photos'),
       half: element.hasAttribute('data-card-half'),
+      preserveHeight: element.classList.contains('single-photo-card'),
       defaultColumn: element.dataset.cardDefaultColumn,
       scheduled: element.hasAttribute('data-dashboard-routine'),
     }));
@@ -505,9 +510,13 @@ function refreshPortalLayout() {
     });
   }
 
-  portalLayoutObserver = new ResizeObserver(() => grids.forEach(measureGrid));
+  const measure = () => {
+    grids.forEach(measureGrid);
+    syncLiveCardWidthNote?.();
+  };
+  portalLayoutObserver = new ResizeObserver(measure);
+  measure();
   for (const layout of grids) {
-    measureGrid(layout);
     portalLayoutObserver.observe(layout.grid);
     for (const card of layout.elements) portalLayoutObserver.observe(card);
   }

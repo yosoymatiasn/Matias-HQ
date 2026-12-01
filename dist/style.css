@@ -1728,11 +1728,6 @@ dialog .nyc-checkboxes input { width: 16px; min-height: auto; margin: 0; accent-
   align-self: start;
 }
 .portal-grid:not(.card-grid-measuring) > [data-card-height-matched] { height: var(--portal-card-match-height); }
-.portal-grid:not(.card-grid-measuring) > .single-photo-card[data-card-height-matched] > img {
-  height: 100%;
-  object-fit: cover;
-  object-position: var(--photo-x, 50%) var(--photo-y, 50%);
-}
 @media (min-width: 1001px) {
   .profile-hero + .portal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .portal-grid.portal-masonry {

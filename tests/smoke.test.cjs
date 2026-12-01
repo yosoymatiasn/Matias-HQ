@@ -812,6 +812,19 @@ test('paired half-column cards fill height on all grids and older Pinboard backu
   assert.equal(fixed[2].row, fixed[0].row + fixed[0].span);
   assert.equal(fixed[2].row, fixed[3].row);
   assert.equal(fixed[2].matchedHeight, 215);
+  // A photo keeps its own height whether it is the shorter or taller neighbor.
+  for (const index of [0, 1]) {
+    hq.run(`cards[0].preserveHeight = false; cards[1].preserveHeight = false; cards[${index}].preserveHeight = true`);
+    for (const result of ['pack(4)', 'pack(4, undefined, true)', 'pack(2)', `pack(2, [
+      {id: 'short', row: 1, start: 0}, {id: 'tall', row: 1, start: 1},
+    ])`]) {
+      const [short, tall] = JSON.parse(hq.run(result));
+      assert.equal(short.row, tall.row);
+      assert.equal(short.matchedHeight, undefined);
+      assert.equal(tall.matchedHeight, undefined);
+      assert.ok(short.span < tall.span);
+    }
+  }
   assert.doesNotMatch(hq.view(), /Pinboard card height|Match within column/);
   hq.run('state.pinboard.matchRowHeight = false');
   const restored = openHq();
