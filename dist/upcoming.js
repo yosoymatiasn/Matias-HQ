@@ -66,7 +66,7 @@ function renderUpcomingSections(config, {now = new Date(), builtin = false, comp
     const entries = nycEntries().filter(entry => !config.nycCategory || entry.section === config.nycCategory);
     const events = nycOccurrences(entries, now, compact ? 2 : config.days);
     if (events.length) sections.push(`<section class="roundup-section">
-      <h3><a href="${NYC_ROUTE}">Around NYC <span aria-hidden="true">↗</span></a></h3>
+      <h3><a href="${NYC_ROUTE}">Around NYC</a></h3>
       ${renderUpcomingNyc(events, {builtin, compact})}
     </section>`);
   }
