@@ -1,0 +1,219 @@
+const hqSearchDialog = document.querySelector('#hq-search');
+let hqSearchIndex = [];
+let pendingSearchResult;
+
+function hqSearchText(value) {
+  return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+}
+
+function collectHqSearchResults() {
+  const results = [];
+  const people = relationshipsArea()?.people ?? [];
+  const portals = [
+    {portal:state.dashboard, href:DASHBOARD_PORTAL_ID, scope:DASHBOARD_PORTAL_ID, name:'Dashboard'},
+    {portal:state.pinboard, href:PINBOARD_ROUTE, scope:PINBOARD_ROUTE, name:'Pinboard'},
+    ...state.areas.map(portal => ({portal, href:portalTabURL(portal.id), scope:portal.id, name:portal.name, tabs:true})),
+    ...people.map(portal => ({portal, href:personURL(portal.id), scope:personURL(portal.id), name:portal.name, person:true})),
+  ];
+  for (const {portal, href, scope, name, tabs, person} of portals) {
+    const context = person ? `Relationships › ${name}` : name;
+    results.push({title:name, context:person ? 'Relationships' : 'HQ', type:person ? 'Person' : 'Page', href, scope, person});
+    for (const card of portal.cards) {
+      if (card.type === 'pinned') continue;
+      const tab = tabs ? tabForCard(portal, card) : undefined;
+      const destination = tab ? portalTabURL(portal.id, tab.id) : href;
+      const trail = tab ? `${context} › ${tab.title}` : context;
+      const defaultPersonTitle = card.type === 'tasks' ? 'reminders' : card.type === 'notes' ? 'notes' : '';
+      const cardLabel = portalCardLabel(card);
+      const owner = person && defaultPersonTitle === hqSearchText(card.title) ? name : undefined;
+      results.push({title:card.type === 'notes' && !card.title.trim() ? 'Untitled note' : cardLabel,
+        context:trail, type:card.type === 'routine' ? 'Routine' : 'Card', href:destination, scope, person, cardId:card.id, owner,
+        keywords:card.type === 'notes' ? (card.id === 'notes' ? portal.notes : card.note) : undefined});
+      if (card.type === 'reading') {
+        for (const item of card.items) results.push({
+          title: item.title, context: `${trail} › ${cardLabel}`, type: 'Reading', href: destination, scope,
+          cardId: card.id, itemId: item.id, keywords: [item.kind, item.source, item.url, item.text].join(' '),
+        });
+        continue;
+      }
+      const photos = scope === PINBOARD_ROUTE && card.type === 'photos';
+      if (!['tasks', 'routine', 'links'].includes(card.type) && !photos) continue;
+      for (const item of portalCardItems(portal, card) ?? []) {
+        const attachedLinks = card.type === 'tasks' || card.type === 'routine' ? item.links ?? [] : [];
+        results.push({
+          title:card.type === 'links' ? item.name : photos ? item.title || 'Photo' : item.text,
+          context:`${trail} › ${cardLabel}`,
+          type:card.type === 'links' ? 'Link' : card.type === 'routine' ? 'Routine step' :
+            photos ? 'Photo' : person || scope === PINBOARD_ROUTE ? 'Reminder' : 'Task',
+          href:destination, scope, person, cardId:card.id, itemId:item.id,
+          keywords:photos ? item.detail : [item.url, ...attachedLinks.flatMap(link => [link.name, link.url])].join(' '),
+        });
+      }
+    }
+  }
+  results.push({title:'Around NYC', context:'HQ', type:'Page', href:NYC_ROUTE, scope:NYC_ROUTE});
+  for (const category of [...state.nycCategories, nycUnsorted]) {
+    const entries = nycEntries().filter(entry => entry.section === category.id);
+    if (category === nycUnsorted && !entries.length) continue;
+    const target = {href:NYC_ROUTE, scope:NYC_ROUTE, cardId:category.id};
+    results.push({title:category.name, context:'Around NYC', type:'Category', ...target});
+    for (const entry of entries) {
+      results.push({
+        title:entry.name, context:`Around NYC › ${category.name}`, type:'Link', ...target, itemId:entry.id,
+        keywords:[entry.neighborhood, entry.tags, entry.note, entry.url].join(' '),
+      });
+    }
+  }
+  return results;
+}
+
+function currentHqSearchScope() {
+  if (location.hash === PINBOARD_ROUTE) return {id:PINBOARD_ROUTE, name:'Pinboard'};
+  if (location.hash === NYC_ROUTE) return {id:NYC_ROUTE, name:'Around NYC'};
+  const person = currentPerson();
+  if (person) return {id:personURL(person.id), name:person.name};
+  const area = portalById(currentPortalId());
+  return area ? {id:area.id, name:area.name} : undefined;
+}
+
+function matchHqSearchResults(entries, query, scope) {
+  const normalized = hqSearchText(query);
+  if (!normalized) return [];
+  const terms = normalized.split(/\s+/);
+  return entries.flatMap(entry => {
+    if (scope && entry.scope !== scope && !(scope === RELATIONSHIPS_ID && entry.person)) return [];
+    const title = hqSearchText(entry.title);
+    const keywords = hqSearchText(entry.keywords ?? '');
+    const context = hqSearchText(entry.context);
+    const matchesItem = term => title.includes(term) || keywords.includes(term);
+    if (entry.owner && scope !== entry.scope) {
+      const owner = hqSearchText(entry.owner);
+      if (!terms.some(term => !matchesItem(term) && owner.includes(term))) return [];
+    }
+    // Breadcrumbs can narrow a match, but must not make every item on a page match its name.
+    if (!terms.some(matchesItem) || !terms.every(term => matchesItem(term) || context.includes(term))) return [];
+    const rank = title === normalized ? 0 : title.startsWith(normalized) ? 1 : terms.every(term => title.includes(term)) ? 2 : 3;
+    return [{entry, rank}];
+  }).sort((a, b) => a.rank - b.rank || a.entry.title.localeCompare(b.entry.title));
+}
+
+function renderHqSearchResults() {
+  const query = hqSearchDialog.querySelector('#hq-search-input').value;
+  const scope = hqSearchDialog.querySelector('#hq-search-scope').value;
+  const matches = matchHqSearchResults(hqSearchIndex, query, scope);
+  const container = hqSearchDialog.querySelector('#hq-search-results');
+  container.innerHTML = matches.slice(0, 40).map(({entry}) => `<button type="button" class="hq-search-result"
+    data-hq-result="${hqSearchIndex.indexOf(entry)}"><span><strong>${esc(entry.title)}</strong><small>${esc(entry.context)}</small></span>
+    <small class="hq-result-type">${esc(entry.type)}</small></button>`).join('');
+  const status = hqSearchDialog.querySelector('#hq-search-status');
+  status.textContent = !query.trim() ? 'Find a card, link, task, or person.' : matches.length > 40 ? 'Showing the first 40 matches.'
+    : matches.length ? `${matches.length} ${matches.length === 1 ? 'result' : 'results'}` : 'No matches.';
+  status.classList.toggle('visually-hidden', Boolean(matches.length && matches.length <= 40));
+}
+
+function openHqSearch() {
+  if (document.querySelector('dialog[open]')) return;
+  const current = currentHqSearchScope();
+  const scope = hqSearchDialog.querySelector('#hq-search-scope');
+  scope.innerHTML = `${current ? `<option value="${esc(current.id)}">${esc(current.name)}</option>` : ''}<option value="">All HQ</option>`;
+  const input = hqSearchDialog.querySelector('#hq-search-input');
+  input.value = '';
+  hqSearchIndex = collectHqSearchResults();
+  renderHqSearchResults();
+  hqSearchDialog.showModal();
+  input.focus();
+}
+
+function revealHqTarget({cardId, itemId}) {
+  const main = document.querySelector('#main');
+  const card = cardId ? [...main.querySelectorAll('[data-reorder-item], [data-nyc-category]')]
+    .find(element => element.dataset.nycCategory === cardId ||
+      (element.classList.contains('panel') && element.dataset.reorderItem === cardId)) : undefined;
+  const item = itemId && card ? [...card.querySelectorAll('[data-reorder-item]')]
+    .find(element => element.dataset.reorderItem === itemId) : undefined;
+  const target = item ?? card ?? main.querySelector('h1');
+  if (!target) return false;
+  const completed = target.closest('.completed-tasks');
+  if (completed) completed.open = true;
+  target.classList.add('hq-search-highlight');
+  target.setAttribute('tabindex', '-1');
+  target.focus({preventScroll:true});
+  target.scrollIntoView({block:'center', behavior:'instant'});
+  return true;
+}
+
+function revealHqSearchResult() {
+  if (!pendingSearchResult || pendingSearchResult.href !== location.hash) return false;
+  const result = pendingSearchResult;
+  pendingSearchResult = undefined;
+  if (!revealHqTarget(result)) return false;
+  const {cardId, itemId, scope, type} = result;
+  if (type === 'Reading') {
+    const rotation = readingCardAt(scope, cardId);
+    const reading = rotation?.items.find(item => item.id === itemId);
+    if (reading) readingDocument(scope, rotation, reading);
+  }
+  return true;
+}
+
+function openHqSearchResult(result) {
+  if (!result) return;
+  if (result.scope === NYC_ROUTE && result.cardId) {
+    const entry = nycEntries().find(link => link.id === result.itemId);
+    if (!entry || !nycMatches(entry)) nycFilters.clear();
+    const category = state.nycCategories.find(item => item.id === result.cardId);
+    if (category?.collapsed) {
+      category.collapsed = false;
+      save();
+    }
+  }
+  hqSearchDialog.close();
+  navigateToHqTarget(result);
+}
+
+function navigateToHqTarget(result) {
+  pendingSearchResult = result;
+  if (location.hash === result.href) {
+    render();
+    revealHqSearchResult();
+  } else location.hash = result.href;
+}
+
+document.addEventListener('click', event => {
+  if (event.target.closest('[data-open-hq-search]')) openHqSearch();
+});
+
+hqSearchDialog.addEventListener('input', event => {
+  if (event.target.id === 'hq-search-input') renderHqSearchResults();
+});
+hqSearchDialog.addEventListener('change', event => {
+  if (event.target.id === 'hq-search-scope') renderHqSearchResults();
+});
+hqSearchDialog.addEventListener('click', event => {
+  const result = event.target.closest('[data-hq-result]');
+  if (result) openHqSearchResult(hqSearchIndex[Number(result.dataset.hqResult)]);
+});
+hqSearchDialog.addEventListener('keydown', event => {
+  const input = hqSearchDialog.querySelector('#hq-search-input');
+  const buttons = [...hqSearchDialog.querySelectorAll('[data-hq-result]')];
+  if (event.key === 'Enter' && event.target === input && !event.isComposing) {
+    event.preventDefault();
+    buttons[0]?.click();
+  }
+  const index = buttons.indexOf(event.target);
+  if (event.key === 'ArrowDown' && (event.target === input || index >= 0) && buttons.length) {
+    event.preventDefault();
+    buttons[Math.min(index + 1, buttons.length - 1)].focus();
+  } else if (event.key === 'ArrowUp' && index >= 0) {
+    event.preventDefault();
+    (buttons[index - 1] ?? input).focus();
+  }
+});
+
+document.addEventListener('keydown', event => {
+  if (event.key !== '/' || event.defaultPrevented || event.isComposing || event.repeat ||
+      event.metaKey || event.ctrlKey || event.altKey || document.querySelector('dialog[open]') ||
+      event.target.closest('input, select, textarea, [contenteditable]:not([contenteditable="false"])')) return;
+  event.preventDefault();
+  openHqSearch();
+});
