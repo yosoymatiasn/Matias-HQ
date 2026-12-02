@@ -49,6 +49,9 @@
   }
 
   window.hqBridge = {
+    getCompletionTarget: completionTarget,
+    getCompletion: readCompletion,
+    completeAction,
     getActionSource: actionTextSource,
     getActionText: readActionText,
     commitActionText,
@@ -294,6 +297,7 @@
       readingSnapshots.clear();
       headerSnapshots.clear();
       actionTextSnapshots.clear();
+      completionSnapshots.clear();
     },
     afterRender() {
       renderer?.mount();
@@ -316,6 +320,7 @@
         readingSnapshots.clear();
         headerSnapshots.clear();
         actionTextSnapshots.clear();
+        completionSnapshots.clear();
       };
     },
   };

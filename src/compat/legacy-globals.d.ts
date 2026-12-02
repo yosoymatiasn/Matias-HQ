@@ -17,6 +17,18 @@ import type {
 } from '../domain/cards';
 
 declare global {
+  function completionTarget(
+    input: HTMLInputElement,
+  ): import('../state/action-completion').CompletionTarget | null;
+  function readCompletion(
+    target: import('../state/action-completion').CompletionTarget,
+  ): import('../state/action-completion').CompletionSnapshot | null;
+  function completeAction(
+    target: import('../state/action-completion').CompletionTarget,
+    checked: boolean,
+  ): boolean;
+  const completionSnapshots: Map<string, import('../state/action-completion').CompletionSnapshot>;
+
   function actionTextSource(row: HTMLElement): import('../state/action-text').ActionSource | null;
   function readActionText(
     source: import('../state/action-text').ActionSource,

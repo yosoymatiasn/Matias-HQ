@@ -2752,7 +2752,8 @@ dialog .task-notes-field textarea { min-height: 84px; max-height: min(45dvh, 340
   gap: 0 7px;
   padding-block: 4px;
 }
-[data-task-row] > input[type="checkbox"] {
+[data-task-row] > input[type="checkbox"],
+[data-task-row] > [data-react-completion] > input[type="checkbox"] {
   align-self: start;
   width: 18px;
   height: 18px;
@@ -2778,7 +2779,8 @@ dialog .task-notes-field textarea { min-height: 84px; max-height: min(45dvh, 340
 @media (pointer: fine) {
   [data-half-card-type="tasks"][data-card-half] .task-row-actions > button { width: 28px; min-width: 28px; }
 }
-.row[data-task-row] > input[type="checkbox"] { margin-block-start: 9px; }
+.row[data-task-row] > input[type="checkbox"],
+.row[data-task-row] > [data-react-completion] > input[type="checkbox"] { margin-block-start: 9px; }
 .task-row-title {
   display: block;
   min-width: 0;

@@ -243,7 +243,7 @@ function syncTaskTextRows(reference, item, field) {
         .querySelector('[data-inline-task-details]')
         ?.setAttribute('aria-label', `${taskDetailsLabel(reference.taskRow)} for ${item.text}`);
       current
-        .querySelector('input[type="checkbox"]')
+        .querySelector('input[type="checkbox"]:not([data-react-completion] input)')
         ?.setAttribute('aria-label', `Complete ${item.text}`);
       current
         .querySelector('[data-focus-task]')

@@ -756,3 +756,80 @@ test('action text edits preserve schedules and publish failed-save notes with on
   );
   assert.equal(hq.run('finished'), 2);
 });
+
+test('completion projections are immutable and source changes preserve History', () => {
+  const hq = openFixture();
+  hq.run(
+    "const task=state.areas[0].tasks[0];const completion=window.hqBridge.getCompletionTarget({dataset:{toggle:'area-task'},id:'c-'+task.id,closest:()=>({dataset:{taskRow:'area-task',area:'sandbox-example',card:'tasks',id:task.id}})});",
+  );
+  hq.change(
+    {
+      toggle: 'area-task',
+      area: 'sandbox-example',
+      card: 'tasks',
+      id: hq.run('task.id'),
+      reactCompletionInput: '',
+    },
+    true,
+  );
+  assert.equal(hq.run('Boolean(task.done)'), false);
+  const first = hq.run('window.hqBridge.getCompletion(completion)');
+  assert.ok(Object.isFrozen(first));
+  assert.ok(Object.isFrozen(hq.run('completion')));
+  assert.equal(hq.run('window.hqBridge.getCompletion(completion)'), first);
+  assert.equal(hq.run('window.hqBridge.completeAction(completion,true)'), true);
+  assert.equal(hq.run('task.done'), true);
+  assert.equal(hq.run('window.hqBridge.getCompletion(completion).checked'), true);
+  assert.equal(hq.run('dailyEntry(day()).tasks.filter(entry=>entry.text===task.text).length'), 1);
+  hq.run('window.hqBridge.completeAction(completion,false)');
+  assert.equal(hq.run('dailyEntry(day()).tasks.filter(entry=>entry.text===task.text).length'), 0);
+});
+
+test('completion rejects replaced sources and storage failures keep in-memory completion', () => {
+  const hq = openFixture();
+  hq.run(
+    "const task=state.areas[0].tasks[0];const target={kind:'task',source:window.hqBridge.getActionSource({dataset:{taskRow:'area-task',area:'sandbox-example',card:'tasks',id:task.id}})};",
+  );
+  const saved = hq.storage.get(stateKey);
+  hq.run("localStorage.setItem=()=>{throw new Error('Synthetic quota')};");
+  assert.equal(hq.run('window.hqBridge.completeAction(target,true)'), true);
+  assert.equal(hq.storage.get(stateKey), saved);
+  assert.equal(hq.run('task.done'), true);
+  hq.run("task.taskKey='replacement-identity';");
+  assert.equal(hq.run('window.hqBridge.completeAction(target,false)'), false);
+  hq.run("state.restoreId='replacement-workspace';");
+  assert.equal(hq.run('window.hqBridge.getCompletion(target)'), null);
+});
+
+test('Focus completion distinguishes standalone, missing and replaced links', () => {
+  const hq = openFixture();
+  hq.run(
+    "getTodayPlan().priorities.push({id:'standalone',text:'Standalone',area:'',status:'pending'},{id:'missing',text:'Missing',area:'',status:'pending',source:{type:'area-task',area:'missing',card:'tasks',id:'lost'}});const standalone=window.hqBridge.getCompletionTarget({dataset:{todayPriority:'standalone'}});const missing=window.hqBridge.getCompletionTarget({dataset:{todayPriority:'missing'}});",
+  );
+  assert.equal(hq.run('window.hqBridge.completeAction(standalone,true)'), true);
+  assert.equal(hq.run('window.hqBridge.getCompletion(standalone).checked'), true);
+  assert.equal(hq.run('window.hqBridge.getCompletion(missing).disabled'), true);
+  assert.equal(hq.run('window.hqBridge.completeAction(missing,true)'), false);
+  hq.run(
+    "getTodayPlan().priorities.find(item=>item.id==='standalone').source={type:'area-task',area:'missing',card:'tasks',id:'changed'};",
+  );
+  assert.equal(hq.run('window.hqBridge.completeAction(standalone,false)'), false);
+});
+
+test('routine completion retains the overnight occurrence and rejects an expired checkbox', () => {
+  const hq = openFixture();
+  hq.run(`
+    const NativeDate=Date;let clock=new NativeDate(2026,11,3,0,5);
+    Date=class extends NativeDate {constructor(...args){super(...(args.length?args:[clock.getTime()]));}};
+    const card=state.areas[0].cards.find(card=>card.type==='routine');
+    card.dashboardRoutine={mode:'window',start:'21:00',end:'01:00'};
+    const step=portalCardItems(state.areas[0],card)[0];
+    const target={kind:'task',source:window.hqBridge.getActionSource({dataset:{taskRow:'routine',area:'sandbox-example',card:card.id,id:step.id}}),occurrence:actionDate('routine','sandbox-example',card.id)};
+  `);
+  assert.equal(hq.run('target.occurrence'), '2026-12-02');
+  assert.equal(hq.run('window.hqBridge.completeAction(target,true)'), true);
+  assert.equal(hq.run("state.completions['2026-12-02'].includes(step.id)"), true);
+  hq.run('clock=new NativeDate(2026,11,3,21,0)');
+  assert.equal(hq.run('window.hqBridge.completeAction(target,false)'), false);
+  assert.equal(hq.run("state.completions['2026-12-02'].includes(step.id)"), true);
+});

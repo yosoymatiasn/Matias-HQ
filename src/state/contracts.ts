@@ -1,3 +1,4 @@
+import type { CompletionTarget, CompletionSnapshot } from './action-completion';
 import type {
   ActionSource,
   ActionTextField,
@@ -41,6 +42,9 @@ export interface LegacyRenderer {
 /** One workspace, immutable projections, explicit feature commands. */
 export interface HqBridge {
   subscribe(listener: () => void): () => void;
+  getCompletionTarget(input: HTMLInputElement): CompletionTarget | null;
+  getCompletion(target: CompletionTarget): CompletionSnapshot | null;
+  completeAction(target: CompletionTarget, checked: boolean): boolean;
   getActionSource(row: HTMLElement): ActionSource | null;
   getActionText(source: ActionSource): ActionTextSnapshot | null;
   commitActionText(

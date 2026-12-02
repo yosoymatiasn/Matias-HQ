@@ -853,34 +853,14 @@ document.addEventListener('submit', (event) => {
 
 document.addEventListener('change', (event) => {
   const input = event.target;
+  // Ownership survives synchronous row replacement and a detached event target.
+  if (input.dataset.reactCompletionInput !== undefined) return;
   if (input.dataset.todayPriority) {
-    const id = input.dataset.todayPriority;
-    if (!setTodayPriority(id, input.checked)) return;
-    save();
-    render();
-    [...document.querySelectorAll('[data-today-priority]')]
-      .find((checkbox) => checkbox.dataset.todayPriority === id)
-      ?.focus({ preventScroll: true });
+    applyFocusCompletion(input.dataset.todayPriority, input.checked);
     return;
   }
-  const { toggle, area, card, id } = input.dataset;
-  if (!toggle) return;
-  const task = collection(toggle, area, card)?.find((item) => item.id === id);
-  if (!task) return;
-  if (input.dataset.actionDate && input.dataset.actionDate !== actionDate(toggle, area, card))
-    return render();
-  if (!setTaskDone(toggle, area, card, task, input.checked)) return render();
-  save();
-  render();
-  const next = [...document.querySelectorAll('[data-toggle]')].find(
-    (checkbox) =>
-      checkbox.dataset.id === id &&
-      checkbox.dataset.toggle === toggle &&
-      checkbox.dataset.area === area &&
-      checkbox.dataset.card === card,
-  );
-  const completed = next?.closest('.completed-tasks:not([open])');
-  (completed?.querySelector('summary') ?? next)?.focus({ preventScroll: true });
+  const { toggle, area, card, id, actionDate: occurrence } = input.dataset;
+  if (toggle) applyTaskCompletion(toggle, area, card, id, input.checked, occurrence);
 });
 
 document.addEventListener('click', (event) => {
