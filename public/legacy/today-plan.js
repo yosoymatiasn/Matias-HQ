@@ -200,6 +200,17 @@ function linkTodayTask(list, task) {
   });
 }
 
+function removeTodayPriority(id, keyboard = false, date = day()) {
+  if (
+    removeListItem(() => todayPlan(date)?.priorities, id, 'Focus item', {
+      removed: 'Removed from Today’s Focus.',
+      restored: 'Restored to Today’s Focus.',
+    }) &&
+    keyboard
+  )
+    document.querySelector('#toast-undo').focus({ preventScroll: true });
+}
+
 function toggleTodayTask(source) {
   const selected = todayPriorityFor(source);
   if (selected) todayPlan().priorities = todayPlan().priorities.filter((item) => item !== selected);

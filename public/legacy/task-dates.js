@@ -120,7 +120,13 @@ function taskRowDetailsButton(text, type) {
 
 document.addEventListener('click', (event) => {
   const button = event.target.closest('[data-task-open]');
-  if (!button || event.defaultPrevented || dialog.open) return;
+  if (
+    !button ||
+    button.dataset.reactActionButton !== undefined ||
+    event.defaultPrevented ||
+    dialog.open
+  )
+    return;
   const row = event.target.closest('[data-task-row]');
   if (!row) return;
   const { taskRow: type, area, card, id } = row.dataset;
@@ -240,16 +246,16 @@ function syncTaskTextRows(reference, item, field) {
         )
         ?.setAttribute('aria-label', `Edit note for ${item.text}`);
       current
-        .querySelector('[data-inline-task-details]')
+        .querySelector('[data-inline-task-details]:not([data-react-action-button])')
         ?.setAttribute('aria-label', `${taskDetailsLabel(reference.taskRow)} for ${item.text}`);
       current
         .querySelector('input[type="checkbox"]:not([data-react-completion] input)')
         ?.setAttribute('aria-label', `Complete ${item.text}`);
       current
-        .querySelector('[data-focus-task]')
+        .querySelector('[data-focus-task]:not([data-react-action-button])')
         ?.setAttribute('aria-label', `Focus for today: ${item.text}`);
       current
-        .querySelector('[data-remove-today]')
+        .querySelector('[data-remove-today]:not([data-react-action-button])')
         ?.setAttribute('aria-label', `Remove from Today’s Focus: ${item.text}`);
     }
   }
@@ -295,6 +301,7 @@ function closeQuickTaskDate() {
   quickTaskDate = undefined;
   button.setAttribute('aria-expanded', 'false');
   form.hidePopover();
+  window.hqBridge?.unmountQuickDate(form);
   form.remove();
 }
 
@@ -314,6 +321,7 @@ function saveQuickTaskDate(reference, value) {
 function openQuickTaskDate(button) {
   const row = button.closest('[data-inline-task-row]');
   const reference = row.dataset;
+  const source = actionTextSource(row);
   const item = taskAtRow(reference);
   if (!item?.dueDate || actionRepeat(item, reference.taskRow) !== 'once') return;
   const wasOpen = quickTaskDate?.button === button && quickTaskDate.form.matches(':popover-open');
@@ -326,7 +334,7 @@ function openQuickTaskDate(button) {
   form.setAttribute('popover', 'auto');
   form.setAttribute('role', 'dialog');
   form.setAttribute('aria-label', 'Change due date');
-  form.innerHTML = `<label>Due date<input type="date" name="dueDate" value="${esc(item.dueDate)}" autofocus></label>
+  const fallback = `<label>Due date<input type="date" name="dueDate" value="${esc(item.dueDate)}" autofocus></label>
     <div class="task-date-actions">
       <button type="submit" class="text-button" value="clear" formnovalidate>Clear date</button>
       <button type="submit" class="primary">Save</button>
@@ -337,16 +345,28 @@ function openQuickTaskDate(button) {
   form.addEventListener('toggle', (event) => {
     if (event.newState === 'closed' && quickTaskDate?.form === form) closeQuickTaskDate();
   });
-  form.addEventListener('submit', (event) => {
-    event.preventDefault();
-    const value = event.submitter?.value === 'clear' ? '' : form.elements.dueDate.value;
-    if (!saveQuickTaskDate(reference, value)) return;
+  const save = (value) => {
+    if (
+      quickTaskDate?.form !== form ||
+      !source ||
+      !actionTextItem(source) ||
+      !saveQuickTaskDate(reference, value)
+    )
+      return false;
     closeQuickTaskDate();
     render();
     findInlineTaskRow(reference, row)
       ?.querySelector(value ? '[data-task-date-trigger]' : '[data-inline-task-details]')
       ?.focus({ preventScroll: true });
-  });
+    return true;
+  };
+  if (!window.hqBridge?.mountQuickDate(form, { dueDate: item.dueDate, save })) {
+    form.innerHTML = fallback;
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      save(event.submitter?.value === 'clear' ? '' : form.elements.dueDate.value);
+    });
+  }
   form.showPopover({ source: button });
   const bounds = button.getBoundingClientRect();
   const viewport = document.documentElement;

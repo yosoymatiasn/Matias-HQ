@@ -833,3 +833,59 @@ test('routine completion retains the overnight occurrence and rejects an expired
   assert.equal(hq.run('window.hqBridge.completeAction(target,false)'), false);
   assert.equal(hq.run("state.completions['2026-12-02'].includes(step.id)"), true);
 });
+
+test('action buttons retain immutable labels and guard stale source commands', () => {
+  const hq = openFixture();
+  hq.run(
+    "const task=state.areas[0].tasks.find(item=>item.id==='call');const source=window.hqBridge.getActionSource({dataset:{taskRow:'area-task',area:'sandbox-example',card:'tasks',id:task.id}});const target={kind:'source',source,allowFocus:true};",
+  );
+  const initial = hq.run('window.hqBridge.getActionButtons(target)');
+  assert.ok(Object.isFrozen(initial));
+  assert.equal(hq.run('window.hqBridge.getActionButtons(target)'), initial);
+  assert.equal(initial.selected, false);
+  assert.equal(hq.run("window.hqBridge.actionButton(target,'focus')"), true);
+  assert.equal(
+    hq.run("getTodayPlan().priorities.filter(item=>item.source?.id==='call').length"),
+    1,
+  );
+  hq.run(
+    "const currentButtonsTarget={...target,source:window.hqBridge.getActionSource({dataset:{taskRow:'area-task',area:'sandbox-example',card:'tasks',id:task.id}})};",
+  );
+  assert.equal(hq.run('window.hqBridge.getActionButtons(currentButtonsTarget).selected'), true);
+  hq.run("state.restoreId='replaced-workspace';");
+  assert.equal(hq.run("window.hqBridge.actionButton(currentButtonsTarget,'focus')"), false);
+  assert.equal(hq.run("window.hqBridge.actionButton(currentButtonsTarget,'details')"), false);
+});
+
+test('Focus removal rejects changed links and restores standalone priorities through shared undo', () => {
+  const hq = openFixture();
+  hq.run(
+    "getTodayPlan().priorities.push({id:'standalone',text:'Standalone',area:'',status:'pending'});const target={kind:'focus',priority:window.hqBridge.getCompletionTarget({dataset:{todayPriority:'standalone'}})};",
+  );
+  assert.equal(hq.run("window.hqBridge.actionButton(target,'details')"), false);
+  assert.equal(hq.run("window.hqBridge.actionButton(target,'remove')"), true);
+  assert.equal(hq.run("getTodayPlan().priorities.some(item=>item.id==='standalone')"), false);
+  hq.select('#toast-undo').onclick();
+  assert.equal(hq.run("getTodayPlan().priorities.some(item=>item.id==='standalone')"), true);
+  hq.run(
+    "getTodayPlan().priorities.find(item=>item.id==='standalone').source={type:'area-task',area:'missing',card:'tasks',id:'lost'};",
+  );
+  assert.equal(hq.run("window.hqBridge.actionButton(target,'remove')"), false);
+});
+
+test('quick date renderer replacement keeps the active renderer and supports native fallback', () => {
+  const hq = openFixture();
+  hq.run(
+    'const form={};const session={dueDate:"2026-12-02",save:()=>true};let first=0;let second=0;',
+  );
+  assert.equal(hq.run('window.hqBridge.mountQuickDate(form,session)'), false);
+  hq.run(
+    'const disposeFirst=window.hqBridge.attachQuickDateRenderer({mount:()=>first++,unmount:()=>first--});const disposeSecond=window.hqBridge.attachQuickDateRenderer({mount:()=>second++,unmount:()=>second--});disposeFirst();',
+  );
+  assert.equal(hq.run('window.hqBridge.mountQuickDate(form,session)'), true);
+  assert.equal(hq.run('first'), 0);
+  assert.equal(hq.run('second'), 1);
+  hq.run('window.hqBridge.unmountQuickDate(form);disposeSecond();');
+  assert.equal(hq.run('second'), 0);
+  assert.equal(hq.run('window.hqBridge.mountQuickDate(form,session)'), false);
+});

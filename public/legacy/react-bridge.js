@@ -48,7 +48,30 @@
     for (const listener of [...listeners]) listener();
   }
 
+  /** @type {import('../../src/state/quick-date').QuickDateRenderer | undefined} */
+  let quickDateRenderer;
   window.hqBridge = {
+    getActionButtonsTarget: readActionButtonsTarget,
+    getActionButtons: readActionButtons,
+    actionButton: runActionButton,
+    restoreActionButtons,
+    attachQuickDateRenderer(renderer) {
+      closeQuickTaskDate();
+      quickDateRenderer = renderer;
+      return () => {
+        if (quickDateRenderer !== renderer) return;
+        closeQuickTaskDate();
+        quickDateRenderer = undefined;
+      };
+    },
+    mountQuickDate(form, session) {
+      if (!quickDateRenderer) return false;
+      quickDateRenderer.mount(form, session);
+      return true;
+    },
+    unmountQuickDate(form) {
+      quickDateRenderer?.unmount(form);
+    },
     getCompletionTarget: completionTarget,
     getCompletion: readCompletion,
     completeAction,
@@ -298,6 +321,7 @@
       headerSnapshots.clear();
       actionTextSnapshots.clear();
       completionSnapshots.clear();
+      actionButtonsSnapshots.clear();
     },
     afterRender() {
       renderer?.mount();
@@ -321,6 +345,7 @@
         headerSnapshots.clear();
         actionTextSnapshots.clear();
         completionSnapshots.clear();
+        actionButtonsSnapshots.clear();
       };
     },
   };

@@ -17,6 +17,27 @@ import type {
 } from '../domain/cards';
 
 declare global {
+  function readActionButtonsTarget(
+    host: HTMLElement,
+  ): import('../state/action-buttons').ActionButtonsTarget | null;
+  function readActionButtons(
+    target: import('../state/action-buttons').ActionButtonsTarget,
+  ): import('../state/action-buttons').ActionButtonsSnapshot | null;
+  function runActionButton(
+    target: import('../state/action-buttons').ActionButtonsTarget,
+    command: import('../state/action-buttons').ActionButtonCommand,
+    keyboard?: boolean,
+  ): boolean;
+  function restoreActionButtons(
+    host: HTMLElement,
+    target: import('../state/action-buttons').ActionButtonsTarget,
+  ): void;
+  function closeQuickTaskDate(): void;
+  const actionButtonsSnapshots: Map<
+    string,
+    import('../state/action-buttons').ActionButtonsSnapshot
+  >;
+
   function completionTarget(
     input: HTMLInputElement,
   ): import('../state/action-completion').CompletionTarget | null;

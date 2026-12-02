@@ -867,6 +867,7 @@ document.addEventListener('click', (event) => {
   const button = event.target.closest('button');
   if (
     !button ||
+    button.dataset.reactActionButton !== undefined ||
     button.closest('[data-react-sidebar], [data-react-tabs]') ||
     (button.closest('[data-react-top-bar]') && !button.closest('[data-native-dashboard-details]'))
   )
@@ -897,15 +898,7 @@ document.addEventListener('click', (event) => {
     return;
   }
   if (removeToday) {
-    const date = day();
-    if (
-      removeListItem(() => todayPlan(date)?.priorities, removeToday, 'Focus item', {
-        removed: 'Removed from Today’s Focus.',
-        restored: 'Restored to Today’s Focus.',
-      }) &&
-      event.detail === 0
-    )
-      document.querySelector('#toast-undo').focus({ preventScroll: true });
+    removeTodayPriority(removeToday, event.detail === 0);
     return;
   }
   if (todayShort) {

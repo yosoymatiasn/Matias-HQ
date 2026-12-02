@@ -1,3 +1,9 @@
+import type {
+  ActionButtonsTarget,
+  ActionButtonsSnapshot,
+  ActionButtonCommand,
+} from './action-buttons';
+import type { QuickDateRenderer, QuickDateSession } from './quick-date';
 import type { CompletionTarget, CompletionSnapshot } from './action-completion';
 import type {
   ActionSource,
@@ -42,6 +48,17 @@ export interface LegacyRenderer {
 /** One workspace, immutable projections, explicit feature commands. */
 export interface HqBridge {
   subscribe(listener: () => void): () => void;
+  getActionButtonsTarget(host: HTMLElement): ActionButtonsTarget | null;
+  getActionButtons(target: ActionButtonsTarget): ActionButtonsSnapshot | null;
+  actionButton(
+    target: ActionButtonsTarget,
+    command: ActionButtonCommand,
+    keyboard?: boolean,
+  ): boolean;
+  restoreActionButtons(host: HTMLElement, target: ActionButtonsTarget): void;
+  attachQuickDateRenderer(renderer: QuickDateRenderer): () => void;
+  mountQuickDate(form: HTMLFormElement, session: QuickDateSession): boolean;
+  unmountQuickDate(form: HTMLFormElement): void;
   getCompletionTarget(input: HTMLInputElement): CompletionTarget | null;
   getCompletion(target: CompletionTarget): CompletionSnapshot | null;
   completeAction(target: CompletionTarget, checked: boolean): boolean;
