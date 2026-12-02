@@ -107,7 +107,7 @@ test('Gallery header adds to the source from a pin and preserves Compact control
       .getByRole('button', { name: 'View From pinned gallery', exact: true }),
   ).toBeVisible();
   await options(page, 'gallery');
-  await expect(page.locator('#fields')).not.toHaveAttribute('data-react-settings');
+  await expect(page.locator('#fields')).toHaveAttribute('data-react-settings', '');
   await page.locator('#editor').getByText('Compact', { exact: true }).click();
   await page.locator('#cancel').click();
   await expect(header(page, 'gallery').locator('.card-options')).toBeFocused();
@@ -144,7 +144,7 @@ test('Favorites and Upcoming header titles retain settings and source identity',
   await expect(header(page, 'favorites').locator('.card-options')).toBeFocused();
   await rename(page, 'upcoming', 'Ahead this week');
   await options(page, 'upcoming');
-  await expect(page.locator('#fields')).not.toHaveAttribute('data-react-settings');
+  await expect(page.locator('#fields')).toHaveAttribute('data-react-settings', '');
   await page.locator('#cancel').click();
   await page.goto('/#home');
   await expect(header(page, 'favorites').locator('[data-edit-card-title]')).toHaveText(

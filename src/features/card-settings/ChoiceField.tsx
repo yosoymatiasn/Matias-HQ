@@ -7,6 +7,7 @@ export function ChoiceField({
   value,
   onChange,
   width = false,
+  gallery = false,
   note,
 }: {
   name: string;
@@ -15,6 +16,7 @@ export function ChoiceField({
   value: string;
   onChange(value: string): void;
   width?: boolean;
+  gallery?: boolean;
   note?: string;
 }) {
   return (
@@ -32,6 +34,13 @@ export function ChoiceField({
               defaultChecked={option.value === value}
               onChange={() => onChange(option.value)}
             />
+            {gallery && (
+              <span
+                className="gallery-option-icon"
+                data-gallery-option={option.value}
+                aria-hidden="true"
+              />
+            )}
             {width && (
               <span className="card-width-icon" data-width-icon={option.value} aria-hidden="true" />
             )}

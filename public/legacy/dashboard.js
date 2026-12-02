@@ -143,6 +143,23 @@ function dashboardRoutineFields(areaId, card) {
     </fieldset>`;
 }
 
+// Shared by the native schedule editor and React card settings.
+function applyDashboardRoutineSettings(source, next, apply) {
+  if (!validDashboardRoutine(next)) return false;
+  const current = dashboardPinSource(source)?.card;
+  if (current?.type !== 'routine') return;
+  if (sameCardSetting(dashboardRoutineSettings(source.areaId, current), next)) return;
+  const needsPin =
+    next.mode !== 'off' &&
+    !current.dashboardRoutine &&
+    !dashboardCardPin(source.areaId, source.cardId);
+  apply(
+    { dashboardRoutine: next, routineResetAt: undefined },
+    needsPin ? { id: uid(), type: 'pinned', ...source } : undefined,
+  );
+  return true;
+}
+
 function bindDashboardRoutineFields(editor, source, apply) {
   const windowFields = editor.querySelector('.routine-window');
   const status = editor.querySelector('[data-routine-window-error]');
@@ -159,17 +176,7 @@ function bindDashboardRoutineFields(editor, source, apply) {
       return;
     }
     status.textContent = '';
-    const current = dashboardPinSource(source)?.card;
-    if (current?.type !== 'routine') return;
-    if (sameCardSetting(dashboardRoutineSettings(source.areaId, current), next)) return;
-    const needsPin =
-      mode !== 'off' &&
-      !current.dashboardRoutine &&
-      !dashboardCardPin(source.areaId, source.cardId);
-    apply(
-      { dashboardRoutine: next, routineResetAt: undefined },
-      needsPin ? { id: uid(), type: 'pinned', ...source } : undefined,
-    );
+    applyDashboardRoutineSettings(source, next, apply);
     const summary = editor.querySelector(
       '[data-routine-schedule] summary > .editor-disclosure-value',
     );

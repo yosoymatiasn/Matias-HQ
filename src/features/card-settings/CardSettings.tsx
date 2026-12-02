@@ -1,6 +1,10 @@
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import type { CardSettingsSession, SettingsHosts } from '../../state/card-settings';
+import { RoutineSettings } from './RoutineSettings';
+import { GallerySettings } from './GallerySettings';
+import { UpcomingSettings } from './UpcomingSettings';
+import type { CardSetting } from '../../state/card-settings';
 import { ChoiceField } from './ChoiceField';
 
 /** Draft controls survive board rerenders; commands retain the existing save/undo rules. */
@@ -12,6 +16,11 @@ export function CardSettings({
   hosts: SettingsHosts;
 }) {
   const initial = session.initial;
+  const [gallery, setGallery] = useState(initial.gallery);
+  const changeDisplay = (name: CardSetting, value: string) => {
+    session.change(name, value);
+    if (initial.gallery) setGallery(session.getGallery());
+  };
   const [compact, setCompact] = useState(initial.compact);
   const [pinned, setPinned] = useState(initial.pinned);
   const [destination, setDestination] = useState('');
@@ -47,7 +56,7 @@ export function CardSettings({
                     value={initial.compact ? 'compact' : ''}
                     onChange={(value) => {
                       setCompact(value === 'compact');
-                      session.change('cardView', value);
+                      changeDisplay('cardView', value);
                     }}
                   />
                 )}
@@ -75,18 +84,19 @@ export function CardSettings({
                   />
                 )}
               </div>
+              {gallery && <GallerySettings gallery={gallery} change={changeDisplay} />}
             </section>
-            {initial.compactAvailable && (
+            {initial.compactMenu && (
               <div data-compact-card-actions hidden={!compact}>
-                {initial.addLink && (
+                {(initial.addLink || initial.addPhotoLabel) && (
                   <button
                     type="button"
                     className="card-settings-action"
                     data-add-compact-item
                     aria-haspopup="dialog"
-                    onClick={() => session.addLink()}
+                    onClick={() => (initial.addPhotoLabel ? session.addPhoto() : session.addLink())}
                   >
-                    <span>Add link</span>
+                    <span>Add {initial.addPhotoLabel || 'link'}</span>
                     <span aria-hidden="true">›</span>
                   </button>
                 )}
@@ -101,6 +111,12 @@ export function CardSettings({
                 </label>
               </div>
             )}
+          </div>
+        )}
+        {(initial.routine || initial.upcoming) && (
+          <div className="card-settings-group">
+            {initial.routine && <RoutineSettings session={session} />}
+            {initial.upcoming && <UpcomingSettings session={session} />}
           </div>
         )}
         {initial.kind === 'reading' && (

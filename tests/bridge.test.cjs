@@ -481,3 +481,100 @@ test('Dashboard Task settings moves preserve Focus identity and completion Histo
   const reloaded = openHq(hq.storage);
   assert.equal(reloaded.run(`state.areas[0].cards.find(c=>c.title==='Tasks').items[0].done`), true);
 });
+
+test('Routine settings keep reset, pin and completion rules and reject stale sessions', () => {
+  const hq = settingsFixture('routine');
+  assert.equal(hq.run('settingsSession.initial.canPin'), false);
+  const before = hq.storage.get(stateKey);
+  hq.run("settingsSession.changeRoutine({mode:'window',start:'22:00',end:'22:00'})");
+  assert.equal(hq.storage.get(stateKey), before);
+  hq.run(
+    "settingsSession.changeRoutine({mode:'window',start:'22:00',end:'03:00'});settingsSession.change('routineNote','  Keep this  ')",
+  );
+  assert.equal(
+    hq.run("routineDate('sandbox-example','routine',new Date(2026,11,2,1))"),
+    '2026-12-01',
+  );
+  assert.equal(
+    hq.run("portalById('sandbox-example').cards.find(c=>c.id==='routine').note"),
+    'Keep this',
+  );
+  assert.ok(hq.run("dashboardCardPin('sandbox-example','routine')"));
+  hq.run('settingsSession.close()');
+  const saved = hq.storage.get(stateKey);
+  hq.run(
+    "settingsSession.changeRoutine({mode:'off'});settingsSession.change('routineNote','late')",
+  );
+  assert.equal(hq.storage.get(stateKey), saved);
+});
+
+test('Upcoming settings retain saved scopes and categories and reject empty or stale changes', () => {
+  const hq = settingsFixture('upcoming');
+  assert.ok(Object.isFrozen(hq.run('settingsSession.initial.upcoming.sources.tasks[0]')));
+  const before = hq.storage.get(stateKey);
+  assert.equal(hq.run('settingsSession.changeUpcoming({tasks:null,nyc:null},7)'), false);
+  assert.equal(hq.storage.get(stateKey), before);
+  hq.run(
+    "settingsSession.changeUpcoming({tasks:[['sandbox-example','tasks','area-task']],nyc:['missing-category']},14)",
+  );
+  const description = hq.run(
+    "settingsSession.describeUpcoming({tasks:[['sandbox-example','tasks','area-task']],nyc:['missing-category']},14)",
+  );
+  assert.ok(
+    description.groups[0].options.some(
+      (o) => o.value === '["sandbox-example","tasks","area-task"]',
+    ),
+  );
+  assert.ok(description.groups[1].options.some((o) => o.label === 'Unavailable category'));
+  hq.run("state.restoreId='different';");
+  const saved = hq.storage.get(stateKey);
+  assert.equal(hq.run('settingsSession.changeUpcoming({tasks:[],nyc:null},30)'), false);
+  assert.equal(hq.storage.get(stateKey), saved);
+});
+
+test('Gallery settings expose immutable previews and retain photo references through changes', () => {
+  const hq = settingsFixture('gallery');
+  const before = hq.run(
+    "JSON.stringify(portalCardItems(state.areas[0],state.areas[0].cards.find(c=>c.id==='gallery')))",
+  );
+  assert.ok(Object.isFrozen(hq.run('settingsSession.initial.gallery.photos')));
+  hq.run(
+    "settingsSession.change('galleryFrame','portrait');settingsSession.change('galleryThumbnailSize','large');settingsSession.change('cardView','compact');",
+  );
+  assert.equal(hq.run('settingsSession.getGallery().shape'), 'portrait');
+  assert.equal(hq.run('settingsSession.getGallery().strip'), true);
+  assert.equal(
+    hq.run(
+      "JSON.stringify(portalCardItems(state.areas[0],state.areas[0].cards.find(c=>c.id==='gallery')))",
+    ),
+    before,
+  );
+  const saved = hq.storage.get(stateKey);
+  hq.run(
+    "settingsSession.change('galleryFrame','invalid');settingsSession.change('galleryThumbnailSize','invalid');",
+  );
+  assert.equal(hq.storage.get(stateKey), saved);
+});
+
+test('feature settings commands do not retain caller-owned mutable objects', () => {
+  const routine = settingsFixture('routine');
+  routine.run(
+    "const nextSchedule={mode:'window',start:'22:00',end:'03:00'};settingsSession.changeRoutine(nextSchedule);nextSchedule.start='08:00';",
+  );
+  assert.equal(
+    routine.run("state.areas[0].cards.find(c=>c.id==='routine').dashboardRoutine.start"),
+    '22:00',
+  );
+  const upcoming = settingsFixture('upcoming');
+  upcoming.run(
+    "const scopes={tasks:[['spanish']],nyc:[]};settingsSession.changeUpcoming(scopes,14);scopes.tasks[0][0]='changed';scopes.nyc.push('changed');",
+  );
+  assert.equal(
+    upcoming.run("state.areas[0].cards.find(c=>c.id==='upcoming').upcoming.taskScopes[0][0]"),
+    'spanish',
+  );
+  assert.equal(
+    upcoming.run("state.areas[0].cards.find(c=>c.id==='upcoming').upcoming.nycCategories.length"),
+    0,
+  );
+});

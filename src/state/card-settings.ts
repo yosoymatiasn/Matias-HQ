@@ -4,11 +4,32 @@ export interface SettingsOption {
   readonly label: string;
 }
 export type CardSetting =
-  'cardView' | 'compactCardTitle' | 'cardTint' | 'cardWidth' | 'linkLayout' | 'cardTab';
+  | 'cardView'
+  | 'compactCardTitle'
+  | 'cardTint'
+  | 'cardWidth'
+  | 'linkLayout'
+  | 'cardTab'
+  | 'galleryFrame'
+  | 'galleryThumbnailSize'
+  | 'routineNote';
 export interface CardSettingsSession {
   readonly initial: Readonly<{
-    kind: 'notes' | 'links' | 'reading' | 'tasks' | 'music-favorites';
+    kind:
+      | 'notes'
+      | 'links'
+      | 'reading'
+      | 'tasks'
+      | 'music-favorites'
+      | 'routine'
+      | 'photos'
+      | 'upcoming';
     compactAvailable: boolean;
+    compactMenu: boolean;
+    addPhotoLabel: string;
+    routine: Readonly<{ note: string; schedule: RoutineSchedule | null }> | null;
+    gallery: GallerySettings | null;
+    upcoming: UpcomingSettings | null;
     widthOptions: readonly SettingsOption[];
     title: string;
     compact: boolean;
@@ -30,6 +51,11 @@ export interface CardSettingsSession {
     media: readonly SettingsOption[];
   }>;
   change(name: CardSetting, value: string): void;
+  changeRoutine(schedule: RoutineSchedule): string;
+  changeUpcoming(sources: UpcomingSources, days: number): boolean;
+  describeUpcoming(sources: UpcomingSources, days: number): UpcomingDescription;
+  getGallery(): GallerySettings | null;
+  addPhoto(): void;
   changeVisual(icon: string, mediaId: string): void;
   setPinned(pinned: boolean): void;
   move(destination: string): void;
@@ -48,4 +74,41 @@ export interface SettingsHosts {
 export interface SettingsRenderer {
   mount(hosts: SettingsHosts, session: CardSettingsSession): void;
   unmount(): void;
+}
+
+export interface RoutineSchedule {
+  readonly mode: 'always' | 'window' | 'off';
+  readonly start?: string;
+  readonly end?: string;
+}
+export interface GallerySettings {
+  readonly frame: string;
+  readonly size: string;
+  readonly shape: string;
+  readonly strip: boolean;
+  readonly single: boolean;
+  readonly multi: boolean;
+  readonly frames: readonly SettingsOption[];
+  readonly sizes: readonly SettingsOption[];
+  readonly photos: readonly Readonly<{ image: string; x: number; y: number }>[];
+}
+export type UpcomingKind = 'tasks' | 'nyc';
+export interface UpcomingSources {
+  tasks: string[][] | null;
+  nyc: string[] | null;
+}
+export interface UpcomingDescription {
+  readonly summary: readonly string[];
+  readonly groups: readonly Readonly<{
+    kind: UpcomingKind;
+    label: string;
+    all: string;
+    selection: string;
+    options: readonly SettingsOption[];
+  }>[];
+}
+export interface UpcomingSettings {
+  readonly sources: UpcomingSources;
+  readonly days: number;
+  readonly windows: readonly number[];
 }

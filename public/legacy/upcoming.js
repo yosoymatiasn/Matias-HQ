@@ -344,23 +344,26 @@ function readUpcomingFields(fields) {
   document.querySelector('#fields [data-upcoming-error]').textContent = 'Add a source to continue.';
 }
 
+function applyUpcomingSettings(config, previous, apply) {
+  const sameSet = (a, b) => a.length === b.length && a.every((value) => b.includes(value));
+  if (
+    config.days === previous.days &&
+    sameSet(config.kinds, previous.kinds) &&
+    sameSet(config.nycCategories, upcomingNycCategories(previous)) &&
+    sameSet(
+      config.taskScopes.map((scope) => JSON.stringify(scope)),
+      upcomingTaskScopes(previous).map((scope) => JSON.stringify(scope)),
+    )
+  )
+    return;
+  apply({ upcoming: config });
+}
+
 function bindLiveUpcomingFields(editor, portalId, current, apply) {
   bindUpcomingFields(editor, null, portalId, undefined, () => {
     const config = readUpcomingFields(editor.closest('form').elements);
     if (!config) return;
-    const previous = current()?.upcoming ?? defaultUpcomingSettings(portalId);
-    const sameSet = (a, b) => a.length === b.length && a.every((value) => b.includes(value));
-    if (
-      config.days === previous.days &&
-      sameSet(config.kinds, previous.kinds) &&
-      sameSet(config.nycCategories, upcomingNycCategories(previous)) &&
-      sameSet(
-        config.taskScopes.map((scope) => JSON.stringify(scope)),
-        upcomingTaskScopes(previous).map((scope) => JSON.stringify(scope)),
-      )
-    )
-      return;
-    apply({ upcoming: config });
+    applyUpcomingSettings(config, current()?.upcoming ?? defaultUpcomingSettings(portalId), apply);
   });
 }
 

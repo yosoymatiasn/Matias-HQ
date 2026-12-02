@@ -6,7 +6,16 @@ function createCardSettingsSession(source, pinId, opener) {
   const pin = pinId ? dashboardCardPin(ownerId, source.cardId) : undefined;
   if (
     !card ||
-    !['notes', 'links', 'reading', 'tasks', 'music-favorites'].includes(card.type) ||
+    ![
+      'notes',
+      'links',
+      'reading',
+      'tasks',
+      'music-favorites',
+      'routine',
+      'photos',
+      'upcoming',
+    ].includes(card.type) ||
     (pinId && pin?.id !== pinId)
   )
     return null;
@@ -19,7 +28,13 @@ function createCardSettingsSession(source, pinId, opener) {
   const canMove = canMoveCardToArea(owner, ownerId, card);
   const tabs = isPersonPortal(owner) ? [] : portalCardTabs(owner);
   const pinSource = { areaId: ownerId, cardId: card.id };
-  const canPin = state.areas.includes(owner);
+  const canScheduleRoutine = card.type === 'routine' && state.areas.includes(owner);
+  const canPin = !canScheduleRoutine && state.areas.includes(owner);
+  const items = portalCardItems(owner, card);
+  const singlePhoto = card.type === 'photos' && galleryHasSinglePreview(items);
+  const compactMenu = supportsCompactCard(card) && !singlePhoto;
+  const upcomingConfig =
+    card.type === 'upcoming' ? (card.upcoming ?? defaultUpcomingSettings(ownerId)) : null;
   const options = (items, label) =>
     Object.freeze(
       items.map((item, index) => Object.freeze({ value: item.id, label: label(item, index) })),
@@ -28,6 +43,35 @@ function createCardSettingsSession(source, pinId, opener) {
     kind: card.type,
     title: card.title,
     compactAvailable: supportsCompactCard(card),
+    compactMenu,
+    addPhotoLabel:
+      compactMenu && card.type === 'photos' && items?.length ? profileItemName(card) : '',
+    routine:
+      card.type === 'routine'
+        ? Object.freeze({
+            note: card.note ?? '',
+            schedule: canScheduleRoutine
+              ? Object.freeze({ ...dashboardRoutineSettings(ownerId, card) })
+              : null,
+          })
+        : null,
+    gallery: projectGallerySettings(owner, card),
+    upcoming: upcomingConfig
+      ? Object.freeze({
+          sources: Object.freeze({
+            tasks: upcomingConfig.kinds.includes('tasks')
+              ? Object.freeze(
+                  upcomingTaskScopes(upcomingConfig).map((scope) => Object.freeze([...scope])),
+                )
+              : null,
+            nyc: upcomingConfig.kinds.includes('nyc')
+              ? Object.freeze([...upcomingNycCategories(upcomingConfig)])
+              : null,
+          }),
+          days: upcomingConfig.days,
+          windows: Object.freeze([...upcomingWindows]),
+        })
+      : null,
     widthOptions: Object.freeze(
       supportsCardWidth(card)
         ? Object.entries({ ...cardWidths, ...(canSpanColumns(card) ? { wide: 'Wide' } : {}) }).map(
@@ -38,9 +82,11 @@ function createCardSettingsSession(source, pinId, opener) {
     compact: card.appearance === 'compact',
     addLink: card.type === 'links' && Boolean(portalCardItems(owner, card)?.length),
     width:
-      card.type === 'reading' && ownerId === 'spanish' && card.id === 'reading' && !card.width
-        ? 'wide'
-        : portalCardWidth(card),
+      card.type === 'photos'
+        ? photoGalleryWidth(ownerId, card)
+        : card.type === 'reading' && ownerId === 'spanish' && card.id === 'reading' && !card.width
+          ? 'wide'
+          : portalCardWidth(card),
     tint: card.tint ?? 'neutral',
     layout: card.linkLayout ?? 'list',
     tab: tabForCard(owner, card)?.id ?? '',
@@ -89,23 +135,71 @@ function createCardSettingsSession(source, pinId, opener) {
       if (!current) return;
       if (name === 'cardView' && supportsCompactCard(current) && (!value || value === 'compact'))
         apply({ appearance: value || undefined });
-      else if (name === 'compactCardTitle' && supportsCompactCard(current))
-        apply({ title: value.trim() });
+      else if (name === 'compactCardTitle' && compactMenu) apply({ title: value.trim() });
       else if (name === 'cardTint' && Object.hasOwn(portalCardTints, value)) apply({ tint: value });
       else if (
         name === 'cardWidth' &&
         validCardWidth(current, value) &&
-        value !== portalCardWidth(current)
+        value !==
+          (current.type === 'photos'
+            ? photoGalleryWidth(ownerId, current)
+            : portalCardWidth(current))
       ) {
         retainCardGridIntent(findCardSettingsOpener(opener)?.closest('.panel'));
         apply({ width: value });
-      } else if (name === 'linkLayout' && current.type === 'links' && validLinkLayout(value))
+      } else if (name === 'routineNote' && current.type === 'routine')
+        apply({ note: value.trim() || undefined });
+      else if (
+        name === 'galleryFrame' &&
+        current.type === 'photos' &&
+        Object.hasOwn(galleryFrames, value)
+      )
+        apply({ galleryFrame: value });
+      else if (
+        name === 'galleryThumbnailSize' &&
+        current.type === 'photos' &&
+        Object.hasOwn(galleryThumbnailSizes, value)
+      )
+        apply({ galleryThumbnailSize: value });
+      else if (name === 'linkLayout' && current.type === 'links' && validLinkLayout(value))
         apply({ linkLayout: value });
       else if (
         name === 'cardTab' &&
         portalCardTabs(portalById(ownerId)).some((tab) => tab.id === value)
       )
         apply({ tabId: value });
+    },
+    changeRoutine(next) {
+      if (activeCard()?.type !== 'routine' || !canScheduleRoutine) return '';
+      if (!validDashboardRoutine(next)) return 'Choose two different times to apply this window.';
+      applyDashboardRoutineSettings(pinSource, structuredClone(next), apply);
+      return '';
+    },
+    changeUpcoming(sources, days) {
+      if (activeCard()?.type !== 'upcoming') return false;
+      const config = {
+        days,
+        kinds: ['tasks', 'nyc'].filter((kind) => sources[kind] !== null),
+        taskScopes: sources.tasks ?? [],
+        nycCategories: sources.nyc ?? [],
+      };
+      if (!validUpcomingSettings(config)) return false;
+      applyUpcomingSettings(
+        structuredClone(config),
+        activeCard().upcoming ?? defaultUpcomingSettings(ownerId),
+        apply,
+      );
+      return true;
+    },
+    describeUpcoming(sources, days) {
+      return describeUpcomingSettings(sources, ownerId, days);
+    },
+    getGallery() {
+      const current = activeCard();
+      return current ? projectGallerySettings(portalById(ownerId), current) : null;
+    },
+    addPhoto() {
+      if (activeCard()?.type === 'photos') window.hqBridge.addCardPhoto(source, pinId);
     },
     changeVisual(icon, mediaId) {
       const current = activeCard();
@@ -129,15 +223,28 @@ function createCardSettingsSession(source, pinId, opener) {
     },
     async remove() {
       if (!activeCard() || pin) return;
-      if (!(await confirmHqAction(`Remove “${portalCardLabel(activeCard())}” and its contents?`)))
-        return;
+      const linked =
+        owner.id === state.profile.areaId &&
+        card.type === 'photos' &&
+        state.areas.some((area) => area.cards.some((item) => item.sharedPhotoId === card.id));
+      const label = portalCardLabel(activeCard());
+      const message = card.sharedPhotoId
+        ? `Remove “${label}” from this portal?`
+        : linked
+          ? `Remove “${label}”, its contents, and the linked cards in other portals?`
+          : `Remove “${label}” and its contents?`;
+      if (!(await confirmHqAction(message))) return;
       // Confirmation is asynchronous: never remove from a restored/replaced session.
       const current = activeCard();
-      const owner = portalById(ownerId);
-      if (!current || !owner) return;
-      if (Object.hasOwn(legacyCardTypes, card.id)) owner[card.id] = card.type === 'notes' ? '' : [];
-      owner.cards = owner.cards.filter((item) => item.id !== card.id);
-      removeCardGridSlot(owner, dashboard ? dashboardGridCardId(card.id) : card.id);
+      const currentOwner = portalById(ownerId);
+      if (!current || !currentOwner) return;
+      if (Object.hasOwn(legacyCardTypes, card.id))
+        currentOwner[card.id] = card.type === 'notes' ? '' : [];
+      currentOwner.cards = currentOwner.cards.filter((item) => item.id !== card.id);
+      removeCardGridSlot(currentOwner, dashboard ? dashboardGridCardId(card.id) : card.id);
+      if (linked)
+        for (const area of state.areas)
+          area.cards = area.cards.filter((item) => item.sharedPhotoId !== card.id);
       save();
       dialog.close();
       render();
@@ -167,5 +274,58 @@ function createCardSettingsSession(source, pinId, opener) {
       heading: document.querySelector('#edit-heading-action'),
       secondary: document.querySelector('#edit-secondary-action'),
     },
+  };
+}
+
+// Preview projections share the same framing and scope selectors as the native forms.
+function projectGallerySettings(owner, card) {
+  if (card.type !== 'photos') return null;
+  const items = portalCardItems(owner, card) ?? [];
+  const single = galleryHasSinglePreview(items);
+  const choices = (values) =>
+    Object.freeze(Object.entries(values).map(([value, label]) => Object.freeze({ value, label })));
+  return Object.freeze({
+    frame: card.galleryFrame ?? 'auto',
+    size: card.galleryThumbnailSize ?? 'small',
+    shape: galleryFrameShape(card, single),
+    strip: galleryUsesStrip(card, items),
+    single,
+    multi: items.length > 1,
+    frames: choices(galleryFrames),
+    sizes: choices(galleryThumbnailSizes),
+    photos: Object.freeze(
+      (single || items.length > 1 ? items.slice(0, 4) : []).map((item) =>
+        Object.freeze({ image: photoPreview(item), ...galleryPhotoCrop(item, single) }),
+      ),
+    ),
+  });
+}
+function describeUpcomingSettings(sources, ownerId, days) {
+  const taskOptions = upcomingTaskOptions(sources.tasks, ownerId);
+  const categories = upcomingNycOptions(sources.nyc);
+  const tasks = sources.tasks && upcomingTaskSelection(sources.tasks, taskOptions);
+  const nyc = sources.nyc && upcomingNycSelection(sources.nyc, categories);
+  return {
+    summary: [
+      ...(tasks ? [`Tasks (${tasks})`] : []),
+      ...(nyc ? [`Around NYC (${sources.nyc.length ? nyc : 'all categories'})`] : []),
+      `${days} days`,
+    ],
+    groups: [
+      {
+        kind: 'tasks',
+        label: 'Tasks',
+        all: 'All HQ',
+        selection: tasks ?? '',
+        options: taskOptions.map(([value, label]) => ({ value: JSON.stringify(value), label })),
+      },
+      {
+        kind: 'nyc',
+        label: 'Around NYC',
+        all: 'All categories',
+        selection: nyc ?? '',
+        options: categories.map(({ id, name }) => ({ value: JSON.stringify(id), label: name })),
+      },
+    ],
   };
 }
