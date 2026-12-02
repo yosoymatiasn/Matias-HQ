@@ -955,6 +955,7 @@ function field(label, name, value = '', textarea = false) {
 dialog.addEventListener('close', () => {
   releaseDialogToast(dialog);
   if (!dialog.open) {
+    window.hqBridge?.closeActionDetailsView();
     finishLiveCardSettings?.();
     areaOrganizer = undefined;
   }

@@ -17,6 +17,14 @@ import type {
 } from '../domain/cards';
 
 declare global {
+  function createActionDetailsSession(
+    type: import('../domain/actions').ActionSource['type'],
+    areaId: string,
+    cardId: string,
+    id: string,
+    renderer: import('../state/action-details').ActionDetailsRenderer,
+  ): import('../state/action-details').ActionDetailsSession | null;
+  const dialog: HTMLDialogElement;
   function readActionButtonsTarget(
     host: HTMLElement,
   ): import('../state/action-buttons').ActionButtonsTarget | null;

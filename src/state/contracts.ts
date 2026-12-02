@@ -47,6 +47,11 @@ export interface LegacyRenderer {
 
 /** One workspace, immutable projections, explicit feature commands. */
 export interface HqBridge {
+  tryActionDetails(type: ActionSource['type'], areaId: string, cardId: string, id: string): boolean;
+  closeActionDetailsView(): void;
+  attachActionDetailsRenderer(
+    renderer: import('./action-details').ActionDetailsRenderer,
+  ): () => void;
   subscribe(listener: () => void): () => void;
   getActionButtonsTarget(host: HTMLElement): ActionButtonsTarget | null;
   getActionButtons(target: ActionButtonsTarget): ActionButtonsSnapshot | null;

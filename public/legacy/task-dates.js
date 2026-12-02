@@ -490,6 +490,9 @@ function moveAreaTask(areaId, cardId, destinationId, itemId, anchorId, edge) {
 }
 
 function editTaskDate(type, areaId, cardId, id) {
+  if (window.hqBridge?.tryActionDetails(type, areaId, cardId, id)) return;
+  const opening = actionDetailsOpening(type, areaId, cardId, id);
+  if (!opening) return;
   const item = collection(type, areaId, cardId)?.find((entry) => entry.id === id);
   if (!item) return;
   const routine = type === 'routine';
@@ -512,9 +515,6 @@ function editTaskDate(type, areaId, cardId, id) {
       .join('')}
   </select></label>`
     : '';
-  const originalNotes = item.notes ?? '';
-  const originalSpotify = item.spotify;
-  const albumWasFinished = Boolean(item.spotifyProgress?.finished);
   const rotations = routine ? readingRotationOptions() : [];
   const linksField = taskLinksField(item);
   const musicLabel = item.spotify?.startsWith('spotify:album:')
@@ -538,10 +538,6 @@ function editTaskDate(type, areaId, cardId, id) {
     ${musicField}
     ${additional}`,
     (fields) => {
-      const current = collection(type, areaId, cardId)?.find((entry) => entry.id === id);
-      if (!current) return false;
-      const text = fields.taskText.value.trim();
-      const destinationId = fields.taskDestination?.value;
       const schedule = readActionSchedule(fields);
       const scheduleError = editor.querySelector('[data-action-schedule-error]');
       scheduleError.textContent = schedule
@@ -552,51 +548,13 @@ function editTaskDate(type, areaId, cardId, id) {
         return false;
       }
       const links = readTaskLinks(editor);
-      const rotationValue = fields.readingRotation?.value;
-      const previousRotation = current.readingRotation;
-      const previousValue = previousRotation
-        ? JSON.stringify([previousRotation.areaId, previousRotation.cardId])
-        : '';
-      const rotation =
-        rotationValue &&
-        rotations
-          .flatMap((group) => group.rotations)
-          .find((option) => option.value === rotationValue);
-      if (rotationValue && rotationValue !== previousValue && !rotation) return false;
-      if (
-        destinationId &&
-        !portalById(areaId)?.cards.some(
-          (card) => card.type === 'tasks' && card.id === destinationId,
-        )
-      )
-        return false;
-      if (!text || !links) return false;
-      if (!updateMusicAttachment(current, fields.taskMusic.value)) {
+      if (!links) return false;
+      const result = commitActionDetails(opening, nativeActionDetailsDraft(fields, links));
+      if (!result.ok && result.field === 'music') {
         editor.querySelector('details:has([name="taskMusic"])').open = true;
         fields.taskMusic.focus();
-        return false;
       }
-      if (
-        fields.albumFinished &&
-        current.spotify === originalSpotify &&
-        fields.albumFinished.checked !== albumWasFinished
-      ) {
-        setMusicAlbumFinished(current, fields.albumFinished.checked);
-      }
-      current.text = text;
-      if (fields.taskNotes.value !== originalNotes)
-        updateTaskNotes(current, fields.taskNotes.value);
-      if (links.length) current.links = links;
-      else delete current.links;
-      if (routine && rotationValue !== undefined && rotationValue !== previousValue) {
-        if (rotation)
-          current.readingRotation = { areaId: rotation.areaId, cardId: rotation.cardId };
-        else delete current.readingRotation;
-        delete current.routineReadingPick;
-      }
-      updateActionSchedule(current, type, areaId, cardId, schedule);
-      snapshotTodayTask(current, type, areaId, cardId);
-      if (destinationId) moveAreaTask(areaId, cardId, destinationId, id);
+      return result.ok;
     },
     'Save changes',
     { secondaryAction: deleteAction },

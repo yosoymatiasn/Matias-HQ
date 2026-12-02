@@ -50,7 +50,34 @@
 
   /** @type {import('../../src/state/quick-date').QuickDateRenderer | undefined} */
   let quickDateRenderer;
+  /** @type {import('../../src/state/action-details').ActionDetailsRenderer | undefined} */
+  let actionDetailsRenderer;
+  /** @type {import('../../src/state/action-details').ActionDetailsSession | undefined} */
+  let actionDetailsSession;
+  function closeActionDetailsView() {
+    actionDetailsSession?.invalidate();
+    actionDetailsSession = undefined;
+    actionDetailsRenderer?.unmount();
+  }
   window.hqBridge = {
+    tryActionDetails(type, areaId, cardId, id) {
+      if (!actionDetailsRenderer) return false;
+      actionDetailsSession =
+        createActionDetailsSession(type, areaId, cardId, id, actionDetailsRenderer) ?? undefined;
+      return Boolean(actionDetailsSession);
+    },
+    closeActionDetailsView,
+    attachActionDetailsRenderer(next) {
+      actionDetailsSession?.close();
+      closeActionDetailsView();
+      actionDetailsRenderer = next;
+      return () => {
+        if (actionDetailsRenderer !== next) return;
+        actionDetailsSession?.close();
+        closeActionDetailsView();
+        actionDetailsRenderer = undefined;
+      };
+    },
     getActionButtonsTarget: readActionButtonsTarget,
     getActionButtons: readActionButtons,
     actionButton: runActionButton,

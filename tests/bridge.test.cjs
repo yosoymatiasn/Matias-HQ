@@ -889,3 +889,76 @@ test('quick date renderer replacement keeps the active renderer and supports nat
   assert.equal(hq.run('second'), 0);
   assert.equal(hq.run('window.hqBridge.mountQuickDate(form,session)'), false);
 });
+
+test('action details expose immutable drafts without freezing workspace data', () => {
+  const hq = openFixture();
+  hq.run("const opening=actionDetailsOpening('area-task','sandbox-example','tasks','submit');");
+  const opening = hq.run('opening');
+  assert.ok(Object.isFrozen(opening));
+  assert.ok(Object.isFrozen(opening.initial.links[0]));
+  assert.equal(hq.run('Object.isFrozen(state.areas[0].tasks[0])'), false);
+  assert.equal(hq.run('Object.isFrozen(state.areas[0].tasks[0].links)'), false);
+  assert.equal(hq.run("actionDetailsOpening('area-task','missing','tasks','submit')"), null);
+});
+
+test('action detail validation rejects invalid drafts without partial source writes', () => {
+  const hq = openFixture();
+  hq.run(
+    "const opening=actionDetailsOpening('area-task','sandbox-example','tasks','submit');const before=JSON.stringify(state);",
+  );
+  for (const [patch, field] of [
+    [{ schedule: { repeat: 'weekly', days: [] } }, 'schedule'],
+    [{ dueDate: '2026-02-30' }, 'schedule'],
+    [{ links: [{ name: 'Bad', url: 'javascript:alert(1)' }] }, 'links'],
+    [{ readingRotation: 'missing' }, 'rotation'],
+    [{ destinationId: 'missing' }, 'destination'],
+    [{ text: '   ' }, 'text'],
+    [{ music: 'https://open.spotify.com/playlist/37i9dQZF1DX4sWSpwq3LiO' }, 'music'],
+  ]) {
+    const result = hq.run(
+      `commitActionDetails(opening,{...opening.initial,text:'Changed',...${JSON.stringify(patch)}})`,
+    );
+    assert.equal(result.ok, false);
+    assert.equal(result.field, field);
+    assert.equal(hq.run('JSON.stringify(state)'), hq.run('before'));
+  }
+});
+
+test('action details copy draft data and preserve an untouched note changed elsewhere', () => {
+  const hq = openFixture();
+  hq.run(
+    "const opening=actionDetailsOpening('area-task','sandbox-example','tasks','submit');state.areas[0].tasks[0].notes='Later note';const draft={...opening.initial,text:'Changed',schedule:{repeat:'weekly',days:[1,3]},links:[{name:'Notes',url:'https://example.org/notes'}]};",
+  );
+  assert.equal(hq.run('commitActionDetails(opening,draft).ok'), true);
+  hq.run("draft.schedule.days.push(5);draft.links[0].name='Caller mutation';");
+  const task = hq.state().areas[0].tasks[0];
+  assert.equal(task.notes, 'Later note');
+  assert.deepEqual(task.schedule.days, [1, 3]);
+  assert.equal(task.links[0].name, 'Notes');
+  hq.run("state.restoreId='replaced';");
+  assert.equal(hq.run('commitActionDetails(opening,draft).field'), 'source');
+});
+
+test('action details sessions reject late commands after replacement, close and restore', () => {
+  const hq = openFixture();
+  hq.run(
+    "let session;let unmounts=0;const dispose=window.hqBridge.attachActionDetailsRenderer({mount(hosts,next){session=next;return ()=>true;},unmount(){unmounts++;}});editTaskDate('area-task','sandbox-example','tasks','submit');const oldSession=session;",
+  );
+  hq.run("portalEditor('Replacement','',null);");
+  assert.equal(hq.run('oldSession.commit(oldSession.opening.initial).ok'), false);
+  hq.run(
+    "editTaskDate('area-task','sandbox-example','tasks','submit');const restoredSession=session;state.restoreId='replaced';",
+  );
+  assert.equal(hq.run('restoredSession.commit(restoredSession.opening.initial).ok'), false);
+  const before = hq.state();
+  hq.run('restoredSession.remove(false)');
+  assert.deepEqual(hq.state(), before);
+  hq.run(
+    "editTaskDate('area-task','sandbox-example','tasks','submit');const closedSession=session;dispose();",
+  );
+  assert.equal(hq.run('closedSession.commit(closedSession.opening.initial).ok'), false);
+  assert.equal(hq.run('dialog.open'), false);
+  assert.ok(hq.run('unmounts') >= 3);
+  hq.run("editTaskDate('area-task','sandbox-example','tasks','submit');");
+  assert.match(hq.select('#fields').innerHTML, /name="taskText"/);
+});
