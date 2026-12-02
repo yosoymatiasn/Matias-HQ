@@ -47,6 +47,17 @@ export interface LegacyRenderer {
 
 /** One workspace, immutable projections, explicit feature commands. */
 export interface HqBridge {
+  getFocusPanelTarget(): import('./focus-panel').FocusPanelTarget;
+  getFocusPanel(
+    target: import('./focus-panel').FocusPanelTarget,
+  ): import('./focus-panel').FocusPanelSnapshot | null;
+  updateFocusIntention(target: import('./focus-panel').FocusPanelTarget, value: string): void;
+  flushFocusIntention(): void;
+  restoreFocusPanel(host: HTMLElement): void;
+  openFocusPicker(): void;
+  tryFocusDialog(mode: 'pick' | 'create', draft: string): boolean;
+  closeFocusDialogView(): void;
+  attachFocusDialogRenderer(renderer: import('./focus-dialog').FocusDialogRenderer): () => void;
   getFocusTarget(id: string): import('./focus').FocusTarget | null;
   getFocusRow(target: import('./focus').FocusTarget): import('./focus').FocusRowSnapshot | null;
   focusRowAction(target: import('./focus').FocusTarget, command: 'short' | 'edit'): boolean;

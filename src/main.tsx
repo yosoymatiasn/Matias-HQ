@@ -1,3 +1,4 @@
+import { mountFocusDialog } from './compat/mount-focus-dialog';
 import { mountFocusEditor } from './compat/mount-focus-editor';
 import { mountActionDetails } from './compat/mount-action-details';
 import { mountQuickDate } from './compat/mount-quick-date';
@@ -8,6 +9,7 @@ import { mountSettings } from './compat/mount-settings';
 // A temporary comparison/rollback path; this never changes saved preferences.
 const legacyOnly = new URLSearchParams(window.location.search).get('hq-legacy') === '1';
 if (!legacyOnly) {
+  const disposeFocusDialog = mountFocusDialog(window.hqBridge);
   const disposeFocusEditor = mountFocusEditor(window.hqBridge);
   const disposeActionDetails = mountActionDetails(window.hqBridge);
   const disposeQuickDate = mountQuickDate(window.hqBridge);
@@ -15,6 +17,7 @@ if (!legacyOnly) {
   const disposeCards = mountCards(window.hqBridge);
   const disposeSettings = mountSettings(window.hqBridge);
   import.meta.hot?.dispose(() => {
+    disposeFocusDialog();
     disposeFocusEditor();
     disposeActionDetails();
     disposeQuickDate();

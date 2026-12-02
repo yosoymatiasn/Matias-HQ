@@ -7,7 +7,7 @@ import type { HqBridge, LegacyRenderer } from '../state/contracts';
 import type { ActionRowTarget } from '../state/action-row';
 import { ActionRow } from '../features/actions/ActionRow';
 
-function focusedControl(host: HTMLElement) {
+export function focusedControl(host: HTMLElement) {
   const active = document.activeElement;
   if (!(active instanceof HTMLElement) || !host.contains(active)) return undefined;
   const field = active.closest<HTMLElement>('[data-task-field]')?.dataset.taskField;
@@ -35,7 +35,7 @@ export function actionRowsRenderer(bridge: HqBridge): LegacyRenderer {
       document
         .querySelectorAll<HTMLElement>('[data-action-row-view], [data-focus-row]')
         .forEach((host) => {
-          if (roots.has(host)) return;
+          if (roots.has(host) || host.closest('[data-react-focus-panel]')) return;
           const target = host.dataset.focusRow
             ? bridge.getFocusTarget(host.dataset.focusRow)
             : bridge.getActionRowTarget(host);

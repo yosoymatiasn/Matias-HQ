@@ -8,12 +8,20 @@ import { ActionLinks } from '../actions/ActionLinks';
 import { ActionTiming } from '../actions/ActionTiming';
 import { ActionReading } from '../actions/ActionReading';
 import { ActionMusicButton, ActionMusicProgress } from '../actions/ActionMusic';
-export function FocusRow({ bridge, target }: { bridge: HqBridge; target: FocusTarget }) {
+export function FocusRow({
+  bridge,
+  target,
+  withHost = false,
+}: {
+  bridge: HqBridge;
+  target: FocusTarget;
+  withHost?: boolean;
+}) {
   const read = useCallback(() => bridge.getFocusRow(target), [bridge, target]);
   const data = useSyncExternalStore(bridge.subscribe, read);
   if (!data) return null;
   const musicSource = data.source ?? target;
-  return (
+  const contents = (
     <>
       <span data-react-completion="" style={{ display: 'contents' }}>
         <ActionCompletion bridge={bridge} target={target} />
@@ -84,5 +92,23 @@ export function FocusRow({ bridge, target }: { bridge: HqBridge; target: FocusTa
         <ActionButtons bridge={bridge} target={data.buttons} />
       </div>
     </>
+  );
+  // During coexistence, the row can live in either a native list or the React Focus panel.
+  return withHost ? (
+    <li
+      className={`focus-priority${data.status === 'done' ? ' focus-priority-done' : ''}`}
+      data-focus-row={target.priorityId}
+      data-reorder-item={target.priorityId}
+      data-task-row={data.source?.type ?? 'focus'}
+      data-area={data.source?.areaId ?? ''}
+      data-card={data.source?.cardId ?? ''}
+      data-id={data.source?.itemId ?? target.priorityId}
+      data-inline-task-row={data.inline ? '' : undefined}
+      data-react-action-row=""
+    >
+      {contents}
+    </li>
+  ) : (
+    contents
   );
 }

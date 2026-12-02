@@ -71,7 +71,39 @@
     focusEditorSession = undefined;
     focusEditorRenderer?.unmount();
   }
+  /** @type {import('../../src/state/focus-dialog').FocusDialogRenderer | undefined} */
+  let focusDialogRenderer;
+  /** @type {import('../../src/state/focus-dialog').FocusDialogSession | undefined} */
+  let focusDialogSession;
+  function closeFocusDialogView() {
+    focusDialogSession?.invalidate();
+    focusDialogSession = undefined;
+    focusDialogRenderer?.unmount();
+  }
   window.hqBridge = {
+    getFocusPanelTarget: focusPanelTarget,
+    getFocusPanel: readFocusPanel,
+    updateFocusIntention,
+    flushFocusIntention: () => saveInlineEdits(),
+    restoreFocusPanel,
+    openFocusPicker: () => chooseTodayTask(),
+    tryFocusDialog(mode, draft) {
+      if (!focusDialogRenderer) return false;
+      focusDialogSession = createFocusDialogSession(mode, draft, focusDialogRenderer) ?? undefined;
+      return Boolean(focusDialogSession);
+    },
+    closeFocusDialogView,
+    attachFocusDialogRenderer(next) {
+      focusDialogSession?.close();
+      closeFocusDialogView();
+      focusDialogRenderer = next;
+      return () => {
+        if (focusDialogRenderer !== next) return;
+        focusDialogSession?.close();
+        closeFocusDialogView();
+        focusDialogRenderer = undefined;
+      };
+    },
     getFocusTarget: focusTarget,
     getFocusRow: readFocusRow,
     focusRowAction: runFocusRow,
@@ -400,6 +432,7 @@
       actionTextSnapshots.clear();
       completionSnapshots.clear();
       actionButtonsSnapshots.clear();
+      focusPanelSnapshots.clear();
       focusRowSnapshots.clear();
       actionRowSnapshots.clear();
       actionMusicSnapshots.clear();
@@ -427,6 +460,7 @@
         actionTextSnapshots.clear();
         completionSnapshots.clear();
         actionButtonsSnapshots.clear();
+        focusPanelSnapshots.clear();
         focusRowSnapshots.clear();
         actionRowSnapshots.clear();
         actionMusicSnapshots.clear();

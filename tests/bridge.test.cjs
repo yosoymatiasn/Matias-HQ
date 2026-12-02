@@ -1086,3 +1086,63 @@ test('Focus editor sessions reject replacement, day changes and disposal then re
   assert.equal(hq.run('commitFocusEditor(staleOpening,opening.initial).field'), 'source');
   assert.match(hq.select('#fields').innerHTML, /name="taskText"/);
 });
+
+test('Focus panel intention updates share the inline queue and reject replaced targets', () => {
+  const hq = openFixture();
+  hq.run('const target=focusPanelTarget();');
+  const first = hq.run('readFocusPanel(target)');
+  assert.equal(hq.run('readFocusPanel(target)'), first);
+  assert.ok(Object.isFrozen(first.priorities));
+  const saved = hq.storage.get(stateKey);
+  hq.run("updateFocusIntention(target,'One intention');");
+  assert.equal(hq.run('todayPlan().intention'), 'One intention');
+  assert.equal(hq.storage.get(stateKey), saved);
+  hq.run(
+    "const incoming=structuredClone(state);incoming.dayHistory[day()].plan.intention='Other tab';window.dispatch('storage',{key:KEY,newValue:JSON.stringify(incoming)});",
+  );
+  assert.equal(hq.run('todayPlan().intention'), 'One intention');
+  hq.run("saveInlineEdits();state.restoreId='replacement';updateFocusIntention(target,'Stale');");
+  assert.equal(hq.run('readFocusPanel(target)'), null);
+  assert.equal(hq.run('todayPlan().intention'), 'One intention');
+  assert.equal(hq.run("readFocusPanel({...focusPanelTarget(),day:'2000-01-01'})"), null);
+});
+
+test('Focus picker sessions retain immutable options and revalidate selections before linking', () => {
+  const hq = openFixture();
+  hq.run(`let session;const dispose=window.hqBridge.attachFocusDialogRenderer({mount(hosts,next){session=next;return ()=>true;},unmount(){}});
+    chooseTodayTask();const picker=session;const option=focusTaskChoices()[0];`);
+  assert.equal(hq.run('Object.isFrozen(picker.opening.choices[0])'), true);
+  assert.equal(hq.run('picker.pick(0)'), true);
+  assert.equal(hq.run('picker.pick(0)'), false);
+  hq.run('picker.switchMode("Draft");const creation=session;');
+  assert.equal(hq.run('picker.pick(1)'), false);
+  assert.equal(hq.run('creation.opening.draft'), 'Draft');
+  hq.run("portalEditor('Replacement','',null)");
+  assert.equal(hq.run("creation.create('Stale','')"), false);
+  hq.run("createTodayTask();const restored=session;state.restoreId='replaced';");
+  assert.equal(hq.run("restored.create('Stale','')"), false);
+  hq.run('dispose();');
+  assert.equal(hq.run('dialog.open'), false);
+  hq.run('createTodayTask();');
+  assert.match(hq.select('#fields').innerHTML, /name="taskList"/);
+});
+
+test('Focus creation validates destinations before writes and preserves source identity', () => {
+  const hq = openFixture();
+  const before = hq.state();
+  assert.equal(hq.run("commitFocusTaskCreation('  ','').ok"), false);
+  assert.equal(hq.run("commitFocusTaskCreation('Draft','missing').unavailable"), true);
+  assert.deepEqual(hq.state(), before);
+  hq.run(
+    `const selection=JSON.stringify(['area-task','sandbox-example','tasks']);commitFocusTaskCreation(' Created task ',selection);`,
+  );
+  assert.equal(hq.state().areas[0].tasks.at(-1).text, 'Created task');
+  assert.equal(
+    hq.run('todayPlan().priorities.at(-1).source.taskKey'),
+    hq.state().areas[0].tasks.at(-1).taskKey,
+  );
+  assert.equal(
+    hq.run('resolveTodayTask(todayPlan().priorities.at(-1).source).task.text'),
+    'Created task',
+  );
+});

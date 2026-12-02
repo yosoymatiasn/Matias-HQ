@@ -392,7 +392,7 @@ function focusPanel() {
   const lists = taskLists(state);
   const priorities = plan?.priorities ?? [];
   const intention = plan?.intention ?? '';
-  return `<section class="panel focus-panel" ${cardGridItemAttributes('dashboard:focus', 'left')} aria-labelledby="focus-title">
+  return `<section class="panel focus-panel" data-focus-panel ${cardGridItemAttributes('dashboard:focus', 'left')} aria-labelledby="focus-title">
     ${cardGridGripMarkup()}
     <div class="panel-head portal-card-head"><h2 id="focus-title">Today’s focus</h2></div>
     <div class="focus-intention">
@@ -412,17 +412,8 @@ ${esc(intention)}</textarea>
 }
 
 function chooseTodayTask(query = '') {
-  const choices = taskLists(state)
-    .flatMap((list) =>
-      list.items
-        .filter((task) => canAddTodayTask({ task, list }))
-        .map((task) => ({
-          source: todayTaskSource(list, task),
-          text: task.text,
-          area: list.name,
-        })),
-    )
-    .filter((option) => !todayPriorityFor(option.source));
+  if (window.hqBridge?.tryFocusDialog('pick', query)) return;
+  const choices = focusTaskChoices();
   const editor = portalEditor(
     'Add to Today’s Focus',
     `
@@ -470,50 +461,21 @@ function chooseTodayTask(query = '') {
 }
 
 function createTodayTask(draft = '') {
-  const listKey = (list) => JSON.stringify([list.type, list.areaId, list.cardId]);
-  const dashboard = (list) => list.areaId === DASHBOARD_PORTAL_ID;
-  const lists = taskLists(state).filter((list) => list.cardId);
-  const destinations = [...lists.filter(dashboard), ...lists.filter((list) => !dashboard(list))];
-  const options = destinations
-    .map((list) => {
-      const owner = dashboard(list) ? 'Dashboard' : list.name;
-      const label = `${owner} · ${list.cardName}`;
-      return `<option value="${esc(listKey(list))}">${esc(label)}</option>`;
-    })
+  if (window.hqBridge?.tryFocusDialog('create', draft)) return;
+  const options = focusTaskDestinations()
+    .map(({ value, label }) => `<option value="${esc(value)}">${esc(label)}</option>`)
     .join('');
   portalEditor(
     'New task in Focus',
     `
     ${field('Task', 'taskText', draft)}
     <label>Save to<select name="taskList">
-      ${lists.some(dashboard) ? '' : '<option value="">Dashboard · Tasks</option>'}
       ${options}
     </select></label>`,
     (fields) => {
-      const text = fields.taskText.value.trim();
-      if (!text || text.length > 250) return false;
-      const selection = fields.taskList.value;
-      const current = taskLists(state);
-      let list = selection
-        ? current.find((item) => listKey(item) === selection)
-        : current.find(dashboard);
-      if (!list && selection) {
-        toast('That task list is unavailable. Choose another list.');
-        createTodayTask(text);
-        return false;
-      }
-      if (!list) {
-        const card = makePortalCard('tasks', 'Tasks');
-        state.dashboard.cards.push(card);
-        list = {
-          type: 'area-task',
-          areaId: DASHBOARD_PORTAL_ID,
-          cardId: card.id,
-          name: portalCardLabel(card),
-          items: card.items,
-        };
-      }
-      linkTodayTask(list, appendTask(list.items, text));
+      const result = commitFocusTaskCreation(fields.taskText.value, fields.taskList.value);
+      if (result.unavailable) showUnavailableFocusDestination(result.text);
+      return result.ok;
     },
     'Create task',
     {
@@ -542,7 +504,7 @@ function moveTodayPriority(sourceId, targetId) {
 document.addEventListener('input', (event) => {
   const input = event.target;
   const date = input.dataset.todayIntention;
-  if (!date) return;
+  if (!date || input.dataset.reactFocusIntention !== undefined) return;
   const { value } = input;
   queueInlineEdit(`intention:${date}`, () => {
     getTodayPlan(date).intention = value;
@@ -551,12 +513,18 @@ document.addEventListener('input', (event) => {
 });
 
 document.addEventListener('focusout', (event) => {
-  if (event.target.dataset.todayIntention) saveInlineEdits();
+  if (event.target.dataset.todayIntention && event.target.dataset.reactFocusIntention === undefined)
+    saveInlineEdits();
 });
 
 document.addEventListener('keydown', (event) => {
   const input = event.target;
-  if (!input.dataset.todayIntention || event.isComposing) return;
+  if (
+    !input.dataset.todayIntention ||
+    input.dataset.reactFocusIntention !== undefined ||
+    event.isComposing
+  )
+    return;
   if (event.key !== 'Escape' && !(event.key === 'Enter' && (event.metaKey || event.ctrlKey)))
     return;
   event.preventDefault();

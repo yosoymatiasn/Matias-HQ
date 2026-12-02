@@ -17,6 +17,23 @@ import type {
 } from '../domain/cards';
 
 declare global {
+  function focusPanelTarget(): import('../state/focus-panel').FocusPanelTarget;
+  function readFocusPanel(
+    target: import('../state/focus-panel').FocusPanelTarget,
+  ): import('../state/focus-panel').FocusPanelSnapshot | null;
+  function updateFocusIntention(
+    target: import('../state/focus-panel').FocusPanelTarget,
+    value: string,
+  ): void;
+  function restoreFocusPanel(host: HTMLElement): void;
+  function saveInlineEdits(): void;
+  function chooseTodayTask(query?: string): void;
+  function createFocusDialogSession(
+    mode: 'pick' | 'create',
+    draft: string,
+    renderer: import('../state/focus-dialog').FocusDialogRenderer,
+  ): import('../state/focus-dialog').FocusDialogSession | null;
+  const focusPanelSnapshots: Map<string, unknown>;
   function focusTarget(id: string): import('../state/focus').FocusTarget | null;
   function readFocusRow(
     target: import('../state/focus').FocusTarget,
