@@ -32,6 +32,14 @@
     finish?.(options);
   }
 
+  /** @type {((options: import('../../src/state/action-text').FinishActionTextOptions) => void) | undefined} */
+  let actionTextEdit;
+  /** @param {import('../../src/state/action-text').FinishActionTextOptions} options */
+  function finishActionTextEdit(options = {}) {
+    const finish = actionTextEdit;
+    actionTextEdit = undefined;
+    finish?.(options);
+  }
   let sidebarActiveHref = '#home';
   /** @type {(() => void) | undefined} */
   let sidebarRenderer;
@@ -41,6 +49,18 @@
   }
 
   window.hqBridge = {
+    getActionSource: actionTextSource,
+    getActionText: readActionText,
+    commitActionText,
+    restoreActionText,
+    attachActionTextEdit(finish) {
+      finishTaskTextEdit();
+      actionTextEdit = finish;
+      return () => {
+        if (actionTextEdit === finish) actionTextEdit = undefined;
+      };
+    },
+    finishActionTextEdit,
     getTopBar: readTopBarSnapshot,
     getThemeLabel: () =>
       document.documentElement.dataset.theme === 'dark' ? 'Light mode' : 'Dark mode',
@@ -267,11 +287,13 @@
     notify,
     beforeRender() {
       finishTitleEdit({ rendering: true });
+      finishTaskTextEdit({ rendering: true });
       renderer?.unmount();
       noteSnapshots.clear();
       linkSnapshots.clear();
       readingSnapshots.clear();
       headerSnapshots.clear();
+      actionTextSnapshots.clear();
     },
     afterRender() {
       renderer?.mount();
@@ -279,18 +301,21 @@
     },
     attachRenderer(next) {
       finishTitleEdit({ rendering: true });
+      finishTaskTextEdit({ rendering: true });
       renderer?.unmount();
       renderer = next;
       next.mount();
       return () => {
         if (renderer !== next) return;
         finishTitleEdit({ rendering: true });
+        finishTaskTextEdit({ rendering: true });
         next.unmount();
         renderer = undefined;
         noteSnapshots.clear();
         linkSnapshots.clear();
         readingSnapshots.clear();
         headerSnapshots.clear();
+        actionTextSnapshots.clear();
       };
     },
   };

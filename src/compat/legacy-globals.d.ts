@@ -17,6 +17,26 @@ import type {
 } from '../domain/cards';
 
 declare global {
+  function actionTextSource(row: HTMLElement): import('../state/action-text').ActionSource | null;
+  function readActionText(
+    source: import('../state/action-text').ActionSource,
+  ): import('../state/action-text').ActionTextSnapshot | null;
+  function commitActionText(
+    source: import('../state/action-text').ActionSource,
+    field: import('../state/action-text').ActionTextField,
+    raw: string,
+    original: string,
+    rendering?: boolean,
+  ): boolean;
+  function restoreActionText(
+    host: HTMLElement,
+    source: import('../state/action-text').ActionSource,
+  ): void;
+  function finishTaskTextEdit(
+    options?: import('../state/action-text').FinishActionTextOptions,
+  ): void;
+  const actionTextSnapshots: Map<string, import('../state/action-text').ActionTextSnapshot>;
+
   function readTopBarSnapshot(host: HTMLElement): import('../state/page-chrome').TopBarSnapshot;
   function runTopBarAction(
     action: import('../state/page-chrome').TopBarAction,

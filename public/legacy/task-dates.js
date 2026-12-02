@@ -103,7 +103,7 @@ function usesInlineTaskEdit(type) {
 
 function taskRowText(item, inline, type, compactMusic = false) {
   const text = inline
-    ? taskTextEditor(item, 'text', type) + taskTextEditor(item, 'notes', type)
+    ? `<div data-action-text style="display: contents">${taskTextEditor(item, 'text', type)}${taskTextEditor(item, 'notes', type)}</div>`
     : taskRowTitle(item.text) + taskNotePreview(item);
   return text + taskLinksMarkup(item) + musicTaskProgressMarkup(item, compactMusic);
 }
@@ -170,6 +170,7 @@ function findInlineTaskRow(reference, origin) {
 }
 
 function syncTaskNotePreview(row, task) {
+  if (row.querySelector('[data-react-action-text]')) return;
   const preview = row.querySelector('.task-note-preview');
   if (!task.notes?.trim()) {
     (preview?.closest('[data-task-field]') ?? preview)?.remove();
@@ -187,6 +188,7 @@ function syncTaskNotePreview(row, task) {
 let taskTextEdit;
 
 function finishTaskTextEdit({ cancel = false, restoreFocus = false, rendering = false } = {}) {
+  window.hqBridge?.finishActionTextEdit({ cancel, restoreFocus, rendering });
   if (!taskTextEdit) return;
   const { row, editor, input, button, original, restoreId } = taskTextEdit;
   const { taskRow: type, area, card } = row.dataset;
@@ -213,42 +215,49 @@ function finishTaskTextEdit({ cancel = false, restoreFocus = false, rendering = 
   input.hidden = true;
   editor.removeAttribute('data-editing');
 
-  if (changed)
-    for (const current of document.querySelectorAll('[data-task-row]')) {
-      if (!sameTaskRow(current.dataset, row.dataset)) continue;
-      if (field === 'notes') syncTaskNotePreview(current, item);
-      else {
-        const title = current.querySelector('.task-row-title');
-        if (title) title.textContent = value;
-        current
-          .querySelector('[data-edit-task-text].task-row-title')
-          ?.setAttribute('aria-label', `Edit title of ${value}`);
-        current
-          .querySelector('[data-edit-task-text].task-note-preview')
-          ?.setAttribute('aria-label', `Edit note for ${value}`);
-        current
-          .querySelector('[data-inline-task-details]')
-          ?.setAttribute('aria-label', `${taskDetailsLabel(type)} for ${value}`);
-        current
-          .querySelector('input[type="checkbox"]')
-          ?.setAttribute('aria-label', `Complete ${value}`);
-        current
-          .querySelector('[data-focus-task]')
-          ?.setAttribute('aria-label', `Focus for today: ${value}`);
-        current
-          .querySelector('[data-remove-today]')
-          ?.setAttribute('aria-label', `Remove from Today’s Focus: ${value}`);
-      }
-    }
+  if (changed) syncTaskTextRows(row.dataset, item, field);
   if (restoreFocus)
     (button.isConnected ? button : row.querySelector('.task-row-title'))?.focus({
       preventScroll: true,
     });
 }
 
+function syncTaskTextRows(reference, item, field) {
+  for (const current of document.querySelectorAll('[data-task-row]')) {
+    if (!sameTaskRow(current.dataset, reference)) continue;
+    if (field === 'notes') syncTaskNotePreview(current, item);
+    else {
+      const title = current.querySelector('.task-row-title');
+      if (title && !title.closest('[data-react-action-text]')) title.textContent = item.text;
+      current
+        .querySelector(
+          '[data-action-text]:not([data-react-action-text]) [data-edit-task-text].task-row-title',
+        )
+        ?.setAttribute('aria-label', `Edit title of ${item.text}`);
+      current
+        .querySelector(
+          '[data-action-text]:not([data-react-action-text]) [data-edit-task-text].task-note-preview',
+        )
+        ?.setAttribute('aria-label', `Edit note for ${item.text}`);
+      current
+        .querySelector('[data-inline-task-details]')
+        ?.setAttribute('aria-label', `${taskDetailsLabel(reference.taskRow)} for ${item.text}`);
+      current
+        .querySelector('input[type="checkbox"]')
+        ?.setAttribute('aria-label', `Complete ${item.text}`);
+      current
+        .querySelector('[data-focus-task]')
+        ?.setAttribute('aria-label', `Focus for today: ${item.text}`);
+      current
+        .querySelector('[data-remove-today]')
+        ?.setAttribute('aria-label', `Remove from Today’s Focus: ${item.text}`);
+    }
+  }
+}
+
 document.addEventListener('click', (event) => {
   const button = event.target.closest('[data-edit-task-text]');
-  if (!button || event.defaultPrevented) return;
+  if (!button || event.defaultPrevented || button.closest('[data-react-action-text]')) return;
   const editor = button.parentElement;
   const row = editor.closest('[data-inline-task-row]');
   const item = taskAtRow(row.dataset);

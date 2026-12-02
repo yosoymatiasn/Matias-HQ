@@ -686,3 +686,73 @@ test('top bar commands preserve existing theme storage and reject stale page act
   hq.run("window.hqBridge.topBarAction('theme',topBarSource);");
   assert.equal(hq.state().preferences.appearance.mode, before);
 });
+
+test('action text snapshots are stable, source-bound and immutable', () => {
+  const hq = openFixture();
+  hq.run(
+    "const actionRow={dataset:{taskRow:'area-task',area:'sandbox-example',card:'tasks',id:state.areas[0].tasks[0].id}};const actionSource=window.hqBridge.getActionSource(actionRow);",
+  );
+  const source = hq.run('actionSource');
+  const first = hq.run('window.hqBridge.getActionText(actionSource)');
+  assert.ok(Object.isFrozen(source));
+  assert.ok(Object.isFrozen(first));
+  assert.equal(hq.run('window.hqBridge.getActionText(actionSource)'), first);
+  assert.equal(
+    hq.run(
+      "window.hqBridge.commitActionText(actionSource,'text','  Revised\\n title  ',window.hqBridge.getActionText(actionSource).text)",
+    ),
+    true,
+  );
+  assert.equal(hq.run('window.hqBridge.getActionText(actionSource).text'), 'Revised  title');
+  assert.notEqual(hq.run('window.hqBridge.getActionText(actionSource)'), first);
+  assert.notEqual(first.text, 'Revised  title');
+  assert.equal(
+    hq.run("window.hqBridge.getActionSource({dataset:{taskRow:'bad',area:'',card:'',id:''}})"),
+    null,
+  );
+});
+
+test('action text commands reject stale restore, changed identity, blank and oversized titles', () => {
+  const hq = openFixture();
+  hq.run(
+    "const actionSource=window.hqBridge.getActionSource({dataset:{taskRow:'area-task',area:'sandbox-example',card:'tasks',id:state.areas[0].tasks[0].id}});const originalText=state.areas[0].tasks[0].text;",
+  );
+  for (const raw of ['', '  \n ', 'x'.repeat(251)])
+    assert.equal(
+      hq.run(
+        `window.hqBridge.commitActionText(actionSource,'text',${JSON.stringify(raw)},originalText)`,
+      ),
+      false,
+    );
+  hq.run("state.areas[0].tasks[0].taskKey='replaced-source';");
+  assert.equal(
+    hq.run("window.hqBridge.commitActionText(actionSource,'text','Late',originalText)"),
+    false,
+  );
+  hq.run("state.restoreId='replacement-workspace';");
+  assert.equal(hq.run('window.hqBridge.getActionText(actionSource)'), null);
+});
+
+test('action text edits preserve schedules and publish failed-save notes with one session', () => {
+  const hq = openFixture();
+  hq.run(
+    "const actionSource=window.hqBridge.getActionSource({dataset:{taskRow:'area-task',area:'sandbox-example',card:'tasks',id:state.areas[0].tasks[0].id}});const beforeTask=JSON.stringify(state.areas[0].tasks[0]);let actionNotices=0;window.hqBridge.subscribe(()=>actionNotices++);",
+  );
+  const before = JSON.parse(hq.run('beforeTask'));
+  hq.run(
+    "window.hqBridge.commitActionText(actionSource,'text','New action',state.areas[0].tasks[0].text);",
+  );
+  const next = hq.state().areas[0].tasks[0];
+  assert.deepEqual({ ...next, text: before.text }, before);
+  const saved = hq.storage.get(stateKey);
+  hq.run(
+    "localStorage.setItem=()=>{throw new Error('Synthetic quota')};window.hqBridge.commitActionText(actionSource,'notes','  Updated note  ',state.areas[0].tasks[0].notes);",
+  );
+  assert.equal(hq.run('window.hqBridge.getActionText(actionSource).notes'), 'Updated note');
+  assert.equal(hq.storage.get(stateKey), saved);
+  assert.equal(hq.run('actionNotices'), 2);
+  hq.run(
+    'let finished=0;window.hqBridge.attachActionTextEdit(()=>finished++);window.hqBridge.attachActionTextEdit(()=>finished++);finishTaskTextEdit();finishTaskTextEdit();',
+  );
+  assert.equal(hq.run('finished'), 2);
+});

@@ -1,3 +1,4 @@
+import { actionTextRenderer } from './mount-action-text';
 import { pageChromeRenderer } from './mount-page-chrome';
 import { CardHeader } from '../components/cards/CardHeader';
 import { flushSync } from 'react-dom';
@@ -11,10 +12,12 @@ import type { CardSource, HqBridge } from '../state/contracts';
 /** Each host belongs to legacy rendering; only its contents belong to React. */
 export function mountCards(bridge: HqBridge) {
   const roots = new Map<HTMLElement, Root>();
+  const actions = actionTextRenderer(bridge);
   const chrome = pageChromeRenderer(bridge);
   return bridge.attachRenderer({
     mount() {
       chrome.mount();
+      actions.mount();
       document.querySelectorAll<HTMLElement>('[data-react-header]').forEach((host) => {
         if (roots.has(host)) return;
         const { owner, card, pin, headerVariant } = host.dataset;
@@ -63,6 +66,7 @@ export function mountCards(bridge: HqBridge) {
     },
     unmount() {
       chrome.unmount();
+      actions.unmount();
       roots.forEach((root, host) => {
         root.unmount();
         delete host.dataset.reactOwned;

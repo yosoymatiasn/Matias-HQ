@@ -1,4 +1,10 @@
 import type {
+  ActionSource,
+  ActionTextField,
+  ActionTextSnapshot,
+  FinishActionTextOptions,
+} from './action-text';
+import type {
   TopBarSnapshot,
   PortalTabsSnapshot,
   TopBarAction,
@@ -35,6 +41,18 @@ export interface LegacyRenderer {
 /** One workspace, immutable projections, explicit feature commands. */
 export interface HqBridge {
   subscribe(listener: () => void): () => void;
+  getActionSource(row: HTMLElement): ActionSource | null;
+  getActionText(source: ActionSource): ActionTextSnapshot | null;
+  commitActionText(
+    source: ActionSource,
+    field: ActionTextField,
+    raw: string,
+    original: string,
+    rendering?: boolean,
+  ): boolean;
+  restoreActionText(host: HTMLElement, source: ActionSource): void;
+  attachActionTextEdit(finish: (options: FinishActionTextOptions) => void): () => void;
+  finishActionTextEdit(options?: FinishActionTextOptions): void;
   getTopBar(host: HTMLElement): TopBarSnapshot;
   getThemeLabel(): string;
   topBarAction(action: TopBarAction, source: TopBarSnapshot, opener?: HTMLElement): void;
