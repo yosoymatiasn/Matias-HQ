@@ -59,4 +59,22 @@ function linksFixture() {
   return fixture;
 }
 
-module.exports = { migrationFixture, linksFixture };
+function readingFixture() {
+  const fixture = migrationFixture();
+  fixture.dashboard.cards.push({
+    id: 'reading-pin',
+    type: 'pinned',
+    areaId: 'sandbox-example',
+    cardId: 'reading',
+  });
+  fixture.areas[0].cards.push({
+    id: 'empty-reading',
+    type: 'reading',
+    title: 'Reading shelf',
+    items: [],
+    readingPickId: '',
+    tabId: 'references',
+  });
+  return fixture;
+}
+module.exports = { migrationFixture, linksFixture, readingFixture };

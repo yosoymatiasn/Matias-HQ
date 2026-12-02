@@ -1,8 +1,29 @@
 // Only the classic runtime entry points used by the checked compatibility adapter.
 // Other legacy files are still covered by runtime validators and regression tests.
-import type { CardOwnerV1, CardMetadataV1, LinksCardV1, LinkV1 } from '../domain/cards';
+import type {
+  CardOwnerV1,
+  CardMetadataV1,
+  LinksCardV1,
+  LinkV1,
+  ReadingCardV1,
+  ReadingItemV1,
+  ReadingAction,
+  ReadingCopy,
+} from '../domain/cards';
 
 declare global {
+  function readingCardAt(ownerId: string, cardId: string): ReadingCardV1 | undefined;
+  function currentReading(card: ReadingCardV1): ReadingItemV1 | undefined;
+  function readingLocale(ownerId: string): 'en' | 'es';
+  function readingMeta(item: ReadingItemV1, locale: 'en' | 'es'): string;
+  const readingCopy: Record<'en' | 'es', ReadingCopy>;
+  function readingCardAction(
+    ownerId: string,
+    cardId: string,
+    action: ReadingAction,
+    itemId?: string,
+    pinId?: string,
+  ): void;
   function portalById(ownerId: string): CardOwnerV1 | undefined;
   function portalCardLabel(card: CardMetadataV1): string;
   function portalCardItems(owner: CardOwnerV1, card: LinksCardV1): LinkV1[];

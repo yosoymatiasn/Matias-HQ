@@ -10,6 +10,12 @@
   const linkSnapshots = new Map();
   /** @type {import('../../src/state/contracts').LegacyRenderer | undefined} */
   let renderer;
+  /** @type {Map<string, import('../../src/domain/cards').ReadingSnapshot>} */
+  const readingSnapshots = new Map();
+  const readingLabels = Object.freeze({
+    en: Object.freeze({ ...readingCopy.en }),
+    es: Object.freeze({ ...readingCopy.es }),
+  });
 
   function notify() {
     for (const listener of [...listeners]) listener();
@@ -103,11 +109,57 @@
         return;
       editPortalLink(source.ownerId, source.cardId, linkId);
     },
+    getReading(source) {
+      const card = readingCardAt(source.ownerId, source.cardId);
+      if (!card) return null;
+      const key = JSON.stringify([source.ownerId, source.cardId]);
+      const previous = readingSnapshots.get(key);
+      const selected = currentReading(card);
+      const locale = readingLocale(source.ownerId);
+      const item = selected
+        ? {
+            id: selected.id,
+            title: selected.title,
+            url: selected.url,
+            meta: readingMeta(selected, locale),
+            hasText: Boolean(selected.text),
+          }
+        : null;
+      const total = card.items.length;
+      const unread = card.items.filter((entry) => !entry.read).length;
+      const label = portalCardLabel(card);
+      if (
+        previous &&
+        previous.label === label &&
+        previous.total === total &&
+        previous.unread === unread &&
+        previous.item?.id === item?.id &&
+        previous.item?.title === item?.title &&
+        previous.item?.url === item?.url &&
+        previous.item?.meta === item?.meta &&
+        previous.item?.hasText === item?.hasText
+      )
+        return previous;
+      const next = Object.freeze({
+        source: Object.freeze({ ...source }),
+        label,
+        total,
+        unread,
+        copy: readingLabels[locale],
+        item: item ? Object.freeze(item) : null,
+      });
+      readingSnapshots.set(key, next);
+      return next;
+    },
+    readingAction(source, action, itemId, pinId) {
+      readingCardAction(source.ownerId, source.cardId, action, itemId, pinId);
+    },
     notify,
     beforeRender() {
       renderer?.unmount();
       noteSnapshots.clear();
       linkSnapshots.clear();
+      readingSnapshots.clear();
     },
     afterRender() {
       renderer?.mount();
@@ -123,6 +175,7 @@
         renderer = undefined;
         noteSnapshots.clear();
         linkSnapshots.clear();
+        readingSnapshots.clear();
       };
     },
   };

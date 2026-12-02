@@ -2,6 +2,7 @@ import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 import { NotesCard } from '../features/notes/NotesCard';
+import { ReadingCard } from '../features/reading/ReadingCard';
 import { LinksCard } from '../features/links/LinksCard';
 import type { CardSource, HqBridge } from '../state/contracts';
 
@@ -16,7 +17,7 @@ export function mountCards(bridge: HqBridge) {
         if (
           owner === undefined ||
           card === undefined ||
-          !['notes', 'links'].includes(reactCard ?? '')
+          !['notes', 'links', 'reading'].includes(reactCard ?? '')
         )
           return;
         const source: CardSource = Object.freeze({ ownerId: owner, cardId: card });
@@ -28,6 +29,8 @@ export function mountCards(bridge: HqBridge) {
           root.render(
             reactCard === 'notes' ? (
               <NotesCard bridge={bridge} source={source} />
+            ) : reactCard === 'reading' ? (
+              <ReadingCard bridge={bridge} source={source} />
             ) : (
               <LinksCard bridge={bridge} source={source} />
             ),

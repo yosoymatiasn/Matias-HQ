@@ -356,7 +356,7 @@ function renderReadingCard(areaId, card, head) {
   const locale = readingLocale(areaId);
   const copy = readingCopy[locale];
   const item = currentReading(card);
-  return `${head()}<div class="reading-rotation-content" data-reading-area="${esc(areaId)}" data-reading-card="${esc(card.id)}">
+  return `${head()}<div data-react-card="reading" data-owner="${esc(areaId)}" data-card="${esc(card.id)}" style="display: contents"><div class="reading-rotation-content" data-reading-area="${esc(areaId)}" data-reading-card="${esc(card.id)}">
     ${
       item
         ? `<div class="reading-rotation-pick">
@@ -371,7 +371,7 @@ function renderReadingCard(areaId, card, head) {
         : `<div class="reading-rotation-empty"><p>${card.items.length ? copy.caughtUp : copy.empty}</p>
       <button type="button" class="text-button" data-reading-action="${card.items.length ? 'manage' : 'add'}">${card.items.length ? copy.manage : copy.add}</button></div>`
     }
-  </div>`;
+  </div></div>`;
 }
 
 function readingDocument(areaId, card, item, fromPool = false) {
@@ -548,23 +548,18 @@ function editReading(areaId, card, item) {
   editor.querySelector('[name="readingTitle"]').focus();
 }
 
-document.addEventListener('click', (event) => {
-  const button = event.target.closest('button[data-reading-action]');
-  const rotation = button?.closest('[data-reading-card]');
-  if (!rotation) return;
-  const { readingArea: areaId, readingCard: cardId } = rotation.dataset;
+// Shared source command for React cards and the temporary vanilla renderer.
+function readingCardAction(areaId, cardId, action, itemId, owner) {
   const card = readingCardAt(areaId, cardId);
   if (!card) return;
-  const action = button.dataset.readingAction;
   const item = currentReading(card);
   if (action === 'manage') return editReadingPool(areaId, card);
   if (action === 'add') return editReading(areaId, card);
-  if (!item || (button.dataset.readingItem && button.dataset.readingItem !== item.id)) return;
+  if (!item || (itemId && itemId !== item.id)) return;
   if (action === 'open') return readingDocument(areaId, card, item);
   if (action === 'another') card.readingPickId = nextUnreadReading(card, item).id;
   else if (action === 'read') setReadingRead(card, item, true);
   else return;
-  const owner = rotation.closest('[data-dashboard-pin]')?.dataset.dashboardPin;
   save();
   render();
   const refreshed = [...document.querySelectorAll('[data-reading-card]')].find(
@@ -577,6 +572,20 @@ document.addEventListener('click', (event) => {
     refreshed?.querySelector(`[data-reading-action="${action}"]`) ??
     refreshed?.querySelector('[data-reading-action]')
   )?.focus({ preventScroll: true });
+}
+
+document.addEventListener('click', (event) => {
+  if (event.target.closest('[data-react-owned]')) return;
+  const button = event.target.closest('button[data-reading-action]');
+  const rotation = button?.closest('[data-reading-card]');
+  if (!rotation) return;
+  readingCardAction(
+    rotation.dataset.readingArea,
+    rotation.dataset.readingCard,
+    button.dataset.readingAction,
+    button.dataset.readingItem,
+    rotation.closest('[data-dashboard-pin]')?.dataset.dashboardPin,
+  );
 });
 
 function validRoutineReading(item) {

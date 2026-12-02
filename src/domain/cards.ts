@@ -47,17 +47,10 @@ export interface PinnedCardV1 {
 export type CardV1 =
   | NotesCardV1
   | LinksCardV1
+  | ReadingCardV1
   | PinnedCardV1
   | (CardMetadataV1 & {
-      type:
-        | 'tasks'
-        | 'routine'
-        | 'photos'
-        | 'reading'
-        | 'upcoming'
-        | 'music-favorites'
-        | 'facts'
-        | 'moments';
+      type: 'tasks' | 'routine' | 'photos' | 'upcoming' | 'music-favorites' | 'facts' | 'moments';
     });
 
 /** The card-facing part of an Area, person, Dashboard or Pinboard owner. */
@@ -89,4 +82,46 @@ export interface LinksSnapshot extends CardSnapshot {
   readonly compact: boolean;
   readonly layout: 'list' | 'grid';
   readonly items: readonly LinkSnapshot[];
+}
+
+export interface ReadingItemV1 {
+  id: string;
+  title: string;
+  source: string;
+  kind: string;
+  minutes: string;
+  url: string;
+  text?: string;
+  read?: boolean;
+}
+
+export interface ReadingCardV1 extends CardMetadataV1 {
+  type: 'reading';
+  items: ReadingItemV1[];
+  readingPickId?: string;
+  offset?: number;
+}
+
+export type ReadingAction = 'open' | 'read' | 'another' | 'manage' | 'add';
+export interface ReadingCopy {
+  readonly read: string;
+  readonly mark: string;
+  readonly another: string;
+  readonly empty: string;
+  readonly caughtUp: string;
+  readonly manage: string;
+  readonly add: string;
+}
+export interface ReadingPickSnapshot {
+  readonly id: string;
+  readonly title: string;
+  readonly meta: string;
+  readonly url: string;
+  readonly hasText: boolean;
+}
+export interface ReadingSnapshot extends CardSnapshot {
+  readonly copy: ReadingCopy;
+  readonly item: ReadingPickSnapshot | null;
+  readonly total: number;
+  readonly unread: number;
 }

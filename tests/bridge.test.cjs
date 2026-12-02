@@ -167,3 +167,73 @@ test('link projections follow media changes and settings without changing stored
     'data:image/jpeg;base64,AQ==',
   );
 });
+
+test('Reading projections are frozen, cached and contain only the selected presentation', () => {
+  const hq = openFixture();
+  const get = () =>
+    hq.run("window.hqBridge.getReading({ownerId:'sandbox-example',cardId:'reading'})");
+  const first = get();
+  assert.ok(Object.isFrozen(first));
+  assert.ok(Object.isFrozen(first.item));
+  assert.ok(Object.isFrozen(first.copy));
+  assert.equal(first.item.id, 'scene-note');
+  assert.equal(first.item.hasText, true);
+  assert.equal(first.item.meta, 'Practice note · 2 min');
+  assert.equal(Object.hasOwn(first.item, 'text'), false);
+  hq.run("window.hqBridge.updateNote('sandbox-example','notes','Unrelated')");
+  assert.equal(get(), first);
+  hq.run("readingCardAt('sandbox-example','reading').items[0].minutes='3'");
+  assert.equal(get().item.meta, 'Practice note · 3 min');
+  assert.equal(first.item.meta, 'Practice note · 2 min');
+  const spanish = hq.run("window.hqBridge.getReading({ownerId:'spanish',cardId:'cuentos'})");
+  assert.equal(spanish.copy.read, 'Leer');
+  assert.match(spanish.item.meta, /min aprox/);
+  assert.equal(hq.run("window.hqBridge.getReading({ownerId:'missing',cardId:'reading'})"), null);
+});
+
+test('Reading commands rotate once, reject stale items and preserve persisted read progress', () => {
+  const hq = openFixture();
+  hq.run(
+    "window.hqBridge.readingAction({ownerId:'sandbox-example',cardId:'reading'},'another','scene-note')",
+  );
+  assert.equal(hq.run("currentReading(readingCardAt('sandbox-example','reading')).id"), 'script');
+  hq.run(
+    "window.hqBridge.readingAction({ownerId:'sandbox-example',cardId:'reading'},'read','scene-note')",
+  );
+  assert.equal(
+    hq.run("readingCardAt('sandbox-example','reading').items.filter(item=>item.read).length"),
+    0,
+  );
+  hq.run(
+    "window.hqBridge.readingAction({ownerId:'sandbox-example',cardId:'reading'},'read','script')",
+  );
+  const reopened = openHq(hq.storage);
+  const view = reopened.run(
+    "window.hqBridge.getReading({ownerId:'sandbox-example',cardId:'reading'})",
+  );
+  assert.equal(view.item.id, 'scene-note');
+  assert.equal(view.unread, 1);
+});
+
+test('routine completion and restore reach the same Reading snapshot without new stored fields', async () => {
+  const hq = openFixture();
+  hq.run(`
+    const rotation = readingCardAt('sandbox-example','reading');
+    const routineStep = {id:'reading-step',text:'Read',readingRotation:{areaId:'sandbox-example',cardId:'reading'}};
+    completeRoutineReading(routineStep,day()); save();
+  `);
+  assert.equal(
+    hq.run("window.hqBridge.getReading({ownerId:'sandbox-example',cardId:'reading'}).item.id"),
+    'script',
+  );
+  const backup = JSON.parse(await hq.export());
+  const card = backup.data.areas[0].cards.find((card) => card.id === 'reading');
+  assert.equal(card.items[0].read, true);
+  assert.equal(Object.hasOwn(card, 'copy'), false);
+  const restored = openFixture();
+  await restored.restore(JSON.stringify(backup));
+  assert.equal(
+    restored.run("window.hqBridge.getReading({ownerId:'sandbox-example',cardId:'reading'}).unread"),
+    1,
+  );
+});
