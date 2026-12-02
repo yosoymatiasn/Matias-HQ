@@ -1,0 +1,1500 @@
+const defaultBackgroundMusic = 'spotify:playlist:37i9dQZF1DX3SiCzCxMDOH';
+const spotifyReferencePattern = /^spotify:(track|album|playlist):([a-zA-Z0-9]{22})$/;
+const musicSessionKey = 'personal-hq-music-session-v1';
+const musicBackgroundSessionKey = 'personal-hq-music-background-v1';
+const musicDockOpenKey = 'personal-hq-music-dock-open-v1';
+const spotifyAddressHelp = 'Open HQ at its HTTPS address or on 127.0.0.1 to connect Spotify.';
+const musicDock = document.querySelector('#music-dock');
+const musicDetails = musicDock.querySelector('#music-details');
+const musicSettings = document.querySelector('#music-settings');
+const musicSeek = musicDock.querySelector('[data-music-seek]');
+const musicAutoplay = musicDock.querySelector('[data-music-autoplay]');
+let spotifySdk;
+let musicDevice;
+let musicPlayback;
+let musicStateTime = 0;
+let musicPreview;
+let musicSelection;
+let musicResume;
+let musicStarting;
+let musicRestore;
+let musicBusy = false;
+let musicMessage = '';
+let musicFallbackUri;
+let musicPending;
+let musicAlbumEndTimer;
+let musicFinishedSelection;
+let musicAutoplaySelection;
+let musicAlbumPause;
+let musicSkippedTrack;
+let musicSeeking;
+const musicAlbumOrder = new Map();
+
+function spotifyReference(value) {
+  if (typeof value !== 'string') return;
+  const input = value.trim();
+  if (spotifyReferencePattern.test(input)) return input;
+  try {
+    const url = new URL(input);
+    if (url.origin !== 'https://open.spotify.com' || url.username || url.password) return;
+    const path = url.pathname.replace(/^\/user\/[^/]+\/(?=playlist\/)/, '/');
+    const match = path.match(
+      /^\/(?:intl-[a-z-]+\/)?(track|album|playlist)\/([a-zA-Z0-9]{22})\/?$/i,
+    );
+    if (match) return `spotify:${match[1].toLowerCase()}:${match[2]}`;
+  } catch {}
+}
+
+function spotifyLink(reference) {
+  const match = spotifyReferencePattern.exec(reference ?? '');
+  return match ? `https://open.spotify.com/${match[1]}/${match[2]}` : '';
+}
+
+function validMusicFavorite(track) {
+  return (
+    /^spotify:track:/.test(track.id) &&
+    spotifyReferencePattern.test(track.id) &&
+    typeof track.title === 'string' &&
+    Boolean(track.title.trim()) &&
+    track.title.length <= 250 &&
+    typeof track.artist === 'string' &&
+    track.artist.length <= 250
+  );
+}
+
+function favoriteFromPlayback(playback) {
+  const track = playback?.track_window?.current_track;
+  const id = spotifyReference(track?.uri);
+  if (!id?.startsWith('spotify:track:')) return;
+  const title = track.name?.trim().slice(0, 250) || 'Spotify track';
+  const artist = (track.artists ?? [])
+    .map((artist) => artist.name)
+    .filter(Boolean)
+    .join(', ')
+    .slice(0, 250);
+  return { id, title, artist };
+}
+
+function musicFavoritesCard() {
+  for (const portal of [state.dashboard, ...state.areas]) {
+    const card = portal.cards.find((card) => card.type === 'music-favorites');
+    if (card) return card;
+  }
+}
+
+function placeMusicFavorites(track) {
+  const currentArea = currentPortalId();
+  portalEditor(
+    'Place Favorites',
+    `<label>Add the Favorites card to
+    <select name="favoriteDestination">
+      <option value="${DASHBOARD_PORTAL_ID}">Dashboard</option>
+      ${state.areas.map((area) => `<option value="${esc(area.id)}"${area.id === currentArea ? ' selected' : ''}>${esc(area.name)}</option>`).join('')}
+    </select>
+  </label>`,
+    (fields) => {
+      const destination = fields.favoriteDestination.value;
+      const portal = portalById(destination);
+      if (destination !== DASHBOARD_PORTAL_ID && !state.areas.includes(portal)) return false;
+      const existing = musicFavoritesCard();
+      if (existing) {
+        if (!existing.items.some((item) => item.id === track.id)) existing.items.unshift(track);
+        return;
+      }
+      const card = makePortalCard('music-favorites', 'Favorites', [track]);
+      const tab =
+        destination === currentPortalId() ? activePortalTab(portal) : portalCardTabs(portal)[0];
+      if (tab) card.tabId = tab.id;
+      portal.cards.unshift(card);
+    },
+    'Save track',
+  );
+}
+
+function toggleCurrentMusicFavorite() {
+  const track = favoriteFromPlayback(musicPlayback);
+  if (!track) return;
+  const card = musicFavoritesCard();
+  if (!card) return placeMusicFavorites(track);
+  if (card.items.some((item) => item.id === track.id)) return removeMusicFavorite(card, track.id);
+  card.items.unshift(track);
+  save();
+  render();
+  if (storageOK) toast('Saved to Favorites.');
+}
+
+function removeMusicFavorite(card, id, areaId) {
+  if (!card) return false;
+  const findCard = () =>
+    areaId
+      ? portalById(areaId)?.cards.find(
+          (entry) => entry.id === card.id && entry.type === 'music-favorites',
+        )
+      : [state.dashboard, ...state.areas]
+          .flatMap((portal) => portal.cards)
+          .find((entry) => entry.id === card.id && entry.type === 'music-favorites');
+  return removeListItem(() => findCard()?.items, id, 'Track', {
+    removed: 'Removed from Favorites.',
+    restored: 'Restored to Favorites.',
+  });
+}
+
+function syncMusicFavoriteButton() {
+  const track = favoriteFromPlayback(musicPlayback);
+  const button = musicDock.querySelector('[data-music-action="favorite"]');
+  button.hidden = !track;
+  const card = musicFavoritesCard();
+  const saved = track && card?.items.some((item) => item.id === track.id);
+  if (card) button.removeAttribute('aria-haspopup');
+  else button.setAttribute('aria-haspopup', 'dialog');
+  button.setAttribute('aria-pressed', String(Boolean(saved)));
+  button.querySelector('[data-music-favorite-label]').textContent = saved
+    ? 'Saved to Favorites'
+    : 'Save to Favorites';
+  button.setAttribute(
+    'aria-label',
+    saved ? 'Saved to Favorites. Remove from Favorites' : 'Save to Favorites',
+  );
+  button.title = saved ? 'Remove from Favorites' : 'Save to Favorites';
+}
+
+function renderMusicFavorites(card, portalId) {
+  if (!card.items.length)
+    return '<p class="empty">Save a track from the Spotify player to keep it here.</p>';
+  return `<ul class="music-favorite-list">${card.items
+    .map(
+      (track) => `<li>
+    <button type="button" class="music-favorite-track" data-play-music="${esc(track.id)}" data-music-label="${esc(track.title)}"
+      aria-label="Play ${esc(track.title)}${track.artist ? ` by ${esc(track.artist)}` : ''}">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 11 7-11 7z"/></svg>
+      <span><strong>${esc(track.title)}</strong>${track.artist ? `<small>${esc(track.artist)}</small>` : ''}</span>
+    </button>
+    <button type="button" class="portal-icon-button row-remove music-favorite-remove" data-remove-music-favorite="${esc(track.id)}"
+      data-favorite-area="${esc(portalId)}" data-favorite-card="${esc(card.id)}" aria-label="Remove ${esc(track.title)} from Favorites" title="Remove from Favorites"></button>
+  </li>`,
+    )
+    .join('')}</ul>`;
+}
+
+function musicTaskField(task) {
+  return `<label>Spotify song or album
+    <input type="text" inputmode="url" name="taskMusic" maxlength="400" value="${esc(spotifyLink(task.spotify))}" placeholder="Paste a Spotify link">
+  </label>${
+    task.spotify?.startsWith('spotify:album:')
+      ? `<label class="task-album-finished">
+    <input type="checkbox" name="albumFinished"${task.spotifyProgress?.finished ? ' checked' : ''}> Album finished
+  </label>`
+      : ''
+  }`;
+}
+
+function updateMusicAttachment(task, value) {
+  const input = value.trim();
+  const reference = spotifyReference(input);
+  if (input && !/^spotify:(album|track):/.test(reference ?? '')) {
+    toast('Paste a Spotify song or album link.');
+    return false;
+  }
+  if (reference !== task.spotify) delete task.spotifyProgress;
+  if (reference) task.spotify = reference;
+  else delete task.spotify;
+  return true;
+}
+
+function musicTaskButton(task) {
+  if (!task?.spotify) return '';
+  const { text, label, playing } = musicTaskButtonState(task);
+  return `<button type="button" class="task-music-button" data-play-music="${esc(task.spotify)}"
+    data-music-task="${esc(task.id)}" data-music-label="${esc(task.text)}"
+    ${playing ? 'data-music-playing' : ''} aria-label="${esc(label)}" title="${esc(label)}">${text}</button>`;
+}
+
+function musicTaskIsPlaying(id, reference) {
+  return (
+    musicSelection?.taskId === id &&
+    musicSelection?.uri === reference &&
+    musicPlayback?.paused === false &&
+    !musicRestore?.failed &&
+    playbackMatchesMusic(musicPlayback, reference)
+  );
+}
+
+function albumBookmarkMatches(reference, bookmark) {
+  const order = musicAlbumOrder.get(reference);
+  return !order?.complete || Boolean(bookmark?.albumTrack || order.indices.has(bookmark?.track));
+}
+
+function savedMusicTaskBookmark(task) {
+  const bookmark = task?.spotifyProgress;
+  if (bookmark?.finished || (bookmark && albumBookmarkMatches(task.spotify, bookmark)))
+    return bookmark;
+}
+
+function musicTaskBookmark(task) {
+  const saved = savedMusicTaskBookmark(task);
+  if (
+    musicSelection?.taskId !== task.id ||
+    musicSelection?.uri !== task.spotify ||
+    musicStarting ||
+    musicRestore ||
+    !playbackMatchesMusic(musicPlayback, task.spotify)
+  )
+    return saved;
+  return playbackMusicBookmark(task.spotify, saved) ?? saved;
+}
+
+function musicTaskProgressLabel(task, bookmark) {
+  if (bookmark.finished) return 'Album finished';
+  if (!task.spotify.startsWith('spotify:album:')) return '';
+  const order = bookmark.albumTrack ? `Track ${bookmark.albumTrack} of ${bookmark.albumTotal}` : '';
+  return [order, bookmark.title].filter(Boolean).join(' · ');
+}
+
+function musicTaskProgressMarkup(task, compact) {
+  if (!task.spotify) return '';
+  const bookmark = musicTaskBookmark(task);
+  return `<div class="task-listening-progress${compact ? ' task-listening-compact' : ''}" data-task-listening-progress${bookmark ? '' : ' hidden'}>
+    <span class="task-listening-track" data-listening-track>${bookmark ? esc(musicTaskProgressLabel(task, bookmark)) : ''}</span>
+    <progress aria-label="Track position" max="${bookmark?.duration ?? 1}" value="${bookmark?.position ?? 0}"${bookmark?.finished ? ' hidden' : ''}></progress>
+    <span class="task-listening-time" data-listening-time>${musicTaskElapsed(bookmark)}</span>
+  </div>`;
+}
+
+function musicTaskElapsed(bookmark) {
+  return bookmark && !bookmark.finished
+    ? `${musicTime(bookmark.position)} / ${musicTime(bookmark.duration)}`
+    : '';
+}
+
+function syncMusicTaskProgress(row, task) {
+  const progress = row?.querySelector('[data-task-listening-progress]');
+  if (!progress) return;
+  const bookmark = musicTaskBookmark(task);
+  progress.hidden = !bookmark;
+  if (!bookmark) return;
+  const track = progress.querySelector('[data-listening-track]');
+  const label = musicTaskProgressLabel(task, bookmark);
+  if (track.textContent !== label) track.textContent = label;
+  const meter = progress.querySelector('progress');
+  meter.hidden = Boolean(bookmark.finished);
+  meter.max = bookmark.duration ?? 1;
+  meter.value = bookmark.position ?? 0;
+  const time = progress.querySelector('[data-listening-time]');
+  const elapsed = musicTaskElapsed(bookmark);
+  if (time.textContent !== elapsed) time.textContent = elapsed;
+}
+
+function musicTaskButtonState(task) {
+  if (musicTaskIsPlaying(task.id, task.spotify)) {
+    return { text: 'Pause', label: `Pause ${task.text}`, playing: true };
+  }
+  const bookmark = savedMusicTaskBookmark(task);
+  if (bookmark?.finished) return { text: 'Replay', label: `Replay ${task.text}` };
+  return bookmark
+    ? {
+        text: 'Resume',
+        label: `Resume ${task.text} · ${bookmark.title || 'Track'} at ${musicTime(bookmark.position)}`,
+      }
+    : { text: 'Play', label: `Play on Spotify: ${task.text}` };
+}
+
+function syncMusicTaskButton(button, task) {
+  const { text, label, playing } = musicTaskButtonState(task);
+  if (button.textContent !== text) button.textContent = text;
+  if (button.title !== label) {
+    button.title = label;
+    button.setAttribute('aria-label', label);
+  }
+  button.toggleAttribute('data-music-playing', Boolean(playing));
+  syncMusicTaskProgress(button.closest('[data-task-row]'), task);
+}
+
+function syncPlayingTaskButtons() {
+  for (const button of document.querySelectorAll('[data-music-task]')) {
+    const { musicTask: id, playMusic: reference } = button.dataset;
+    if (!button.hasAttribute('data-music-playing') && musicSelection?.taskId !== id) continue;
+    const task = findMusicTask(id, reference);
+    if (task) syncMusicTaskButton(button, task);
+  }
+}
+
+function validMusicBookmark(bookmark) {
+  return Boolean(
+    bookmark &&
+    /^spotify:track:/.test(bookmark.track) &&
+    spotifyReferencePattern.test(bookmark.track) &&
+    Number.isSafeInteger(bookmark.position) &&
+    Number.isSafeInteger(bookmark.duration) &&
+    bookmark.position >= 0 &&
+    bookmark.position <= bookmark.duration &&
+    bookmark.duration > 0 &&
+    typeof bookmark.title === 'string' &&
+    bookmark.title.length <= 250 &&
+    (bookmark.finished === undefined ||
+      (bookmark.finished === true &&
+        bookmark.position === bookmark.duration &&
+        Number.isSafeInteger(bookmark.albumTrack) &&
+        bookmark.albumTrack === bookmark.albumTotal)) &&
+    ((bookmark.albumTrack === undefined && bookmark.albumTotal === undefined) ||
+      (Number.isSafeInteger(bookmark.albumTrack) &&
+        Number.isSafeInteger(bookmark.albumTotal) &&
+        bookmark.albumTrack > 0 &&
+        bookmark.albumTrack <= bookmark.albumTotal)),
+  );
+}
+
+function validMusicTaskBookmark(reference, bookmark) {
+  if (reference?.startsWith('spotify:album:')) {
+    return (
+      validMusicBookmark(bookmark) ||
+      (bookmark?.finished === true && Object.keys(bookmark).length === 1)
+    );
+  }
+  return validMusicBookmark(bookmark) && !bookmark.finished && reference === bookmark.track;
+}
+
+function readMusicSession(key = musicSessionKey) {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(key));
+    if (
+      saved &&
+      typeof saved.uri === 'string' &&
+      spotifyReferencePattern.test(saved.uri) &&
+      validMusicBookmark(saved.bookmark) &&
+      (!saved.uri.startsWith('spotify:track:') || saved.uri === saved.bookmark.track) &&
+      typeof saved.label === 'string' &&
+      typeof saved.playing === 'boolean' &&
+      Number.isFinite(saved.updated) &&
+      (saved.taskId === undefined || typeof saved.taskId === 'string') &&
+      (saved.autoplay === undefined || typeof saved.autoplay === 'boolean')
+    )
+      return saved;
+  } catch {}
+}
+
+function setMusicAlbumFinished(task, finished) {
+  if (finished) task.spotifyProgress = { finished: true };
+  else delete task.spotifyProgress;
+  if (musicSelection?.taskId === task.id && musicSelection.uri === task.spotify) {
+    musicSelection = musicPlayback ? { uri: task.spotify, label: task.text } : undefined;
+    musicResume = undefined;
+    musicFinishedSelection = undefined;
+    musicAutoplaySelection = undefined;
+    clearMusicRestore();
+    watchMusicAlbumEnd();
+    syncMusicDock();
+  }
+  const saved = readMusicSession();
+  if (saved?.taskId === task.id && saved.uri === task.spotify) {
+    try {
+      sessionStorage.removeItem(musicSessionKey);
+    } catch {}
+  }
+}
+
+function findMusicTaskSource(id, reference) {
+  if (!id) return;
+  const matches = (item) => item.id === id && item.spotify === reference;
+  for (const list of taskLists(state)) {
+    const task = list.items.find(matches);
+    if (task) return { list, task };
+  }
+}
+
+function findMusicTask(id, reference) {
+  return findMusicTaskSource(id, reference)?.task;
+}
+
+function playbackMatchesMusic(playback, reference) {
+  const track = playback?.track_window?.current_track;
+  if (!track || !reference) return false;
+  if (reference.startsWith('spotify:track:')) return track.uri === reference;
+  if (reference.startsWith('spotify:album:')) {
+    const context = playback.context?.uri;
+    if (context && context !== reference) return false;
+    if (track.album?.uri === reference || musicAlbumTrackNumber(reference, track)) return true;
+    return context === reference && !track.album?.uri;
+  }
+  return (
+    playback.context?.uri === reference ||
+    (!playback.context?.uri && track.album?.uri === reference)
+  );
+}
+
+function musicNotesSelection() {
+  if (
+    musicPending ||
+    !musicSelection?.taskId ||
+    !(musicResume || finishedMusicTask() || playbackMatchesMusic(musicPlayback, musicSelection.uri))
+  )
+    return;
+  return musicSelection;
+}
+
+function syncMusicTaskContext() {
+  const selection = musicNotesSelection();
+  const source = selection && findMusicTaskSource(selection.taskId, selection.uri);
+  musicDock.querySelector('[data-music-action="notes"]').hidden = !source;
+  const context = musicDock.querySelector('[data-music-task-context]');
+  context.hidden = !source;
+  const isAlbum = Boolean(source && selection.uri.startsWith('spotify:album:'));
+  const canAutoplay =
+    isAlbum && Boolean(musicResume || playbackMatchesMusic(musicPlayback, selection.uri));
+  musicDock.querySelector('[data-music-autoplay-option]').hidden = !canAutoplay;
+  musicAutoplay.checked = Boolean(canAutoplay && musicAutoplaySelection === selection);
+  musicAutoplay.disabled = musicBusy || Boolean(musicRestore) || !canAutoplay;
+  const bookmark = isAlbum && musicTaskBookmark(source.task);
+  const trackPosition = musicDock.querySelector('[data-music-album-track]');
+  const number =
+    !bookmark?.finished && bookmark?.albumTrack
+      ? `Track ${bookmark.albumTrack} of ${bookmark.albumTotal}`
+      : '';
+  if (trackPosition.textContent !== number) trackPosition.textContent = number;
+  trackPosition.hidden = !number;
+  if (!source) return;
+  const link = context.querySelector('a');
+  if (link.textContent !== source.task.text) link.textContent = source.task.text;
+  link.href = source.list.href ?? DASHBOARD_PORTAL_ID;
+}
+
+function currentMusicPosition() {
+  const duration = musicPlayback?.duration ?? 0;
+  const elapsed = musicPlayback?.paused === false ? performance.now() - musicStateTime : 0;
+  return Math.round(Math.max(0, Math.min(duration, (musicPlayback?.position ?? 0) + elapsed)));
+}
+
+function musicAlbumTrackNumber(reference, track) {
+  const indices = musicAlbumOrder.get(reference)?.indices;
+  return indices?.get(track?.uri) ?? indices?.get(track?.linked_from?.uri);
+}
+
+function playbackMusicBookmark(reference, previous) {
+  const track = musicPlayback?.track_window?.current_track;
+  const bookmark = {
+    track: track?.uri,
+    title: (track?.name ?? '').slice(0, 250),
+    position: currentMusicPosition(),
+    duration: musicPlayback?.duration,
+  };
+  const order = musicAlbumOrder.get(reference);
+  const trackNumber = musicAlbumTrackNumber(reference, track);
+  if (trackNumber) {
+    bookmark.albumTrack = trackNumber;
+    bookmark.albumTotal = order.total;
+  } else if (previous?.albumTrack && previous.track === bookmark.track) {
+    bookmark.albumTrack = previous.albumTrack;
+    bookmark.albumTotal = previous.albumTotal;
+  }
+  if (validMusicBookmark(bookmark)) return bookmark;
+}
+
+function loadVisibleMusicAlbumOrders() {
+  if (!spotifyConnection?.refreshToken || sandboxPreview) return;
+  for (const {
+    dataset: { musicTask, playMusic },
+  } of document.querySelectorAll('[data-music-task]')) {
+    if (!playMusic.startsWith('spotify:album:')) continue;
+    const bookmark = findMusicTask(musicTask, playMusic)?.spotifyProgress;
+    if (bookmark && !bookmark.finished && !bookmark.albumTrack) void loadMusicAlbumOrder(playMusic);
+  }
+}
+
+function loadMusicAlbumOrder(reference) {
+  if (!reference?.startsWith('spotify:album:') || sandboxPreview) return;
+  const cached = musicAlbumOrder.get(reference);
+  if (cached && (cached.complete || cached.pending || cached.retryAfter > Date.now()))
+    return cached.pending;
+  const order = { indices: new Map(), tracks: [], total: 0 };
+  musicAlbumOrder.set(reference, order);
+  order.pending = fetchMusicAlbumOrder(reference, order);
+  return order.pending;
+}
+
+async function fetchMusicAlbumOrder(reference, order) {
+  try {
+    const token = await spotifyAccessToken();
+    const id = reference.slice('spotify:album:'.length);
+    let offset = 0;
+    do {
+      const url = `https://api.spotify.com/v1/albums/${id}/tracks?limit=50&offset=${offset}`;
+      const response = await fetch(url, {
+        headers: { Authorization: 'Bearer ' + token },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!response.ok) break;
+      const { items, total } = await response.json();
+      if (
+        !Array.isArray(items) ||
+        !items.length ||
+        !Number.isSafeInteger(total) ||
+        total < offset + items.length
+      )
+        break;
+      order.total = total;
+      items.forEach((track, index) => {
+        const number = offset + index + 1;
+        if (track?.uri) {
+          order.indices.set(track.uri, number);
+          order.tracks.push({
+            uri: track.uri,
+            title: track.name,
+            duration: track.duration_ms,
+            number,
+          });
+        }
+        if (track?.linked_from?.uri) order.indices.set(track.linked_from.uri, number);
+      });
+      offset += items.length;
+    } while (offset < order.total);
+    order.complete = order.total > 0 && offset === order.total;
+  } catch {
+    // A track title and position are still available from the player.
+  }
+  delete order.pending;
+  if (!order.complete) order.retryAfter = Date.now() + 60_000;
+  else recoverMusicAlbumBookmarks(reference, order);
+  if (musicSelection?.uri === reference) {
+    rememberMusicPosition(true);
+    syncPlayingTaskButtons();
+    syncMusicTaskContext();
+    watchMusicAlbumEnd();
+  }
+}
+
+function recoverMusicAlbumBookmarks(reference, order) {
+  let changed = false;
+  for (const { items } of taskLists(state)) {
+    for (const task of items) {
+      if (task.spotify !== reference) continue;
+      const bookmark = task.spotifyProgress;
+      if (!bookmark || bookmark.finished || bookmark.albumTrack) continue;
+      let albumTrack = order.indices.get(bookmark.track);
+      let track = bookmark.track;
+      if (!albumTrack && bookmark.title) {
+        const matches = order.tracks.filter(
+          (entry) =>
+            entry.title === bookmark.title && Math.abs(entry.duration - bookmark.duration) <= 2000,
+        );
+        if (matches.length === 1) {
+          albumTrack = matches[0].number;
+          track = matches[0].uri;
+        }
+      }
+      if (!albumTrack) continue;
+      task.spotifyProgress = { ...bookmark, track, albumTrack, albumTotal: order.total };
+      changed = true;
+    }
+  }
+  if (changed) save();
+  for (const button of document.querySelectorAll('[data-music-task]')) {
+    if (button.dataset.playMusic !== reference) continue;
+    const task = findMusicTask(button.dataset.musicTask, reference);
+    if (task) syncMusicTaskButton(button, task);
+  }
+}
+
+function rememberMusicPosition(writeTask = false) {
+  if (!musicPlayback || musicStarting || musicRestore) return;
+  const track = musicPlayback.track_window?.current_track;
+  const context = musicPlayback.context?.uri;
+  const selection = playbackMatchesMusic(musicPlayback, musicSelection?.uri)
+    ? musicSelection
+    : {
+        uri:
+          spotifyReferencePattern.test(context ?? '') &&
+          playbackMatchesMusic(musicPlayback, context)
+            ? context
+            : track?.uri,
+        label: (track?.name ?? '').slice(0, 250),
+      };
+  const task = writeTask && findMusicTask(selection.taskId, selection.uri);
+  const bookmark = playbackMusicBookmark(selection.uri, task?.spotifyProgress);
+  if (!bookmark) return;
+  saveMusicSession(selection, bookmark, musicPlayback.paused === false);
+  if (!task) return;
+  const previous = task.spotifyProgress;
+  if (
+    previous?.track === bookmark.track &&
+    previous.position === bookmark.position &&
+    previous.albumTrack === bookmark.albumTrack &&
+    previous.albumTotal === bookmark.albumTotal &&
+    !previous.finished
+  )
+    return;
+  writeMusicTaskBookmark(task, bookmark);
+}
+
+function writeMusicTaskBookmark(task, bookmark) {
+  task.spotifyProgress = bookmark;
+  save();
+  for (const button of document.querySelectorAll('[data-music-task]')) {
+    if (button.dataset.musicTask !== task.id || button.dataset.playMusic !== task.spotify) continue;
+    syncMusicTaskButton(button, task);
+  }
+}
+
+function saveMusicSession(selection, bookmark, playing) {
+  const snapshot = {
+    ...selection,
+    bookmark,
+    updated: Date.now(),
+    playing,
+    autoplay: selection === musicAutoplaySelection && !bookmark.finished,
+  };
+  try {
+    const serialized = JSON.stringify(snapshot);
+    sessionStorage.setItem(musicSessionKey, serialized);
+    if (selection.uri === backgroundMusic() && !selection.taskId)
+      sessionStorage.setItem(musicBackgroundSessionKey, serialized);
+  } catch {}
+}
+
+function clearMusicRestore() {
+  clearTimeout(musicRestore?.timer);
+  musicRestore = undefined;
+}
+
+function verifyMusicRestore(playback) {
+  const restore = musicRestore;
+  if (
+    !restore ||
+    !playbackMatchesMusic(playback, restore.selection.uri) ||
+    playback.track_window.current_track.uri !== restore.bookmark.track ||
+    !Number.isFinite(playback.position)
+  )
+    return;
+  if (playback.position >= restore.position - 2500) {
+    clearMusicRestore();
+    musicMessage = '';
+    return;
+  }
+  if (restore.seekIssued || restore.failed || playback.disallows?.seeking) return;
+  restore.seekIssued = true;
+  musicMessage = 'Restoring your saved position…';
+  restore.device.player.seek(restore.position).catch(() => {
+    if (musicRestore !== restore) return;
+    restore.failed = true;
+    musicStatus('Spotify didn’t reach the saved position. Use Resume to try again.');
+  });
+}
+
+function finishedMusicTask() {
+  return (
+    !musicPlayback &&
+    !musicResume &&
+    findMusicTask(musicSelection?.taskId, musicSelection?.uri)?.spotifyProgress?.finished
+  );
+}
+
+function finalMusicAlbumTrack() {
+  if (
+    musicPlayback?.paused !== false ||
+    musicStarting ||
+    musicRestore ||
+    musicSeeking ||
+    !musicSelection?.taskId
+  )
+    return;
+  const { uri, taskId } = musicSelection;
+  const track = musicPlayback.track_window?.current_track;
+  if (
+    !track ||
+    track.uri === musicSkippedTrack ||
+    !uri.startsWith('spotify:album:') ||
+    !playbackMatchesMusic(musicPlayback, uri)
+  )
+    return;
+  const task = findMusicTask(taskId, uri);
+  if (!task) return;
+  const bookmark = playbackMusicBookmark(uri, task.spotifyProgress);
+  if (
+    bookmark?.albumTrack &&
+    bookmark.albumTrack === bookmark.albumTotal &&
+    (musicAlbumOrder.get(uri)?.complete || task.spotifyProgress?.track === bookmark.track)
+  )
+    return { task, bookmark };
+}
+
+function watchMusicAlbumEnd() {
+  clearTimeout(musicAlbumEndTimer);
+  const final = finalMusicAlbumTrack();
+  const device = musicDevice;
+  if (!final || !device?.id) return;
+  const playback = musicPlayback;
+  // The SDK's state-change event can arrive late. Check the device at the expected end too.
+  musicAlbumEndTimer = setTimeout(
+    async () => {
+      try {
+        const latest = await device.player.getCurrentState();
+        if (
+          latest &&
+          musicDevice === device &&
+          musicPlayback === playback &&
+          finalMusicAlbumTrack()
+        )
+          updateMusicPlayback(latest);
+      } catch {}
+    },
+    Math.max(350, final.bookmark.duration - final.bookmark.position),
+  );
+}
+
+function finishMusicAlbum(playback) {
+  const final = playback && finalMusicAlbumTrack();
+  if (!final || final.bookmark.duration - final.bookmark.position > 1200) return false;
+  const nextTrack = playback.track_window?.current_track;
+  if (!nextTrack || !Number.isFinite(playback.position)) return false;
+  const matching = playbackMatchesMusic(playback, musicSelection.uri);
+  const sameTrack = nextTrack.uri === final.bookmark.track;
+  const previousTracks = playback.track_window.previous_tracks ?? [];
+  const followedFinalTrack =
+    !sameTrack && previousTracks.some((track) => track.uri === final.bookmark.track);
+  const startedOver =
+    playback.position < 1200 && playback.position + 1200 < final.bookmark.position;
+  const reachedEnd = playback.paused && sameTrack && playback.position >= final.bookmark.duration;
+  const wentPastEnd =
+    followedFinalTrack || (startedOver && (!matching || !sameTrack || playback.paused));
+  if (!reachedEnd && !wentPastEnd) return false;
+
+  const selection = musicSelection;
+  const device = musicDevice;
+  const bookmark = { ...final.bookmark, position: final.bookmark.duration, finished: true };
+  musicFinishedSelection = selection;
+  musicPlayback = undefined;
+  musicPreview = undefined;
+  musicMessage = '';
+  saveMusicSession(selection, bookmark, false);
+  writeMusicTaskBookmark(final.task, bookmark);
+  if (musicAutoplaySelection === selection) {
+    updateMusicPlayback(playback);
+    return true;
+  }
+  if (playback.paused === false && device?.id) {
+    musicAlbumPause = device.player
+      .pause()
+      .catch(() => {
+        if (musicDevice !== device || musicSelection !== selection) return;
+        musicFinishedSelection = undefined;
+        musicSelection = undefined;
+        updateMusicPlayback(playback);
+        musicStatus('Album finished. Spotify couldn’t pause playback.');
+      })
+      .finally(() => {
+        musicAlbumPause = undefined;
+      });
+  }
+  syncMusicDock();
+  return true;
+}
+
+function backgroundMusic() {
+  return state.preferences.music?.background ?? defaultBackgroundMusic;
+}
+
+function backgroundMusicLabel() {
+  return backgroundMusic() === defaultBackgroundMusic ? 'Café jazz' : 'Background playlist';
+}
+
+function showMusicDock(open) {
+  musicDock.classList.toggle('music-open', open);
+  musicDetails.hidden = !open;
+  if (!sandboxPreview) {
+    try {
+      sessionStorage.setItem(musicDockOpenKey, open ? '1' : '0');
+    } catch {}
+  }
+  const toggle = musicDock.querySelector('[data-music-action="expand"]');
+  toggle.setAttribute('aria-expanded', String(open));
+  toggle.setAttribute('aria-label', open ? 'Hide music controls' : 'Show music controls');
+  toggle.title = open ? 'Hide music controls' : 'Show music controls';
+  for (const control of musicDock.querySelectorAll('.music-skip'))
+    control.hidden = !open || !musicPlayback;
+  if (open) syncMusicProgress();
+}
+
+function musicTime(milliseconds) {
+  const seconds = Math.floor(milliseconds / 1000);
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+function syncMusicProgress() {
+  const saved = musicResume?.bookmark;
+  const duration = musicPlayback?.duration ?? saved?.duration;
+  const row = musicDock.querySelector('[data-music-progress]');
+  row.hidden = Boolean(musicPending) || !(duration > 0);
+  musicSeek.disabled =
+    row.hidden || !musicPlayback || musicBusy || musicPlayback.disallows?.seeking === true;
+  if (row.hidden || musicDetails.hidden) return;
+  const position = musicPreview ?? (musicPlayback ? currentMusicPosition() : saved.position);
+  musicSeek.max = String(Math.ceil(duration / 1000));
+  if (musicPreview === undefined) musicSeek.value = String(Math.floor(position / 1000));
+  musicSeek.style.setProperty('--music-position', `${(100 * position) / duration}%`);
+  musicSeek.setAttribute('aria-valuetext', `${musicTime(position)} of ${musicTime(duration)}`);
+  musicDock.querySelector('[data-music-elapsed]').textContent = musicTime(position);
+  musicDock.querySelector('[data-music-duration]').textContent = musicTime(duration);
+}
+
+function updateMusicPlayback(playback) {
+  if (musicStarting) {
+    const track = playback?.track_window?.current_track;
+    const expectedTrack = musicStarting.bookmark?.track;
+    if (
+      playbackMatchesMusic(playback, musicStarting.selection.uri) &&
+      (!expectedTrack || track.uri === expectedTrack)
+    ) {
+      musicStarting.playback = playback;
+    }
+    return;
+  }
+  if (musicFinishedSelection && musicFinishedSelection === musicSelection) {
+    const track = playback?.track_window?.current_track;
+    const finalTrack = findMusicTask(musicSelection.taskId, musicSelection.uri)?.spotifyProgress
+      ?.track;
+    if (
+      musicAutoplaySelection !== musicSelection ||
+      playback?.paused !== false ||
+      !track ||
+      track.uri === finalTrack
+    ) {
+      syncMusicDock();
+      return;
+    }
+    // Spotify can report the album end and the next track in separate updates.
+    musicSelection = { uri: track.uri, label: track.name };
+    musicFinishedSelection = undefined;
+    musicAutoplaySelection = undefined;
+  }
+  clearTimeout(musicAlbumEndTimer);
+  if (finishMusicAlbum(playback)) return;
+  const trackChanged =
+    musicPlayback?.track_window?.current_track?.uri !== playback?.track_window?.current_track?.uri;
+  if (trackChanged) musicPreview = undefined;
+  if (trackChanged || (musicSkippedTrack && playback?.position < 1200))
+    musicSkippedTrack = undefined;
+  if (
+    !playback ||
+    (playbackMatchesMusic(musicPlayback, musicSelection?.uri) &&
+      !playbackMatchesMusic(playback, musicSelection.uri))
+  )
+    rememberMusicPosition(true);
+  musicPlayback = playback;
+  musicStateTime = performance.now();
+  if (playback) {
+    musicResume = undefined;
+    verifyMusicRestore(playback);
+    if (!playback.paused && !musicRestore && !musicPending) musicMessage = '';
+    if (musicSelection?.taskId && playbackMatchesMusic(playback, musicSelection.uri))
+      void loadMusicAlbumOrder(musicSelection.uri);
+    rememberMusicPosition(trackChanged || playback.paused);
+  }
+  watchMusicAlbumEnd();
+  syncMusicDock();
+}
+
+function musicArtworkUrl(track) {
+  const source = track?.album?.images?.[0]?.url;
+  if (typeof source === 'string' && source.startsWith('https://')) return source;
+}
+
+function syncMusicDock() {
+  const track = !musicPending && musicPlayback?.track_window?.current_track;
+  const paused = Boolean(musicPending) || musicPlayback?.paused !== false;
+  const resume = !musicPending && Boolean(musicResume || musicRestore?.failed);
+  const finished = !musicPending && finishedMusicTask();
+  const idle = !musicPending && !musicSelection && !track;
+  const action = finished
+    ? 'Replay album'
+    : idle
+      ? `Play ${backgroundMusicLabel()}`
+      : resume
+        ? 'Resume music'
+        : paused
+          ? 'Play music'
+          : 'Pause music';
+  const play = musicDock.querySelector('[data-music-action="toggle"]');
+  play.classList.toggle('is-playing', !paused && !resume);
+  play.title = action;
+  play.setAttribute('aria-label', action);
+  play.disabled =
+    musicBusy ||
+    (!musicPending &&
+      !musicRestore?.failed &&
+      musicPlayback?.disallows?.[paused ? 'resuming' : 'pausing'] === true);
+  const choice = musicSelection?.uri;
+  const title = musicDock.querySelector('[data-music-title]');
+  title.textContent =
+    musicPending?.label ||
+    track?.name ||
+    musicResume?.bookmark.title ||
+    musicSelection?.label ||
+    backgroundMusicLabel();
+  title.title = title.textContent;
+  const secondary = musicDock.querySelector('[data-music-secondary]');
+  secondary.textContent =
+    track?.artists?.map((artist) => artist.name).join(', ') ||
+    (finished
+      ? 'Album finished'
+      : idle
+        ? 'Background music'
+        : resume
+          ? `Resume at ${musicTime((musicResume?.bookmark ?? musicRestore.bookmark).position)}`
+          : (musicPending ?? musicSelection)?.taskId
+            ? 'Listening task'
+            : 'Spotify');
+  const artwork = musicDock.querySelector('[data-music-artwork]');
+  const source = musicArtworkUrl(track);
+  if (source && artwork.getAttribute('src') !== source) {
+    artwork.hidden = false;
+    artwork.src = source;
+  } else if (!source) {
+    artwork.hidden = true;
+    artwork.removeAttribute('src');
+  }
+  const status = musicDock.querySelector('[data-music-status]');
+  if (status.textContent !== musicMessage) status.textContent = musicMessage;
+  status.hidden = !musicMessage;
+  const link = musicDock.querySelector('[data-music-link]');
+  link.href =
+    spotifyLink(musicPending?.uri ?? (musicMessage ? (musicFallbackUri ?? choice) : track?.uri)) ||
+    spotifyLink(choice ?? backgroundMusic());
+  const settings = musicDock.querySelector('[data-music-action="settings"]');
+  const canConnect = !spotifyConnection?.refreshToken && supportsSpotifySignIn();
+  settings.querySelector('[data-music-connect-label]').hidden = !canConnect;
+  settings.querySelector('[data-music-settings-icon]').hidden = canConnect;
+  const settingsLabel = canConnect ? 'Connect Spotify' : 'Music settings';
+  settings.setAttribute('aria-label', settingsLabel);
+  settings.title = settingsLabel;
+  const background = musicDock.querySelector('[data-music-action="background"]');
+  background.textContent =
+    backgroundMusic() === defaultBackgroundMusic ? 'Back to jazz' : 'Background music';
+  const selected = musicPending?.uri ?? choice;
+  background.hidden = !selected || selected === backgroundMusic();
+  background.disabled = musicBusy;
+  syncMusicTaskContext();
+  syncMusicFavoriteButton();
+  syncPlayingTaskButtons();
+  for (const control of musicDock.querySelectorAll('.music-skip')) {
+    const direction = control.dataset.musicAction === 'next' ? 'next' : 'prev';
+    control.hidden = musicDetails.hidden || !track;
+    control.disabled = musicBusy || musicPlayback?.disallows?.[`skipping_${direction}`] === true;
+  }
+  syncMusicProgress();
+}
+
+function musicStatus(message = '') {
+  musicMessage = message;
+  syncMusicDock();
+}
+
+function loadSpotifySdk() {
+  if (window.Spotify?.Player) return Promise.resolve();
+  spotifySdk ??= new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    const timeout = setTimeout(fail, 15_000);
+    function fail() {
+      clearTimeout(timeout);
+      script.remove();
+      reject(Error('Could not load the Spotify player.'));
+    }
+    window.onSpotifyWebPlaybackSDKReady = () => {
+      clearTimeout(timeout);
+      resolve();
+    };
+    script.onerror = fail;
+    script.src = 'https://sdk.scdn.co/spotify-player.js';
+    script.async = true;
+    document.head.append(script);
+  }).catch((error) => {
+    spotifySdk = undefined;
+    throw error;
+  });
+  return spotifySdk;
+}
+
+function disconnectMusicPlayer() {
+  const device = musicDevice;
+  musicDevice = undefined;
+  musicPlayback = undefined;
+  musicPreview = undefined;
+  clearTimeout(musicAlbumEndTimer);
+  musicSkippedTrack = undefined;
+  clearMusicRestore();
+  device?.player?.disconnect();
+}
+
+async function connectMusicPlayer() {
+  if (musicDevice?.id) return musicDevice;
+  if (musicDevice?.connecting) return musicDevice.connecting;
+  disconnectMusicPlayer();
+  const device = {};
+  musicDevice = device;
+  device.connecting = (async () => {
+    await loadSpotifySdk();
+    if (musicDevice !== device) throw Error('Spotify connection changed.');
+    await spotifyAccessToken();
+    if (musicDevice !== device) throw Error('Spotify connection changed.');
+    const player = new window.Spotify.Player({
+      name: 'Matias HQ',
+      getOAuthToken: (callback) =>
+        spotifyAccessToken()
+          .then(callback)
+          .catch((error) => musicStatus(error.message)),
+    });
+    device.player = player;
+    return new Promise((resolve, reject) => {
+      const timeout = setTimeout(
+        () => reject(Error('Spotify could not connect to this browser.')),
+        15_000,
+      );
+      const fail = (message) => {
+        clearTimeout(timeout);
+        if (musicDevice !== device) return;
+        if (device.connecting) reject(Error(message));
+        else musicStatus(message);
+      };
+      player.addListener('ready', ({ device_id }) => {
+        clearTimeout(timeout);
+        device.id = device_id;
+        resolve(device);
+      });
+      player.addListener('not_ready', () => {
+        if (musicDevice !== device) return;
+        rememberMusicPosition(true);
+        device.id = undefined;
+        musicPlayback = undefined;
+        musicPreview = undefined;
+        musicStatus('Spotify is offline. Try again when connected.');
+      });
+      player.addListener('player_state_changed', (playback) => {
+        if (musicDevice !== device) return;
+        updateMusicPlayback(playback);
+      });
+      player.addListener('autoplay_failed', () => {
+        if (musicDevice === device) musicStatus('Tap play again to start audio in this browser.');
+      });
+      player.addListener('initialization_error', () =>
+        fail('This browser could not start the Spotify player.'),
+      );
+      player.addListener('authentication_error', () =>
+        fail('Spotify could not authenticate. Reconnect in Music settings.'),
+      );
+      player.addListener('account_error', () => fail('In-app playback requires Spotify Premium.'));
+      player.addListener('playback_error', () => fail('Spotify could not play this item.'));
+      player
+        .connect()
+        .then((connected) => {
+          if (!connected) fail('Spotify could not connect to this browser.');
+        })
+        .catch(() => fail('Spotify could not connect to this browser.'));
+    });
+  })()
+    .catch((error) => {
+      if (musicDevice === device) disconnectMusicPlayer();
+      throw error;
+    })
+    .finally(() => {
+      device.connecting = undefined;
+    });
+  return device.connecting;
+}
+
+async function musicCommand(action, reference, label, taskId) {
+  if (musicBusy) return;
+  musicFallbackUri = reference;
+  const requested = reference ? { uri: reference, label, taskId } : undefined;
+  const pending = musicPending;
+  const selection = requested ??
+    pending ??
+    musicSelection ?? { uri: backgroundMusic(), label: backgroundMusicLabel() };
+  const sameTask =
+    taskId &&
+    taskId === musicSelection?.taskId &&
+    reference === musicSelection.uri &&
+    !musicRestore?.failed &&
+    playbackMatchesMusic(musicPlayback, reference);
+  const background =
+    selection.uri === backgroundMusic() && readMusicSession(musicBackgroundSessionKey);
+  const backgroundBookmark = background?.uri === selection.uri ? background.bookmark : undefined;
+  if (!spotifyConnection?.refreshToken) {
+    musicPending = selection;
+    showMusicDock(true);
+    musicStatus(supportsSpotifySignIn() ? 'Connect Spotify to play in HQ.' : spotifyAddressHelp);
+    return;
+  }
+  if (navigator.onLine === false) {
+    musicPending = selection;
+    showMusicDock(true);
+    musicStatus('Spotify playback needs an internet connection.');
+    return;
+  }
+  musicBusy = true;
+  musicStatus(musicDevice?.id ? '' : 'Connecting to Spotify…');
+  try {
+    // Call during the original click so Safari can grant audio playback.
+    const activation = musicDevice?.player?.activateElement();
+    if (musicPlayback) rememberMusicPosition(true);
+    await activation;
+    await musicAlbumPause;
+    const device = await connectMusicPlayer();
+    musicStatus();
+    if (((action === 'toggle' && !pending) || sameTask) && musicPlayback && !musicRestore?.failed) {
+      musicPending = undefined;
+      await device.player.togglePlay();
+    } else if (action === 'next' || action === 'previous') {
+      musicSkippedTrack = musicPlayback?.track_window?.current_track?.uri;
+      clearTimeout(musicAlbumEndTimer);
+      try {
+        await (action === 'next' ? device.player.nextTrack() : device.player.previousTrack());
+      } catch (error) {
+        musicSkippedTrack = undefined;
+        watchMusicAlbumEnd();
+        throw error;
+      }
+      clearMusicRestore();
+    } else {
+      const { uri } = selection;
+      const task = findMusicTask(selection.taskId, uri);
+      const oldBookmark = task?.spotifyProgress;
+      if (oldBookmark && !oldBookmark.finished && !oldBookmark.albumTrack)
+        await loadMusicAlbumOrder(uri);
+      const taskBookmark = savedMusicTaskBookmark(task);
+      const saved =
+        requested || pending || taskBookmark?.finished
+          ? (taskBookmark ?? backgroundBookmark)
+          : (musicRestore?.bookmark ?? musicResume?.bookmark ?? taskBookmark ?? backgroundBookmark);
+      const bookmark = saved?.finished || !albumBookmarkMatches(uri, saved) ? undefined : saved;
+      const token = await spotifyAccessToken();
+      if (device !== musicDevice || !device.id)
+        throw Error('Spotify player disconnected. Try again.');
+      const start = { selection, bookmark };
+      musicStarting = start;
+      const body = uri.startsWith('spotify:track:') ? { uris: [uri] } : { context_uri: uri };
+      if (bookmark) {
+        if (body.context_uri) body.offset = { uri: bookmark.track };
+        body.position_ms = Math.min(bookmark.position, Math.max(0, bookmark.duration - 1000));
+      }
+      const response = await fetch(
+        'https://api.spotify.com/v1/me/player/play?device_id=' + encodeURIComponent(device.id),
+        {
+          method: 'PUT',
+          headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        },
+      );
+      if (response.status === 401) {
+        if (spotifyConnection?.accessToken === token)
+          putSpotifyConnection({ ...spotifyConnection, expiresAt: 0 });
+        throw Error('Spotify authorization expired. Press play to retry.');
+      }
+      if (!response.ok)
+        throw Error(
+          response.status === 429
+            ? 'Spotify is busy. Try again shortly.'
+            : 'Spotify could not start playback. Try Open in Spotify.',
+        );
+      if (device !== musicDevice) return;
+      musicSelection = selection;
+      musicPending = undefined;
+      musicFinishedSelection = undefined;
+      musicAutoplaySelection =
+        bookmark &&
+        musicAutoplaySelection?.taskId === selection.taskId &&
+        musicAutoplaySelection?.uri === uri
+          ? selection
+          : undefined;
+      musicSkippedTrack = undefined;
+      musicResume = bookmark ? { bookmark } : undefined;
+      musicPlayback = undefined;
+      musicPreview = undefined;
+      clearTimeout(musicAlbumEndTimer);
+      musicSkippedTrack = undefined;
+      musicStarting = undefined;
+      clearMusicRestore();
+      if (bookmark) {
+        const restore = { device, selection, bookmark, position: body.position_ms };
+        musicRestore = restore;
+        saveMusicSession(selection, bookmark, true);
+        restore.timer = setTimeout(async () => {
+          if (musicRestore !== restore || musicDevice !== device) return;
+          try {
+            const playback = await device.player.getCurrentState();
+            if (musicRestore === restore && playback) updateMusicPlayback(playback);
+          } catch {}
+          if (musicRestore !== restore) return;
+          restore.failed = true;
+          musicStatus('Spotify didn’t reach the saved position. Use Resume to try again.');
+        }, 8000);
+      }
+      if (start.playback) updateMusicPlayback(start.playback);
+    }
+  } catch (error) {
+    if (requested || pending || !musicPlayback) musicPending = selection;
+    showMusicDock(true);
+    musicStatus(
+      error instanceof TypeError ? 'Spotify is unreachable. Check your connection.' : error.message,
+    );
+  } finally {
+    musicStarting = undefined;
+    musicBusy = false;
+    syncMusicDock();
+  }
+}
+
+function openMusicSettings() {
+  const form = musicSettings.querySelector('form');
+  const current = spotifyConnection;
+  form.elements.clientId.value = current?.clientId ?? '';
+  form.elements.background.value = spotifyLink(backgroundMusic());
+  const supported = supportsSpotifySignIn();
+  musicSettings.querySelector('[data-music-redirect]').textContent = supported
+    ? spotifyRedirectUri()
+    : spotifyAddressHelp;
+  musicSettings.querySelector('[data-copy-music-redirect]').hidden = !supported;
+  musicSettings.querySelector('[data-music-connection]').textContent = current?.refreshToken
+    ? 'Connected in this browser at this HQ address.'
+    : 'Spotify is disconnected at this HQ address.';
+  musicSettings.querySelector('[data-music-disconnect]').hidden = !current?.refreshToken;
+  musicSettings.querySelector('[value="connect"]').textContent = current?.refreshToken
+    ? 'Reconnect Spotify'
+    : 'Connect Spotify';
+  musicSettings.querySelector('[value="connect"]').disabled = !supported;
+  musicSettings.querySelector('[data-music-settings-message]').textContent = '';
+  musicSettings.showModal();
+}
+
+function initializeMusic() {
+  const saved = readMusicSession();
+  if (saved && spotifyConnection?.refreshToken) {
+    const { uri, label, taskId, bookmark } = saved;
+    musicSelection = { uri, label, taskId };
+    const task = findMusicTask(taskId, uri);
+    if (!bookmark.finished && !task?.spotifyProgress?.finished) {
+      musicResume = { bookmark };
+      if (saved.autoplay && task && uri.startsWith('spotify:album:'))
+        musicAutoplaySelection = musicSelection;
+    }
+  }
+  if (!sandboxPreview) {
+    try {
+      if (sessionStorage.getItem(musicDockOpenKey) === '1') showMusicDock(true);
+    } catch {}
+  }
+  syncMusicDock();
+  if (typeof ResizeObserver === 'function') {
+    new ResizeObserver(() => {
+      document.documentElement.style.setProperty(
+        '--music-dock-height',
+        `${musicDock.offsetHeight}px`,
+      );
+    }).observe(musicDock);
+  }
+  musicDock.querySelector('[data-music-artwork]').addEventListener('error', (event) => {
+    event.currentTarget.hidden = true;
+  });
+  musicAutoplay.addEventListener('change', () => {
+    if (musicAutoplay.disabled) return;
+    musicAutoplaySelection = musicAutoplay.checked ? musicSelection : undefined;
+    if (musicResume) saveMusicSession(musicSelection, musicResume.bookmark, false);
+    else rememberMusicPosition();
+  });
+  musicSeek.addEventListener('input', () => {
+    musicPreview = Number(musicSeek.value) * 1000;
+    syncMusicProgress();
+  });
+  musicSeek.addEventListener('blur', () => {
+    musicPreview = undefined;
+    syncMusicProgress();
+  });
+  musicSeek.addEventListener('change', async () => {
+    const device = musicDevice;
+    const playback = musicPlayback;
+    if (musicPreview === undefined || !device?.id || musicSeek.disabled) return;
+    const position = Math.min(musicPreview, playback.duration);
+    musicPreview = undefined;
+    musicSeeking = true;
+    try {
+      await device.player.seek(position);
+      if (musicDevice === device) {
+        clearMusicRestore();
+        if (musicPlayback === playback) updateMusicPlayback({ ...playback, position });
+        rememberMusicPosition(true);
+      }
+    } catch {
+      musicStatus('Spotify could not change the playback position.');
+    } finally {
+      musicSeeking = false;
+      watchMusicAlbumEnd();
+    }
+    syncMusicProgress();
+  });
+  setInterval(() => {
+    if (document.hidden || musicPlayback?.paused !== false) return;
+    if (!musicDetails.hidden) syncMusicProgress();
+    if (musicSelection?.taskId) syncPlayingTaskButtons();
+  }, 1000);
+  setInterval(() => {
+    if (musicPlayback?.paused === false) rememberMusicPosition(true);
+  }, 10_000);
+  window.addEventListener('pagehide', () => rememberMusicPosition(true));
+  document.addEventListener('visibilitychange', async () => {
+    if (document.hidden) {
+      rememberMusicPosition(true);
+      return;
+    }
+    const device = musicDevice;
+    const playback = musicPlayback;
+    if (document.hidden || !device?.id) return;
+    try {
+      const latest = await device.player.getCurrentState();
+      if (musicDevice === device && musicPlayback === playback) updateMusicPlayback(latest);
+    } catch {}
+  });
+  document.addEventListener('click', (event) => {
+    const remove = event.target.closest('[data-remove-music-favorite]');
+    if (remove) {
+      const { removeMusicFavorite: id, favoriteArea, favoriteCard } = remove.dataset;
+      const owner = portalById(favoriteArea);
+      const card = owner?.cards.find(
+        (card) => card.id === favoriteCard && card.type === 'music-favorites',
+      );
+      const pin = remove.closest('[data-dashboard-pin]')?.dataset.dashboardPin;
+      if (!removeMusicFavorite(card, id, favoriteArea)) return;
+      if (event.detail === 0)
+        return document.querySelector('#toast-undo').focus({ preventScroll: true });
+      const panel = [
+        ...document.querySelectorAll(pin ? '[data-dashboard-pin]' : '[data-reorder-item]'),
+      ].find((panel) =>
+        pin ? panel.dataset.dashboardPin === pin : panel.dataset.reorderItem === favoriteCard,
+      );
+      (
+        panel?.querySelector('[data-play-music]') ?? panel?.querySelector('[data-edit-card-title]')
+      )?.focus({ preventScroll: true });
+      return;
+    }
+    const task = event.target.closest('[data-play-music]');
+    if (task) {
+      const uri = spotifyReference(task.dataset.playMusic);
+      if (uri) {
+        showMusicDock(true);
+        const { musicTask: id, musicLabel: label } = task.dataset;
+        void musicCommand('play', uri, label, id);
+      }
+      return;
+    }
+    const { musicAction: action } = event.target.closest('[data-music-action]')?.dataset ?? {};
+    if (action === 'expand') showMusicDock(musicDetails.hidden);
+    else if (action === 'settings') openMusicSettings();
+    else if (action === 'notes') {
+      const selection = musicNotesSelection();
+      if (selection) openTaskNotes(() => findMusicTask(selection.taskId, selection.uri));
+    } else if (action === 'task-source') {
+      const selection = musicNotesSelection();
+      const source = selection && findMusicTaskSource(selection.taskId, selection.uri);
+      if (!source) return;
+      event.preventDefault();
+      navigateToHqTarget({
+        href: source.list.href ?? DASHBOARD_PORTAL_ID,
+        cardId: source.list.cardId,
+        itemId: source.task.id,
+      });
+    } else if (action === 'favorite') toggleCurrentMusicFavorite();
+    else if (action === 'background')
+      void musicCommand('play', backgroundMusic(), backgroundMusicLabel());
+    else if (action) void musicCommand(action);
+  });
+  musicDock.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || musicDetails.hidden) return;
+    event.preventDefault();
+    showMusicDock(false);
+    musicDock.querySelector('[data-music-action="expand"]').focus();
+  });
+
+  musicSettings.addEventListener('submit', async (event) => {
+    const action = event.submitter?.value;
+    if (action === 'cancel') return;
+    event.preventDefault();
+    const { clientId, background } = event.target.elements;
+    const uri = background.value.trim()
+      ? spotifyReference(background.value)
+      : defaultBackgroundMusic;
+    const message = musicSettings.querySelector('[data-music-settings-message]');
+    if (!uri?.startsWith('spotify:playlist:')) {
+      message.textContent = 'Paste a Spotify playlist link for background music.';
+      return;
+    }
+    if (action === 'connect' && !spotifyClientIdPattern.test(clientId.value.trim())) {
+      message.textContent = 'Enter the Client ID from your Spotify developer dashboard.';
+      return;
+    }
+    state.preferences.music = { background: uri };
+    save();
+    syncMusicDock();
+    if (action !== 'connect') {
+      musicSettings.close();
+      return;
+    }
+    try {
+      event.submitter.disabled = true;
+      await beginSpotifySignIn(clientId.value.trim(), musicPending);
+    } catch (error) {
+      message.textContent = error.message;
+      event.submitter.disabled = false;
+    }
+  });
+  musicSettings.querySelector('[data-copy-music-redirect]').addEventListener('click', async () => {
+    const message = musicSettings.querySelector('[data-music-settings-message]');
+    try {
+      await navigator.clipboard.writeText(spotifyRedirectUri());
+      message.textContent = 'Redirect URI copied.';
+    } catch {
+      message.textContent = 'Select and copy the redirect URI above.';
+    }
+  });
+  musicSettings.querySelector('[data-music-disconnect]').addEventListener('click', () => {
+    rememberMusicPosition(true);
+    disconnectMusicPlayer();
+    musicSelection = undefined;
+    musicResume = undefined;
+    musicPending = undefined;
+    musicFinishedSelection = undefined;
+    musicAutoplaySelection = undefined;
+    try {
+      sessionStorage.removeItem(musicSessionKey);
+      sessionStorage.removeItem(musicBackgroundSessionKey);
+    } catch {}
+    const saved = putSpotifyConnection({ clientId: spotifyConnection?.clientId });
+    musicSettings.close();
+    musicStatus(
+      saved
+        ? 'Spotify disconnected.'
+        : 'Spotify disconnected for this page. This browser could not update the saved connection.',
+    );
+  });
+  if (sandboxPreview) return;
+  completeSpotifySignIn()
+    .then((result) => {
+      if (!result) {
+        const isReload = performance.getEntriesByType?.('navigation')[0]?.type === 'reload';
+        if (musicResume && saved?.playing && isReload && Date.now() - saved.updated < 60_000) {
+          void musicCommand('restore');
+        }
+        return;
+      }
+      const { message, selection } = result;
+      if (
+        spotifyReferencePattern.test(selection?.uri ?? '') &&
+        typeof selection.label === 'string' &&
+        (!selection.taskId || findMusicTask(selection.taskId, selection.uri))
+      )
+        musicPending = selection;
+      showMusicDock(true);
+      musicStatus(message);
+      render();
+      if (spotifyConnection?.refreshToken)
+        void connectMusicPlayer().catch((error) => musicStatus(error.message));
+    })
+    .catch((error) => {
+      showMusicDock(true);
+      musicStatus(error.message);
+    });
+}

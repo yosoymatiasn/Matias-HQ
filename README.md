@@ -1,8 +1,24 @@
 # Personal HQ
 
-A small, dependency-free daily launchpad. Run `python3 -m http.server 4173 --directory dist` and open http://localhost:4173.
+A browser-local daily launchpad, migrating incrementally to React, TypeScript and Vite. The current interface and v1 data format are preserved. [MIGRATION.md](MIGRATION.md) records the approved approach and remaining stages.
 
-Edit the HTML, CSS and JavaScript directly in `dist/`. No build step is required. Site deployment configuration lives in `.openai/hosting.json`.
+Use Node 24.18.0 (`nvm use`), then:
+
+```sh
+npm ci
+npm run dev
+```
+
+Open http://localhost:4173, or the existing http://127.0.0.1:4173 address used for Spotify. Keep using the same hostname: their browser storage is separate. Both dev and preview fail if port 4173 is busy rather than silently changing origin.
+
+Edit `src/` for React/TypeScript features, `public/legacy/` for features still being migrated, `public/*.css` for the existing styles, and root `index.html` for the shell and ordered classic scripts. **Do not edit `dist/`: it is generated.**
+
+```sh
+npm run build
+npm run preview
+```
+
+After a build, the original `python3 -m http.server 4173 --directory dist` workflow still works. Hosting continues to serve `dist/` through `.openai/hosting.json`; build locally before creating a hosted candidate. Deployment requires explicit approval. `?hq-legacy=1` temporarily disables React Notes for comparison without changing stored preferences.
 
 Data is stored in this browser's localStorage. A fresh workspace starts empty. Export backup saves a versioned JSON file with your HQ data, preferences, and stored photo thumbnails. External files such as original photos and Obsidian notes are referenced by links and need their own backups. Import backup accepts older HQ exports and replaces current data after confirmation once the browser saves the replacement. Devices and browser profiles do not sync. External fonts are optional; system fonts work offline.
 
@@ -32,18 +48,23 @@ Dashboard, Areas, Pinboard, People profiles, and Around NYC choose a layout base
 
 Open **Appearance → Grid spacing** to set a default or choose a different spacing for the current page. The setting adjusts spacing in both directions and is included in backups.
 
-Open **Dev → Sandbox** to compare cards, modules, dialogs, and pages side by side. Set each preview to a preset or enter a width from 200 to 1600 px. Previews use isolated sample data and the real app styles. To add a component, register its sample renderer in `dist/sandbox.js`.
+Open **Dev → Sandbox** to compare cards, modules, dialogs, and pages side by side. Set each preview to a preset or enter a width from 200 to 1600 px. Previews use isolated sample data and the real app styles. To add a component, register its sample renderer in `public/legacy/sandbox.js`.
 
 ### Smoke checks
 
-From the repository root, run `node --test tests/smoke.test.cjs` with Node.js 18 or newer. The suite loads HQ's scripts in page order and uses synthetic workspaces and storage. It covers startup, onboarding, legacy migration, task creation and completion through Focus, search, pins, and backup restore and failure handling.
+Use `npm test` for the original smoke assertions and shared-state bridge checks. The classic-script harness reads root `index.html` and `public/legacy/` in page order; it uses synthetic workspaces and storage. It covers startup, onboarding, legacy migration, task creation and completion through Focus, search, pins, backup restore and failure handling. `npm run typecheck` checks new TypeScript modules.
+
+Use `npm run build && npm run test:browser` for the real React app in installed Chrome with disposable browser contexts. These tests never access your regular browser profile. They exercise editing, reload, cross-tab updates, backups, quota failure, native settings/undo, Sidebar focus, Sandbox isolation, and desktop/mobile geometry. For targeted dev/static checks, set `HQ_TEST_SERVER=dev` or `HQ_TEST_SERVER=static` when running the browser suite. `npm run format:check` verifies the readable source formatting.
 
 For layout changes, use the Sandbox Pinboard page to compare wide, compact, and 390 × 844 layouts, with the sidebar pinned and unpinned. Change Grocery list between half and full and check Photo framing and Reminders placement. Check the same layout on Dashboard and an Area. With the Spotify dock closed and open, scroll to the last action on the Dashboard and an Area and check that it can be tapped above the dock.
 
 ### Where things live
 
+Unqualified JavaScript filenames below are in `public/legacy/` until their migration is verified.
+
 | Concern | Entry points |
 | --- | --- |
+| React Notes and compatibility | `src/features/notes/NotesCard.tsx`, `src/state/`, `src/compat/`, and `public/legacy/react-bridge.js`. React reads immutable projections and writes through the same legacy workspace. |
 | Workspace state and backups | `app.js` loads, migrates, validates, and saves the workspace. `backup.js` handles import and export. |
 | Actions and daily views | `task-dates.js` finds and edits source actions. `recurrence.js` shares date rules and controls with Around NYC. `action-schedule.js` handles occurrence dates and completion lookup for tasks and routine steps. `today-plan.js` links actions to Focus. `daily-history.js` records completion. `upcoming.js` combines dated and repeating actions, birthdays, and NYC occurrences using per-view filters. |
 | Cards and layout | `portal-cards.js` renders shared cards and `card-layout.js` arranges the shared slot grids. `dashboard.js` places Dashboard cards and resolves pins to their source. `reorder.js` handles drag input. |

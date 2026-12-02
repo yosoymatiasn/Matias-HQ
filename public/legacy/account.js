@@ -1,0 +1,249 @@
+const THEME_KEY = 'personal-hq-theme';
+const themePalettes = {
+  cafe: ['Café', 'Cream and espresso'],
+  forest: ['Forest', 'Moss and brass'],
+  harbor: ['Harbor', 'Sea glass and sand'],
+  orbit: ['Orbit', 'Cobalt and cyan'],
+  dusk: ['Dusk', 'Plum and rose'],
+  graphite: ['Graphite', 'Ink and ochre'],
+};
+
+function readAppearance(value) {
+  if (value === 'light' || value === 'dark') return { palette: 'forest', mode: value };
+  try {
+    const saved = JSON.parse(value);
+    return {
+      palette: Object.hasOwn(themePalettes, saved?.palette) ? saved.palette : 'forest',
+      mode: saved?.mode === 'dark' ? 'dark' : 'light',
+    };
+  } catch {
+    return { palette: 'forest', mode: 'light' };
+  }
+}
+
+let appearance = { palette: 'forest', mode: 'light' };
+try {
+  appearance = readAppearance(localStorage.getItem(THEME_KEY));
+} catch {}
+
+function applyAppearance({ palette, mode }) {
+  const root = document.documentElement;
+  root.dataset.palette = palette;
+  root.dataset.theme = mode;
+  if (document.readyState !== 'loading') {
+    const background = getComputedStyle(root).getPropertyValue('--bg').trim();
+    if (background)
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', background);
+  }
+  const toggle = document.querySelector('[data-toggle-theme]');
+  if (toggle) toggle.textContent = mode === 'dark' ? 'Light mode' : 'Dark mode';
+}
+
+function saveAppearance(next) {
+  state.preferences.appearance = appearance = next;
+  save();
+  applyAppearance(next);
+}
+
+applyAppearance(appearance);
+document.addEventListener('DOMContentLoaded', () => applyAppearance(appearance), { once: true });
+
+function openAppearance(opener) {
+  const dialog = document.querySelector('#appearance-dialog');
+  if (dialog.open) return;
+  const form = dialog.querySelector('form');
+  const portalId = document.querySelector('#main .portal-grid[data-reorder-open-slots]')?.dataset
+    .reorderPortal;
+  const { gridSpacing = 'standard', gridSpacingOverrides = {} } = state.preferences;
+  const selectedOverride =
+    portalId && Object.hasOwn(gridSpacingOverrides, portalId) ? gridSpacingOverrides[portalId] : '';
+  const spacingChoices = (active) =>
+    Object.entries(gridSpacingOptions)
+      .map(
+        ([id, label]) =>
+          `<option value="${id}"${id === active ? ' selected' : ''}>${label}</option>`,
+      )
+      .join('');
+  const radio = (name, value, active) =>
+    `<input type="radio" name="${name}" value="${value}"${value === active ? ' checked' : ''}>`;
+  form.querySelector('[data-appearance-fields]').innerHTML = `
+    <fieldset class="appearance-palettes">
+      <legend class="visually-hidden">Palette</legend>
+      ${Object.entries(themePalettes)
+        .map(
+          ([id, [name, description]]) => `<label class="appearance-palette">
+        ${radio('palette', id, appearance.palette)}
+        <span class="appearance-palette-card">
+          <span class="appearance-samples" aria-hidden="true">
+            <span class="appearance-sample" data-palette="${id}" data-theme="light"><span></span></span>
+            <span class="appearance-sample" data-palette="${id}" data-theme="dark"><span></span></span>
+          </span>
+          <span class="appearance-palette-label"><strong>${name}</strong><small>${description}</small></span>
+        </span>
+      </label>`,
+        )
+        .join('')}
+    </fieldset>
+    <fieldset class="appearance-modes">
+      <legend class="visually-hidden">Mode</legend>
+      <label>${radio('mode', 'light', appearance.mode)}<span>Light</span></label>
+      <label>${radio('mode', 'dark', appearance.mode)}<span>Dark</span></label>
+    </fieldset>
+    <fieldset class="appearance-spacing">
+      <legend>Grid spacing</legend>
+      <label>Default<select name="gridSpacing">${spacingChoices(gridSpacing)}</select></label>
+      ${
+        portalId
+          ? `<label>This page<select name="pageGridSpacing">
+        <option value="">Use default</option>${spacingChoices(selectedOverride)}
+      </select></label>`
+          : ''
+      }
+    </fieldset>`;
+  const draft = () => ({ palette: form.elements.palette.value, mode: form.elements.mode.value });
+  function spacingDraft() {
+    const override = form.elements.pageGridSpacing?.value;
+    const gridSpacingOverrides = portalId
+      ? { ...state.preferences.gridSpacingOverrides, [portalId]: override }
+      : { ...state.preferences.gridSpacingOverrides };
+    if (portalId && !validGridSpacing(override)) delete gridSpacingOverrides[portalId];
+    return { gridSpacing: form.elements.gridSpacing.value, gridSpacingOverrides };
+  }
+  form.onchange = () => {
+    applyAppearance(draft());
+    previewGridSpacing(spacingDraft());
+  };
+  form.onsubmit = (event) => {
+    if (event.submitter?.value !== 'apply') return;
+    const spacing = spacingDraft();
+    Object.assign(state.preferences, spacing);
+    saveAppearance(draft());
+    previewGridSpacing(state.preferences);
+  };
+  dialog.onclose = () => {
+    applyAppearance(appearance);
+    previewGridSpacing(state.preferences);
+    opener?.focus({ preventScroll: true });
+  };
+  dialog.showModal();
+  form.querySelector('[name="palette"]:checked').focus();
+}
+
+function refreshDashboardClock(now) {
+  const clock = document.querySelector('[data-dashboard-clock]');
+  if (!clock) return;
+  clock.dateTime = now.toTimeString().slice(0, 5);
+  clock.textContent = dashboardClockLabel(now);
+}
+
+function dashboardClockLabel(now) {
+  return now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+}
+
+function renderDashboardHeaderDetails(now, date) {
+  const city = esc(currentWeatherLocation()?.name);
+  return `<div class="app-day-meta">
+    <div class="app-date-time">
+      <time datetime="${day(now)}">${esc(date)}</time>
+      <time data-dashboard-clock datetime="${now.toTimeString().slice(0, 5)}">${dashboardClockLabel(now)}</time>
+    </div>
+    <div class="dashboard-weather" data-dashboard-weather>
+      <div class="dashboard-weather-main">
+        <span class="dashboard-weather-current" data-weather-current hidden>
+          <span class="dashboard-weather-icon" data-weather-icon aria-hidden="true"></span>
+          <strong data-weather-temperature></strong>
+        </span>
+        <button type="button" class="weather-city" data-open-weather-location aria-haspopup="dialog"
+          aria-label="${city ? `Change weather location, ${city}` : 'Set weather location'}">${city || 'Set weather location'}<span class="weather-chevron" aria-hidden="true"></span></button>
+      </div>
+      ${
+        city
+          ? `<button type="button" class="dashboard-weather-forecast" data-open-weather-forecast aria-haspopup="dialog"
+        aria-label="Open forecast for ${city}" aria-describedby="dashboard-weather-summary">
+        <span id="dashboard-weather-summary" data-weather-summary></span>
+        <span class="dashboard-weather-forecast-label">Forecast <span aria-hidden="true">›</span></span>
+      </button>`
+          : ''
+      }
+    </div>
+  </div>`;
+}
+
+function renderTopBar({
+  dashboard = false,
+  areaPage = false,
+  title = '',
+  beforeTitle = '',
+  pageActions = '',
+} = {}) {
+  const themeLabel = document.documentElement.dataset.theme === 'dark' ? 'Light mode' : 'Dark mode';
+  const now = new Date();
+  const date = now.toLocaleDateString('en-US', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+  });
+  return `<header class="app-top-bar${dashboard ? '' : ' app-top-bar--compact'}${areaPage ? ' app-top-bar--area' : ''}">
+    <div class="app-top-content">
+      ${
+        dashboard
+          ? renderDashboardHeaderDetails(now, date)
+          : title
+            ? `<div class="app-page-title">
+        ${beforeTitle}<h1>${esc(title)}</h1>${pageActions}
+      </div>`
+            : ''
+      }
+      ${storageOK ? '' : '<small>Export to keep your changes</small>'}
+    </div>
+    <div class="app-top-actions">
+    <button type="button" class="app-toolbar-button" data-open-daily-history
+      aria-haspopup="dialog" aria-label="Open daily history, ${esc(date)}" title="Daily history">
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M3 12a9 9 0 1 1 2.7 6.4M3 12V6m0 6h6m3-5v5l3 2"/>
+      </svg><span class="app-toolbar-label">History</span>
+    </button>
+    <button type="button" class="app-toolbar-button" data-open-hq-search
+      aria-label="Search HQ" aria-keyshortcuts="/" aria-haspopup="dialog" title="Search HQ (/)">
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <circle cx="10.5" cy="10.5" r="6.5"/>
+        <path d="m15.1 15.1 4.4 4.4"/>
+      </svg><span class="app-toolbar-label">Search</span>
+    </button>
+    <details class="account-menu" id="account-menu">
+      <summary class="account-avatar" aria-label="Profile and preferences" title="Profile and preferences">${profileAvatarMarkup(profileAvatarPhoto(state.profile), state.profile.avatar)}</summary>
+      <div class="account-menu-panel">
+        <button type="button" data-edit="profile-avatar" aria-haspopup="dialog">Profile picture</button>
+        <button type="button" data-edit="media-library" aria-haspopup="dialog">Media Library</button>
+        <a href="https://calendar.google.com/" target="_blank" rel="noopener noreferrer">Open calendar <span aria-hidden="true">↗</span></a>
+        <button type="button" data-toggle-theme>${themeLabel}</button>
+        <button type="button" data-open-appearance aria-haspopup="dialog">Appearance</button>
+      </div>
+    </details>
+    </div>
+  </header>`;
+}
+
+document.addEventListener('click', (event) => {
+  const menu = document.querySelector('#account-menu');
+  if (!menu?.open) return;
+  const panel = event.target.closest('.account-menu-panel');
+  if (panel && event.target.closest('[data-toggle-theme]')) {
+    saveAppearance({ ...appearance, mode: appearance.mode === 'dark' ? 'light' : 'dark' });
+  } else if (panel && event.target.closest('[data-open-appearance]')) {
+    menu.open = false;
+    openAppearance(menu.querySelector('summary'));
+  } else if (!menu.contains(event.target) || (panel && event.target.closest('a, [data-edit]'))) {
+    menu.open = false;
+  }
+});
+
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape' || event.defaultPrevented) return;
+  const menu = document.querySelector('#account-menu[open]');
+  if (menu) {
+    menu.open = false;
+    menu.querySelector('summary')?.focus();
+  }
+});

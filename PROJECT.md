@@ -29,6 +29,10 @@ Use the same grid on Dashboard, Areas, Pinboard, People profiles, and Around NYC
 - Grab the top edge of a card to move it. A quiet grip appears on hover. Mouse and trackpad drags start on movement. On touch, hold the top edge until the card lifts, then drag. A swipe before the hold scrolls. The card follows the pointer and the board previews the result by moving the other cards and leaving an opening. Target the middle of a compatible card to swap or a gap to insert. The board uses the positions at pickup to keep the preview steady as cards move. Release to save the shown arrangement, or press Escape to cancel. Use the width menu to resize.
 - The grid keeps the existing `slots[4]` and `slots[2]` backup format. A row is an ordering anchor. The renderer derives pixel positions and honors the saved sides of half-width cards when they fit. Keep slots for hidden cards and other tabs. A returning scheduled routine yields to an occupied slot.
 
+## Framework migration (December 2026)
+
+React, TypeScript and Vite are approved for an incremental migration focused on human-readable code. Existing behavior, CSS and v1 data remain the contract. [MIGRATION.md](MIGRATION.md) is the technical reference; Trello tracks progress. Source now lives in root `index.html`, `src/` and `public/`; `dist/` is generated. The buildless decision below describes the first version.
+
 ## First version
 Home priorities and tasks, eight editable life areas, per-area tasks, daily routine definitions and completion, external resources, lightweight notes, add/delete areas, JSON backup and restore, browser-local persistence and responsive layout.
 
