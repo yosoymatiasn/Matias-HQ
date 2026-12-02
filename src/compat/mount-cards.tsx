@@ -14,13 +14,22 @@ export function mountCards(bridge: HqBridge) {
     mount() {
       document.querySelectorAll<HTMLElement>('[data-react-header]').forEach((host) => {
         if (roots.has(host)) return;
-        const { owner, card, pin } = host.dataset;
+        const { owner, card, pin, headerVariant } = host.dataset;
         if (owner === undefined || card === undefined) return;
         const source = Object.freeze({ ownerId: owner, cardId: card });
         const root = createRoot(host);
         roots.set(host, root);
         host.dataset.reactOwned = '';
-        flushSync(() => root.render(<CardHeader bridge={bridge} source={source} pinId={pin} />));
+        flushSync(() =>
+          root.render(
+            <CardHeader
+              bridge={bridge}
+              source={source}
+              pinId={pin}
+              variant={headerVariant === 'scheduled-routine' ? 'scheduled-routine' : 'standard'}
+            />,
+          ),
+        );
       });
       document.querySelectorAll<HTMLElement>('[data-react-card]').forEach((host) => {
         if (roots.has(host)) return;

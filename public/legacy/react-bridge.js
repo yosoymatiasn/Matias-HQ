@@ -169,16 +169,19 @@
     readingAction(source, action, itemId, pinId) {
       readingCardAction(source.ownerId, source.cardId, action, itemId, pinId);
     },
-    getCardHeader(source, pinId) {
-      const data = cardHeaderData(source, pinId);
+    getCardHeader(source, pinId, variant = 'standard') {
+      const data = cardHeaderData(source, pinId, variant);
       if (!data) return null;
-      const key = JSON.stringify([source.ownerId, source.cardId, pinId]);
+      const key = JSON.stringify([source.ownerId, source.cardId, pinId, variant]);
       const before = headerSnapshots.get(key);
       if (
         before &&
         before.title === data.title &&
         before.label === data.label &&
         before.kind === data.kind &&
+        before.variant === data.variant &&
+        before.progress === data.progress &&
+        before.addPhotoLabel === data.addPhotoLabel &&
         before.restoreId === data.restoreId &&
         before.icon === data.icon &&
         before.image === data.image &&
@@ -194,6 +197,8 @@
       headerSnapshots.set(key, next);
       return next;
     },
+    addCardPhoto: openSourceCardPhoto,
+    openRoutineSchedule: openSourceRoutineSchedule,
     renameCard: renameSourceCard,
     openCardSettings: openSourceCardSettings,
     tryCardSettings(source, pinId, opener) {

@@ -126,10 +126,16 @@ export interface ReadingSnapshot extends CardSnapshot {
   readonly unread: number;
 }
 
+export type CardHeaderVariant = 'standard' | 'scheduled-routine';
+
 /** Source content plus optional Dashboard placement; placement never owns the title. */
 export interface CardHeaderSnapshot extends CardSnapshot {
   readonly title: string;
-  readonly kind: 'notes' | 'links' | 'reading';
+  readonly kind:
+    'notes' | 'links' | 'reading' | 'tasks' | 'routine' | 'photos' | 'upcoming' | 'music-favorites';
+  readonly variant: CardHeaderVariant;
+  readonly progress: string;
+  readonly addPhotoLabel?: string;
   readonly restoreId?: string;
   readonly icon?: string;
   readonly image?: string;

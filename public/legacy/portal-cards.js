@@ -525,7 +525,7 @@ document.addEventListener('keydown', (event) => {
 
 function portalCardHead(card, portalId, actions = '', origin = '', metadata = '', pin) {
   const title = portalCardTitle(card, portalId);
-  const react = ['notes', 'links', 'reading'].includes(card.type)
+  const react = reactHeaderCardTypes.has(card.type)
     ? ` data-react-header data-owner="${esc(portalId)}" data-card="${esc(card.id)}"${pin ? ` data-pin="${esc(pin.id)}"` : ''}`
     : '';
   return `<div class="panel-head portal-card-head"${react}>
@@ -543,6 +543,17 @@ function portalCardAddButton(card, action, label) {
     data-card-item-label="${esc(label)}" aria-label="Add ${esc(label)} to ${esc(portalCardLabel(card))}" aria-haspopup="dialog">
     <span>Add ${esc(label)}…</span><span class="card-add-plus" aria-hidden="true">+</span>
   </button>`;
+}
+
+// Shared by both header renderers; recurrence and completion stay in their domain helpers.
+function taskCardProgress(portal, portalId, card) {
+  if (isPersonPortal(portal)) return '';
+  const items = portalCardItems(portal, card);
+  const date = actionDate('area-task', portalId, card.id);
+  const available = items.filter((item) => actionOccurs(item, 'area-task', date));
+  return available.length
+    ? `${available.filter((item) => actionDone(item, 'area-task', portalId, card.id, date)).length}/${available.length} complete`
+    : '';
 }
 
 function portalCardMarkup(portal, portalId, card, pin, time, placement, context = {}) {
@@ -570,12 +581,9 @@ function portalCardMarkup(portal, portalId, card, pin, time, placement, context 
     const type = person ? PERSON_TASK_TYPE : 'area-task';
     const area = person ? RELATIONSHIPS_ID : portalId;
     const listId = person ? personReminderId(card) : card.id;
-    const date = actionDate(type, area, listId);
-    const available = items.filter((item) => actionOccurs(item, type, date));
-    const progress =
-      person || !available.length
-        ? ''
-        : `<small>${available.filter((item) => actionDone(item, type, area, listId, date)).length}/${available.length} complete</small>`;
+    const progressText = taskCardProgress(portal, portalId, card);
+    const progress = progressText ? `<small>${esc(progressText)}</small>` : '';
+
     const prompt = reminderList
       ? 'Add a reminder…'
       : portalId === DASHBOARD_PORTAL_ID

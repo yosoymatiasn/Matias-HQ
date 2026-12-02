@@ -79,7 +79,7 @@ test('React titles commit, cancel and become untitled without losing content or 
   expect(errors).toEqual([]);
 });
 
-test('React and retained card titles share one edit session and respect composition', async ({
+test('Titles across card types share one edit session and respect composition', async ({
   page,
 }) => {
   await page.goto('/#sandbox-example');
@@ -225,8 +225,9 @@ for (const width of [1440, 1001, 1000, 390])
       () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
     );
     const previous = await boxes();
+    const count = await page.locator('[data-react-header]').count();
     await page.goto('/#home');
-    await expect(page.locator('[data-react-header][data-react-owned]')).toHaveCount(3);
+    await expect(page.locator('[data-react-header][data-react-owned]')).toHaveCount(count);
     await page.evaluate(
       () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
     );

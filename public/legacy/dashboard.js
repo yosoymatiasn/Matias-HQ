@@ -218,7 +218,7 @@ function renderDashboardRoutines(time) {
       return `<section class="panel"${portalCardTint(card)}${halfCardAttributes(card)}
       ${cardGridItemAttributes(dashboardRoutineGridId(id, card.id), 'right')}${dashboardRoutineAttributes(id, card, time)}>
       ${cardGridGripMarkup()}
-      <div class="panel-head portal-card-head">
+      <div class="panel-head portal-card-head" data-react-header data-owner="${esc(id)}" data-card="${esc(card.id)}" data-header-variant="scheduled-routine">
         <div class="portal-card-heading">${portalCardTitle(card, id)}
           <a class="dashboard-card-origin" href="${href}" data-no-reorder>${esc(portal.name)} <span aria-hidden="true">›</span></a>
         </div>

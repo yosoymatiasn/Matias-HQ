@@ -2404,7 +2404,7 @@ test('legacy area schedules keep their original card and reset times through mig
   assert.equal(other.routineResetAt, '08:00');
   restored.run('state.areas[0].cards.reverse(); save()');
   const view = restored.run("renderDashboardBoard(new Date('2026-11-30T09:00:00'))");
-  assert.match(view, /data-routine-card="routine">\s*<span class="card-grid-grip"[^>]*><\/span>\s*<div class="panel-head portal-card-head">\s*<div class="portal-card-heading"><h2 class="inline-card-heading" aria-label="Daily routine">/);
+  assert.match(view, /data-routine-card="routine">\s*<span class="card-grid-grip"[^>]*><\/span>\s*<div class="panel-head portal-card-head"[^>]*>\s*<div class="portal-card-heading"><h2 class="inline-card-heading" aria-label="Daily routine">/);
   assert.match(view, /data-reorder-handle-only[^>]*data-dashboard-pin="existing-pin"/);
   assert.doesNotMatch(view, /data-dashboard-pin="existing-pin"[^>]*\bhidden\b/);
   assert.equal(restored.run(`routineDate('practice', '${other.id}', new Date('2026-11-30T07:59:00'))`), '2026-11-29');

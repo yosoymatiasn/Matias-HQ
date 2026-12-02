@@ -12,6 +12,7 @@ import type {
   ReadingCopy,
   CardSource,
   CardHeaderSnapshot,
+  CardHeaderVariant,
   FinishTitleOptions,
 } from '../domain/cards';
 
@@ -21,7 +22,13 @@ declare global {
     pinId?: string,
     opener?: HTMLElement,
   ): { session: CardSettingsSession; hosts: SettingsHosts } | null;
-  function cardHeaderData(source: CardSource, pinId?: string): CardHeaderSnapshot | null;
+  function cardHeaderData(
+    source: CardSource,
+    pinId?: string,
+    variant?: CardHeaderVariant,
+  ): CardHeaderSnapshot | null;
+  function openSourceCardPhoto(source: CardSource, pinId?: string): void;
+  function openSourceRoutineSchedule(source: CardSource, opener: HTMLElement): void;
   function renameSourceCard(source: CardSource, text: string, restoreId?: string): void;
   function openSourceCardSettings(
     source: CardSource,

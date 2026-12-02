@@ -7,11 +7,12 @@ import {
   useSyncExternalStore,
 } from 'react';
 import type { CardFeatureProps } from '../../state/contracts';
-import type { CardHeaderSnapshot } from '../../domain/cards';
+import type { CardHeaderSnapshot, CardHeaderVariant } from '../../domain/cards';
 import { LinkVisual } from '../links/LinkVisual';
 
 interface HeaderProps extends CardFeatureProps {
   pinId?: string;
+  variant?: CardHeaderVariant;
 }
 
 function CardTitle({ bridge, source, card }: CardFeatureProps & { card: CardHeaderSnapshot }) {
@@ -96,42 +97,80 @@ function CardTitle({ bridge, source, card }: CardFeatureProps & { card: CardHead
 }
 
 /** Owns this header's contents; the outer panel and native dialog retain their owners. */
-export function CardHeader({ bridge, source, pinId }: HeaderProps) {
+export function CardHeader({ bridge, source, pinId, variant = 'standard' }: HeaderProps) {
   const getSnapshot = useCallback(
-    () => bridge.getCardHeader(source, pinId),
-    [bridge, source, pinId],
+    () => bridge.getCardHeader(source, pinId, variant),
+    [bridge, source, pinId, variant],
   );
   const card = useSyncExternalStore(bridge.subscribe, getSnapshot);
   if (!card) return null;
   const title = <CardTitle bridge={bridge} source={source} card={card} />;
   return (
     <>
-      {card.origin ? (
+      {card.origin || card.progress ? (
         <div className="portal-card-heading">
           {title}
-          <a className="dashboard-card-origin" href={card.origin.href} data-no-reorder="">
-            {card.origin.label} <span aria-hidden="true">›</span>
-          </a>
+          {card.origin && (
+            <a className="dashboard-card-origin" href={card.origin.href} data-no-reorder="">
+              {card.origin.label} <span aria-hidden="true">›</span>
+            </a>
+          )}
+          {card.progress && <small>{card.progress}</small>}
         </div>
       ) : (
         title
       )}
-      <div className="portal-card-actions">
+      {card.variant === 'scheduled-routine' ? (
         <button
           type="button"
-          className="portal-icon-button card-options"
-          data-edit="card-settings"
+          className="portal-icon-button"
+          data-edit="dashboard-routine"
+          data-id={source.ownerId}
           data-card={source.cardId}
-          aria-label={`Options for ${card.label}`}
-          title="Card options"
+          aria-label={`Dashboard schedule for ${card.label}`}
+          title="Dashboard schedule"
           onClick={(event) => {
             event.stopPropagation();
-            bridge.openCardSettings(source, pinId, event.currentTarget);
+            bridge.openRoutineSchedule(source, event.currentTarget);
           }}
         >
-          <span aria-hidden="true">⋯</span>
+          <span aria-hidden="true">◷</span>
         </button>
-      </div>
+      ) : (
+        <div className="portal-card-actions">
+          {card.addPhotoLabel && (
+            <button
+              type="button"
+              className="portal-icon-button"
+              data-edit="profile-item"
+              data-card={source.cardId}
+              aria-label={`Add ${card.addPhotoLabel}`}
+              title={`Add ${card.addPhotoLabel}`}
+              aria-haspopup="dialog"
+              onClick={(event) => {
+                event.stopPropagation();
+                bridge.addCardPhoto(source, pinId);
+              }}
+            >
+              <span aria-hidden="true">+</span>
+            </button>
+          )}
+          <button
+            type="button"
+            className="portal-icon-button card-options"
+            data-edit="card-settings"
+            data-card={source.cardId}
+            aria-label={`Options for ${card.label}`}
+            title="Card options"
+            onClick={(event) => {
+              event.stopPropagation();
+              bridge.openCardSettings(source, pinId, event.currentTarget);
+            }}
+          >
+            <span aria-hidden="true">⋯</span>
+          </button>
+        </div>
+      )}
     </>
   );
 }

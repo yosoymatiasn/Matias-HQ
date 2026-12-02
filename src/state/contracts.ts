@@ -6,6 +6,7 @@ import type {
   ReadingSnapshot,
   ReadingAction,
   CardHeaderSnapshot,
+  CardHeaderVariant,
   FinishTitleOptions,
 } from '../domain/cards';
 export type {
@@ -15,6 +16,7 @@ export type {
   ReadingSnapshot,
   ReadingAction,
   CardHeaderSnapshot,
+  CardHeaderVariant,
   FinishTitleOptions,
 } from '../domain/cards';
 
@@ -32,7 +34,13 @@ export interface HqBridge {
   openLinkEditor(source: CardSource, linkId?: string): void;
   getReading(source: CardSource): ReadingSnapshot | null;
   readingAction(source: CardSource, action: ReadingAction, itemId?: string, pinId?: string): void;
-  getCardHeader(source: CardSource, pinId?: string): CardHeaderSnapshot | null;
+  getCardHeader(
+    source: CardSource,
+    pinId?: string,
+    variant?: CardHeaderVariant,
+  ): CardHeaderSnapshot | null;
+  addCardPhoto(source: CardSource, pinId?: string): void;
+  openRoutineSchedule(source: CardSource, opener: HTMLElement): void;
   renameCard(source: CardSource, text: string, restoreId?: string): void;
   openCardSettings(source: CardSource, pinId: string | undefined, opener: HTMLElement): void;
   tryCardSettings(source: CardSource, pinId?: string, opener?: HTMLElement): boolean;

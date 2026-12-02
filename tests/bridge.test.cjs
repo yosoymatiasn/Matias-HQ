@@ -352,3 +352,59 @@ test('settings renderer disposal closes the transaction and restores the vanilla
   hq.run(`settingsSession.change('cardView','');`);
   assert.equal(hq.state().areas[0].cards.find((c) => c.id === 'notes').appearance, 'compact');
 });
+
+test('task header progress follows completion while People and empty lists omit it', () => {
+  const hq = openFixture();
+  const source = "{ownerId:'sandbox-example',cardId:'tasks'}";
+  const first = hq.run(`window.hqBridge.getCardHeader(${source})`);
+  assert.equal(first.progress, '1/4 complete');
+  hq.run(`state.areas[0].tasks.find(item=>item.id==='call').done=true;save();`);
+  const next = hq.run(`window.hqBridge.getCardHeader(${source})`);
+  assert.equal(next.progress, '2/4 complete');
+  assert.notEqual(first, next);
+  assert.equal(hq.run(`window.hqBridge.getCardHeader(${source})`), next);
+  assert.equal(
+    hq.run(
+      `window.hqBridge.getCardHeader({ownerId:'#relationships/person/sample-person',cardId:'reminders'}).progress`,
+    ),
+    '',
+  );
+  hq.run('state.areas[0].tasks=[];save();');
+  assert.equal(hq.run(`window.hqBridge.getCardHeader(${source}).progress`), '');
+});
+
+test('gallery header actions follow existing Compact, preview and shared-source rules', () => {
+  const hq = openFixture();
+  const source = "{ownerId:'sandbox-example',cardId:'gallery'}";
+  assert.equal(hq.run(`window.hqBridge.getCardHeader(${source}).addPhotoLabel`), 'photo');
+  hq.run(`state.areas[0].cards.find(c=>c.id==='gallery').appearance='compact';save();`);
+  assert.equal(hq.run(`window.hqBridge.getCardHeader(${source}).addPhotoLabel`), undefined);
+  hq.run(`state.areas[0].cards.find(c=>c.id==='gallery').appearance=undefined;
+    state.profile.areaId='sandbox-example';
+    state.areas[1].cards.push({id:'shared-gallery',type:'photos',title:'Shared gallery',sharedPhotoId:'gallery',items:[]});
+  `);
+  hq.run(`window.hqBridge.addCardPhoto({ownerId:'spanish',cardId:'shared-gallery'});`);
+  assert.equal(hq.select('#edit-title').textContent, 'Add photo');
+  hq.run(`dialog.close();window.hqBridge.addCardPhoto(${source},'missing-pin');`);
+  assert.equal(hq.select('#editor').open, false);
+});
+
+test('scheduled routine header variants retain source links and explicit editor commands', () => {
+  const hq = openFixture();
+  const source = "{ownerId:'routines',cardId:'sample-daily'}";
+  const normal = hq.run(`window.hqBridge.getCardHeader(${source})`);
+  const scheduled = hq.run(
+    `window.hqBridge.getCardHeader(${source},undefined,'scheduled-routine')`,
+  );
+  assert.equal(normal.origin, undefined);
+  assert.equal(scheduled.origin.href, '#routines');
+  assert.equal(scheduled.variant, 'scheduled-routine');
+  assert.equal(
+    hq.run(
+      `window.hqBridge.getCardHeader({ownerId:'sandbox-example',cardId:'tasks'},undefined,'scheduled-routine')`,
+    ),
+    null,
+  );
+  hq.run(`window.hqBridge.openRoutineSchedule(${source});`);
+  assert.equal(hq.select('#edit-title').textContent, 'Morning on Dashboard');
+});
