@@ -659,22 +659,33 @@ function completeRoutineReading(item, date) {
   setReadingRead(card, reading, true);
 }
 
-function routineReadingMarkup(item, areaId, cardId, date) {
-  if (!item.readingRotation || !actionOccurs(item, 'routine', date)) return '';
+function routineReadingView(item, date) {
+  if (!item.readingRotation || !actionOccurs(item, 'routine', date)) return null;
   const { card, reading } = routineReading(item, date);
   if (!reading)
-    return `<small class="routine-reading-status">${
-      !card
+    return {
+      status: !card
         ? 'Reading rotation unavailable'
         : item.routineReadingPick?.date === date
           ? 'Reading unavailable'
           : card.items.length
             ? 'Caught up'
-            : 'No readings yet'
-    }</small>`;
+            : 'No readings yet',
+    };
+  return {
+    itemId: reading.id,
+    title: reading.title,
+    hasText: Boolean(reading.text),
+    url: reading.url,
+  };
+}
+function routineReadingMarkup(item, areaId, cardId, date) {
+  const view = routineReadingView(item, date);
+  if (!view) return '';
+  if ('status' in view) return `<small class="routine-reading-status">${esc(view.status)}</small>`;
   const attrs = `data-routine-reading data-area="${esc(areaId)}" data-card="${esc(cardId)}"
-    data-id="${esc(item.id)}" data-date="${esc(date)}" data-reading-item="${esc(reading.id)}"`;
-  return `<div class="task-links">${readingOpenMarkup(reading, reading.title, attrs, 'routine-reading-link')}</div>`;
+    data-id="${esc(item.id)}" data-date="${esc(date)}" data-reading-item="${esc(view.itemId)}"`;
+  return `<div class="task-links">${readingOpenMarkup({ text: view.hasText, url: view.url }, view.title, attrs, 'routine-reading-link')}</div>`;
 }
 
 document.addEventListener('click', (event) => {

@@ -45,6 +45,7 @@
   let sidebarRenderer;
 
   function notify() {
+    invalidateActionMusic();
     for (const listener of [...listeners]) listener();
   }
 
@@ -59,7 +60,27 @@
     actionDetailsSession = undefined;
     actionDetailsRenderer?.unmount();
   }
+  /** @type {Set<() => void>} */
+  const musicListeners = new Set();
   window.hqBridge = {
+    getActionRowTarget: actionRowTarget,
+    getActionRow: readActionRow,
+    restoreActionRow,
+    getActionMusic: readActionMusic,
+    subscribeActionMusic(listener) {
+      musicListeners.add(listener);
+      listeners.add(listener);
+      return () => {
+        musicListeners.delete(listener);
+        listeners.delete(listener);
+      };
+    },
+    notifyActionMusic() {
+      invalidateActionMusic();
+      for (const listener of [...musicListeners]) listener();
+    },
+    openActionDate: openQuickTaskDate,
+    closeActionDate: closeQuickTaskDate,
     tryActionDetails(type, areaId, cardId, id) {
       if (!actionDetailsRenderer) return false;
       actionDetailsSession =
@@ -349,6 +370,8 @@
       actionTextSnapshots.clear();
       completionSnapshots.clear();
       actionButtonsSnapshots.clear();
+      actionRowSnapshots.clear();
+      actionMusicSnapshots.clear();
     },
     afterRender() {
       renderer?.mount();
@@ -373,6 +396,8 @@
         actionTextSnapshots.clear();
         completionSnapshots.clear();
         actionButtonsSnapshots.clear();
+        actionRowSnapshots.clear();
+        actionMusicSnapshots.clear();
       };
     },
   };

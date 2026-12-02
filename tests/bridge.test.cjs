@@ -962,3 +962,69 @@ test('action details sessions reject late commands after replacement, close and 
   hq.run("editTaskDate('area-task','sandbox-example','tasks','submit');");
   assert.match(hq.select('#fields').innerHTML, /name="taskText"/);
 });
+
+test('action rows project stable immutable source data without freezing live items', () => {
+  const hq = openFixture();
+  hq.run(
+    "state.areas[0].tasks[0].links[0].extra={label:'Retained metadata'};const rowTarget=window.hqBridge.getActionRowTarget({dataset:{taskRow:'area-task',area:'sandbox-example',card:'tasks',id:'submit',actionRowView:'null'}});",
+  );
+  const first = hq.run('window.hqBridge.getActionRow(rowTarget)');
+  assert.equal(hq.run('window.hqBridge.getActionRow(rowTarget)'), first);
+  assert.ok(Object.isFrozen(first));
+  assert.ok(Object.isFrozen(first.links[0]));
+  assert.ok(Object.isFrozen(first.completion));
+  assert.equal(hq.run('Object.isFrozen(state.areas[0].tasks[0].links[0])'), false);
+  assert.equal(hq.run('Object.isFrozen(state.areas[0].tasks[0].links[0].extra)'), false);
+  hq.run("state.areas[0].tasks[0].text='Changed title';");
+  assert.equal(hq.run('window.hqBridge.getActionRow(rowTarget).text'), 'Changed title');
+  assert.notEqual(first.text, 'Changed title');
+  hq.run("state.restoreId='changed';");
+  assert.equal(hq.run('window.hqBridge.getActionRow(rowTarget)'), null);
+});
+
+test('Upcoming row projections retain explicit occurrence and omit future actions', () => {
+  const hq = openFixture();
+  hq.run(`
+    const next=localDateOffset(day(),1);const weekday=new Date(next+'T12:00:00Z').getUTCDay();
+    const task=state.areas[0].tasks[0];task.schedule={repeat:'weekly',days:[weekday]};
+    const target=window.hqBridge.getActionRowTarget({dataset:{taskRow:'area-task',area:'sandbox-example',card:'tasks',id:task.id,actionRowView:JSON.stringify({date:next,today:day(),name:'Creative practice',href:'#sandbox-example'})}});
+  `);
+  const row = hq.run('window.hqBridge.getActionRow(target)');
+  assert.equal(row.occurrence, hq.run('next'));
+  assert.equal(row.completion, null);
+  assert.equal(row.buttons.allowFocus, false);
+  assert.equal(row.timing.kind, 'deadline');
+  assert.equal(row.timing.urgency, 'tomorrow');
+  assert.equal(row.dateButton, false);
+  assert.equal(hq.run('Object.isFrozen(target.upcoming)'), true);
+});
+
+test('music projections publish live changes separately and preserve snapshot identity', () => {
+  const hq = openFixture();
+  hq.run(`
+    const task=state.areas[0].tasks[0];task.spotify='spotify:album:4LH4d3cOWNNsVw41Gqt2kv';task.spotifyProgress={finished:true};
+    const source=window.hqBridge.getActionSource({dataset:{taskRow:'area-task',area:'sandbox-example',card:'tasks',id:task.id}});
+    let workspaceNotices=0,musicNotices=0;const offWorkspace=window.hqBridge.subscribe(()=>workspaceNotices++);const offMusic=window.hqBridge.subscribeActionMusic(()=>musicNotices++);
+  `);
+  const data = hq.run('window.hqBridge.getActionMusic(source)');
+  assert.equal(data.text, 'Replay');
+  assert.equal(data.progress.finished, true);
+  assert.ok(Object.isFrozen(data.progress));
+  assert.equal(hq.run('window.hqBridge.getActionMusic(source)'), data);
+  hq.run('window.hqBridge.notifyActionMusic();');
+  assert.equal(hq.run('workspaceNotices'), 0);
+  assert.equal(hq.run('musicNotices'), 1);
+  hq.run('save();');
+  assert.equal(hq.run('workspaceNotices'), 1);
+  assert.equal(hq.run('musicNotices'), 2);
+  hq.run('offWorkspace();offMusic();window.hqBridge.notifyActionMusic();save();');
+  assert.equal(hq.run('musicNotices'), 2);
+  hq.run(
+    `let sampledPosition=0;musicTaskBookmark=()=>({position:++sampledPosition,duration:1000,title:'Tick'});window.hqBridge.notifyActionMusic();`,
+  );
+  const tick = hq.run('window.hqBridge.getActionMusic(source)');
+  assert.equal(hq.run('window.hqBridge.getActionMusic(source)'), tick);
+  assert.equal(hq.run('sampledPosition'), 1);
+  hq.run('window.hqBridge.notifyActionMusic();');
+  assert.equal(hq.run('window.hqBridge.getActionMusic(source).progress.position'), 2);
+});

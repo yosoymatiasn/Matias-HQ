@@ -17,6 +17,24 @@ import type {
 } from '../domain/cards';
 
 declare global {
+  function actionRowTarget(host: HTMLElement): import('../state/action-row').ActionRowTarget | null;
+  function readActionRow(
+    target: import('../state/action-row').ActionRowTarget,
+  ): import('../state/action-row').ActionRowSnapshot | null;
+  function restoreActionRow(
+    host: HTMLElement,
+    target: import('../state/action-row').ActionRowTarget,
+  ): void;
+  function readActionMusic(
+    source: import('../domain/actions').ActionSource,
+  ): import('../state/action-row').ActionMusicSnapshot | null;
+  function openQuickTaskDate(
+    button: HTMLButtonElement,
+    onOpenChange?: (open: boolean) => void,
+  ): void;
+  const actionRowSnapshots: Map<string, unknown>;
+  function invalidateActionMusic(): void;
+  const actionMusicSnapshots: Map<string, unknown>;
   function createActionDetailsSession(
     type: import('../domain/actions').ActionSource['type'],
     areaId: string,

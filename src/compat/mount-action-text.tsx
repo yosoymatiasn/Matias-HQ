@@ -10,7 +10,7 @@ export function actionTextRenderer(bridge: HqBridge): LegacyRenderer {
   return {
     mount() {
       document.querySelectorAll<HTMLElement>('[data-action-text]').forEach((host) => {
-        if (roots.has(host)) return;
+        if (roots.has(host) || host.closest('[data-react-action-row]')) return;
         const row = host.closest<HTMLElement>('[data-task-row]');
         const source = row && bridge.getActionSource(row);
         if (!source) return;

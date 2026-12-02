@@ -299,6 +299,10 @@ function musicTaskButtonState(task) {
 }
 
 function syncMusicTaskButton(button, task) {
+  if (button.dataset.reactActionMusic !== undefined) {
+    window.hqBridge?.notifyActionMusic();
+    return;
+  }
   const { text, label, playing } = musicTaskButtonState(task);
   if (button.textContent !== text) button.textContent = text;
   if (button.title !== label) {

@@ -47,6 +47,16 @@ export interface LegacyRenderer {
 
 /** One workspace, immutable projections, explicit feature commands. */
 export interface HqBridge {
+  getActionRowTarget(host: HTMLElement): import('./action-row').ActionRowTarget | null;
+  getActionRow(
+    target: import('./action-row').ActionRowTarget,
+  ): import('./action-row').ActionRowSnapshot | null;
+  restoreActionRow(host: HTMLElement, target: import('./action-row').ActionRowTarget): void;
+  getActionMusic(source: ActionSource): import('./action-row').ActionMusicSnapshot | null;
+  subscribeActionMusic(listener: () => void): () => void;
+  notifyActionMusic(): void;
+  openActionDate(button: HTMLButtonElement, onOpenChange: (open: boolean) => void): void;
+  closeActionDate(): void;
   tryActionDetails(type: ActionSource['type'], areaId: string, cardId: string, id: string): boolean;
   closeActionDetailsView(): void;
   attachActionDetailsRenderer(

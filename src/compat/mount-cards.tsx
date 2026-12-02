@@ -1,3 +1,4 @@
+import { actionRowsRenderer } from './mount-action-rows';
 import { actionButtonsRenderer } from './mount-action-buttons';
 import { actionCompletionRenderer } from './mount-action-completion';
 import { actionTextRenderer } from './mount-action-text';
@@ -14,6 +15,7 @@ import type { CardSource, HqBridge } from '../state/contracts';
 /** Each host belongs to legacy rendering; only its contents belong to React. */
 export function mountCards(bridge: HqBridge) {
   const roots = new Map<HTMLElement, Root>();
+  const rows = actionRowsRenderer(bridge);
   const buttons = actionButtonsRenderer(bridge);
   const completion = actionCompletionRenderer(bridge);
   const actions = actionTextRenderer(bridge);
@@ -21,6 +23,7 @@ export function mountCards(bridge: HqBridge) {
   return bridge.attachRenderer({
     mount() {
       chrome.mount();
+      rows.mount();
       actions.mount();
       completion.mount();
       buttons.mount();
@@ -75,6 +78,7 @@ export function mountCards(bridge: HqBridge) {
       actions.unmount();
       buttons.unmount();
       completion.unmount();
+      rows.unmount();
       roots.forEach((root, host) => {
         root.unmount();
         delete host.dataset.reactOwned;

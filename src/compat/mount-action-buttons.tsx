@@ -12,7 +12,7 @@ export function actionButtonsRenderer(bridge: HqBridge): LegacyRenderer {
       document
         .querySelectorAll<HTMLElement>('.task-row-actions, .focus-task-actions')
         .forEach((host) => {
-          if (roots.has(host)) return;
+          if (roots.has(host) || host.closest('[data-react-action-row]')) return;
           const target = bridge.getActionButtonsTarget(host);
           if (!target) return;
           const focusIndex = [...host.querySelectorAll('button')].indexOf(

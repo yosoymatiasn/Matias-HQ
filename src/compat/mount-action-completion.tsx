@@ -16,7 +16,7 @@ export function actionCompletionRenderer(bridge: HqBridge): LegacyRenderer {
       document
         .querySelectorAll<HTMLInputElement>('input[data-toggle], input[data-today-priority]')
         .forEach((original) => {
-          if (original.closest('[data-react-completion]')) return;
+          if (original.closest('[data-react-completion], [data-react-action-row]')) return;
           const focused = document.activeElement === original;
           const target = bridge.getCompletionTarget(original);
           if (!target) return;

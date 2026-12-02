@@ -176,7 +176,8 @@ function findInlineTaskRow(reference, origin) {
 }
 
 function syncTaskNotePreview(row, task) {
-  if (row.querySelector('[data-react-action-text]')) return;
+  if (row.dataset.reactActionRow !== undefined || row.querySelector('[data-react-action-text]'))
+    return;
   const preview = row.querySelector('.task-note-preview');
   if (!task.notes?.trim()) {
     (preview?.closest('[data-task-field]') ?? preview)?.remove();
@@ -230,7 +231,8 @@ function finishTaskTextEdit({ cancel = false, restoreFocus = false, rendering = 
 
 function syncTaskTextRows(reference, item, field) {
   for (const current of document.querySelectorAll('[data-task-row]')) {
-    if (!sameTaskRow(current.dataset, reference)) continue;
+    if (!sameTaskRow(current.dataset, reference) || current.dataset.reactActionRow !== undefined)
+      continue;
     if (field === 'notes') syncTaskNotePreview(current, item);
     else {
       const title = current.querySelector('.task-row-title');
@@ -297,9 +299,10 @@ let quickTaskDate;
 
 function closeQuickTaskDate() {
   if (!quickTaskDate) return;
-  const { form, button } = quickTaskDate;
+  const { form, button, onOpenChange } = quickTaskDate;
   quickTaskDate = undefined;
-  button.setAttribute('aria-expanded', 'false');
+  if (onOpenChange) onOpenChange(false);
+  else button.setAttribute('aria-expanded', 'false');
   form.hidePopover();
   window.hqBridge?.unmountQuickDate(form);
   form.remove();
@@ -318,7 +321,7 @@ function saveQuickTaskDate(reference, value) {
   return true;
 }
 
-function openQuickTaskDate(button) {
+function openQuickTaskDate(button, onOpenChange) {
   const row = button.closest('[data-inline-task-row]');
   const reference = row.dataset;
   const source = actionTextSource(row);
@@ -340,8 +343,9 @@ function openQuickTaskDate(button) {
       <button type="submit" class="primary">Save</button>
     </div>`;
   document.body.append(form);
-  quickTaskDate = { form, button };
-  button.setAttribute('aria-expanded', 'true');
+  quickTaskDate = { form, button, onOpenChange };
+  if (onOpenChange) onOpenChange(true);
+  else button.setAttribute('aria-expanded', 'true');
   form.addEventListener('toggle', (event) => {
     if (event.newState === 'closed' && quickTaskDate?.form === form) closeQuickTaskDate();
   });
@@ -442,9 +446,9 @@ function shortTaskDate(date) {
   });
 }
 
-function taskDueDate(item, today = day()) {
+function taskDueDateView(item, today = day()) {
   const due = item.dueDate;
-  if (!due) return '';
+  if (!due) return null;
   const date = shortTaskDate(due);
   const urgency = item.done
     ? ''
@@ -457,9 +461,14 @@ function taskDueDate(item, today = day()) {
           : '';
   const label =
     { overdue: 'Overdue', today: 'Due today', tomorrow: 'Due tomorrow' }[urgency] ?? `Due ${date}`;
-  return `<time class="task-deadline" datetime="${esc(due)}" title="Due ${esc(date)}">
-    <span class="task-deadline-label"${urgency ? ` data-urgency="${urgency}"` : ''}>${esc(label)}</span>
-    ${urgency === 'overdue' ? `<span class="task-deadline-date">${esc(date)}</span>` : ''}
+  return { kind: 'deadline', date: due, shortDate: date, label, urgency };
+}
+function taskDueDate(item, today = day()) {
+  const data = taskDueDateView(item, today);
+  if (!data) return '';
+  return `<time class="task-deadline" datetime="${esc(data.date)}" title="Due ${esc(data.shortDate)}">
+    <span class="task-deadline-label"${data.urgency ? ` data-urgency="${data.urgency}"` : ''}>${esc(data.label)}</span>
+    ${data.urgency === 'overdue' ? `<span class="task-deadline-date">${esc(data.shortDate)}</span>` : ''}
   </time>`;
 }
 

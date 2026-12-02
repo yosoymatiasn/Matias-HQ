@@ -631,7 +631,7 @@ function row(item, done, type, area = '', card = '', upcoming) {
       : `<span>${esc(upcoming.name)}</span>`
     : '';
   const tag = upcoming ? 'li' : 'div';
-  return `<${tag} class="row ${done ? 'done' : ''}"${upcoming ? '' : ` data-reorder-item="${esc(item.id)}"`} ${taskRowAttributes(type, area, card, item.id)}${inline ? ' data-inline-task-row' : ''}>
+  return `<${tag} data-action-row-view="${esc(JSON.stringify(upcoming ?? null))}" class="row ${done ? 'done' : ''}"${upcoming ? '' : ` data-reorder-item="${esc(item.id)}"`} ${taskRowAttributes(type, area, card, item.id)}${inline ? ' data-inline-task-row' : ''}>
     ${
       upcoming && !available
         ? ''
