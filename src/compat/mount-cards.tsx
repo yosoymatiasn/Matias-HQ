@@ -1,3 +1,4 @@
+import { CardHeader } from '../components/cards/CardHeader';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
@@ -11,6 +12,16 @@ export function mountCards(bridge: HqBridge) {
   const roots = new Map<HTMLElement, Root>();
   return bridge.attachRenderer({
     mount() {
+      document.querySelectorAll<HTMLElement>('[data-react-header]').forEach((host) => {
+        if (roots.has(host)) return;
+        const { owner, card, pin } = host.dataset;
+        if (owner === undefined || card === undefined) return;
+        const source = Object.freeze({ ownerId: owner, cardId: card });
+        const root = createRoot(host);
+        roots.set(host, root);
+        host.dataset.reactOwned = '';
+        flushSync(() => root.render(<CardHeader bridge={bridge} source={source} pinId={pin} />));
+      });
       document.querySelectorAll<HTMLElement>('[data-react-card]').forEach((host) => {
         if (roots.has(host)) return;
         const { owner, card, reactCard } = host.dataset;

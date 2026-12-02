@@ -4,6 +4,8 @@ import type {
   NoteSnapshot,
   ReadingSnapshot,
   ReadingAction,
+  CardHeaderSnapshot,
+  FinishTitleOptions,
 } from '../domain/cards';
 export type {
   CardSource,
@@ -11,6 +13,8 @@ export type {
   NoteSnapshot,
   ReadingSnapshot,
   ReadingAction,
+  CardHeaderSnapshot,
+  FinishTitleOptions,
 } from '../domain/cards';
 
 export interface LegacyRenderer {
@@ -27,6 +31,11 @@ export interface HqBridge {
   openLinkEditor(source: CardSource, linkId?: string): void;
   getReading(source: CardSource): ReadingSnapshot | null;
   readingAction(source: CardSource, action: ReadingAction, itemId?: string, pinId?: string): void;
+  getCardHeader(source: CardSource, pinId?: string): CardHeaderSnapshot | null;
+  renameCard(source: CardSource, text: string, restoreId?: string): void;
+  openCardSettings(source: CardSource, pinId: string | undefined, opener: HTMLElement): void;
+  attachTitleEdit(finish: (options: FinishTitleOptions) => void): () => void;
+  finishTitleEdit(options?: FinishTitleOptions): void;
   attachRenderer(renderer: LegacyRenderer): () => void;
   /** Called by the retained runtime, not by React components. */
   notify(): void;

@@ -17,6 +17,17 @@
     es: Object.freeze({ ...readingCopy.es }),
   });
 
+  /** @type {Map<string, import('../../src/domain/cards').CardHeaderSnapshot>} */
+  const headerSnapshots = new Map();
+  /** @type {((options: import('../../src/domain/cards').FinishTitleOptions) => void) | undefined} */
+  let titleEdit;
+  /** @param {import('../../src/domain/cards').FinishTitleOptions} options */
+  function finishTitleEdit(options = {}) {
+    const finish = titleEdit;
+    titleEdit = undefined;
+    finish?.(options);
+  }
+
   function notify() {
     for (const listener of [...listeners]) listener();
   }
@@ -154,28 +165,68 @@
     readingAction(source, action, itemId, pinId) {
       readingCardAction(source.ownerId, source.cardId, action, itemId, pinId);
     },
+    getCardHeader(source, pinId) {
+      const data = cardHeaderData(source, pinId);
+      if (!data) return null;
+      const key = JSON.stringify([source.ownerId, source.cardId, pinId]);
+      const before = headerSnapshots.get(key);
+      if (
+        before &&
+        before.title === data.title &&
+        before.label === data.label &&
+        before.kind === data.kind &&
+        before.restoreId === data.restoreId &&
+        before.icon === data.icon &&
+        before.image === data.image &&
+        before.origin?.label === data.origin?.label &&
+        before.origin?.href === data.origin?.href
+      )
+        return before;
+      const next = Object.freeze({
+        ...data,
+        source: Object.freeze({ ...source }),
+        origin: data.origin ? Object.freeze({ ...data.origin }) : undefined,
+      });
+      headerSnapshots.set(key, next);
+      return next;
+    },
+    renameCard: renameSourceCard,
+    openCardSettings: openSourceCardSettings,
+    attachTitleEdit(finish) {
+      finishCardTitleEdit();
+      titleEdit = finish;
+      return () => {
+        if (titleEdit === finish) titleEdit = undefined;
+      };
+    },
+    finishTitleEdit,
     notify,
     beforeRender() {
+      finishTitleEdit({ rendering: true });
       renderer?.unmount();
       noteSnapshots.clear();
       linkSnapshots.clear();
       readingSnapshots.clear();
+      headerSnapshots.clear();
     },
     afterRender() {
       renderer?.mount();
       notify();
     },
     attachRenderer(next) {
+      finishTitleEdit({ rendering: true });
       renderer?.unmount();
       renderer = next;
       next.mount();
       return () => {
         if (renderer !== next) return;
+        finishTitleEdit({ rendering: true });
         next.unmount();
         renderer = undefined;
         noteSnapshots.clear();
         linkSnapshots.clear();
         readingSnapshots.clear();
+        headerSnapshots.clear();
       };
     },
   };

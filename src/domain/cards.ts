@@ -125,3 +125,18 @@ export interface ReadingSnapshot extends CardSnapshot {
   readonly total: number;
   readonly unread: number;
 }
+
+/** Source content plus optional Dashboard placement; placement never owns the title. */
+export interface CardHeaderSnapshot extends CardSnapshot {
+  readonly title: string;
+  readonly kind: 'notes' | 'links' | 'reading';
+  readonly restoreId?: string;
+  readonly icon?: string;
+  readonly image?: string;
+  readonly origin?: Readonly<{ label: string; href: string }>;
+}
+export interface FinishTitleOptions {
+  cancel?: boolean;
+  restoreFocus?: boolean;
+  rendering?: boolean;
+}

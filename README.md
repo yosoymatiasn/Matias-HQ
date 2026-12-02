@@ -18,7 +18,7 @@ npm run build
 npm run preview
 ```
 
-After a build, the original `python3 -m http.server 4173 --directory dist` workflow still works. Hosting continues to serve `dist/` through `.openai/hosting.json`; build locally before creating a hosted candidate. Deployment requires explicit approval. `?hq-legacy=1` temporarily disables React Notes, Links and Reading for comparison without changing stored preferences.
+After a build, the original `python3 -m http.server 4173 --directory dist` workflow still works. Hosting continues to serve `dist/` through `.openai/hosting.json`; build locally before creating a hosted candidate. Deployment requires explicit approval. `?hq-legacy=1` temporarily disables React Notes, Links and Reading bodies/headers for comparison without changing stored preferences.
 
 Data is stored in this browser's localStorage. A fresh workspace starts empty. Export backup saves a versioned JSON file with your HQ data, preferences, and stored photo thumbnails. External files such as original photos and Obsidian notes are referenced by links and need their own backups. Import backup accepts older HQ exports and replaces current data after confirmation once the browser saves the replacement. Devices and browser profiles do not sync. External fonts are optional; system fonts work offline.
 
@@ -64,7 +64,7 @@ Unqualified JavaScript filenames below are in `public/legacy/` until their migra
 
 | Concern | Entry points |
 | --- | --- |
-| React Notes/Links/Reading and compatibility | `src/features/notes/`, `src/features/links/`, `src/features/reading/`, `src/components/`, `src/domain/`, `src/state/`, `src/compat/`, and `public/legacy/react-bridge.js`. React reads immutable projections and commands resolve explicit source owners. `public/legacy/link-editor.js` retains the native link editor and its validation. `spanish-reading.js` shares Reading selection/progress and native dialogs with routine steps. |
+| React Notes/Links/Reading and compatibility | `src/features/notes/`, `src/features/links/`, `src/features/reading/`, `src/components/`, `src/domain/`, `src/state/`, `src/compat/`, and `public/legacy/react-bridge.js`. React reads immutable projections and commands resolve explicit source owners. `public/legacy/link-editor.js` retains the native link editor and its validation. `spanish-reading.js` shares Reading selection/progress and native dialogs with routine steps. `src/components/cards/CardHeader.tsx` owns these cards’ titles/options; `card-controls.js` adapts source-bound commands to the native settings form. |
 | Workspace state and backups | `app.js` loads, migrates, validates, and saves the workspace. `backup.js` handles import and export. |
 | Actions and daily views | `task-dates.js` finds and edits source actions. `recurrence.js` shares date rules and controls with Around NYC. `action-schedule.js` handles occurrence dates and completion lookup for tasks and routine steps. `today-plan.js` links actions to Focus. `daily-history.js` records completion. `upcoming.js` combines dated and repeating actions, birthdays, and NYC occurrences using per-view filters. |
 | Cards and layout | `portal-cards.js` renders shared cards and `card-layout.js` arranges the shared slot grids. `dashboard.js` places Dashboard cards and resolves pins to their source. `reorder.js` handles drag input. |

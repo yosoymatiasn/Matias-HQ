@@ -9,9 +9,20 @@ import type {
   ReadingItemV1,
   ReadingAction,
   ReadingCopy,
+  CardSource,
+  CardHeaderSnapshot,
+  FinishTitleOptions,
 } from '../domain/cards';
 
 declare global {
+  function cardHeaderData(source: CardSource, pinId?: string): CardHeaderSnapshot | null;
+  function renameSourceCard(source: CardSource, text: string, restoreId?: string): void;
+  function openSourceCardSettings(
+    source: CardSource,
+    pinId: string | undefined,
+    opener: HTMLElement,
+  ): void;
+  function finishCardTitleEdit(options?: FinishTitleOptions): void;
   function readingCardAt(ownerId: string, cardId: string): ReadingCardV1 | undefined;
   function currentReading(card: ReadingCardV1): ReadingItemV1 | undefined;
   function readingLocale(ownerId: string): 'en' | 'es';

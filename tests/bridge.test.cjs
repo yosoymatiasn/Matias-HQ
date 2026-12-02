@@ -237,3 +237,49 @@ test('routine completion and restore reach the same Reading snapshot without new
     1,
   );
 });
+
+test('header snapshots distinguish source from placement and retain stable frozen metadata', () => {
+  const hq = openFixture();
+  const source = "{ownerId:'sandbox-example',cardId:'notes'}";
+  const direct = hq.run(`window.hqBridge.getCardHeader(${source})`);
+  const pinned = hq.run(`window.hqBridge.getCardHeader(${source},'note-pin')`);
+  assert.ok(Object.isFrozen(pinned));
+  assert.ok(Object.isFrozen(pinned.origin));
+  assert.equal(direct.origin, undefined);
+  assert.equal(pinned.origin.label, 'Creative practice');
+  assert.match(pinned.origin.href, /#sandbox-example/);
+  assert.equal(hq.run(`window.hqBridge.getCardHeader(${source},'missing')`), null);
+  assert.equal(hq.run(`window.hqBridge.getCardHeader(${source})`), direct);
+  hq.run(`window.hqBridge.renameCard(${source},'  A new\\n title  ',state.restoreId)`);
+  assert.equal(hq.run(`window.hqBridge.getCardHeader(${source},'note-pin').title`), 'A new  title');
+  assert.equal(direct.title, 'Rehearsal notes');
+  const oldTitle = hq.state().areas[0].cards.find((card) => card.id === 'notes').title;
+  hq.run(
+    `state.restoreId='replacement';window.hqBridge.renameCard(${source},'Stale title',undefined)`,
+  );
+  assert.equal(hq.state().areas[0].cards.find((card) => card.id === 'notes').title, oldTitle);
+});
+
+test('title sessions finish once before renderer teardown and detach safely', () => {
+  const hq = openFixture();
+  hq.run(`
+    const events=[];
+    const dispose=window.hqBridge.attachRenderer({mount:()=>events.push('mount'),unmount:()=>events.push('unmount')});
+    window.hqBridge.attachTitleEdit(options=>events.push('first:'+Boolean(options.rendering)));
+    const detach=window.hqBridge.attachTitleEdit(options=>events.push('second:'+Boolean(options.rendering)));
+    render(); detach(); finishCardTitleEdit(); dispose();
+  `);
+  assert.equal(hq.run("events.join(',')"), 'mount,first:false,second:true,unmount,mount,unmount');
+});
+
+test('settings commands resolve explicit card owners and reject stale pin placements', () => {
+  const hq = openFixture();
+  hq.run(
+    "window.hqBridge.openCardSettings({ownerId:'#pinboard',cardId:'independent-note'},undefined,undefined)",
+  );
+  assert.equal(hq.select('#edit-title').textContent, 'Card settings');
+  hq.run(
+    "dialog.close();window.hqBridge.openCardSettings({ownerId:'sandbox-example',cardId:'notes'},'missing',undefined)",
+  );
+  assert.equal(hq.select('#editor').open, false);
+});

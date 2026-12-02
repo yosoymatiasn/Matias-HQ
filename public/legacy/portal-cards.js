@@ -446,6 +446,7 @@ function cardAtTitle(editor) {
 }
 
 function finishCardTitleEdit({ cancel = false, restoreFocus = false, rendering = false } = {}) {
+  window.hqBridge?.finishTitleEdit({ cancel, restoreFocus, rendering });
   if (!cardTitleEdit) return;
   const { editor, input, button, original, restoreId } = cardTitleEdit;
   cardTitleEdit = undefined;
@@ -498,7 +499,7 @@ function finishCardTitleEdit({ cancel = false, restoreFocus = false, rendering =
 
 document.addEventListener('click', (event) => {
   const button = event.target.closest('[data-edit-card-title]');
-  if (!button) return;
+  if (!button || button.closest('[data-react-owned]')) return;
   const editor = button.parentElement;
   const card = cardAtTitle(editor);
   if (!card) return;
@@ -522,9 +523,12 @@ document.addEventListener('keydown', (event) => {
   finishCardTitleEdit({ cancel: event.key === 'Escape', restoreFocus: true });
 });
 
-function portalCardHead(card, portalId, actions = '', origin = '', metadata = '') {
+function portalCardHead(card, portalId, actions = '', origin = '', metadata = '', pin) {
   const title = portalCardTitle(card, portalId);
-  return `<div class="panel-head portal-card-head">
+  const react = ['notes', 'links', 'reading'].includes(card.type)
+    ? ` data-react-header data-owner="${esc(portalId)}" data-card="${esc(card.id)}"${pin ? ` data-pin="${esc(pin.id)}"` : ''}`
+    : '';
+  return `<div class="panel-head portal-card-head"${react}>
     ${origin || metadata ? `<div class="portal-card-heading">${title}${origin}${metadata}</div>` : title}
     <div class="portal-card-actions">${actions}${portalCardOptions(card)}</div>
   </div>`;
@@ -554,7 +558,7 @@ function portalCardMarkup(portal, portalId, card, pin, time, placement, context 
     ? `<a class="dashboard-card-origin" href="${portalTabURL(portalId, tabForCard(portal, card)?.id)}" data-no-reorder>${esc(portal.name)} <span aria-hidden="true">›</span></a>`
     : '';
   const head = (actions = '', metadata = '') =>
-    portalCardHead(card, portalId, actions, origin, metadata);
+    portalCardHead(card, portalId, actions, origin, metadata, pin);
   const taskDrop =
     card.type === 'tasks' &&
     !pin &&
@@ -712,6 +716,7 @@ function sameCardSetting(a, b) {
 }
 
 function findCardSettingsOpener(opener) {
+  if (opener && reactCardSettingsOpeners.has(opener)) return findReactCardSettingsOpener(opener);
   if (!opener || opener.isConnected) return opener;
   const pin = opener.closest('[data-dashboard-pin]')?.dataset.dashboardPin;
   return [...document.querySelectorAll('button[data-edit]')].find(
