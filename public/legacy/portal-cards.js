@@ -584,12 +584,12 @@ function portalCardMarkup(portal, portalId, card, pin, time, placement, context 
     body = `${head()}${routineNoteMarkup(portalId, card)}${routineRows(portalId, card.id, items)}
       ${addForm('routine', 'Add a routine step…', portalId, card.id)}`;
   } else if (card.type === 'links') {
-    body = `${head()}
+    body = `${head()}<div data-react-card="links" data-react-links data-owner="${esc(portalId)}" data-card="${cardId}" style="display: contents">
       ${quickLaunchRows(portalId, items, card.id, card.linkLayout)}
-      ${!compact || !items.length ? portalCardAddButton(card, 'link', 'link') : ''}`;
+      ${!compact || !items.length ? portalCardAddButton(card, 'link', 'link') : ''}</div>`;
   } else if (card.type === 'notes') {
     const note = card.id === 'notes' ? portal.notes : card.note;
-    body = `${head()}<div data-react-note data-note-owner="${esc(portalId)}" data-note-card="${cardId}" style="display: contents"><textarea class="portal-note inline-text-edit" rows="${compact ? 1 : 3}"
+    body = `${head()}<div data-react-card="notes" data-react-note data-owner="${esc(portalId)}" data-card="${cardId}" style="display: contents"><textarea class="portal-note inline-text-edit" rows="${compact ? 1 : 3}"
       data-inline-note="${esc(portalId)}" data-card="${cardId}" aria-label="${esc(portalCardLabel(card))}" placeholder="Add a note…">
 ${esc(note)}</textarea></div>`;
   } else if (card.type === 'music-favorites') {

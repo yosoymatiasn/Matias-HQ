@@ -1,21 +1,28 @@
-/** A read-only projection of the existing v1 workspace, not a second store. */
-export interface NoteSnapshot {
-  readonly text: string;
-  readonly label: string;
-  readonly rows: number;
-}
+import type { CardSource, LinksSnapshot, NoteSnapshot } from '../domain/cards';
+export type { CardSource, LinksSnapshot, NoteSnapshot } from '../domain/cards';
 
 export interface LegacyRenderer {
   mount(): void;
   unmount(): void;
 }
 
-/** Add a feature command here only when a React feature actually needs it. */
+/** One workspace, immutable projections, explicit feature commands. */
 export interface HqBridge {
   subscribe(listener: () => void): () => void;
   getNote(ownerId: string, cardId: string): NoteSnapshot | null;
   updateNote(ownerId: string, cardId: string, text: string): void;
+  getLinks(source: CardSource): LinksSnapshot | null;
+  openLinkEditor(source: CardSource, linkId?: string): void;
   attachRenderer(renderer: LegacyRenderer): () => void;
+  /** Called by the retained runtime, not by React components. */
+  notify(): void;
+  beforeRender(): void;
+  afterRender(): void;
+}
+
+export interface CardFeatureProps {
+  bridge: HqBridge;
+  source: CardSource;
 }
 
 declare global {

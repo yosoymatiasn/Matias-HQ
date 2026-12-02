@@ -91,3 +91,79 @@ test('legacy input delegation skips React-owned inputs', () => {
   }});`);
   assert.equal(hq.state().areas[0].notes, before);
 });
+
+test('link snapshots preserve legacy owners, freeze nested data and reuse unchanged projections', () => {
+  const hq = openFixture();
+  hq.run(`state.areas[0].links[0].visual = {icon: '↗', hideFavicon: true};`);
+  const first = hq.run("window.hqBridge.getLinks({ownerId:'sandbox-example',cardId:'links'})");
+  assert.ok(Object.isFrozen(first));
+  assert.ok(Object.isFrozen(first.source));
+  assert.ok(Object.isFrozen(first.items));
+  assert.ok(Object.isFrozen(first.items[0]));
+  assert.ok(Object.isFrozen(first.items[0].visual));
+  assert.equal(first.items[0].name, hq.state().areas[0].links[0].name);
+  hq.run("window.hqBridge.updateNote('sandbox-example','notes','Unrelated note edit');");
+  assert.equal(
+    hq.run("window.hqBridge.getLinks({ownerId:'sandbox-example',cardId:'links'})"),
+    first,
+  );
+  hq.run("state.areas[0].links[0].visual.icon = '★'; save();");
+  const next = hq.run("window.hqBridge.getLinks({ownerId:'sandbox-example',cardId:'links'})");
+  assert.notEqual(next, first);
+  assert.equal(first.items[0].visual.icon, '↗');
+  assert.equal(next.items[0].visual.icon, '★');
+  assert.equal(next.items[1], first.items[1]);
+});
+
+test('typed link commands resolve the named source rather than the current route', () => {
+  const hq = openFixture();
+  hq.run(`
+    state.pinboard.cards.push({id:'resources',type:'links',title:'Other resources',items:[
+      {id:'calendar',name:'An independent link',url:'https://example.com/independent'},
+    ]});
+    window.hqBridge.openLinkEditor({ownerId:'#pinboard',cardId:'resources'}, 'calendar');
+  `);
+  assert.equal(hq.select('#edit-title').textContent, 'Edit link');
+  hq.submitEditor({ name: 'Changed at source', url: 'https://example.com/changed' });
+  assert.equal(
+    hq.state().pinboard.cards.find((card) => card.id === 'resources').items[0].name,
+    'Changed at source',
+  );
+  assert.equal(hq.state().areas[0].links[0].name, 'Rehearsal calendar');
+  hq.run(
+    "window.hqBridge.openLinkEditor({ownerId:'#pinboard',cardId:'resources'}, 'deleted-link');",
+  );
+  assert.equal(hq.select('#editor').open, false);
+  hq.run("window.hqBridge.openLinkEditor({ownerId:'#pinboard',cardId:'resources'});");
+  hq.submitEditor({ name: 'New resource', url: 'https://example.com/new' });
+  assert.equal(hq.state().pinboard.cards.find((card) => card.id === 'resources').items.length, 2);
+});
+
+test('link projections follow media changes and settings without changing stored shapes', async () => {
+  const hq = openFixture();
+  hq.run(`
+    state.media = [{id:'image',title:'Photo',image:'data:image/jpeg;base64,AA=='}];
+    state.areas[0].links[0].visual = {mediaId:'image'};
+    state.areas[0].cards.find(card => card.id === 'links').linkLayout = 'grid';
+    state.areas[0].cards.find(card => card.id === 'links').appearance = 'compact';
+  `);
+  const first = hq.run("window.hqBridge.getLinks({ownerId:'sandbox-example',cardId:'links'})");
+  assert.equal(first.layout, 'grid');
+  assert.equal(first.compact, true);
+  assert.equal(first.items[0].image, 'data:image/jpeg;base64,AA==');
+  hq.run("state.media[0].image='data:image/jpeg;base64,AQ==';save();");
+  const second = hq.run("window.hqBridge.getLinks({ownerId:'sandbox-example',cardId:'links'})");
+  assert.equal(second.items[0].image, 'data:image/jpeg;base64,AQ==');
+  assert.equal(first.items[0].image, 'data:image/jpeg;base64,AA==');
+  const backup = JSON.parse(await hq.export());
+  assert.deepEqual(backup.data.areas[0].links[0].visual, { mediaId: 'image' });
+  assert.equal(Object.hasOwn(backup.data.areas[0].links[0], 'image'), false);
+  const restored = openFixture();
+  await restored.restore(JSON.stringify(backup));
+  assert.equal(
+    restored.run(
+      "window.hqBridge.getLinks({ownerId:'sandbox-example',cardId:'links'}).items[0].image",
+    ),
+    'data:image/jpeg;base64,AQ==',
+  );
+});

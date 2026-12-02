@@ -1,0 +1,46 @@
+import { flushSync } from 'react-dom';
+import { createRoot } from 'react-dom/client';
+import type { Root } from 'react-dom/client';
+import { NotesCard } from '../features/notes/NotesCard';
+import { LinksCard } from '../features/links/LinksCard';
+import type { CardSource, HqBridge } from '../state/contracts';
+
+/** Each host belongs to legacy rendering; only its contents belong to React. */
+export function mountCards(bridge: HqBridge) {
+  const roots = new Map<HTMLElement, Root>();
+  return bridge.attachRenderer({
+    mount() {
+      document.querySelectorAll<HTMLElement>('[data-react-card]').forEach((host) => {
+        if (roots.has(host)) return;
+        const { owner, card, reactCard } = host.dataset;
+        if (
+          owner === undefined ||
+          card === undefined ||
+          !['notes', 'links'].includes(reactCard ?? '')
+        )
+          return;
+        const source: CardSource = Object.freeze({ ownerId: owner, cardId: card });
+        const root = createRoot(host);
+        roots.set(host, root);
+        host.dataset.reactOwned = '';
+        // Legacy layout measures immediately after render. Commit real content first.
+        flushSync(() =>
+          root.render(
+            reactCard === 'notes' ? (
+              <NotesCard bridge={bridge} source={source} />
+            ) : (
+              <LinksCard bridge={bridge} source={source} />
+            ),
+          ),
+        );
+      });
+    },
+    unmount() {
+      roots.forEach((root, host) => {
+        root.unmount();
+        delete host.dataset.reactOwned;
+      });
+      roots.clear();
+    },
+  });
+}

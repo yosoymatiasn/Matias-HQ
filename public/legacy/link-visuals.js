@@ -74,6 +74,7 @@ function linkVisualMarkup(visual, url, name) {
 document.addEventListener(
   'error',
   (event) => {
+    if (event.target.closest?.('[data-react-owned]')) return;
     if (event.target.hasAttribute?.('data-link-favicon')) event.target.remove();
   },
   true,

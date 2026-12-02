@@ -19,12 +19,15 @@
     "types": [
       "vite/client",
       "node"
-    ]
+    ],
+    "allowJs": true
   },
   "include": [
     "src",
     "vite.config.ts",
     "playwright.config.ts",
-    "tests/browser"
+    "tests/browser",
+    "public/legacy/react-bridge.js",
+    "tests/links.test.ts"
   ]
 }

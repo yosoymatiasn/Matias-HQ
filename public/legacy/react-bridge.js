@@ -1,8 +1,14 @@
+// @ts-check
 // Temporary boundary between the classic runtime and typed React features.
 // This file shares the legacy script scope; React never reads global state directly.
 (() => {
+  /** @type {Set<() => void>} */
   const listeners = new Set();
+  /** @type {Map<string, import('../../src/domain/cards').NoteSnapshot>} */
   const noteSnapshots = new Map();
+  /** @type {Map<string, import('../../src/domain/cards').LinksSnapshot>} */
+  const linkSnapshots = new Map();
+  /** @type {import('../../src/state/contracts').LegacyRenderer | undefined} */
   let renderer;
 
   function notify() {
@@ -17,7 +23,7 @@
     getNote(ownerId, cardId) {
       const owner = portalById(ownerId);
       const card = owner?.cards.find((candidate) => candidate.id === cardId);
-      if (!card || card.type !== 'notes') return null;
+      if (!owner || card?.type !== 'notes') return null;
       const key = JSON.stringify([ownerId, cardId]);
       const text = (card.id === 'notes' ? owner.notes : card.note) ?? '';
       const label = portalCardLabel(card);
@@ -25,7 +31,7 @@
       const previous = noteSnapshots.get(key);
       if (previous?.text === text && previous.label === label && previous.rows === rows)
         return previous;
-      const next = Object.freeze({ text, label, rows });
+      const next = Object.freeze({ text, label, rows, source: Object.freeze({ ownerId, cardId }) });
       noteSnapshots.set(key, next);
       return next;
     },
@@ -33,16 +39,75 @@
       queueInlineEdit(JSON.stringify(['note', ownerId, cardId]), () => {
         const owner = portalById(ownerId);
         const card = owner?.cards.find((candidate) => candidate.id === cardId);
-        if (!card || card.type !== 'notes') return false;
+        if (!owner || card?.type !== 'notes') return false;
         if (card.id === 'notes') owner.notes = text;
         else card.note = text;
         return true;
       });
     },
+    getLinks(source) {
+      const owner = portalById(source.ownerId);
+      const card = owner?.cards.find((candidate) => candidate.id === source.cardId);
+      if (!owner || card?.type !== 'links') return null;
+      const key = JSON.stringify([source.ownerId, source.cardId]);
+      const previous = linkSnapshots.get(key);
+      const items = portalCardItems(owner, card).map((link, index) => {
+        const before = previous?.items[index];
+        const image = hqMediaAsset(link.visual?.mediaId)?.image;
+        if (
+          before &&
+          before.id === link.id &&
+          before.name === link.name &&
+          before.url === link.url &&
+          before.image === image &&
+          before.visual?.icon === link.visual?.icon &&
+          before.visual?.mediaId === link.visual?.mediaId &&
+          before.visual?.hideFavicon === link.visual?.hideFavicon
+        )
+          return before;
+        return Object.freeze({
+          id: link.id,
+          name: link.name,
+          url: link.url,
+          image,
+          visual: link.visual ? Object.freeze({ ...link.visual }) : undefined,
+        });
+      });
+      const label = portalCardLabel(card);
+      const layout = card.linkLayout === 'grid' ? 'grid' : 'list';
+      const compact = card.appearance === 'compact';
+      if (
+        previous &&
+        previous.label === label &&
+        previous.layout === layout &&
+        previous.compact === compact &&
+        previous.items.length === items.length &&
+        items.every((item, index) => item === previous.items[index])
+      )
+        return previous;
+      const next = Object.freeze({
+        source: Object.freeze({ ...source }),
+        label,
+        layout,
+        compact,
+        items: Object.freeze(items),
+      });
+      linkSnapshots.set(key, next);
+      return next;
+    },
+    openLinkEditor(source, linkId) {
+      const owner = portalById(source.ownerId);
+      const card = owner?.cards.find((candidate) => candidate.id === source.cardId);
+      if (!owner || card?.type !== 'links') return;
+      if (linkId !== undefined && !portalCardItems(owner, card).some((link) => link.id === linkId))
+        return;
+      editPortalLink(source.ownerId, source.cardId, linkId);
+    },
     notify,
     beforeRender() {
       renderer?.unmount();
       noteSnapshots.clear();
+      linkSnapshots.clear();
     },
     afterRender() {
       renderer?.mount();
@@ -57,6 +122,7 @@
         next.unmount();
         renderer = undefined;
         noteSnapshots.clear();
+        linkSnapshots.clear();
       };
     },
   };

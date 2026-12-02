@@ -18,7 +18,7 @@ npm run build
 npm run preview
 ```
 
-After a build, the original `python3 -m http.server 4173 --directory dist` workflow still works. Hosting continues to serve `dist/` through `.openai/hosting.json`; build locally before creating a hosted candidate. Deployment requires explicit approval. `?hq-legacy=1` temporarily disables React Notes for comparison without changing stored preferences.
+After a build, the original `python3 -m http.server 4173 --directory dist` workflow still works. Hosting continues to serve `dist/` through `.openai/hosting.json`; build locally before creating a hosted candidate. Deployment requires explicit approval. `?hq-legacy=1` temporarily disables React Notes and Links for comparison without changing stored preferences.
 
 Data is stored in this browser's localStorage. A fresh workspace starts empty. Export backup saves a versioned JSON file with your HQ data, preferences, and stored photo thumbnails. External files such as original photos and Obsidian notes are referenced by links and need their own backups. Import backup accepts older HQ exports and replaces current data after confirmation once the browser saves the replacement. Devices and browser profiles do not sync. External fonts are optional; system fonts work offline.
 
@@ -52,7 +52,7 @@ Open **Dev → Sandbox** to compare cards, modules, dialogs, and pages side by s
 
 ### Smoke checks
 
-Use `npm test` for the original smoke assertions and shared-state bridge checks. The classic-script harness reads root `index.html` and `public/legacy/` in page order; it uses synthetic workspaces and storage. It covers startup, onboarding, legacy migration, task creation and completion through Focus, search, pins, backup restore and failure handling. `npm run typecheck` checks new TypeScript modules.
+Use `npm test` for the original smoke assertions, shared-state bridge checks and extracted TypeScript presentation rules. The classic-script harness reads root `index.html` and `public/legacy/` in page order; it uses synthetic workspaces and storage. It covers startup, onboarding, legacy migration, task creation and completion through Focus, search, pins, backup restore and failure handling. `npm run typecheck` checks new TypeScript modules.
 
 Use `npm run build && npm run test:browser` for the real React app in installed Chrome with disposable browser contexts. These tests never access your regular browser profile. They exercise editing, reload, cross-tab updates, backups, quota failure, native settings/undo, Sidebar focus, Sandbox isolation, and desktop/mobile geometry. For targeted dev/static checks, set `HQ_TEST_SERVER=dev` or `HQ_TEST_SERVER=static` when running the browser suite. `npm run format:check` verifies the readable source formatting.
 
@@ -64,7 +64,7 @@ Unqualified JavaScript filenames below are in `public/legacy/` until their migra
 
 | Concern | Entry points |
 | --- | --- |
-| React Notes and compatibility | `src/features/notes/NotesCard.tsx`, `src/state/`, `src/compat/`, and `public/legacy/react-bridge.js`. React reads immutable projections and writes through the same legacy workspace. |
+| React Notes/Links and compatibility | `src/features/notes/`, `src/features/links/`, `src/components/`, `src/domain/`, `src/state/`, `src/compat/`, and `public/legacy/react-bridge.js`. React reads immutable projections and commands resolve explicit source owners. `public/legacy/link-editor.js` retains the native editor and its validation. |
 | Workspace state and backups | `app.js` loads, migrates, validates, and saves the workspace. `backup.js` handles import and export. |
 | Actions and daily views | `task-dates.js` finds and edits source actions. `recurrence.js` shares date rules and controls with Around NYC. `action-schedule.js` handles occurrence dates and completion lookup for tasks and routine steps. `today-plan.js` links actions to Focus. `daily-history.js` records completion. `upcoming.js` combines dated and repeating actions, birthdays, and NYC occurrences using per-view filters. |
 | Cards and layout | `portal-cards.js` renders shared cards and `card-layout.js` arranges the shared slot grids. `dashboard.js` places Dashboard cards and resolves pins to their source. `reorder.js` handles drag input. |

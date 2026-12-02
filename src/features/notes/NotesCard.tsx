@@ -1,27 +1,22 @@
-import type { HqBridge } from '../../state/contracts';
+import type { CardFeatureProps } from '../../state/contracts';
 import { useNote } from '../../state/use-note';
 
-interface NotesCardProps {
-  bridge: HqBridge;
-  ownerId: string;
-  cardId: string;
-}
-
 /** The legacy CardFrame still owns its title, settings, position and grip. */
-export function NotesCard({ bridge, ownerId, cardId }: NotesCardProps) {
-  const note = useNote(bridge, ownerId, cardId);
+export function NotesCard({ bridge, source }: CardFeatureProps) {
+  const note = useNote(bridge, source.ownerId, source.cardId);
   if (!note) return null;
-
   return (
     <textarea
       className="portal-note inline-text-edit"
       rows={note.rows}
-      data-inline-note={ownerId}
-      data-card={cardId}
+      data-inline-note={source.ownerId}
+      data-card={source.cardId}
       aria-label={note.label}
       placeholder="Add a note…"
       value={note.text}
-      onChange={(event) => bridge.updateNote(ownerId, cardId, event.currentTarget.value)}
+      onChange={(event) =>
+        bridge.updateNote(source.ownerId, source.cardId, event.currentTarget.value)
+      }
     />
   );
 }
