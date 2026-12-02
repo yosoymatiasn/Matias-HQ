@@ -1028,3 +1028,61 @@ test('music projections publish live changes separately and preserve snapshot id
   hq.run('window.hqBridge.notifyActionMusic();');
   assert.equal(hq.run('window.hqBridge.getActionMusic(source).progress.position'), 2);
 });
+
+test('Focus row projections preserve source occurrence and short-version identity guards', () => {
+  const hq = openFixture();
+  hq.run(`const target=focusTarget('sample-focus'); const priority=completionPriority(target);
+    priority.cue='After lunch';priority.short='Read a paragraph';
+    state.areas[0].tasks[0].links[0].extra={value:'live'};`);
+  const row = hq.run('readFocusRow(target)');
+  assert.equal(hq.run('readFocusRow(target)'), row);
+  assert.ok(Object.isFrozen(row.links[0]));
+  assert.equal(hq.run('Object.isFrozen(state.areas[0].tasks[0].links[0].extra)'), false);
+  assert.equal(row.cue, 'After lunch');
+  assert.equal(hq.run("runFocusRow(target,'short')"), true);
+  assert.equal(hq.run('readFocusRow(target).status'), 'short');
+  assert.equal(hq.run('state.areas[0].tasks[0].done'), false);
+  hq.run("priority.source.occurrence='2000-01-01'");
+  assert.equal(hq.run('readFocusRow(target)'), null);
+  assert.equal(hq.run("runFocusRow(target,'short')"), false);
+});
+
+test('standalone Focus edits validate before writes, preserve later notes and copy links', () => {
+  const hq = openFixture();
+  hq.run(`getTodayPlan().priorities.push({id:'solo',text:'Original',area:'',status:'pending',notes:'Opening'});
+    const opening=focusEditorOpening('solo');
+    const draft={text:' Revised ',notes:'Opening',links:[{name:'Note',url:'javascript:bad'}]};`);
+  const before = hq.state();
+  assert.equal(hq.run('commitFocusEditor(opening,draft).field'), 'links');
+  assert.deepEqual(hq.state(), before);
+  assert.equal(hq.run('Object.isFrozen(opening.initial.links)'), true);
+  hq.run(
+    "completionPriority(opening.target).notes='Later note';draft.links[0].url='obsidian://open?vault=Example&file=Scene';",
+  );
+  assert.equal(hq.run('commitFocusEditor(opening,draft).ok'), true);
+  hq.run("draft.links[0].name='Caller change'");
+  assert.equal(hq.run('completionPriority(opening.target).links[0].name'), 'Note');
+  assert.equal(hq.run('completionPriority(opening.target).notes'), 'Later note');
+  assert.equal(hq.run('completionPriority(opening.target).text'), 'Revised');
+  hq.run("state.restoreId='replacement'");
+  assert.equal(hq.run('commitFocusEditor(opening,draft).field'), 'source');
+});
+
+test('Focus editor sessions reject replacement, day changes and disposal then restore native editing', () => {
+  const hq = openFixture();
+  hq.run(`getTodayPlan().priorities.push({id:'solo',text:'Original',area:'',status:'pending'});
+    let session;let unmounts=0;
+    const dispose=window.hqBridge.attachFocusEditorRenderer({mount(fields,next){session=next;return ()=>true;},unmount(){unmounts++;}});
+    editStandalonePriority('solo');const first=session;
+    portalEditor('Replacement','',null);`);
+  assert.equal(hq.run('first.commit(first.opening.initial).ok'), false);
+  hq.run("editStandalonePriority('solo');const second=session;dispose();");
+  assert.equal(hq.run('second.commit(second.opening.initial).ok'), false);
+  assert.equal(hq.run('dialog.open'), false);
+  assert.ok(hq.run('unmounts') >= 2);
+  hq.run(
+    "editStandalonePriority('solo');const opening=focusEditorOpening('solo');const staleOpening={...opening,target:{...opening.target,day:'2000-01-01'}};",
+  );
+  assert.equal(hq.run('commitFocusEditor(staleOpening,opening.initial).field'), 'source');
+  assert.match(hq.select('#fields').innerHTML, /name="taskText"/);
+});

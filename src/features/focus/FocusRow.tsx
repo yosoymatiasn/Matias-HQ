@@ -1,0 +1,88 @@
+import { useCallback, useSyncExternalStore } from 'react';
+import type { HqBridge } from '../../state/contracts';
+import type { FocusTarget } from '../../state/focus';
+import { ActionCompletion } from '../actions/ActionCompletion';
+import { ActionButtons } from '../actions/ActionButtons';
+import { ActionText } from '../actions/ActionText';
+import { ActionLinks } from '../actions/ActionLinks';
+import { ActionTiming } from '../actions/ActionTiming';
+import { ActionReading } from '../actions/ActionReading';
+import { ActionMusicButton, ActionMusicProgress } from '../actions/ActionMusic';
+export function FocusRow({ bridge, target }: { bridge: HqBridge; target: FocusTarget }) {
+  const read = useCallback(() => bridge.getFocusRow(target), [bridge, target]);
+  const data = useSyncExternalStore(bridge.subscribe, read);
+  if (!data) return null;
+  const musicSource = data.source ?? target;
+  return (
+    <>
+      <span data-react-completion="" style={{ display: 'contents' }}>
+        <ActionCompletion bridge={bridge} target={target} />
+      </span>
+      <div className="task-row-copy focus-priority-copy">
+        {data.inline && data.source ? (
+          <div data-action-text="" data-react-action-text="" style={{ display: 'contents' }}>
+            <ActionText bridge={bridge} source={data.source} />
+          </div>
+        ) : (
+          <>
+            <button
+              type="button"
+              className="task-row-title"
+              data-task-open=""
+              data-reorder-button=""
+              data-react-action-button=""
+              aria-haspopup="dialog"
+              onClick={(event) => {
+                event.stopPropagation();
+                bridge.focusRowAction(target, 'edit');
+              }}
+            >
+              {data.text}
+            </button>
+            {data.notes.trim() && (
+              <span className="task-note-preview">{data.notes.replace(/\s+/g, ' ')}</span>
+            )}
+          </>
+        )}
+        <ActionLinks links={data.links} />
+        {data.hasMusic && <ActionMusicProgress bridge={bridge} source={musicSource} compact />}
+        {data.reading && data.source && (
+          <ActionReading data={data.reading} source={data.source} date={data.occurrence!} />
+        )}
+        {data.linked && (
+          <div className="task-row-meta">
+            {data.href && <a href={data.href}>{data.name}</a>}
+            {data.timing && <ActionTiming bridge={bridge} data={data.timing} editable={false} />}
+            {data.hasMusic && <ActionMusicButton bridge={bridge} source={musicSource} />}
+          </div>
+        )}
+        {data.missing && <small>Original task unavailable</small>}
+        {data.unavailable && <small>Scheduled for another day</small>}
+        {data.cue && <small>{data.cue}</small>}
+        {data.short && (
+          <details>
+            <summary>{data.status === 'short' ? 'Short version done' : 'Short version'}</summary>
+            <small>{data.short}</small>
+            {data.status !== 'done' && (
+              <button
+                type="button"
+                className="text-button"
+                data-today-short={target.priorityId}
+                data-react-action-button=""
+                onClick={(event) => {
+                  event.stopPropagation();
+                  bridge.focusRowAction(target, 'short');
+                }}
+              >
+                {data.shortDone ? 'Reopen short version' : 'Mark short version done'}
+              </button>
+            )}
+          </details>
+        )}
+      </div>
+      <div className="focus-task-actions" data-react-action-buttons="">
+        <ActionButtons bridge={bridge} target={data.buttons} />
+      </div>
+    </>
+  );
+}

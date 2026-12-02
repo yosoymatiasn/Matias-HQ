@@ -62,7 +62,37 @@
   }
   /** @type {Set<() => void>} */
   const musicListeners = new Set();
+  /** @type {import('../../src/state/focus').FocusEditorRenderer | undefined} */
+  let focusEditorRenderer;
+  /** @type {import('../../src/state/focus').FocusEditorSession | undefined} */
+  let focusEditorSession;
+  function closeFocusEditorView() {
+    focusEditorSession?.invalidate();
+    focusEditorSession = undefined;
+    focusEditorRenderer?.unmount();
+  }
   window.hqBridge = {
+    getFocusTarget: focusTarget,
+    getFocusRow: readFocusRow,
+    focusRowAction: runFocusRow,
+    restoreFocusRow,
+    tryFocusEditor(id) {
+      if (!focusEditorRenderer) return false;
+      focusEditorSession = createFocusEditorSession(id, focusEditorRenderer) ?? undefined;
+      return Boolean(focusEditorSession);
+    },
+    closeFocusEditorView,
+    attachFocusEditorRenderer(next) {
+      focusEditorSession?.close();
+      closeFocusEditorView();
+      focusEditorRenderer = next;
+      return () => {
+        if (focusEditorRenderer !== next) return;
+        focusEditorSession?.close();
+        closeFocusEditorView();
+        focusEditorRenderer = undefined;
+      };
+    },
     getActionRowTarget: actionRowTarget,
     getActionRow: readActionRow,
     restoreActionRow,
@@ -370,6 +400,7 @@
       actionTextSnapshots.clear();
       completionSnapshots.clear();
       actionButtonsSnapshots.clear();
+      focusRowSnapshots.clear();
       actionRowSnapshots.clear();
       actionMusicSnapshots.clear();
     },
@@ -396,6 +427,7 @@
         actionTextSnapshots.clear();
         completionSnapshots.clear();
         actionButtonsSnapshots.clear();
+        focusRowSnapshots.clear();
         actionRowSnapshots.clear();
         actionMusicSnapshots.clear();
       };

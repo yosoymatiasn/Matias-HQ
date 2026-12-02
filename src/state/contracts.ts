@@ -47,12 +47,21 @@ export interface LegacyRenderer {
 
 /** One workspace, immutable projections, explicit feature commands. */
 export interface HqBridge {
+  getFocusTarget(id: string): import('./focus').FocusTarget | null;
+  getFocusRow(target: import('./focus').FocusTarget): import('./focus').FocusRowSnapshot | null;
+  focusRowAction(target: import('./focus').FocusTarget, command: 'short' | 'edit'): boolean;
+  restoreFocusRow(host: HTMLElement, target: import('./focus').FocusTarget): void;
+  tryFocusEditor(id: string): boolean;
+  closeFocusEditorView(): void;
+  attachFocusEditorRenderer(renderer: import('./focus').FocusEditorRenderer): () => void;
   getActionRowTarget(host: HTMLElement): import('./action-row').ActionRowTarget | null;
   getActionRow(
     target: import('./action-row').ActionRowTarget,
   ): import('./action-row').ActionRowSnapshot | null;
   restoreActionRow(host: HTMLElement, target: import('./action-row').ActionRowTarget): void;
-  getActionMusic(source: ActionSource): import('./action-row').ActionMusicSnapshot | null;
+  getActionMusic(
+    source: ActionSource | import('./focus').FocusTarget,
+  ): import('./action-row').ActionMusicSnapshot | null;
   subscribeActionMusic(listener: () => void): () => void;
   notifyActionMusic(): void;
   openActionDate(button: HTMLButtonElement, onOpenChange: (open: boolean) => void): void;

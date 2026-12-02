@@ -74,7 +74,7 @@ function readActionRow(target) {
   });
 }
 function readActionMusic(source) {
-  const item = actionTextItem(source);
+  const item = source.kind === 'focus' ? completionPriority(source) : actionTextItem(source);
   if (!item?.spotify) return null;
   const key = JSON.stringify(source);
   const previous = actionMusicSnapshots.get(key);

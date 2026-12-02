@@ -1,7 +1,7 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import type { HqBridge } from '../../state/contracts';
 import type { ActionSource } from '../../domain/actions';
-type Props = { bridge: HqBridge; source: ActionSource };
+type Props = { bridge: HqBridge; source: ActionSource | import('../../state/focus').FocusTarget };
 function useActionMusic({ bridge, source }: Props) {
   const read = useCallback(() => bridge.getActionMusic(source), [bridge, source]);
   return useSyncExternalStore(bridge.subscribeActionMusic, read);
@@ -41,7 +41,7 @@ export function ActionMusicButton(props: Props) {
       className="task-music-button"
       data-react-action-music=""
       data-play-music={data.reference}
-      data-music-task={props.source.itemId}
+      data-music-task={'kind' in props.source ? props.source.priorityId : props.source.itemId}
       data-music-label={data.taskText}
       data-music-playing={data.playing ? '' : undefined}
       aria-label={data.label}

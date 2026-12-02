@@ -1,3 +1,4 @@
+import { ActionLinks } from './ActionLinks';
 import { useCallback, useSyncExternalStore } from 'react';
 import type { HqBridge } from '../../state/contracts';
 import type { ActionRowTarget } from '../../state/action-row';
@@ -47,25 +48,7 @@ export function ActionRow({ bridge, target }: { bridge: HqBridge; target: Action
             )}
           </>
         )}
-        {data.links.length > 0 && (
-          <div className="task-links">
-            {data.links.map((link, index) => {
-              const external = new URL(link.url).protocol !== 'obsidian:';
-              return (
-                <a
-                  key={index}
-                  href={link.url}
-                  draggable={false}
-                  data-no-reorder=""
-                  target={external ? '_blank' : undefined}
-                  rel={external ? 'noopener noreferrer' : undefined}
-                >
-                  {link.name} <span aria-hidden="true">↗</span>
-                </a>
-              );
-            })}
-          </div>
-        )}
+        <ActionLinks links={data.links} />
         {data.hasMusic && (
           <ActionMusicProgress bridge={bridge} source={source} compact={Boolean(upcoming)} />
         )}

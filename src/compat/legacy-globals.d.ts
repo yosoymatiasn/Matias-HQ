@@ -17,6 +17,20 @@ import type {
 } from '../domain/cards';
 
 declare global {
+  function focusTarget(id: string): import('../state/focus').FocusTarget | null;
+  function readFocusRow(
+    target: import('../state/focus').FocusTarget,
+  ): import('../state/focus').FocusRowSnapshot | null;
+  function runFocusRow(
+    target: import('../state/focus').FocusTarget,
+    command: 'short' | 'edit',
+  ): boolean;
+  function restoreFocusRow(host: HTMLElement, target: import('../state/focus').FocusTarget): void;
+  function createFocusEditorSession(
+    id: string,
+    renderer: import('../state/focus').FocusEditorRenderer,
+  ): import('../state/focus').FocusEditorSession | null;
+  const focusRowSnapshots: Map<string, unknown>;
   function actionRowTarget(host: HTMLElement): import('../state/action-row').ActionRowTarget | null;
   function readActionRow(
     target: import('../state/action-row').ActionRowTarget,
@@ -26,7 +40,7 @@ declare global {
     target: import('../state/action-row').ActionRowTarget,
   ): void;
   function readActionMusic(
-    source: import('../domain/actions').ActionSource,
+    source: import('../domain/actions').ActionSource | import('../state/focus').FocusTarget,
   ): import('../state/action-row').ActionMusicSnapshot | null;
   function openQuickTaskDate(
     button: HTMLButtonElement,

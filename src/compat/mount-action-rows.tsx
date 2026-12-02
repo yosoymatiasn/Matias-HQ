@@ -1,3 +1,5 @@
+import { FocusRow } from '../features/focus/FocusRow';
+import type { FocusTarget } from '../state/focus';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
@@ -17,6 +19,9 @@ function focusedControl(host: HTMLElement) {
     '[data-task-date-trigger]',
     '[data-music-task]',
     '[data-routine-reading]',
+    '[data-remove-today]',
+    '[data-today-short]',
+    'summary',
     '.task-row-title',
   ])
     if (active.matches(selector)) return selector;
@@ -24,20 +29,32 @@ function focusedControl(host: HTMLElement) {
     return `a[href="${CSS.escape(active.getAttribute('href') ?? '')}"]`;
 }
 export function actionRowsRenderer(bridge: HqBridge): LegacyRenderer {
-  const roots = new Map<HTMLElement, { root: Root; target: ActionRowTarget }>();
+  const roots = new Map<HTMLElement, { root: Root; target: ActionRowTarget | FocusTarget }>();
   return {
     mount() {
-      document.querySelectorAll<HTMLElement>('[data-action-row-view]').forEach((host) => {
-        if (roots.has(host)) return;
-        const target = bridge.getActionRowTarget(host);
-        if (!target) return;
-        const focus = focusedControl(host),
-          root = createRoot(host);
-        roots.set(host, { root, target });
-        host.dataset.reactActionRow = '';
-        flushSync(() => root.render(<ActionRow bridge={bridge} target={target} />));
-        if (focus) host.querySelector<HTMLElement>(focus)?.focus({ preventScroll: true });
-      });
+      document
+        .querySelectorAll<HTMLElement>('[data-action-row-view], [data-focus-row]')
+        .forEach((host) => {
+          if (roots.has(host)) return;
+          const target = host.dataset.focusRow
+            ? bridge.getFocusTarget(host.dataset.focusRow)
+            : bridge.getActionRowTarget(host);
+          if (!target) return;
+          const focus = focusedControl(host),
+            root = createRoot(host);
+          roots.set(host, { root, target });
+          host.dataset.reactActionRow = '';
+          flushSync(() =>
+            root.render(
+              'kind' in target ? (
+                <FocusRow bridge={bridge} target={target} />
+              ) : (
+                <ActionRow bridge={bridge} target={target} />
+              ),
+            ),
+          );
+          if (focus) host.querySelector<HTMLElement>(focus)?.focus({ preventScroll: true });
+        });
     },
     unmount() {
       bridge.closeActionDate();
@@ -45,7 +62,8 @@ export function actionRowsRenderer(bridge: HqBridge): LegacyRenderer {
         const focus = focusedControl(host);
         root.unmount();
         delete host.dataset.reactActionRow;
-        bridge.restoreActionRow(host, target);
+        if ('kind' in target) bridge.restoreFocusRow(host, target);
+        else bridge.restoreActionRow(host, target);
         if (focus) host.querySelector<HTMLElement>(focus)?.focus({ preventScroll: true });
       });
       roots.clear();

@@ -692,6 +692,7 @@ function portalEditor(
   finishLiveCardSettings?.();
   window.hqBridge?.closeCardSettingsView();
   window.hqBridge?.closeActionDetailsView();
+  window.hqBridge?.closeFocusEditorView();
   if (liveSettings) dialog.dataset.liveCardSettings = 'true';
   else delete dialog.dataset.liveCardSettings;
   document.querySelector('#edit-title').textContent = title;

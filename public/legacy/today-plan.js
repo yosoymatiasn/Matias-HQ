@@ -303,26 +303,87 @@ function setTodayPriority(id, done, shortVersion = false) {
 }
 
 function editStandalonePriority(id) {
+  if (window.hqBridge?.tryFocusEditor(id)) return;
   const priority = todayPlan()?.priorities.find((item) => item.id === id);
   if (!priority || resolveTodayTask(priority.source)) return;
-  const originalNotes = priority.notes ?? '';
+  const opening = focusEditorOpening(id);
+  if (!opening) return;
   const editor = portalEditor(
     'Edit task',
     `${field('Task', 'taskText', priority.text)}${taskNotesField(priority)}${taskLinksField(priority)}`,
     (fields) => {
-      const current = todayPlan()?.priorities.find((item) => item.id === id);
-      const text = fields.taskText.value.trim();
-      if (!current || !text || resolveTodayTask(current.source)) return false;
       const links = readTaskLinks(editor);
       if (!links) return false;
-      current.text = text;
-      if (links.length) current.links = links;
-      else delete current.links;
-      if (fields.taskNotes.value !== originalNotes)
-        updateTaskNotes(current, fields.taskNotes.value);
+      return commitFocusEditor(opening, {
+        text: fields.taskText.value,
+        notes: fields.taskNotes.value,
+        links,
+      }).ok;
     },
   );
   bindTaskLinksField(editor);
+}
+
+function focusPriorityMarkup(priority, lists = taskLists(state), date = day()) {
+  const linked = resolveTodayTask(priority.source, lists);
+  const text = linked?.task.text ?? priority.text;
+  const status = priorityStatus(priority, linked);
+  const missing = priority.source && !linked;
+  const unavailable =
+    linked &&
+    !actionOccurs(
+      linked.task,
+      linked.list.type,
+      priority.source?.occurrence ??
+        actionDate(linked.list.type, linked.list.areaId, linked.list.cardId),
+    );
+  const type = linked?.list.type;
+  const inline = usesInlineTaskEdit(type);
+  const attributes = linked
+    ? taskRowAttributes(linked.list.type, linked.list.areaId, linked.list.cardId, linked.task.id)
+    : taskRowAttributes('focus', '', '', priority.id);
+  return `<li class="focus-priority${status === 'done' ? ' focus-priority-done' : ''}" data-focus-row="${esc(priority.id)}" data-reorder-item="${esc(priority.id)}" ${attributes}${inline ? ' data-inline-task-row' : ''}>
+  <input type="checkbox" data-today-priority="${esc(priority.id)}" aria-label="Complete ${esc(text)}"
+    ${status === 'done' ? 'checked' : ''} ${missing || unavailable ? 'disabled' : ''}>
+  <div class="task-row-copy focus-priority-copy">
+    ${taskRowText(linked?.task ?? priority, inline, type, true)}
+    ${
+      type === 'routine'
+        ? routineReadingMarkup(
+            linked.task,
+            linked.list.areaId,
+            linked.list.cardId,
+            priority.source?.occurrence ?? actionDate(type, linked.list.areaId, linked.list.cardId),
+          )
+        : ''
+    }
+    ${
+      linked
+        ? `<div class="task-row-meta">
+      ${linked.list.href ? `<a href="${esc(linked.list.href)}">${esc(linked.list.name)}</a>` : ''}
+      ${actionTiming(linked.task, linked.list.type, date)}
+      ${musicTaskButton(linked.task)}
+    </div>`
+        : ''
+    }
+    ${missing ? '<small>Original task unavailable</small>' : ''}
+    ${unavailable ? '<small>Scheduled for another day</small>' : ''}
+    ${priority.cue ? `<small>${esc(priority.cue)}</small>` : ''}
+    ${
+      priority.short
+        ? `<details><summary>${status === 'short' ? 'Short version done' : 'Short version'}</summary>
+      <small>${esc(priority.short)}</small>
+      ${status !== 'done' ? `<button type="button" class="text-button" data-today-short="${esc(priority.id)}">${priority.shortDone ? 'Reopen short version' : 'Mark short version done'}</button>` : ''}
+    </details>`
+        : ''
+    }
+  </div>
+  <div class="focus-task-actions">
+    ${inline ? taskRowDetailsButton(text, type) : ''}
+    <button type="button" class="portal-icon-button row-remove" data-remove-today="${esc(priority.id)}"
+      aria-label="Remove from Today’s Focus: ${esc(text)}"></button>
+  </div>
+</li>`;
 }
 
 function focusPanel() {
@@ -342,75 +403,7 @@ ${esc(intention)}</textarea>
     ${
       priorities.length
         ? `<ul class="focus-priorities" data-reorder-group data-reorder-today>
-      ${priorities
-        .map((priority) => {
-          const linked = resolveTodayTask(priority.source, lists);
-          const text = linked?.task.text ?? priority.text;
-          const status = priorityStatus(priority, linked);
-          const missing = priority.source && !linked;
-          const unavailable =
-            linked &&
-            !actionOccurs(
-              linked.task,
-              linked.list.type,
-              priority.source?.occurrence ??
-                actionDate(linked.list.type, linked.list.areaId, linked.list.cardId),
-            );
-          const type = linked?.list.type;
-          const inline = usesInlineTaskEdit(type);
-          const attributes = linked
-            ? taskRowAttributes(
-                linked.list.type,
-                linked.list.areaId,
-                linked.list.cardId,
-                linked.task.id,
-              )
-            : taskRowAttributes('focus', '', '', priority.id);
-          return `<li class="focus-priority${status === 'done' ? ' focus-priority-done' : ''}" data-reorder-item="${esc(priority.id)}" ${attributes}${inline ? ' data-inline-task-row' : ''}>
-          <input type="checkbox" data-today-priority="${esc(priority.id)}" aria-label="Complete ${esc(text)}"
-            ${status === 'done' ? 'checked' : ''} ${missing || unavailable ? 'disabled' : ''}>
-          <div class="task-row-copy focus-priority-copy">
-            ${taskRowText(linked?.task ?? priority, inline, type, true)}
-            ${
-              type === 'routine'
-                ? routineReadingMarkup(
-                    linked.task,
-                    linked.list.areaId,
-                    linked.list.cardId,
-                    priority.source?.occurrence ??
-                      actionDate(type, linked.list.areaId, linked.list.cardId),
-                  )
-                : ''
-            }
-            ${
-              linked
-                ? `<div class="task-row-meta">
-              ${linked.list.href ? `<a href="${esc(linked.list.href)}">${esc(linked.list.name)}</a>` : ''}
-              ${actionTiming(linked.task, linked.list.type, date)}
-              ${musicTaskButton(linked.task)}
-            </div>`
-                : ''
-            }
-            ${missing ? '<small>Original task unavailable</small>' : ''}
-            ${unavailable ? '<small>Scheduled for another day</small>' : ''}
-            ${priority.cue ? `<small>${esc(priority.cue)}</small>` : ''}
-            ${
-              priority.short
-                ? `<details><summary>${status === 'short' ? 'Short version done' : 'Short version'}</summary>
-              <small>${esc(priority.short)}</small>
-              ${status !== 'done' ? `<button type="button" class="text-button" data-today-short="${esc(priority.id)}">${priority.shortDone ? 'Reopen short version' : 'Mark short version done'}</button>` : ''}
-            </details>`
-                : ''
-            }
-          </div>
-          <div class="focus-task-actions">
-            ${inline ? taskRowDetailsButton(text, type) : ''}
-            <button type="button" class="portal-icon-button row-remove" data-remove-today="${esc(priority.id)}"
-              aria-label="Remove from Today’s Focus: ${esc(text)}"></button>
-          </div>
-        </li>`;
-        })
-        .join('')}
+      ${priorities.map((priority) => focusPriorityMarkup(priority, lists, date)).join('')}
     </ul>`
         : ''
     }
