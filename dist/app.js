@@ -132,12 +132,13 @@ function emptyHqState(preferences) {
   return {
     version: 1,
     areas: [], priorities: [], tasks: [], completions: {},
-    dashboard: {cards: []}, profile: {cards: [], cardsArranged: true}, pinboard: {cards: []}, daily: {cards: []},
+    dashboard: {cards: []}, profile: {cards: [], cardsArranged: true}, pinboard: {cards: []},
     nyc: [], nycCategories: [], dailyInputs: [],
     preferences: {...preferences, obsidian: null},
     // An empty workspace uses the current schema without running legacy content migrations.
     portalStartersAdded: true, nycBookmarksAdded: true, nycSchedulesAdded: true,
     photoGalleriesSeparated: true, obsidianReferencesAdded: true, morningPagesAdded: true, routineCardSchedulesMigrated: true,
+    routineAreasMigrated: true,
   };
 }
 
@@ -168,13 +169,13 @@ function initializeHqState(data, preferences) {
   if (initializePinboardCards(data)) changed = true;
   if (initializeMorningPages(data)) changed = true;
   if (migrateDashboardRoutineSchedules(data)) changed = true;
-  if (migrateStandaloneRoutines(data)) changed = true;
-  if (migrateDailyRoutineResources(data)) changed = true;
+  if (migrateRoutineArea(data)) changed = true;
   if (migrateTaskShortcuts(data)) changed = true;
   if (migrateLegacyFocus(data)) changed = true;
   if (migrateFocusTaskKeys(data)) changed = true;
   if (migrateHqMedia(data)) changed = true;
   if (migrateProfileCards(data)) changed = true;
+  if (migratePhotoCards(data)) changed = true;
   if (migrateLegacyNoteCards(data)) changed = true;
   if (initializeReadingRotations(data)) changed = true;
   if (pruneDashboardPins(data)) changed = true;
@@ -280,14 +281,39 @@ function restorePendingInlineEdits() {
   }
 }
 
-document.addEventListener('pointerdown', () => {
+let pointerDown = false;
+let emptyRoutineNote;
+
+document.addEventListener('pointerdown', event => {
+  if (event.isPrimary) pointerDown = true;
   document.documentElement.setAttribute('data-pointer-focus', '');
 }, {capture: true, passive: true});
+
+function finishRoutineNotePointerInteraction(event) {
+  if (event.isPrimary === false) return;
+  pointerDown = false;
+  if (!emptyRoutineNote) return;
+  const field = emptyRoutineNote;
+  emptyRoutineNote = undefined;
+  // Let the click land before collapsing the field moves the controls below it.
+  setTimeout(() => {
+    if (document.activeElement !== field && !field.value.trim()) field.remove();
+  }, 0);
+}
+
+document.addEventListener('pointerup', finishRoutineNotePointerInteraction, {capture: true});
+document.addEventListener('pointercancel', finishRoutineNotePointerInteraction, {capture: true});
+window.addEventListener('blur', finishRoutineNotePointerInteraction);
 document.addEventListener('keydown', event => {
   if (event.key === 'Tab') document.documentElement.removeAttribute('data-pointer-focus');
 }, {capture: true});
 
 document.addEventListener('input', event => {
+  const field = event.target;
+  if (field.matches?.('.add[data-add] > input[name="text"]')) {
+    field.form.querySelector('button[type="submit"]').hidden = !field.value.trim();
+    return;
+  }
   const {inlineNote, card: cardId} = event.target.dataset;
   if (!inlineNote) return;
   const {value} = event.target;
@@ -299,6 +325,14 @@ document.addEventListener('input', event => {
     else card.note = value;
     return true;
   });
+});
+document.addEventListener('focusout', event => {
+  const field = event.target;
+  if (field.matches?.('.routine-note[data-inline-note]') && !field.value.trim()) {
+    saveInlineEdits();
+    if (pointerDown) emptyRoutineNote = field;
+    else field.remove();
+  }
 });
 window.addEventListener('pagehide', () => {
   finishCardTitleEdit();
@@ -383,7 +417,6 @@ function removeListItem(findItems, id, label, {onRemove, onRestore, refresh = re
 function currentPortalId() {
   if (location.hash === PROFILE_ROUTE) return personalPhotoPortal()?.id ?? '';
   if (location.hash === PINBOARD_ROUTE) return location.hash;
-  if (location.hash.startsWith(DAILY_ROUTINES_ID + '/') || dailyRoutineFromRoute()) return DAILY_ROUTINES_ID;
   try { return decodeURIComponent(location.hash.slice(1).split('/')[0]); } catch { return ''; }
 }
 function current(){return currentPerson() ?? portalById(currentPortalId())}
@@ -440,33 +473,27 @@ function row(item, done, type, area = '', card = '', upcoming) {
 function addForm(type, placeholder, area = '', card = '') {
   return `<form class="add" autocomplete="off" data-add="${type}" data-area="${esc(area)}" data-card="${esc(card)}">
     <input class="inline-text-edit" name="text" aria-label="${esc(placeholder)}" placeholder="${esc(placeholder)}" maxlength="250" required>
-    <button aria-label="Add item">+</button>
+    <button type="submit" aria-label="Add item" hidden>+</button>
   </form>`;
 }
 let sidebarMarkup = '';
 
 function renderSidebar(area, nyc, sandbox = false) {
   const pinboard = location.hash === PINBOARD_ROUTE;
-  const activeRoutine = dailyRoutineFromRoute();
-  const link = (href, icon, label, active, reorder = '') => `<a href="${href}" ${active ? 'aria-current="page"' : ''}${reorder}>
+  const link = (href, icon, label, active) => `<a href="${href}" ${active ? 'aria-current="page"' : ''}>
     <span class="nav-icon" aria-hidden="true">${esc(icon)}</span><span>${esc(label)}</span>
   </a>`;
   const areaLink = item => link(`#${encodeURIComponent(item.id)}`, item.icon, item.name, area?.id === item.id);
-  const routineLink = card => link(dailyRoutineURL(card.id), card.routineIcon || '↻', portalCardLabel(card),
-    activeRoutine === card,
-    ` draggable="false" data-reorder-item="${esc(card.id)}"`);
-  const section = (label, links, type, attrs = '') => `<div class="nav-group" role="group" aria-label="${label}"${attrs}>
-    <div class="nav-group-heading"><div class="nav-label" aria-hidden="true">${label}</div>
-      <button class="sidebar-add" type="button" data-edit="new-${type}" aria-label="Add ${type}" title="Add ${type}">+</button>
-    </div>
-    ${links}
-  </div>`;
   const markup = `<div class="nav-primary">
     ${link('#home', '⌂', 'Dashboard', !area && !nyc && !pinboard && !sandbox)}
     ${link(PINBOARD_ROUTE, '✧', 'Pinboard', pinboard)}
     ${link(NYC_ROUTE, '◇', 'Around NYC', nyc)}
-  </div>${section('Daily rhythm', state.daily.cards.map(routineLink).join(''), 'routine', ' data-reorder-group')}
-  ${section('Areas', state.areas.map(areaLink).join(''), 'area')}`;
+  </div><div class="nav-group" role="group" aria-label="Areas">
+    <div class="nav-group-heading"><div class="nav-label" aria-hidden="true">Areas</div>
+      <button class="sidebar-add" type="button" data-edit="new-area" aria-label="Add area" title="Add area">+</button>
+    </div>
+    ${state.areas.map(areaLink).join('')}
+  </div>`;
   if (sidebarMarkup !== markup) {
     document.querySelector('#nav').innerHTML = markup;
     sidebarMarkup = markup;
@@ -511,17 +538,16 @@ function render() {
     bindSandboxColumns();
     return;
   }
+  const legacyRoutine = legacyRoutineDestination(location.hash);
+  if (legacyRoutine) window.history.replaceState(null, '', legacyRoutine.href);
   const nyc = location.hash === NYC_ROUTE;
   const id = currentPortalId();
   const portal = nyc ? undefined : portalById(id);
   const person = id === RELATIONSHIPS_ID ? currentPerson() : undefined;
   const home = !portal && !nyc;
-  const daily = id === DAILY_ROUTINES_ID;
-  const routine = daily ? dailyRoutineFromRoute() : undefined;
   const pinboard = id === PINBOARD_ROUTE;
-  const areaPage = !home && !nyc && !person && !daily && !pinboard;
-  const title = daily ? (routine ? portalCardLabel(routine) : 'Routine unavailable')
-    : person?.name ?? (nyc ? 'Around NYC' : pinboard ? 'Pinboard' : portal?.name);
+  const areaPage = !home && !nyc && !person && !pinboard;
+  const title = person?.name ?? (nyc ? 'Around NYC' : pinboard ? 'Pinboard' : portal?.name);
   document.title = title ? title + ' · Matias HQ' : 'Matias HQ';
   renderSidebar(portal, nyc);
   syncMusicNotesButton();
@@ -530,13 +556,13 @@ function render() {
   const beforeTitle = person
     ? `<a class="portal-icon-button app-parent-link" href="${peopleDirectoryURL}" aria-label="Back to People" title="Back to People">←</a>` : '';
   const pageActions = person ? personEditButton(person) : areaPage ? areaPageActions() : '';
-  const content = home ? renderDashboard() : nyc ? renderNyc() : daily ? renderDailyRoutine(routine)
-    : person ? renderPersonProfile(person) : renderPortal(portal, id);
+  const content = home ? renderDashboard() : nyc ? renderNyc() : person ? renderPersonProfile(person) : renderPortal(portal, id);
   main.innerHTML =
-    renderTopBar({dashboard: home, areaPage, title: daily && routine ? '' : title,
+    renderTopBar({dashboard: home, areaPage, title,
       beforeTitle, pageActions}) + content;
   refreshPortalLayout();
   if (home && !sandboxPreview) refreshDashboardWeather();
+  if (legacyRoutine) return revealHqTarget({cardId: legacyRoutine.card.id});
 }
 
 function collection(type, area, cardId) {
@@ -666,7 +692,6 @@ dialog.addEventListener('close', () => {
 function edit(type, id, cardId, pin, opener) {
   if (type === 'dashboard-routine') return editDashboardRoutine(id, cardId, opener);
   if (type === 'dashboard-upcoming') return editUpcomingSettings(DASHBOARD_PORTAL_ID, opener);
-  if (type === 'new-routine') return createDailyRoutine();
   if (type === 'new-person' || type === 'person') return editPerson(id);
   if (type === 'nyc') return editNyc(id, cardId);
   if (type === 'nyc-category' || type === 'new-nyc-category') return editNycCategory(id, opener);
@@ -688,13 +713,14 @@ function edit(type, id, cardId, pin, opener) {
     if (portal?.tabs?.includes(tab)) return type === 'rename-tab' ? renamePortalTab(tab) : removePortalTab(portal, tab);
     return;
   }
-  if ((type === 'profile-item' || type === 'view-gallery-photo') && card) {
+  if ((type === 'profile-item' || type === 'view-gallery-photo') && card?.type === 'photos') {
     const owner = card.sharedPhotoId ? personalPhotoPortal() : portal;
     const source = card.sharedPhotoId ? owner?.cards.find(item => item.id === card.sharedPhotoId && item.type === 'photos') : card;
     if (!source) return;
     const item = source.items.find(item => item.id === id);
+    if (id && !item) return;
     if (type === 'view-gallery-photo') return viewGalleryPhoto(source, item);
-    return editProfileItem(card.sharedPhotoId ? owner.id : portalId, source, item, undefined, card);
+    return editProfileItem(card.sharedPhotoId ? owner.id : portalId, source, item, card);
   }
 
   if (type === 'area' || type === 'new-area') {
@@ -774,24 +800,30 @@ document.querySelector('#edit-form').addEventListener('submit', event => {
   dialog.close();
   const opener = document.activeElement;
   const openerId = opener?.id;
-  const galleryControl = opener?.matches('.profile-gallery-add, .profile-shot-edit') ? opener.dataset : undefined;
+  const cardOptions = opener?.matches('.card-options');
+  const galleryControls = '[data-edit="profile-item"]';
+  const galleryControl = opener?.matches(galleryControls) ? opener.dataset : undefined;
   const galleryPin = galleryControl && opener.closest('[data-dashboard-pin]')?.dataset.dashboardPin;
-  const addItem = opener?.matches('.card-add-item') ? opener.dataset : undefined;
+  const addItem = !galleryControl && opener?.matches('.card-add-item') ? opener.dataset : undefined;
   const taskRow = opener?.hasAttribute('data-inline-task-details') ? opener.closest('[data-inline-task-row]') : undefined;
   render();
+  if (cardOptions) findCardSettingsOpener(opener)?.focus({preventScroll: true});
   if (location.hash !== previousHash && requestedPortalTabId()) document.querySelector('.portal-tab-list [aria-current="page"]')?.focus();
   if (taskRow) findInlineTaskRow(taskRow.dataset, taskRow)?.querySelector('[data-inline-task-details]')?.focus({preventScroll: true});
   if (['profile-avatar', 'today-add-task', 'edit-person', 'dashboard-add-card', 'dashboard-upcoming-settings', 'nyc-save-link'].includes(openerId)) {
     document.getElementById(openerId)?.focus({preventScroll: true});
   }
   if (addItem) {
-    [...document.querySelectorAll('.card-add-item')]
-      .find(button => button.dataset.card === addItem.card && button.dataset.edit === addItem.edit)
-      ?.focus({preventScroll: true});
+    const pinId = opener.closest('[data-dashboard-pin]')?.dataset.dashboardPin;
+    const next = [...document.querySelectorAll('.card-add-item')]
+      .find(button => button.dataset.card === addItem.card && button.dataset.edit === addItem.edit &&
+        button.closest('[data-dashboard-pin]')?.dataset.dashboardPin === pinId);
+    const options = opener.closest('[data-card-compact]')?.querySelector('.card-options');
+    (next ?? findCardSettingsOpener(options))?.focus({preventScroll: true});
   }
   if (storageOK && (openerId === 'nyc-save-link' || addItem?.edit === 'nyc')) toast('Link saved.');
   if (galleryControl) {
-    [...document.querySelectorAll('.profile-gallery-add, .profile-shot-edit')].find(button =>
+    [...document.querySelectorAll(galleryControls)].find(button =>
       button.dataset.card === galleryControl.card && button.dataset.id === galleryControl.id &&
       button.closest('[data-dashboard-pin]')?.dataset.dashboardPin === galleryPin
     )?.focus({preventScroll: true});
@@ -810,8 +842,8 @@ window.addEventListener('hashchange', event => {
     !previous.startsWith(`#${RELATIONSHIPS_ID}/person/`) && !current.startsWith(`#${RELATIONSHIPS_ID}/person/`) &&
     (isTab(previous) || isTab(current));
   const focusedTab = document.activeElement?.closest('.portal-tab-list a');
-  render();
-  if (revealHqSearchResult()) return;
+  const revealedRoutine = render();
+  if (revealHqSearchResult() || revealedRoutine) return;
   if (withinPortal) {
     if (focusedTab) document.querySelector('.portal-tab-list [aria-current="page"]')?.focus({preventScroll:true});
     return;
@@ -998,7 +1030,7 @@ function moveListRow(sourceId, targetId, type, area, card, taskDoneGroup) {
 bindReordering(document.querySelector('#main'), (sourceId, targetId, group, drop) => {
   const {reorderList, reorderArea, reorderCard, reorderPortal, reorderTabs} = group.dataset;
   if (reorderTabs) movePortalTab(reorderTabs, sourceId, targetId);
-  else if (reorderPortal) moveCardGridItem(sourceId, targetId, group, drop);
+  else if (reorderPortal) moveCardGridItem(sourceId, group, drop.placements);
   else if (drop.taskCard !== undefined) {
     if (!moveAreaTask(reorderArea, reorderCard, drop.taskCard, sourceId, targetId, drop.edge)) return;
     save();
@@ -1007,15 +1039,7 @@ bindReordering(document.querySelector('#main'), (sourceId, targetId, group, drop
   else if (reorderList) moveListRow(sourceId, targetId, reorderList, reorderArea, reorderCard, group.dataset.taskDoneGroup);
   else if (Object.hasOwn(group.dataset, 'reorderToday')) moveTodayPriority(sourceId, targetId);
   else if (location.hash === NYC_ROUTE) moveNycLink(sourceId, targetId);
-}, findCardGridDrop);
-bindReordering(document.querySelector('#nav'), moveDailyRoutine);
-
-dashboardColumns.addEventListener('change', () => {
-  const board = document.querySelector('.dashboard-board');
-  if (!board) return;
-  board.outerHTML = renderDashboardBoard(new Date());
-  refreshPortalLayout();
-});
+}, beginCardGridDrag);
 
 if (saveStartupUpdates) save();
 initializeMusic();

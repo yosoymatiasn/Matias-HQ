@@ -42,8 +42,7 @@ function rememberCompletion(type, areaId, cardId, item, done, date = day()) {
   }
   if (index >= 0) return;
   const personName = type === PERSON_TASK_TYPE ? personReminderList(cardId)?.name : undefined;
-  const standaloneName = areaId === DAILY_ROUTINES_ID ? state.daily.cards.find(card => card.id === cardId)?.title : undefined;
-  const area = personName ?? standaloneName ?? (areaId === PINBOARD_ROUTE ? 'Pinboard' : areaId === PROFILE_ROUTE ? 'Profile' : areaId === DASHBOARD_PORTAL_ID ? 'Dashboard' :
+  const area = personName ?? (areaId === PINBOARD_ROUTE ? 'Pinboard' : areaId === PROFILE_ROUTE ? 'Profile' : areaId === DASHBOARD_PORTAL_ID ? 'Dashboard' :
     portalById(areaId)?.name ?? (type === 'priorities' ? 'Other priorities' : 'Next actions'));
   list.push({id, text: item.text, area});
 }
@@ -69,11 +68,11 @@ function setTaskDone(type, areaId, cardId, item, done, date = actionDate(type, a
 function routineHistory(date, saved) {
   const ids = new Set(state.completions[date] ?? []);
   const entries = new Map(saved.map(item => [item.id, item]));
-  for (const portal of [state.profile, state.daily, ...state.areas]) {
+  for (const portal of [state.profile, ...state.areas]) {
     for (const card of portal.cards.filter(item => item.type === 'routine')) {
       for (const item of portalCardItems(portal, card)) {
         if (ids.has(item.id) && !entries.has(item.id)) {
-          entries.set(item.id, {...item, area: portal === state.daily ? portalCardLabel(card) : portal.name ?? 'Profile'});
+          entries.set(item.id, {...item, area: portal.name ?? 'Profile'});
         }
       }
     }

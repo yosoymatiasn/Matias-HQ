@@ -5,7 +5,6 @@ function validPinboard(board) {
   if (!board) return false;
   if (!Array.isArray(board)) {
     return Array.isArray(board.cards) && validPortalCards(board.cards, true) &&
-      (board.matchRowHeight === undefined || typeof board.matchRowHeight === 'boolean') &&
       validCardGridSlots(board.slots) &&
       board.cards.every(card => commonPortalCardTypes.includes(card.type));
   }
@@ -54,6 +53,5 @@ function initializePinboardCards(data) {
     }
   }
   data.pinboard = {cards};
-  if (existing?.length) data.pinboard.canvasPositions = existing.map(({id, x, y}) => ({id, x, y}));
   return true;
 }

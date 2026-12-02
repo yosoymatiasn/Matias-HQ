@@ -5,17 +5,15 @@ function dailyRoutineURL(cardId) {
   return `${DAILY_ROUTINES_ID}/${encodeURIComponent(cardId)}`;
 }
 
-function dailyRoutineFromRoute() {
-  const hash = location.hash;
-  const prefix = DAILY_ROUTINES_ID + '/';
-  if (hash.startsWith(prefix)) {
-    try {
-      const id = decodeURIComponent(hash.slice(prefix.length));
-      return state.daily.cards.find(card => card.id === id);
-    } catch { return; }
+function legacyRoutineDestination(hash) {
+  const [owner, rawId, ...extra] = hash.split('/');
+  if (extra.length || (owner === DAILY_ROUTINES_ID ? !rawId : rawId || state.areas.some(area => portalTabURL(area.id) === hash))) return;
+  for (const area of state.areas) {
+    const card = area.cards.find(card => card.legacyRoutineId && (owner === DAILY_ROUTINES_ID
+      ? dailyRoutineURL(card.legacyRoutineId) === hash
+      : card.routineSourceAreaId && portalTabURL(card.routineSourceAreaId) === hash));
+    if (card) return {card, href: portalTabURL(area.id, tabForCard(area, card)?.id)};
   }
-  return state.daily.cards.find(card => card.routineSourceAreaId && portalTabURL(card.routineSourceAreaId) === hash &&
-    !state.areas.some(area => area.id === card.routineSourceAreaId));
 }
 
 function validDailyRoutines(daily) {
@@ -195,33 +193,70 @@ function migrateDailyRoutineResources(data) {
   return true;
 }
 
+function migrateRoutineArea(data) {
+  if (data.routineAreasMigrated === true && data.daily === undefined) return false;
+  migrateStandaloneRoutines(data);
+  migrateDailyRoutineResources(data);
+  const {cards} = data.daily;
+  if (cards.length) {
+    let area = data.areas.find(area => area.id !== RELATIONSHIPS_ID && area.name.trim().toLowerCase() === 'routines');
+    if (!area) {
+      const id = data.areas.some(area => area.id === 'routines') ? uid() : 'routines';
+      area = {...makeArea(id, 'Routines', '↻', ''), cards: []};
+      data.areas.push(area);
+    }
+    const moved = new Map();
+    for (const card of cards) {
+      const oldId = card.id;
+      if (area.cards.some(existing => existing.id === oldId)) card.id = uid();
+      card.legacyRoutineId = oldId;
+      delete card.routineIcon;
+      delete card.tabId;
+      moved.set(oldId, card);
+      area.cards.push(card);
+    }
+
+    for (const pin of data.dashboard.cards) {
+      const card = pin.type === 'pinned' && pin.areaId === DAILY_ROUTINES_ID && moved.get(pin.cardId);
+      if (card) Object.assign(pin, {areaId: area.id, cardId: card.id});
+    }
+    const slotIds = new Map([...moved].map(([oldId, card]) =>
+      [dashboardRoutineGridId(DAILY_ROUTINES_ID, oldId), dashboardRoutineGridId(area.id, card.id)]));
+    for (const positions of Object.values(data.dashboard.slots ?? {})) {
+      for (const slot of positions) slot.id = slotIds.get(slot.id) ?? slot.id;
+    }
+
+    function moveFocus(source) {
+      if (source?.type !== 'routine' || source.area !== DAILY_ROUTINES_ID) return;
+      const exact = moved.get(source.card);
+      const matches = cards.filter(card => card.items.some(item => item.id === source.id));
+      const card = matches.includes(exact) ? exact : matches.length === 1 ? matches[0] : undefined;
+      if (card) Object.assign(source, {area: area.id, card: card.id});
+    }
+    moveFocus(data.focus?.source);
+    for (const entry of Object.values(data.dayHistory ?? {})) {
+      for (const priority of entry.plan?.priorities ?? []) moveFocus(priority.source);
+    }
+
+    function moveScopes(config) {
+      if (!config) return;
+      for (const scope of upcomingTaskScopes(config)) {
+        if (scope[0] !== DAILY_ROUTINES_ID) continue;
+        const card = moved.get(scope[1]);
+        if (card) scope.splice(0, scope.length, area.id, card.id, 'routine');
+        else if (scope.length === 1) scope[0] = area.id;
+      }
+    }
+    moveScopes(data.dashboard.upcoming);
+    for (const portal of hqCardOwners(data)) for (const card of portal.cards ?? []) moveScopes(card.upcoming);
+  }
+  delete data.daily;
+  data.routineAreasMigrated = true;
+  return true;
+}
+
 function routineNoteMarkup(portalId, card) {
   return card.note?.trim() ? `<textarea class="portal-note routine-note inline-text-edit" rows="1"
     data-inline-note="${esc(portalId)}" data-card="${esc(card.id)}" aria-label="Routine note" placeholder="Add a routine note…">
 ${esc(card.note)}</textarea>` : '';
-}
-
-function renderDailyRoutine(card) {
-  return card ? `<div class="daily-routine-page">${portalCardMarkup(state.daily, DAILY_ROUTINES_ID, card)}</div>` : '';
-}
-
-function createDailyRoutine() {
-  dismissSidebarDrawer();
-  return portalEditor('New routine', optionalField('Name', 'name'), fields => {
-    const title = fields.name.value.trim().slice(0, 250);
-    const card = makePortalCard('routine', title);
-    state.daily.cards.push(card);
-    location.hash = dailyRoutineURL(card.id);
-  }, 'Create routine');
-}
-
-function moveDailyRoutine(sourceId, targetId) {
-  const ordered = reorderEntries(state.daily.cards, sourceId, targetId);
-  if (ordered === state.daily.cards) return;
-  state.daily.cards = ordered;
-  save();
-  render();
-  const index = ordered.findIndex(card => card.id === sourceId);
-  document.querySelector('#list-order-status').textContent =
-    `${portalCardLabel(ordered[index])} moved to position ${index + 1} of ${ordered.length}`;
 }

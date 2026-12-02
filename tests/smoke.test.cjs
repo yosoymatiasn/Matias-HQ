@@ -43,6 +43,7 @@ function openHq(storage = new Map(), hash = '#home', href) {
       dataset: {}, innerHTML: '', value: '', hidden: true,
       classList: {add() {}, remove() {}, toggle() {}, contains() { return false; }},
       contains() { return false; }, setAttribute() {}, removeAttribute() {}, focus() {}, click() {},
+      closest() { return null; }, scrollIntoView() {},
       querySelector: select, querySelectorAll: () => [],
       showModal() { this.open = true; this.onShow?.(); },
       close(value) { this.open = false; this.returnValue = value; this.dispatch('close'); },
@@ -62,7 +63,10 @@ function openHq(storage = new Map(), hash = '#home', href) {
     querySelector: select, querySelectorAll: () => [], createElement: node,
     documentElement: node(), body: node(), readyState: 'loading',
   };
-  const window = {...eventTarget(), matchMedia: () => ({matches: false, addEventListener() {}})};
+  const window = {
+    ...eventTarget(), matchMedia: () => ({matches: false, addEventListener() {}}),
+    history: {replaceState(_state, _title, hash) { location.hash = hash; }},
+  };
   const context = vm.createContext({
     URL: BlobURL, Blob, Intl, structuredClone, crypto: webcrypto, location, document, window,
     localStorage: {
@@ -352,7 +356,7 @@ test('the shared card picker creates untitled half-column notes on each card pag
     hq.run("edit('new-card')");
     const markup = hq.select('#fields').innerHTML;
     assert.doesNotMatch(markup, /<option value="(?:facts|moments)">/);
-    for (const value of ['tasks', 'notes', 'links', 'photo', 'photos', 'upcoming']) {
+    for (const value of ['tasks', 'notes', 'links', 'photos', 'upcoming']) {
       assert.match(markup, new RegExp(`<option value="${value}">`));
     }
     assert.equal(/<option value="routine">/.test(markup), portalId === area);
@@ -580,7 +584,8 @@ test('inline title edits save on blur or Enter, cancel on Escape, and can clear 
     const beginTitleEdit = () => document.dispatch('click', {target: titleButton});
     const titleKey = key => document.dispatch('keydown', {target: titleInput, key});
   `);
-  assert.match(hq.view(), /data-edit-card-title data-reorder-button/);
+  assert.match(hq.view(), /data-edit-card-title\s+aria-label="Rename Next actions"/);
+  assert.match(hq.view(), /class="card-grid-grip" data-reorder-handle data-card-grid-grip/);
   const name = () => hq.state().areas[0].cards.find(card => card.id === 'tasks').title;
   hq.run("beginTitleEdit(); titleInput.value = 'A draft'; titleKey('Escape')");
   assert.equal(name(), 'Next actions');
@@ -602,7 +607,7 @@ test('inline title edits save on blur or Enter, cancel on Escape, and can clear 
   assert.match(hq.view(), /<textarea class="focus-intention-input inline-text-edit" data-today-intention=/);
 });
 
-test('a single photo can be created and reframed directly on Dashboard and on a person page', async () => {
+test('Gallery grows from empty to a large photo to thumbnails on Dashboard and person pages', async () => {
   const hq = openHq();
   hq.run(`
     const people = makeArea(RELATIONSHIPS_ID, 'People', '○', '');
@@ -623,25 +628,173 @@ test('a single photo can be created and reframed directly on Dashboard and on a 
   for (const route of ['#home', '#relationships/person/sample-person']) {
     hq.location.hash = route;
     hq.run("edit('new-card')");
-    hq.submitEditor({cardType: 'photo'});
-    assert.match(hq.select('#fields').innerHTML, /name="photoFrame"/);
-    assert.match(hq.select('#fields').innerHTML, /name="cardWidth"/);
+    assert.match(hq.select('#fields').innerHTML, /<option value="photos">Gallery<\/option>/);
+    assert.doesNotMatch(hq.select('#fields').innerHTML, /<option value="photo">/);
+    hq.submitEditor({cardType: 'photos', cardTitle: '', cardWidth: 'half'});
+    const owner = `portalById(${JSON.stringify(route)})`;
+    const cardId = hq.run(`${owner}.cards.at(-1).id`);
+    assert.match(hq.view(), /Add photo…/);
+    const control = hq.run("document.createElement('input')");
+    hq.select('#fields').querySelectorAll = () => [control];
+    hq.clickButton({edit: 'card-settings', card: cardId});
+    assert.match(hq.select('#fields').innerHTML, /<legend>Frame<\/legend>[\s\S]*aria-label="Auto" checked/);
+    control.dispatch('change', {target: {name: 'galleryFrame', value: 'square'}});
+    hq.select('#cancel').onclick();
+    hq.clickButton({edit: 'profile-item', card: cardId});
+    assert.equal(hq.select('#edit-secondary-action').innerHTML, '');
+    assert.match(hq.select('#fields').innerHTML, /data-photo-frame="square"/);
+    assert.doesNotMatch(hq.select('#fields').innerHTML, /name="photoFrame"/);
+    assert.doesNotMatch(hq.select('#fields').innerHTML, /name="cardWidth"/);
     hq.select('[name="previewFile"]').dispatch('change', {target: {files: [new Blob(['photo'], {type: 'image/jpeg'})]}});
     await new Promise(resolve => setImmediate(resolve));
-    const fields = {itemTitle: 'A photo', itemURL: '', photoFrame: 'square', photoX: '32', photoY: '66', cardWidth: 'half'};
+    const fields = {itemTitle: 'A photo', itemDetail: '', itemURL: '', photoX: '32', photoY: '66'};
     hq.submitEditor(fields);
-    const owner = `portalById(${JSON.stringify(route)})`;
     const card = JSON.parse(hq.run(`JSON.stringify(${owner}.cards.at(-1))`));
+    assert.equal(card.title, '');
     assert.equal(card.width, 'half');
-    assert.deepEqual(card.items[0].photoFrame, {shape: 'square', x: 32, y: 66});
-    hq.run(`edit('card-settings', undefined, '${card.id}')`);
-    hq.select('[data-edit-single-photo]').dispatch('click');
-    hq.submitEditor({...fields, photoFrame: 'landscape', cardWidth: 'full'});
-    assert.equal(hq.run(`${owner}.cards.at(-1).items[0].photoFrame.shape`), 'landscape');
-    assert.equal(hq.run(`${owner}.cards.at(-1).width`), 'full');
+    assert.equal(card.galleryFrame, 'square');
+    assert.deepEqual(card.items[0].singleCrop, {x: 32, y: 66});
+    assert.match(hq.view(), /data-featured-photo/);
+    assert.doesNotMatch(hq.view(), /data-edit="view-gallery-photo" data-reorder-button/);
+    const setView = value => control.dispatch('change', {target: {name: 'cardView', value}});
+    hq.clickButton({edit: 'card-settings', card: card.id});
+    assert.match(hq.select('#fields').innerHTML, /<legend>View<\/legend>[\s\S]*aria-label="Standard" checked/);
+    assert.match(hq.select('#fields').innerHTML, /aria-label="Half" checked[\s\S]*aria-label="Full"[\s\S]*aria-label="Wide"/);
+    setView('compact');
+    hq.select('#cancel').onclick();
+    assert.match(hq.view(), /data-gallery-fill/);
+    hq.clickButton({edit: 'view-gallery-photo', card: card.id, id: card.items[0].id});
+    assert.match(hq.select('#fields').innerHTML, /gallery-photo-preview/);
+
+    hq.clickButton({edit: 'profile-item', card: card.id});
+    hq.select('[name="mediaPhoto"]').dispatch('change', {target: {value: card.items[0].mediaId}});
+    hq.submitEditor({...fields, itemTitle: 'Second photo'});
+    const secondId = hq.run(`${owner}.cards.at(-1).items[1].id`);
+    assert.match(hq.view(), /data-reorder-list="card-item"/);
+    assert.match(hq.view(), /data-edit="view-gallery-photo" data-reorder-button/);
+    assert.doesNotMatch(hq.view(), /data-featured-photo/);
+    assert.doesNotMatch(hq.view(), /data-gallery-fill/);
+    assert.match(hq.view(), /data-gallery-strip data-reorder-scroll="horizontal"/);
+    assert.match(hq.view(), /data-gallery-shape="square"/);
+    hq.clickButton({edit: 'card-settings', card: card.id});
+    assert.match(hq.select('#fields').innerHTML, /name="cardView" value="compact" aria-label="Compact" checked/);
+    setView('');
+    assert.doesNotMatch(hq.view(), /data-gallery-strip/);
+    setView('compact');
+    assert.match(hq.view(), /data-gallery-strip data-reorder-scroll="horizontal"/);
+    assert.match(hq.select('[data-gallery-settings-preview]').innerHTML, /data-gallery-strip/);
+    assert.match(hq.select('#fields').innerHTML, /data-add-compact-item/);
+    hq.select('#cancel').onclick();
+    hq.run(`moveListRow('${secondId}', '${card.items[0].id}', 'card-item', '${route}', '${cardId}')`);
+    assert.equal(hq.run(`${owner}.cards.at(-1).items[0].id`), secondId);
+    hq.clickButton({edit: 'profile-item', card: card.id, id: card.items[0].id});
+    hq.submitEditor({...fields, photoX: '25', photoY: '75'});
+    hq.clickButton({edit: 'profile-item', card: card.id, id: secondId});
+    assert.doesNotMatch(hq.select('#fields').innerHTML, /Remove photo/);
+    assert.match(hq.select('#edit-secondary-action').innerHTML, /Remove photo/);
+    hq.select('[data-remove-gallery-photo]').onclick({detail: 1});
+    assert.equal(hq.select('#toast-message').textContent, 'Photo removed.');
+    assert.match(hq.view(), /data-featured-photo/);
+    assert.match(hq.view(), /data-gallery-fill/);
+    assert.match(hq.view(), /data-photo-frame="square" style="--photo-x:32%;--photo-y:66%"/);
+    assert.equal(hq.run(`${owner}.cards.at(-1).width`), 'half');
   }
   assert.equal(hq.run('hqPhotoPreviewChars(state)'), 'data:image/jpeg;base64,AAAA'.length);
-  assert.equal(openHq(hq.storage).state().dashboard.cards[0].items[0].photoFrame.shape, 'landscape');
+  const reopened = openHq(hq.storage);
+  const [photo] = reopened.state().dashboard.cards[0].items;
+  assert.match(reopened.view(), /data-gallery-fill/);
+  assert.equal(reopened.state().dashboard.cards[0].appearance, 'compact');
+  assert.deepEqual(photo.singleCrop, {x: 32, y: 66});
+  assert.deepEqual(photo.galleryCrop, {x: 25, y: 75});
+  const imported = openHq();
+  await imported.restore(await reopened.export());
+  const restoredGallery = imported.state().dashboard.cards[0];
+  assert.equal(restoredGallery.appearance, 'compact');
+  assert.equal(restoredGallery.galleryFrame, 'square');
+  assert.equal(restoredGallery.galleryStrip, undefined);
+});
+
+test('legacy Gallery settings migrate to the view and frame matching the current photo count', async () => {
+  const source = openHq();
+  source.run(`
+    const photos = ['one', 'two'].map(id => ({id, title: id, detail: '', url: '', image: 'data:image/jpeg;base64,AAAA'}));
+    const framed = {...photos[0], photoFrame: {shape: 'landscape', x: 32, y: 66}, galleryCrop: {x: 25, y: 75}};
+    state.pinboard.cards = [
+      {id: 'lone-fill', type: 'photos', title: 'Lone fill', items: [framed], appearance: 'fill', galleryShape: 'portrait'},
+      {id: 'lone-inset', type: 'photos', title: 'Lone inset', items: photos.slice(0, 1), galleryStrip: true},
+      {id: 'multi-grid', type: 'photos', title: 'Multi grid', items: photos, appearance: 'fill'},
+      {id: 'multi-strip', type: 'photos', title: 'Multi strip', items: [framed, photos[1]], galleryStrip: true, galleryShape: 'portrait'},
+      {id: 'empty-strip', type: 'photos', title: 'Empty strip', items: [], galleryStrip: true},
+    ];
+  `);
+  const backup = await source.export();
+  const stored = new Map([[stateKey, JSON.stringify(JSON.parse(backup).data)]]);
+  const opened = openHq(stored, '#pinboard');
+  const imported = openHq();
+  await imported.restore(backup);
+  for (const hq of [opened, imported, openHq(stored, '#pinboard')]) {
+    const cards = hq.state().pinboard.cards;
+    assert.deepEqual(cards.map(card => card.appearance ?? 'standard'), ['compact', 'standard', 'standard', 'compact', 'compact']);
+    assert.ok(cards.every(card => !Object.hasOwn(card, 'galleryStrip')));
+    assert.deepEqual(cards.map(card => card.galleryFrame), ['landscape', 'square', 'auto', 'portrait', 'auto']);
+    assert.deepEqual(cards[0].items[0].singleCrop, {x: 32, y: 66});
+    assert.deepEqual(cards[3].items[0].galleryCrop, {x: 25, y: 75});
+    assert.ok(cards.every(card => card.items.every(photo => !Object.hasOwn(photo, 'photoFrame'))));
+    assert.deepEqual(cards.map(card => card.items.map(item => item.id)), [['one'], ['one'], ['one', 'two'], ['one', 'two'], []]);
+  }
+  assert.match(opened.view(), /data-gallery-fill[^>]*data-reorder-item="lone-fill"/);
+  assert.match(opened.view(), /data-card-compact[^>]*data-reorder-item="multi-strip"/);
+});
+
+test('compact Notes and Links preserve their titles and keep Add link available', async () => {
+  const hq = openHq();
+  createArea(hq, 'Studio');
+  hq.run(`
+    const area = state.areas[0];
+    area.notes = 'A line worth saving';
+    area.slots = {4: [{id: 'links', row: 5, start: 0}]};
+    save();
+  `);
+  const appearance = hq.run("document.createElement('select')");
+  const title = hq.run("document.createElement('input')");
+  hq.select('#fields').querySelectorAll = () => [appearance, title];
+  const setCompact = value => appearance.dispatch('change', {target: {name: 'cardView', value}});
+
+  hq.clickButton({edit: 'card-settings', card: 'notes'});
+  assert.match(hq.select('#fields').innerHTML, /name="cardView" value="compact" aria-label="Compact"/);
+  setCompact('compact');
+  title.dispatch('change', {target: {name: 'compactCardTitle', value: 'Saved thought'}});
+  hq.select('#cancel').onclick();
+  assert.match(hq.view(), /data-card-compact[^>]+data-reorder-item="notes"/);
+  assert.match(hq.view(), /A line worth saving/);
+  assert.equal(hq.run("collectHqSearchResults().find(entry => entry.cardId === 'notes').title"), 'Saved thought');
+
+  hq.clickButton({edit: 'card-settings', card: 'links'});
+  setCompact('compact');
+  hq.select('#cancel').onclick();
+  assert.match(hq.view(), /aria-label="Add link to Quick launch"/);
+  hq.clickButton({edit: 'link', card: 'links'});
+  hq.submitEditor({name: 'First link', url: 'https://example.com/first', linkIcon: '', linkMedia: ''});
+  assert.doesNotMatch(hq.view(), /aria-label="Add link to Quick launch"/);
+  hq.clickButton({edit: 'card-settings', card: 'links'});
+  assert.match(hq.select('#fields').innerHTML, /data-add-compact-item/);
+  hq.select('[data-add-compact-item]').onclick();
+  hq.submitEditor({name: 'Second link', url: 'https://example.com/second', linkIcon: '', linkMedia: ''});
+  assert.deepEqual(hq.state().areas[0].links.map(link => link.name), ['First link', 'Second link']);
+
+  const restored = openHq(hq.storage, hq.location.hash);
+  assert.deepEqual(restored.state().areas[0].slots[4], [{id: 'links', row: 5, start: 0}]);
+  assert.match(restored.view(), /data-card-compact[^>]+data-reorder-item="links"/);
+  const imported = openHq();
+  await imported.restore(await restored.export());
+  assert.equal(imported.state().areas[0].cards.find(card => card.id === 'notes').appearance, 'compact');
+  assert.equal(imported.state().areas[0].cards.find(card => card.id === 'links').appearance, 'compact');
+
+  hq.clickButton({edit: 'card-settings', card: 'links'});
+  setCompact('');
+  hq.select('#cancel').onclick();
+  assert.match(hq.view(), /aria-label="Add link to Quick launch"/);
+  assert.doesNotMatch(hq.view(), /data-card-compact[^>]+data-reorder-item="links"/);
 });
 
 test('task lists, links, and routines accept a saved half-column width', () => {
@@ -654,7 +807,7 @@ test('task lists, links, and routines accept a saved half-column width', () => {
     assert.deepEqual([card.type, card.title, card.width], [type, title, 'half']);
     assert.match(hq.view(), new RegExp(`data-card-width="half" data-half-card-type="${type}"`));
     hq.run(`edit('card-settings', undefined, '${card.id}')`);
-    assert.match(hq.select('#fields').innerHTML, /type="radio" name="cardWidth" value="half" aria-label="Half column" checked/);
+    assert.match(hq.select('#fields').innerHTML, /type="radio" name="cardWidth" value="half" aria-label="Half" checked/);
   }
   assert.equal(openHq(hq.storage).state().areas[0].cards.at(-1).width, 'half');
 });
@@ -694,16 +847,17 @@ test('an untitled gallery keeps its tile shape and each photo crop after reload'
   hq.run(`
     const area = state.areas[0];
     const gallery = area.cards.at(-1);
-    gallery.galleryShape = 'landscape';
-    gallery.items.push({id: 'framed', title: '', detail: '', url: '', image: 'data:image/jpeg;base64,AAAA'});
+    gallery.galleryFrame = 'landscape';
+    gallery.items.push({id: 'framed', title: '', detail: '', url: '', image: 'data:image/jpeg;base64,AAAA'},
+      {id: 'linked', title: '', detail: '', url: 'https://example.com/photo'});
     editProfileItem(area.id, gallery, gallery.items[0]);
   `);
-  assert.match(hq.select('#fields').innerHTML, /name="photoFrame" value="landscape"/);
-  hq.submitEditor({itemTitle: '', itemDetail: '', itemURL: '', photoFrame: 'landscape', photoX: '25', photoY: '72'});
+  assert.match(hq.select('#fields').innerHTML, /data-photo-frame="landscape"/);
+  hq.submitEditor({itemTitle: '', itemDetail: '', itemURL: '', photoX: '25', photoY: '72'});
   const reopened = openHq(hq.storage, hq.location.hash);
   const gallery = reopened.state().areas[0].cards.at(-1);
   assert.equal(gallery.title, '');
-  assert.equal(gallery.galleryShape, 'landscape');
+  assert.equal(gallery.galleryFrame, 'landscape');
   assert.deepEqual(gallery.items[0].galleryCrop, {x: 25, y: 72});
   assert.match(reopened.view(), /data-gallery-shape="landscape"/);
   assert.match(reopened.view(), /--photo-x:25%;--photo-y:72%/);
@@ -728,7 +882,7 @@ test('Reading Rotation preserves the legacy Spanish pick and skips read items in
   assert.equal(hq.run('currentReading(rotation).id === expected.id'), true);
   assert.equal(hq.run('rotation.offset'), undefined);
   const reopened = openHq(hq.storage, '#spanish');
-  assert.match(reopened.view(), /reading-rotation--wide/);
+  assert.match(reopened.view(), /class="panel reading-rotation"[^>]* data-card-wide/);
   assert.match(reopened.view(), /Marcar como leída/);
   assert.equal(reopened.run("currentReading(state.areas[0].cards[0]).id"), hq.run('expected.id'));
   assert.equal(reopened.run("state.areas[0].cards[0].items.find(item => item.read).id"), hq.run('other.id'));
@@ -750,11 +904,11 @@ test('linked routine marks the reading it opened and keeps collection progress o
     const step = {id:'read', text:'Read history', readingRotation:{areaId:area.id, cardId:rotation.id},
       routineReadingPick:{date:day(), itemId:'first'}};
     const routine = makePortalCard('routine', 'Morning', [step]);
-    state.daily.cards.push(routine);
+    area.cards.push(routine);
     rotation.readingPickId = 'second';
-    setTaskDone('routine', DAILY_ROUTINES_ID, routine.id, step, true);
-    setTaskDone('routine', DAILY_ROUTINES_ID, routine.id, step, false);
-    setTaskDone('routine', DAILY_ROUTINES_ID, routine.id, step, true);
+    setTaskDone('routine', area.id, routine.id, step, true);
+    setTaskDone('routine', area.id, routine.id, step, false);
+    setTaskDone('routine', area.id, routine.id, step, true);
     save();
   `);
   assert.equal(hq.run('rotation.items[0].read'), true);
@@ -783,11 +937,11 @@ test('photo galleries save all three widths and older galleries keep their layou
   const reopened = openHq(hq.storage, hq.location.hash);
   assert.deepEqual(reopened.state().areas[0].cards.slice(-4).map(card => card.width),
     ['half', 'full', 'wide', undefined]);
-  assert.equal(reopened.view().match(/class="panel profile-photos"/g).length, 2);
+  assert.equal(reopened.view().match(/<section class="panel"[^>]* data-card-wide/g).length, 2);
   assert.match(reopened.view(), /data-card-width="half" data-half-card-type="photos"/);
 });
 
-test('paired half-column cards fill height on all grids and older Pinboard backups still load', async () => {
+test('paired half-column cards keep their natural heights on all grids and older Pinboard backups still load', async () => {
   const hq = openHq(new Map(), '#pinboard');
   hq.run(`
     const cards = [
@@ -799,32 +953,20 @@ test('paired half-column cards fill height on all grids and older Pinboard backu
     const pack = (columns, slots, dashboard) => JSON.stringify(placeGridCards(cards, 4, 24, columns, slots, dashboard));
   `);
   for (const result of ['pack(4)', 'pack(4, undefined, true)', 'pack(2)']) {
-    const placement = JSON.parse(hq.run(result));
-    assert.deepEqual(placement.map(card => card.matchedHeight), [260, undefined, 215, undefined]);
-    assert.equal(placement[0].span, placement[1].span);
-    assert.equal(placement[2].span, placement[3].span);
+    const placements = JSON.parse(hq.run(result));
+    assert.deepEqual(placements.map(({span}) => span), [38, 71, 41, 60]);
+    assert.equal(placements[0].row, placements[1].row);
+    assert.equal(placements[2].row, placements[3].row);
   }
   const fixed = JSON.parse(hq.run(`pack(4, [
     {id:'short', row:1, start:0}, {id:'tall', row:1, start:1},
     {id:'second-short', row:40, start:0}, {id:'second-tall', row:40, start:1},
   ])`));
-  assert.equal(fixed[0].matchedHeight, 260);
   assert.equal(fixed[2].row, fixed[0].row + fixed[0].span);
-  assert.equal(fixed[2].row, fixed[3].row);
-  assert.equal(fixed[2].matchedHeight, 215);
-  // A photo keeps its own height whether it is the shorter or taller neighbor.
-  for (const index of [0, 1]) {
-    hq.run(`cards[0].preserveHeight = false; cards[1].preserveHeight = false; cards[${index}].preserveHeight = true`);
-    for (const result of ['pack(4)', 'pack(4, undefined, true)', 'pack(2)', `pack(2, [
-      {id: 'short', row: 1, start: 0}, {id: 'tall', row: 1, start: 1},
-    ])`]) {
-      const [short, tall] = JSON.parse(hq.run(result));
-      assert.equal(short.row, tall.row);
-      assert.equal(short.matchedHeight, undefined);
-      assert.equal(tall.matchedHeight, undefined);
-      assert.ok(short.span < tall.span);
-    }
-  }
+  assert.equal(fixed[3].row, fixed[1].row + fixed[1].span);
+  assert.ok(fixed[2].row < fixed[3].row);
+  const compact = JSON.parse(hq.run('pack(2)'));
+  assert.equal(compact[2].row, compact[1].row + compact[1].span);
   assert.doesNotMatch(hq.view(), /Pinboard card height|Match within column/);
   hq.run('state.pinboard.matchRowHeight = false');
   const restored = openHq();
@@ -832,7 +974,7 @@ test('paired half-column cards fill height on all grids and older Pinboard backu
   assert.equal(restored.state().pinboard.matchRowHeight, false);
 });
 
-test('dropping onto a Pinboard gap previews the slot and only moves the dragged card', async () => {
+test('card grip starts on mouse movement and keeps touch scrolling available before the hold', async () => {
   const hq = openHq(new Map(), '#pinboard');
   hq.run(`
     const cards = [
@@ -842,23 +984,36 @@ test('dropping onto a Pinboard gap previews the slot and only moves the dragged 
     state.pinboard.cards = cards.map(({id}) => ({id, title: id, type: 'notes', note: '', items: []}));
     const desktop = {cards, track: 4, gutter: 24, columns: 4};
     desktop.placements = placeGridCards(cards, 4, 24, 4);
-    let guide;
+    let opening;
+    let ghost;
     const group = {
-      dataset: {reorderPortal: '#pinboard'},
+      dataset: {reorderPortal: '#pinboard'}, isConnected: true,
       getBoundingClientRect: () => ({left: 0, top: 0, right: 912, bottom: 380, height: 380}),
       hasAttribute: name => name === 'data-reorder-open-slots',
       querySelectorAll: () => [held],
-      querySelector: () => guide,
-      append(element) { guide = element; element.style = {}; },
+      append(element) { opening = element; element.style = {}; element.remove = () => { opening = undefined; }; },
     };
     cardGridLayouts.set(group, desktop);
     getComputedStyle = () => ({gridTemplateColumns: '224px 224px 196px 196px', columnGap: '24px'});
-    const held = {
-      dataset: {reorderItem: 'held'}, isConnected: true, hasAttribute: () => false,
-      closest: selector => selector === '[data-reorder-group]' ? group : undefined,
-      classList: {add() {}, remove() {}},
-    };
-    const handle = {closest(selector) { if (selector === '[data-reorder-item]') return held; }};
+    desktop.elements = cards.map(card => {
+      const css = new Map();
+      const view = document.createElement('section');
+      view.dataset.reorderItem = card.id;
+      view.toggleAttribute = () => {};
+      view.getBoundingClientRect = () => ({left:500, top:100, width:196});
+      view.style = {getPropertyValue: key => css.get(key), setProperty: (key, value) => css.set(key, value)};
+      return view;
+    });
+    const held = desktop.elements[3];
+    held.isConnected = true;
+    held.hasAttribute = name => name === 'data-reorder-handle-only';
+    held.closest = selector => selector === '[data-reorder-group]' ? group : undefined;
+    held.cloneNode = () => ({...document.createElement('section'), style: {}, remove() { ghost = undefined; }});
+    document.body.append = element => { ghost = element; };
+    const handle = {closest(selector) {
+      if (selector === '[data-reorder-item]') return held;
+      if (selector === '[data-reorder-handle]' || selector === '[data-card-grid-grip]') return handle;
+    }};
     const main = document.querySelector('#main');
     main.setPointerCapture = () => {};
     document.elementFromPoint = () => undefined;
@@ -867,29 +1022,58 @@ test('dropping onto a Pinboard gap previews the slot and only moves the dragged 
     requestAnimationFrame = () => 1;
     cancelAnimationFrame = () => {};
     const pointer = {pointerId: 1, button: 0, isPrimary: true, target: handle};
+    const cardContent = {closest: selector => selector === '[data-reorder-item]' ? held : undefined};
+    main.dispatch('pointerdown', {...pointer, target: cardContent, clientX: 530, clientY: 140});
+    const holdStartedFromContent = Boolean(activate);
     main.dispatch('pointerdown', {...pointer, clientX: 530, clientY: 110});
-    activate();
+    const waitsForMouse = Boolean(activate);
     window.dispatch('pointermove', {...pointer, clientX: 533, clientY: 111});
     window.dispatch('pointerup', {...pointer, clientX: 533, clientY: 111});
     const movedOnWiggle = Boolean(state.pinboard.slots?.[4]);
     main.dispatch('pointerdown', {...pointer, clientX: 530, clientY: 110});
-    activate();
     window.dispatch('pointermove', {...pointer, clientX: 820, clientY: 150});
+    const immediateMousePreview = Boolean(opening && ghost);
     let escapeHandled = false;
     window.dispatch('keydown', {key: 'Escape', preventDefault() { escapeHandled = true; }});
     window.dispatch('pointerup', {...pointer, clientX: 820, clientY: 150});
     const movedOnCancel = Boolean(state.pinboard.slots?.[4]);
-    main.dispatch('pointerdown', {...pointer, clientX: 530, clientY: 110});
+    const clearedOnEscape = !opening && !ghost;
+    const contact = {identifier: 2, clientX: 530, clientY: 110};
+    main.dispatch('touchstart', {target: handle, touches: [contact], changedTouches: [contact]});
+    const swipe = {...contact, clientY: 145};
+    let swipeBlocked = false;
+    main.dispatch('touchmove', {cancelable: true, changedTouches: [swipe], preventDefault() { swipeBlocked = true; }});
+    const previewOnSwipe = Boolean(opening || ghost);
+    main.dispatch('touchstart', {target: handle, touches: [contact], changedTouches: [contact]});
     activate();
+    const destination = {...contact, clientX: 820, clientY: 150};
+    let touchHeld = false;
+    main.dispatch('touchmove', {cancelable: true, changedTouches: [destination], preventDefault() { touchHeld = true; }});
+    const touchPreview = {...opening.style};
+    const pointerPosition = ghost.style.translate;
+    const unsavedPreview = state.pinboard.slots === undefined;
+    main.dispatch('touchcancel');
+    const movedOnTouchCancel = Boolean(state.pinboard.slots?.[4]);
+    const clearedOnTouchCancel = !opening && !ghost;
+    main.dispatch('pointerdown', {...pointer, clientX: 530, clientY: 110});
     window.dispatch('pointermove', {...pointer, clientX: 820, clientY: 150});
     window.dispatch('pointerup', {...pointer, clientX: 820, clientY: 150});
     const positions = placeGridCards(cards, 4, 24, 4, state.pinboard.slots[4]);
   `);
+  assert.equal(hq.run('holdStartedFromContent'), false);
+  assert.equal(hq.run('waitsForMouse'), false);
+  assert.equal(hq.run('immediateMousePreview'), true);
+  assert.equal(hq.run('swipeBlocked || previewOnSwipe'), false);
   assert.equal(hq.run('movedOnWiggle'), false);
   assert.equal(hq.run('movedOnCancel'), false);
+  assert.equal(hq.run('touchHeld'), true);
+  assert.equal(hq.run('touchPreview.left'), '716px');
+  assert.equal(hq.run('touchPreview.top'), '124px');
+  assert.equal(hq.run('pointerPosition'), '790px 140px');
+  assert.equal(hq.run('unsavedPreview'), true);
+  assert.equal(hq.run('clearedOnEscape && clearedOnTouchCancel && !opening && !ghost'), true);
+  assert.equal(hq.run('movedOnTouchCancel'), false);
   assert.equal(hq.run('escapeHandled'), true);
-  assert.equal(hq.run('guide.dataset.reorderSlot'), '32:3');
-  assert.equal(hq.run('guide.style.left'), '716px');
   assert.deepEqual(hq.run('JSON.stringify(positions.slice(0, 3))'), hq.run('JSON.stringify(desktop.placements.slice(0, 3))'));
   assert.equal(hq.run('positions[3].start'), 3);
   assert.equal(hq.run('positions[3].row'), 32);
@@ -917,19 +1101,15 @@ test('a tall card can land in a short open gap and push cards below it down', ()
       {id:'lately', row:42, start:2}, {id:'below', row:78, start:2},
     ];
     const placements = placeGridCards(cards, 4, 24, 4, slots);
-    const group = {
-      dataset:{reorderPortal:area.id},
-      getBoundingClientRect: () => ({left:0, right:912, top:0, bottom:600, height:600}),
-      querySelector: () => null,
-      append(guide) { guide.style = {}; },
-    };
-    getComputedStyle = () => ({gridTemplateColumns:'224px 224px 196px 196px', columnGap:'24px'});
-    cardGridLayouts.set(group, {cards, placements, slots, track:4, gutter:24, columns:4});
-    const preview = findCardGridDrop({dataset:{reorderItem:'fit'}}, group, null, 600, 70);
-    moveCardGridItem('fit', undefined, group, {edge:preview.edge, slot:preview.target.dataset.reorderSlot});
+    const group = {dataset:{reorderPortal:area.id}};
+    const layout = {cards, placements, slots, track:4, gutter:24, columns:4};
+    cardGridLayouts.set(group, layout);
+    const geometry = cardGridDragGeometry(layout, [224, 224, 196, 196], 600);
+    const preview = findCardGridDrop(layout, geometry, 1, 600, 70);
+    moveCardGridItem('fit', group, preview.placements);
   `);
-  assert.equal(hq.run('preview.edge'), 'make-room');
-  assert.equal(hq.run('preview.target.dataset.reorderSlot'), '1:2');
+  assert.equal(hq.run('preview.slot.row'), 1);
+  assert.equal(hq.run('preview.slot.start'), 2);
   assert.deepEqual(hq.state().areas[0].slots['4'], [
     {id:'photos', row:1, start:0}, {id:'fit', row:1, start:2}, {id:'right-half', row:1, start:3},
     {id:'lately', row:92, start:2}, {id:'below', row:128, start:2},
@@ -958,24 +1138,69 @@ test('an occupied grid slot accepts a larger card and compacts the vacated lane'
     const placements = placeGridCards(cards, 4, 24, 4, slots);
     const layout = {cards, placements, slots, ...metrics};
     cardGridLayouts.set(group, layout);
-    const dragged = {dataset:{reorderItem:'dragged'}};
-    const target = {dataset:{reorderItem:'target'}, getBoundingClientRect:() => ({top:0, height:72})};
-    const above = findCardGridDrop(dragged, group, target, 0, 24);
-    const below = findCardGridDrop(dragged, group, target, 0, 53);
+    const geometry = cardGridDragGeometry(layout, [224, 224, 196, 196], 460);
+    const above = findCardGridDrop(layout, geometry, 0, 300, 24);
+    const below = findCardGridDrop(layout, geometry, 0, 300, 53);
     const after = reflowGridDrop(layout, 0, 1, below.edge);
-    moveCardGridItem('dragged', 'target', group, above);
+    moveCardGridItem('dragged', group, above.placements);
   `);
   assert.equal(hq.run('gridCardSwap(layout, 0, 1)'), undefined);
   assert.equal(hq.run('above.edge'), 'before');
+  assert.equal(hq.run('above.placements[0].row'), 1);
+  assert.equal(hq.run('above.placements[0].start'), 0);
   assert.equal(hq.run('below.edge'), 'after');
   assert.equal(hq.run('after[0].row'), 25);
   const positions = hq.state().pinboard.slots['4'];
-  assert.deepEqual(positions.map(({row, start}) => [row, start]), [[1, 0], [52, 1], [76, 1], [52, 0], [1, 2], [76, 0]]);
+  assert.deepEqual(positions.map(({row, start}) => [row, start]), [[1, 0], [52, 1], [76, 1], [52, 0], [1, 2], [73, 0]]);
   assert.deepEqual(openHq(hq.storage).state().pinboard.slots['4'], positions);
   assert.equal(hq.run(`
     const saved = placeGridCards(cards, 4, 24, 4, state.pinboard.slots[4]);
     saved.every((position, index) => !saved.slice(index + 1).some(other => gridCardsOverlap(position, other)))
   `), true);
+});
+
+test('Dashboard Focus previews a swap with Upcoming or an insertion in the gap below it', () => {
+  const hq = openHq();
+  const previews = JSON.parse(hq.run(`JSON.stringify((() => {
+    const focus = {id:'dashboard:focus', label:'Today’s focus', height:368};
+    const upcoming = {id:'dashboard:card:test-upcoming', label:'Testing out upcoming card', height:168};
+    const evening = {id:'dashboard:routine:evening', label:'Evening', height:496};
+    const comingUp = {id:'dashboard:upcoming', label:'Coming up', height:328};
+    const cards = [focus, upcoming, evening, comingUp];
+    const slots = [
+      {id:focus.id, row:1, start:0}, {id:upcoming.id, row:1, start:2},
+      {id:evening.id, row:48, start:2}, {id:comingUp.id, row:98, start:0},
+    ];
+    const placements = placeGridCards(cards, 4, 20, 4, slots);
+    const layout = {cards, placements, slots, columns:4, track:4, gutter:20};
+    const group = {dataset:{reorderPortal:DASHBOARD_PORTAL_ID}};
+    cardGridLayouts.set(group, layout);
+    const geometry = cardGridDragGeometry(layout, [310, 310, 260, 260], 900);
+    const hover = y => {
+      const {edge, placements} = findCardGridDrop(layout, geometry, 0, 800, y);
+      return {edge, positions: placements.map(({row, start}) => [row, start])};
+    };
+    const above = hover(15);
+    const below = hover(155);
+    const gap = hover(178);
+    const swap = hover(80);
+    const drop = findCardGridDrop(layout, geometry, 0, 800, 80);
+    moveCardGridItem(focus.id, group, drop.placements);
+    const saved = state.dashboard.slots[4];
+    const result = placeGridCards(cards, 4, 20, 4, saved);
+    return {above, swap, below, gap, saved, overlaps:result.some((slot, index) =>
+      result.slice(index + 1).some(other => gridCardsOverlap(slot, other)))};
+  })())`));
+  assert.equal(previews.above.edge, 'before');
+  assert.deepEqual(previews.above.positions, [[1, 2], [98, 2], [145, 2], [1, 0]]);
+  assert.equal(previews.below.edge, 'after');
+  assert.deepEqual(previews.below.positions, [[48, 2], [1, 2], [145, 2], [1, 0]]);
+  assert.deepEqual(previews.gap.positions, previews.below.positions);
+  assert.equal(previews.swap.edge, 'swap');
+  assert.deepEqual(previews.swap.positions, [[1, 2], [1, 0], [98, 2], [48, 0]]);
+  assert.deepEqual(previews.saved.map(({row, start}) => [row, start]), [[1, 2], [1, 0], [98, 2], [48, 0]]);
+  assert.equal(previews.overlaps, false);
+  assert.deepEqual(openHq(hq.storage).state().dashboard.slots[4], previews.saved);
 });
 
 test('Appearance previews grid spacing and saves defaults and page overrides in backups', async () => {
@@ -1024,6 +1249,70 @@ test('wider grid spacing keeps saved card lanes and vertical order', () => {
   assert.deepEqual(placements.map(({row, start}) => [row, start]), [[1, 2], [20, 2]]);
 });
 
+test('compact reflow follows saved desktop intent and retains an explicit compact arrangement', () => {
+  const hq = openHq();
+  const result = JSON.parse(hq.run(`JSON.stringify((() => {
+    const cards = [
+      {id:'grocery', height:280, half:true, preferredHalf:true},
+      {id:'photo', height:90, half:true, preferredHalf:true},
+      {id:'note', height:72}, {id:'reminders', height:104}, {id:'gallery', height:150, wide:true},
+    ];
+    const saved = {4:[
+      {id:'grocery', row:1, start:0}, {id:'photo', row:1, start:1}, {id:'reminders', row:1, start:2},
+      {id:'note', row:60, start:0}, {id:'gallery', row:90, start:0},
+    ]};
+    const render = (current, layouts) => {
+      const {active} = responsiveGridIntent(current, layouts, 2, false);
+      const placements = placeGridCards(current, 4, 16, 2, active);
+      return gridReadingOrder(placements).map(({index, placement}) => [current[index].id, placement.width]);
+    };
+    const phone = cards.map(card => ({...card, half:false}));
+    return {
+      modes: [390, 480, 623, 624, 660, 734].map(width => cardGridMode(width, 24, 1, 300, 480)),
+      compact: render(cards, saved), phone: render(phone, saved),
+      grown: render(phone.map(card => ({...card, height:card.height * 3})), saved),
+      explicit: render(phone, {...saved, 2:[{id:'note', row:1, start:1}, {id:'reminders', row:2, start:0}]}),
+      saved,
+    };
+  })())`));
+  const order = ['grocery', 'photo', 'reminders', 'note', 'gallery'];
+  assert.deepEqual(result.modes, ['single', 'compact', 'compact', 'wide', 'wide', 'wide']);
+  assert.deepEqual(result.compact, order.map((id, index) => [id, index < 2 ? 1 : 2]));
+  assert.deepEqual(result.phone, order.map(id => [id, 2]));
+  assert.deepEqual(result.grown, result.phone);
+  assert.deepEqual(result.explicit.map(([id]) => id), ['note', 'reminders', 'grocery', 'photo', 'gallery']);
+  assert.equal(result.saved[2], undefined);
+  assert.equal(result.saved[4][3].row, 60);
+});
+
+test('widening either half of a pair pushes its neighbor below and restores the pair on shrink', () => {
+  const hq = openHq();
+  const result = JSON.parse(hq.run(`JSON.stringify((() => {
+    const cards = [{id:'photo', height:80, half:true},
+      {id:'grocery', height:132, half:true}, {id:'reminders', height:100}, {id:'note', height:80}];
+    const slots = [{id:'photo', row:1, start:0}, {id:'grocery', row:1, start:1},
+      {id:'reminders', row:1, start:2}, {id:'note', row:60, start:0}];
+    const before = placeGridCards(cards, 4, 24, 4, slots);
+    const widened = cards.map(card => ({...card, half:card.id === 'photo'}));
+    const after = placeGridCards(widened, 4, 24, 4, slots);
+    return {before, after, restored: placeGridCards(cards, 4, 24, 4, slots)};
+  })())`));
+  const [photo, grocery, reminders, note] = result.after;
+  assert.deepEqual([grocery.row, grocery.start, grocery.width], [1, 0, 2]);
+  assert.deepEqual([photo.row, photo.start], [grocery.row + grocery.span, 0]);
+  assert.ok(note.row > photo.row);
+  assert.deepEqual(reminders, result.before[2]);
+  assert.deepEqual(result.restored, result.before);
+});
+
+test('half-width fallbacks preserve the saved left-to-right order of a pair', () => {
+  const hq = openHq();
+  const order = JSON.parse(hq.run(`JSON.stringify(gridReadingOrder(placeGridCards(
+    [{id:'right', height:100, half:false}, {id:'left', height:100, half:false}], 4, 24, 4,
+    [{id:'right', row:1, start:1}, {id:'left', row:1, start:0}])).map(({index}) => index))`));
+  assert.deepEqual(order, [1, 0]);
+});
+
 test('the grid closes saved gaps and ignores drops that only create a gap', () => {
   const hq = openHq(new Map(), '#pinboard');
   hq.run(`
@@ -1032,8 +1321,11 @@ test('the grid closes saved gaps and ignores drops that only create a gap', () =
     const slots = [{id:'single', row:70, start:0}];
     const placements = placeGridCards([card], 4, 24, 4, slots);
     const group = {dataset:{reorderPortal:PINBOARD_ROUTE}};
-    cardGridLayouts.set(group, {cards:[card], placements, track:4, gutter:24, columns:4});
-    moveCardGridItem('single', undefined, group, {slot:'32:0'});
+    const layout = {cards:[card], placements, track:4, gutter:24, columns:4};
+    cardGridLayouts.set(group, layout);
+    const geometry = cardGridDragGeometry(layout, [224, 224, 196, 196], 400);
+    const drop = findCardGridDrop(layout, geometry, 0, 50, 140);
+    moveCardGridItem('single', group, drop?.placements);
   `);
   assert.equal(hq.run('placements[0].row'), 1);
   assert.equal(hq.state().pinboard.slots, undefined);
@@ -1048,13 +1340,16 @@ test('Dashboard defaults are draggable and a returning routine yields to a fille
     const routine = {id: dashboardRoutineGridId('practice', 'morning'), height: 100, defaultColumn: 'right', scheduled: true};
     const cards = [focus, routine, upcoming];
     const metrics = {track: 4, gutter: 24, columns: 4};
-    const original = placeDefaultDashboardCards(cards, 4, 24, 4);
+    const original = placeGridCards(cards, 4, 24, 4, undefined, true);
     const onScreen = [focus, upcoming];
-    const slots = dashboardVisibilitySlots({cards, placements: original, ...metrics}, onScreen);
+    const {active: slots} = responsiveGridIntent(cards, {}, 4, true);
     const beforeDrop = placeGridCards(onScreen, 4, 24, 4, slots);
     const group = {dataset: {reorderPortal: DASHBOARD_PORTAL_ID}};
-    cardGridLayouts.set(group, {cards: onScreen, placements: beforeDrop, slots, ...metrics});
-    moveCardGridItem(upcoming.id, undefined, group, {slot: '1:2'});
+    const layout = {cards: onScreen, placements: beforeDrop, slots, ...metrics};
+    cardGridLayouts.set(group, layout);
+    const geometry = cardGridDragGeometry(layout, [224, 224, 196, 196], 400);
+    const drop = findCardGridDrop(layout, geometry, 1, 600, 50);
+    moveCardGridItem(upcoming.id, group, drop.placements);
     const returned = placeGridCards(cards, 4, 24, 4, state.dashboard.slots[4]);
   `);
   assert.deepEqual(JSON.parse(hq.run('JSON.stringify(original.map(({row, start}) => [row, start]))')), [[1, 0], [1, 2], [32, 0]]);
@@ -1079,8 +1374,11 @@ test('Area slots persist while preserving coordinates for other tabs', async () 
     const slots = [{id:'links', row:20, start:2}];
     area.slots = {4: slots};
     const group = {dataset: {reorderPortal: area.id}};
-    cardGridLayouts.set(group, {cards, placements, slots, track:4, gutter:24, columns:4});
-    moveCardGridItem('notes', undefined, group, {slot:'57:0'});
+    const layout = {cards, placements, slots, track:4, gutter:24, columns:4};
+    cardGridLayouts.set(group, layout);
+    const geometry = cardGridDragGeometry(layout, [224, 224, 196, 196], 400);
+    const drop = findCardGridDrop(layout, geometry, 1, 50, 230);
+    moveCardGridItem('notes', group, drop.placements);
   `);
   const expected = [
     {id:'routine', row:1, start:0},
@@ -1178,6 +1476,12 @@ test('backup restores preferences and photo crops, with failed imports preservin
       id: 'sample', title: '', detail: '', image: 'data:image/jpeg;base64,AAAA', url: '',
       photoFrame: {shape: 'square', x: 42, y: 70},
     }]});
+    const area = state.areas[0];
+    area.cards.push({id: 'pinned-photo', type: 'photos', title: 'Rehearsal', photoLayout: 'single', photoWidth: 'half',
+      items: [{id: 'pinned-picture', title: 'Rehearsal', detail: 'Keep this note', url: 'https://example.com/photo', image: 'data:image/jpeg;base64,AAAA'}]});
+    area.slots = {4: [{id: 'pinned-photo', row: 12, start: 1}]};
+    state.dashboard.cards.push({id: 'pin', type: 'pinned', areaId: area.id, cardId: 'pinned-photo'});
+    state.dashboard.slots = {4: [{id: dashboardGridCardId('pin'), row: 4, start: 1}]};
     saveAppearance({palette: 'cafe', mode: 'dark'});
   `);
   const backup = await source.export();
@@ -1194,10 +1498,27 @@ test('backup restores preferences and photo crops, with failed imports preservin
   await dest.restore(backup);
   assert.equal(dest.select('#toast-message').textContent, 'Backup restored.');
   const migrated = JSON.parse(await dest.export());
-  const restoredPhoto = migrated.data.pinboard.cards[0].items[0];
-  assert.deepEqual(restoredPhoto.photoFrame, {shape: 'square', x: 42, y: 70});
+  const restoredCard = migrated.data.pinboard.cards[0];
+  assert.equal(restoredCard.width, 'half');
+  assert.equal(restoredCard.photoLayout, undefined);
+  assert.equal(restoredCard.photoWidth, undefined);
+  const restoredPhoto = restoredCard.items[0];
+  assert.equal(restoredCard.galleryFrame, 'square');
+  assert.deepEqual(restoredPhoto.singleCrop, {x: 42, y: 70});
   assert.equal(migrated.data.media[0].id, restoredPhoto.mediaId);
   assert.equal(migrated.data.media[0].image, 'data:image/jpeg;base64,AAAA');
+  const [area] = migrated.data.areas;
+  const pinned = area.cards.find(card => card.id === 'pinned-photo');
+  assert.deepEqual(area.slots[4], [{id: 'pinned-photo', row: 12, start: 1}]);
+  assert.deepEqual(migrated.data.dashboard.slots[4], [{id: 'dashboard:card:pin', row: 4, start: 1}]);
+  assert.equal(pinned.items[0].detail, 'Keep this note');
+  assert.equal(pinned.items[0].url, 'https://example.com/photo');
+  assert.equal(pinned.galleryFrame, 'auto');
+  assert.match(dest.view(), /data-card-width="half"[^>]*data-dashboard-pin="pin"/);
+  assert.match(dest.view(), /data-featured-photo/);
+  const startup = openHq(new Map([[stateKey, JSON.stringify(JSON.parse(backup).data)]]));
+  assert.deepEqual(startup.state().areas[0].cards.find(card => card.id === pinned.id).items.map(({mediaId, ...item}) => item),
+    pinned.items.map(({mediaId, ...item}) => item));
   assert.deepEqual(JSON.parse(await openHq(dest.storage).export()), migrated);
 });
 
@@ -1247,14 +1568,15 @@ test('legacy Profile moves to a normal Area with avatar, pinned photos and linke
 
   restored.location.hash = '#pinboard';
   restored.run("render(); edit('new-card')");
-  restored.submitEditor({cardType: 'photo'});
+  restored.submitEditor({cardType: 'photos', cardTitle: '', cardWidth: 'half'});
+  restored.clickButton({edit: 'profile-item', card: restored.state().pinboard.cards[0].id});
   assert.match(restored.select('#fields').innerHTML, /Choose from Media Library/);
   restored.select('[name="mediaPhoto"]').dispatch('change', {target: {value: media[0].id}});
-  restored.submitEditor({itemTitle: '', itemURL: '', photoFrame: 'square', photoX: '30', photoY: '80', cardWidth: 'half'});
+  restored.submitEditor({itemTitle: '', itemDetail: '', itemURL: '', photoX: '30', photoY: '80'});
   const next = restored.state();
   assert.equal(next.pinboard.cards[0].items[0].mediaId, media[0].id);
   assert.equal(next.media.length, 1);
-  assert.match(restored.view(), /data-photo-frame="square"/);
+  assert.match(restored.view(), /data-photo-frame="original"/);
 });
 
 test('Focus can find an existing task or create one directly in a chosen source card', () => {
@@ -1407,6 +1729,19 @@ test('legacy Focus reconnects an identifiable moved Dashboard task and preserves
   assert.equal(openHq(reopened.storage).state().dayHistory['2025-01-15'].plan.priorities[0].source.taskKey, linked.source.taskKey);
 });
 
+test('empty Coming up shows the default range and follows saved filter changes', () => {
+  const hq = openHq();
+  assert.match(hq.view(), /Nothing in the next 7 days\./);
+  assert.match(hq.view(), /id="dashboard-upcoming-settings"/);
+
+  hq.clickButton({edit: 'dashboard-upcoming'});
+  hq.changeUpcoming({tasks: [], nyc: []}, '14');
+  assert.match(hq.view(), /Nothing in the next 14 days\./);
+  const reopened = openHq(hq.storage);
+  assert.match(reopened.view(), /Nothing in the next 14 days\./);
+  assert.doesNotMatch(reopened.view(), /data-roundup-kind=/);
+});
+
 test('Upcoming combines selected areas and preserves a saved single-list scope', () => {
   const hq = openHq();
   createArea(hq, 'Studio');
@@ -1446,7 +1781,7 @@ test('Upcoming combines selected areas and preserves a saved single-list scope',
   assert.doesNotMatch(markup(), /Other task/);
   hq.change({toggle: 'area-task', area, card: 'tasks', id: 'next'}, true);
   assert.equal(hq.state().areas[0].tasks[0].done, true);
-  assert.match(markup(), /Nothing coming up/);
+  assert.match(markup(), /Nothing in the next 7 days\./);
   assert.equal(hq.run('valid(state)'), true);
 });
 
@@ -1787,9 +2122,12 @@ test('routine cards in one Area can show independently and retain their Dashboar
   hq.run(`
     const group = {dataset: {reorderPortal: DASHBOARD_PORTAL_ID}};
     const cards = [{id: dashboardRoutineGridId(area.id, second.id), height: 100, defaultColumn: 'right'}];
-    const placements = placeDefaultDashboardCards(cards, 4, 24, 4);
-    cardGridLayouts.set(group, {cards, placements, track: 4, gutter: 24, columns: 4});
-    moveCardGridItem(cards[0].id, undefined, group, {slot: '1:0'});
+    const placements = placeGridCards(cards, 4, 24, 4, undefined, true);
+    const layout = {cards, placements, track: 4, gutter: 24, columns: 4};
+    cardGridLayouts.set(group, layout);
+    const geometry = cardGridDragGeometry(layout, [224, 224, 196, 196], 400);
+    const drop = findCardGridDrop(layout, geometry, 0, 50, 50);
+    moveCardGridItem(cards[0].id, group, drop.placements);
   `);
   hq.change({toggle: 'routine', area: areaId, card: routineId, id: 'listen'}, true);
   assert.equal(hq.run("actionDone(second.items[0], 'routine', area.id, second.id)"), true);
@@ -1819,7 +2157,7 @@ test('legacy area schedules keep their original card and reset times through mig
     area.cards = [first, other];
     state.areas.push(area);
     state.dashboard.cards = [{id: 'existing-pin', type: 'pinned', areaId: area.id, cardId: other.id, dashboardColumn: 'left'}];
-    delete state.daily;
+    delete state.routineAreasMigrated;
     delete state.routineCardSchedulesMigrated;
     save();
   `);
@@ -1831,7 +2169,7 @@ test('legacy area schedules keep their original card and reset times through mig
   assert.equal(other.routineResetAt, '08:00');
   restored.run('state.areas[0].cards.reverse(); save()');
   const view = restored.run("renderDashboardBoard(new Date('2026-11-30T09:00:00'))");
-  assert.match(view, /data-routine-card="routine">\s*<div class="panel-head portal-card-head" data-reorder-handle>\s*<div class="portal-card-heading"><h2 class="inline-card-heading" aria-label="Daily routine">/);
+  assert.match(view, /data-routine-card="routine">\s*<span class="card-grid-grip"[^>]*><\/span>\s*<div class="panel-head portal-card-head">\s*<div class="portal-card-heading"><h2 class="inline-card-heading" aria-label="Daily routine">/);
   assert.match(view, /data-reorder-handle-only[^>]*data-dashboard-pin="existing-pin"/);
   assert.doesNotMatch(view, /data-dashboard-pin="existing-pin"[^>]*\bhidden\b/);
   assert.equal(restored.run(`routineDate('practice', '${other.id}', new Date('2026-11-30T07:59:00'))`), '2026-11-29');
@@ -1840,23 +2178,19 @@ test('legacy area schedules keep their original card and reset times through mig
   assert.equal(reloaded.state().areas[0].cards[1].dashboardRoutine.mode, 'window');
 });
 
-test('Daily rhythm creates and opens standalone routines with shared scheduling, steps, and completion', async () => {
+test('Routines are ordinary Area cards with shared scheduling, steps, and completion', async () => {
   const hq = openHq();
-  createArea(hq, 'Spanish');
-  hq.clickButton({edit: 'new-routine'});
-  hq.submitEditor({name: 'Wind down'});
-  const [routine] = hq.state().daily.cards;
-  const areaId = '#daily';
-  const url = '#daily/' + routine.id;
+  createArea(hq, 'Routines');
+  const areaId = hq.state().areas[0].id;
+  const url = '#' + areaId;
+  hq.clickButton({edit: 'new-card'});
+  hq.submitEditor({cardTitle: 'Wind down', cardType: 'routine', cardWidth: 'half'});
+  const routine = hq.state().areas[0].cards.find(card => card.title === 'Wind down');
   assert.equal(hq.location.hash, url);
-  assert.doesNotMatch(hq.view().split('</header>')[0], /<h1|data-edit="card-settings"/);
-  assert.match(hq.view(), /class="daily-routine-page"[\s\S]*<h1 class="inline-card-heading" aria-label="Wind down">[\s\S]*data-edit="card-settings"/);
-  assert.equal(hq.view().match(/<h1[ >]/g).length, 1);
-  assert.match(hq.select('#nav').innerHTML, /aria-label="Daily rhythm"[\s\S]*Wind down/);
-  assert.deepEqual(hq.state().areas.map(area => area.name), ['Spanish']);
-  assert.deepEqual(hq.state().dashboard.cards, []);
+  assert.match(hq.view(), /class="portal-grid"[\s\S]*data-card-width="half"[\s\S]*aria-label="Wind down"/);
+  assert.doesNotMatch(hq.select('#nav').innerHTML, /Daily rhythm/);
   hq.submitInline({add: 'routine', area: areaId, card: routine.id}, 'Set out tomorrow’s clothes');
-  const [step] = hq.state().daily.cards[0].items;
+  const [step] = hq.state().areas[0].cards.find(card => card.id === routine.id).items;
   hq.clickButton({edit: 'card-settings', card: routine.id});
   hq.changeRoutineSchedule({routineMode: 'always'});
   hq.location.hash = '#home';
@@ -1865,23 +2199,17 @@ test('Daily rhythm creates and opens standalone routines with shared scheduling,
   assert.match(hq.view(), /Set out tomorrow’s clothes/);
   hq.change({toggle: 'routine', area: areaId, card: routine.id, id: step.id}, true);
   assert.match(hq.view(), /class="row done"/);
-  assert.equal(hq.run('dailyEntry(day()).routines[0].area'), 'Wind down');
-  assert.equal(hq.run("collectHqSearchResults().find(result => result.type === 'Routine step').href"), url);
-  assert.equal(hq.run("taskLists(state).find(list => list.areaId === DAILY_ROUTINES_ID).href"), url);
-  hq.clickButton({edit: 'new-routine'});
-  hq.submitEditor({name: 'Start up'});
-  const second = hq.state().daily.cards[1];
-  hq.run(`moveDailyRoutine('${second.id}', '${routine.id}')`);
+  assert.equal(hq.run('dailyEntry(day()).routines[0].area'), 'Routines');
+  assert.equal(hq.run("collectHqSearchResults().find(result => result.type === 'Routine step' && result.title === 'Set out tomorrow’s clothes').href"), url);
   const restored = openHq();
   await restored.restore(await hq.export());
-  assert.deepEqual(restored.state().daily.cards.map(card => card.title), ['Start up', 'Wind down']);
   assert.equal(restored.state().dashboard.cards[0].areaId, areaId);
   restored.location.hash = url;
   restored.run('render()');
   assert.match(restored.view(), /class="row done"/);
 });
 
-test('Morning and Evening migrate to standalone routines with resources, pins, and old references intact', async () => {
+test('Legacy Morning and Evening Areas migrate to Routines with resources, pins, and old references intact', async () => {
   const old = openHq();
   old.run(`
     const morning = makeArea('morning', 'Morning', '☀', '', ['Morning Pages'], [['Calendar', 'https://calendar.google.com/']]);
@@ -1909,13 +2237,15 @@ test('Morning and Evening migrate to standalone routines with resources, pins, a
     addTodayTask({type: 'routine', area: morning.id, card: 'routine', id: step.id});
     setTaskDone('routine', morning.id, 'routine', step, true);
     state.dev = {board: '', notes: [{id: 'save-evening', text: 'Review this routine', date: day(), page: '#evening'}]};
-    delete state.daily;
+    delete state.routineAreasMigrated;
     save();
   `);
   const hq = openHq(old.storage);
-  const [morning, evening] = hq.state().daily.cards;
-  assert.deepEqual(hq.state().daily.cards.map(card => card.title), ['Morning', 'Evening', 'Mobility']);
-  assert.deepEqual(hq.state().areas.map(area => area.name), ['Daily resources']);
+  const [resources, routines] = hq.state().areas;
+  const [morning, evening] = routines.cards;
+  assert.deepEqual(routines.cards.map(card => card.title), ['Morning', 'Evening', 'Mobility']);
+  assert.deepEqual([resources.name, routines.name], ['Daily resources', 'Routines']);
+  assert.equal(hq.state().daily, undefined);
   assert.equal(morning.note, 'Start with mate.');
   assert.equal(hq.state().areas[0].cards.find(card => card.type === 'tasks').items[0].id, 'prep');
   assert.equal(hq.state().areas[0].cards.find(card => card.type === 'links').items[0].name, 'Calendar');
@@ -1926,7 +2256,7 @@ test('Morning and Evening migrate to standalone routines with resources, pins, a
   assert.equal(morning.items[0].shortcutId, undefined);
   assert.equal(hq.state().shortcuts, undefined);
   assert.deepEqual(hq.state().dashboard.cards[0], {
-    id: 'morning-pin', type: 'pinned', areaId: '#daily', cardId: morning.id, dashboardColumn: 'left',
+    id: 'morning-pin', type: 'pinned', areaId: routines.id, cardId: morning.id, dashboardColumn: 'left',
   });
   const savedLinks = hq.state().dashboard.cards[1];
   assert.equal(savedLinks.title, 'Saved links');
@@ -1934,24 +2264,24 @@ test('Morning and Evening migrate to standalone routines with resources, pins, a
     ['Practice notes', 'https://example.com/practice'], ['Warm-up', 'https://example.com/warm-up'],
   ]);
   assert.match(hq.view(), /Saved links[\s\S]*Practice notes/);
-  assert.deepEqual(hq.state().dashboard.upcoming.taskScope, ['#daily', evening.id, 'routine']);
+  assert.deepEqual(hq.state().dashboard.upcoming.taskScope, [routines.id, evening.id, 'routine']);
   assert.equal(hq.state().dev.notes[0].page, '#daily/' + evening.id);
-  assert.equal(hq.run("todayPlan().priorities[0].source.area"), '#daily');
+  assert.equal(hq.run("todayPlan().priorities[0].source.area"), routines.id);
   assert.equal(hq.run("priorityStatus(todayPlan().priorities[0], resolveTodayTask(todayPlan().priorities[0].source))"), 'done');
   assert.equal(hq.run("dailyEntry(day()).routines[0].text"), 'Morning Pages');
-  assert.match(hq.run("renderDashboardBoard(new Date('2026-11-30T22:00:00'))"), /Open routine/);
+  assert.match(hq.run("renderDashboardBoard(new Date('2026-11-30T22:00:00'))"), /class="dashboard-card-origin" href="#routines"/);
   hq.location.hash = '#daily/' + morning.id;
   hq.run('render()');
   assert.match(hq.view(), /Start with mate/);
-  assert.doesNotMatch(hq.view(), /daily-routine-resources/);
+  assert.equal(hq.location.hash, '#routines');
   assert.match(hq.view(), /Start writing/);
   assert.match(hq.select('#nav').innerHTML, /aria-label="Areas"[\s\S]*Daily resources/);
   hq.location.hash = '#evening';
   hq.run('render()');
-  assert.match(hq.view(), /<h1 class="inline-card-heading" aria-label="Evening">/);
+  assert.equal(hq.location.hash, '#routines');
+  assert.match(hq.view(), /<h2 class="inline-card-heading" aria-label="Evening">/);
   const imported = openHq();
   await imported.restore(await hq.export());
-  assert.deepEqual(imported.state().daily.cards, hq.state().daily.cards);
   assert.deepEqual(imported.state().areas, hq.state().areas);
   assert.deepEqual(imported.state().dashboard.cards, hq.state().dashboard.cards);
 });
@@ -1970,7 +2300,7 @@ test('existing hidden resource areas are removed and their card references follo
     const second = makePortalCard('routine', 'Evening');
     first.routineSourceAreaId = morning.id;
     second.routineSourceAreaId = evening.id;
-    state.daily.cards.push(first, second);
+    state.daily = {cards: [first, second]};
     state.dashboard.cards.push(
       {id: 'prep-pin', type: 'pinned', areaId: 'morning', cardId: 'tasks', dashboardColumn: 'left'},
       {id: 'calendar-pin', type: 'pinned', areaId: 'evening', cardId: 'links', dashboardColumn: 'right'});
@@ -1981,18 +2311,68 @@ test('existing hidden resource areas are removed and their card references follo
   `);
   const hq = openHq(old.storage, '#morning');
   const [resources] = hq.state().areas;
-  assert.deepEqual(hq.state().areas.map(area => area.name), ['Daily resources']);
+  assert.deepEqual(hq.state().areas.map(area => area.name), ['Daily resources', 'Routines']);
   assert.deepEqual(resources.tabs.map(tab => tab.title), ['Morning', 'Evening']);
   const [tasks, links] = resources.cards;
   assert.equal(links.items[0].name, 'Calendar');
   assert.deepEqual(hq.state().dashboard.cards.map(pin => [pin.areaId, pin.cardId, pin.dashboardColumn]),
     [[resources.id, tasks.id, 'left'], [resources.id, links.id, 'right']]);
   assert.deepEqual(hq.state().dashboard.upcoming.taskScope, [resources.id, tasks.id, 'area-task']);
-  assert.match(hq.view(), /<h1 class="inline-card-heading" aria-label="Morning">/);
+  assert.equal(hq.location.hash, '#routines');
+  assert.match(hq.view(), /<h2 class="inline-card-heading" aria-label="Morning">/);
   assert.equal(hq.run('resolveTodayTask(todayPlan().priorities[0].source).task.done'), true);
   hq.change({toggle: 'area-task', area: resources.id, card: tasks.id, id: 'prep'}, false);
   assert.deepEqual(hq.state().dayHistory[hq.run('day()')].tasks, []);
   assert.deepEqual(openHq(hq.storage).state().areas, hq.state().areas);
+});
+
+test('standalone routine migration preserves Dashboard slots, scoped filters, completion, and bookmark identity', async () => {
+  const old = openHq();
+  old.run(`
+    const area = {...makeArea('my-routines', 'Routines', '↻', ''), cards: [], tabs: [{id: 'daily', title: 'Daily'}]};
+    const other = {...makePortalCard('notes', 'Already here'), id: 'existing'};
+    area.cards.push(other);
+    state.areas.push(area);
+    const step = {id: 'read', text: 'Read a few pages'};
+    const routine = {...makePortalCard('routine', 'Evening', [step]), id: 'existing', width: 'half',
+      dashboardRoutine: {mode: 'window', start: '21:00', end: '02:00'}};
+    state.daily = {cards: [routine]};
+    state.completions['2026-11-30'] = [step.id];
+    const entry = dailyEntry('2026-11-30');
+    entry.routines.push({id: step.id, text: step.text, area: 'Evening'});
+    entry.plan = {intention: '', priorities: [{id: 'focus', text: step.text, area: 'Evening', status: 'done',
+      source: {type: 'routine', area: DAILY_ROUTINES_ID, card: routine.id, id: step.id, occurrence: '2026-11-30'}}]};
+    const slotId = dashboardRoutineGridId(DAILY_ROUTINES_ID, routine.id);
+    state.dashboard.cards.push({type: 'pinned', id: 'evening-pin', areaId: DAILY_ROUTINES_ID, cardId: routine.id, dashboardColumn: 'left'});
+    state.dashboard.slots = {4: [{id: slotId, row: 2, start: 0}], 2: [{id: slotId, row: 3, start: 0}]};
+    state.dashboard.upcoming = {kinds: ['routines'], days: 7, taskScopes: [[DAILY_ROUTINES_ID, routine.id, 'routine']], nycCategories: []};
+    state.dev = {board: '', notes: [{id: 'evening-note', text: 'Evening follow-up', date: day(), page: '#daily/existing'}]};
+    writeHqState(state);
+  `);
+  const hq = openHq(old.storage, '#daily/existing');
+  const saved = hq.state();
+  const [area] = saved.areas;
+  const [other, routine] = area.cards;
+  assert.equal(saved.areas.length, 1);
+  assert.equal(saved.daily, undefined);
+  assert.equal(other.id, 'existing');
+  assert.notEqual(routine.id, other.id);
+  assert.equal(routine.width, 'half');
+  assert.deepEqual(routine.dashboardRoutine, {mode: 'window', start: '21:00', end: '02:00'});
+  assert.equal(hq.location.hash, '#my-routines/tab/daily');
+  assert.match(hq.view(), /aria-label="Evening"/);
+  assert.deepEqual(saved.dashboard.cards[0], {type: 'pinned', id: 'evening-pin', areaId: area.id, cardId: routine.id, dashboardColumn: 'left'});
+  assert.deepEqual(saved.dashboard.upcoming.taskScopes, [[area.id, routine.id, 'routine']]);
+  const slotId = 'dashboard:routine:' + JSON.stringify([area.id, routine.id]);
+  assert.deepEqual(saved.dashboard.slots, {4: [{id: slotId, row: 2, start: 0}], 2: [{id: slotId, row: 3, start: 0}]});
+  assert.equal(hq.run("resolveTodayTask(todayPlan('2026-11-30').priorities[0].source).task.id"), 'read');
+  assert.equal(hq.run("dailyEntry('2026-11-30').routines[0].area"), 'Evening');
+  assert.equal(hq.run("devLinkedPages().get('#daily/existing')"), 'Evening');
+  assert.equal(hq.run("actionDone(state.areas[0].cards[1].items[0], 'routine', 'my-routines', state.areas[0].cards[1].id, '2026-11-30')"), true);
+  assert.deepEqual(openHq(old.storage).state(), saved);
+  const restored = openHq();
+  await restored.restore(JSON.stringify(saved));
+  assert.deepEqual(restored.state().areas, saved.areas);
 });
 
 test('named task links validate and persist on the source item, Focus, and Upcoming', async () => {
@@ -2107,7 +2487,8 @@ test('the Dashboard daily flow preserves Focus and History across an overnight r
       id: 'morning-step', text: 'Read in Spanish', links: [{name: 'Read', url: 'https://example.com/read'}],
     });
     const evening = routine('evening-test', 'Evening', '21:00', '01:00', {id: 'evening-step', text: 'Close out the day'});
-    state.daily.cards.push(morning, evening);
+    const routines = {...makeArea('routines', 'Routines', '↻', ''), cards: [morning, evening]};
+    state.areas.push(routines);
     state.preferences.obsidian = {vault: 'Notes', dailyFolder: '02 Daily'};
     const area = state.areas[0];
     const study = appendTask(area.tasks, 'Practice speaking');
@@ -2128,12 +2509,12 @@ test('the Dashboard daily flow preserves Focus and History across an overnight r
 
   hq.run(`
     clock = new NativeDate(2026, 10, 30, 23, 55);
-    addTodayTask({type: 'routine', area: DAILY_ROUTINES_ID, card: evening.id, id: 'evening-step'});
+    addTodayTask({type: 'routine', area: routines.id, card: evening.id, id: 'evening-step'});
     refreshTimeSensitiveContent();
   `);
   assert.match(hq.view(), /data-routine-card="evening-test">[\s\S]*?data-action-date="2026-11-30"/);
   hq.run('clock = new NativeDate(2026, 11, 1, 0, 5); refreshTimeSensitiveContent()');
-  const eveningCheckbox = {toggle: 'routine', area: '#daily', card: 'evening-test', id: 'evening-step', actionDate: '2026-11-30'};
+  const eveningCheckbox = {toggle: 'routine', area: 'routines', card: 'evening-test', id: 'evening-step', actionDate: '2026-11-30'};
   hq.change(eveningCheckbox, true);
   assert.equal(hq.run("todayPlan('2026-11-30').priorities[1].status"), 'done');
   hq.change(eveningCheckbox, false);
@@ -2148,7 +2529,7 @@ test('the Dashboard daily flow preserves Focus and History across an overnight r
   hq.run('clock = new NativeDate(2026, 11, 1, 21, 5); refreshTimeSensitiveContent()');
   assert.match(hq.view(), /data-routine-card="evening-test">[\s\S]*?data-action-date="2026-12-01"[^>]*>/);
   hq.change(eveningCheckbox, true);
-  assert.equal(hq.run("actionDone(evening.items[0], 'routine', DAILY_ROUTINES_ID, evening.id)"), false);
+  assert.equal(hq.run("actionDone(evening.items[0], 'routine', routines.id, evening.id)"), false);
   assert.equal(openHq(hq.storage).state().dayHistory['2026-11-30'].plan.priorities[1].status, 'done');
 });
 

@@ -1,5 +1,7 @@
 const cardGridLayouts = new WeakMap();
 const gridSpacingOptions = {compact: 'Compact', standard: 'Standard', roomy: 'Roomy'};
+const gridSelector = '.portal-grid[data-reorder-open-slots]';
+const activeCardGridDrags = new WeakSet();
 
 function validGridSpacing(value) {
   return typeof value === 'string' && Object.hasOwn(gridSpacingOptions, value);
@@ -13,7 +15,7 @@ function gridSpacingFor(portalId, {gridSpacing, gridSpacingOverrides}) {
 
 function previewGridSpacing(preferences) {
   let changed = false;
-  for (const grid of document.querySelectorAll('.portal-grid[data-reorder-open-slots]')) {
+  for (const grid of document.querySelectorAll(gridSelector)) {
     const spacing = gridSpacingFor(grid.dataset.reorderPortal, preferences);
     if (grid.dataset.gridSpacing === spacing) continue;
     grid.dataset.gridSpacing = spacing;
@@ -28,6 +30,10 @@ function cardGridAttributes(portalId) {
 
 function cardGridItemAttributes(id, defaultColumn) {
   return `data-reorder-item="${esc(id)}" data-reorder-handle-only${defaultColumn ? ` data-card-default-column="${defaultColumn}"` : ''}`;
+}
+
+function cardGridGripMarkup() {
+  return '<span class="card-grid-grip" data-reorder-handle data-card-grid-grip aria-hidden="true"></span>';
 }
 
 function validCardGridSlots(slots) {
@@ -48,8 +54,7 @@ function gridCardHeight(card, start) {
   return start >= 2 ? card.rightHeight ?? card.height : card.height;
 }
 
-function measureGridCardHeights(grid, elements, cards, columns) {
-  grid.classList.add('card-grid-measuring');
+function measureGridCardHeights(elements, cards, columns) {
   // The two desktop columns have different widths. Measure both before reserving slots.
   elements.forEach((element, index) => {
     element.style.gridColumn = `1 / span ${gridCardWidth(cards[index], columns)}`;
@@ -64,7 +69,6 @@ function measureGridCardHeights(grid, elements, cards, columns) {
     });
   }
   elements.forEach(element => { element.style.gridColumn = ''; });
-  grid.classList.remove('card-grid-measuring');
 }
 
 function gridCardPlacement(card, track, gutter, columns, row, start) {
@@ -87,107 +91,53 @@ function gridCardFits(placement, columns, occupied) {
 }
 
 function placeGridCards(cards, track, gutter, columns, slots, dashboardDefaults = false) {
-  const placements = slots?.length ? placeFixedGridCards(cards, track, gutter, columns, slots)
-    : dashboardDefaults && columns === 4 ? placeDefaultDashboardCards(cards, track, gutter, columns)
-    : placeNaturalGridCards(cards, track, gutter, columns);
-  return compactGridCards(cards, placements, track, gutter, columns);
+  const intent = gridIntent(cards, columns, slots, dashboardDefaults);
+  const positions = placeFixedGridCards(cards, track, gutter, columns, intent);
+  return compactGridCards(cards, positions, track, gutter, columns);
 }
 
-function reserveGridPlacement(cards, placements, nextRow, placement) {
-  const {row, start, width} = placement;
-  const partnerStart = start ^ 1;
-  const partnerIndex = width === 1 ? placements.findIndex(other =>
-    other.width === 1 && other.start === partnerStart && other.row === row) : -1;
-  const partner = placements[partnerIndex];
-  if (partner && nextRow[partnerStart] === row + partner.span) {
-    matchGridPair(cards, placements.length, placement, partnerIndex, partner);
-    nextRow[partnerStart] = row + partner.span;
-  }
-  nextRow.fill(row + placement.span, start, start + width);
-  placements.push(placement);
-}
-
-function matchGridPair(cards, index, placement, partnerIndex, partner) {
-  if (cards[index].preserveHeight || cards[partnerIndex].preserveHeight) return;
-  const height = gridCardHeight(cards[index], placement.start);
-  const partnerHeight = gridCardHeight(cards[partnerIndex], partner.start);
-  if (height < partnerHeight) placement.matchedHeight = partnerHeight;
-  if (partnerHeight < height) partner.matchedHeight = height;
-  placement.span = partner.span = Math.max(placement.span, partner.span);
-}
-
-function placeNaturalGridCards(cards, track, gutter, columns) {
+// Assign default slots using card spans alone. Content height belongs to the render pass.
+function defaultGridSlots(cards, columns, dashboard = false) {
   const nextRow = Array(columns).fill(1);
-  const placements = [];
   let lastRow = 1;
   let lastColumn = -1;
-
-  function positionFor(width) {
-    let best = {row: Infinity, start: 0};
-    for (let start = 0; start + width <= columns; start += width) {
-      const row = Math.max(lastRow + Number(start < lastColumn), ...nextRow.slice(start, start + width));
-      if (row < best.row) best = {row, start};
-    }
-    return best;
-  }
-
-  for (const card of cards) {
+  return cards.map(card => {
     const width = gridCardWidth(card, columns);
-    const {row, start} = positionFor(width);
-    const placement = gridCardPlacement(card, track, gutter, columns, row, start);
-    reserveGridPlacement(cards, placements, nextRow, placement);
-    lastRow = row;
-    lastColumn = start;
-  }
-  return placements;
-}
-
-function placeDefaultDashboardCards(cards, track, gutter, columns) {
-  const nextRow = Array(columns).fill(1);
-  const placements = [];
-  for (const card of cards) {
-    const width = gridCardWidth(card, columns);
-    const first = width === columns || card.defaultColumn !== 'right' ? 0 : 2;
-    const last = width === columns ? 0 : first + 2 - width;
-    let best;
-    for (let start = first; start <= last; start += width) {
-      const row = Math.max(...nextRow.slice(start, start + width));
-      if (!best || row < best.row) best = gridCardPlacement(card, track, gutter, columns, row, start);
-    }
-    reserveGridPlacement(cards, placements, nextRow, best);
-  }
-  return placements;
-}
-
-function nearestGridPlacement(card, track, gutter, columns, occupied, wanted) {
-  const width = gridCardWidth(card, columns);
-  let best;
-  let bestDistance = Infinity;
-  for (let start = 0; start + width <= columns; start += width) {
-    const placement = gridCardPlacement(card, track, gutter, columns, 1, start);
-    const blockers = occupied.filter(other => gridCardsShareTracks(placement, other)).sort((a, b) => a.row - b.row);
-    let firstRow = 1;
-    for (const blocker of [...blockers, {row: Infinity, span: 0}]) {
-      const lastRow = blocker.row - placement.span;
-      if (firstRow <= lastRow) {
-        const row = Math.max(firstRow, Math.min(lastRow, wanted?.row ?? 1));
-        const distance = wanted ? Math.abs(row - wanted.row) * track + Math.abs(start - wanted.start) * 160 : row;
-        if (distance < bestDistance) {
-          best = {...placement, row};
-          bestDistance = distance;
-        }
+    const useDashboardColumn = dashboard && columns === 4 && width < columns;
+    const first = useDashboardColumn && card.defaultColumn === 'right' ? 2 : 0;
+    const limit = useDashboardColumn ? first + 2 : columns;
+    let bestRow = Infinity;
+    let bestStart = first;
+    for (let start = first; start + width <= limit; start += width) {
+      const minimumRow = dashboard ? 1 : lastRow + Number(start < lastColumn);
+      const row = Math.max(minimumRow, ...nextRow.slice(start, start + width));
+      if (row < bestRow) {
+        bestRow = row;
+        bestStart = start;
       }
-      firstRow = Math.max(firstRow, blocker.row + blocker.span);
     }
-  }
-  return best;
+    nextRow.fill(bestRow + 1, bestStart, bestStart + width);
+    lastRow = bestRow;
+    lastColumn = bestStart;
+    return {id: card.id, row: bestRow, start: bestStart};
+  });
+}
+
+function gridIntent(cards, columns, saved = [], dashboard = false) {
+  const ids = new Set(cards.map(card => card.id));
+  const known = saved.filter(slot => ids.has(slot.id));
+  const knownIds = new Set(known.map(slot => slot.id));
+  const rows = [...new Set(known.map(slot => slot.row))].sort((a, b) => a - b);
+  const ranks = new Map(rows.map((row, index) => [row, index + 1]));
+  const added = defaultGridSlots(cards.filter(card => !knownIds.has(card.id)), columns, dashboard);
+  return [...known.map(slot => ({...slot, row: ranks.get(slot.row)})),
+    ...added.map(slot => ({...slot, row: rows.length + slot.row}))];
 }
 
 function placeFixedGridCards(cards, track, gutter, columns, slots) {
   const byId = new Map(cards.map(card => [card.id, card]));
   const fixed = new Map();
-  const wanted = new Map(slots.map(position => [position.id, position]));
-  const occupied = [];
+  const occupied = new Map();
 
   for (const {id, row, start} of slots) {
     const card = byId.get(id);
@@ -195,24 +145,23 @@ function placeFixedGridCards(cards, track, gutter, columns, slots) {
     const width = gridCardWidth(card, columns);
     const alignedStart = Math.floor(start / width) * width;
     const placement = gridCardPlacement(card, track, gutter, columns, row, alignedStart);
+    placement.anchorStart = start;
     // Saved rows set order even when a new gap or card height changes the geometry.
     // Scheduled cards give existing occupants priority when they return.
-    if (card.scheduled && !gridCardFits(placement, columns, occupied)) continue;
+    const peers = occupied.get(row) ?? [];
+    if (card.scheduled && !gridCardFits(placement, columns, peers)) {
+      placement.row = row + .5;
+    } else {
+      peers.push(placement);
+      occupied.set(row, peers);
+    }
     fixed.set(id, placement);
-    occupied.push(placement);
   }
-
-  const placements = cards.map(card => {
-    if (fixed.has(card.id)) return fixed.get(card.id);
-    const best = nearestGridPlacement(card, track, gutter, columns, occupied, wanted.get(card.id));
-    occupied.push(best);
-    return best;
-  });
-
-  return placements;
+  return cards.map(card => fixed.get(card.id));
 }
 
 function compactGridCards(cards, placements, track, gutter, columns) {
+  if (columns === 2) return stackGridCards(cards, placements, track, gutter);
   // Each horizontal lane keeps the intended order. A spanning card waits for every lane it crosses.
   const lanes = Array.from({length: columns}, () => []);
   const ordered = gridReadingOrder(placements);
@@ -248,17 +197,31 @@ function compactGridCards(cards, placements, track, gutter, columns) {
       }
     }
     const placement = gridCardPlacement(cards[selected.index], track, gutter, columns, firstRow, selected.start);
-    const partnerStart = selected.start ^ 1;
-    const partner = selected.width === 1 ? heads[partnerStart] : undefined;
-    if (partner?.width === 1 && nextRow[partnerStart] === firstRow) {
-      const paired = gridCardPlacement(cards[partner.index], track, gutter, columns, firstRow, partnerStart);
-      matchGridPair(cards, selected.index, placement, partner.index, paired);
-      reserve(partner, paired);
-      remaining--;
-    }
     reserve(selected, placement);
   }
   return compacted;
+}
+
+function stackGridCards(cards, slots, track, gutter) {
+  const ordered = gridReadingOrder(slots);
+  const placements = [];
+  let row = 1;
+  for (let i = 0; i < ordered.length; i++) {
+    const {index, placement: slot} = ordered[i];
+    const current = gridCardPlacement(cards[index], track, gutter, 2, row, slot.start);
+    placements[index] = current;
+    const next = ordered[i + 1];
+    if (current.width === 1 && current.start === 0 && next?.placement.width === 1 &&
+        next.placement.start === 1 && next.placement.row === slot.row) {
+      const partner = gridCardPlacement(cards[next.index], track, gutter, 2, row, 1);
+      placements[next.index] = partner;
+      row += Math.max(current.span, partner.span);
+      i++;
+    } else {
+      row += current.span;
+    }
+  }
+  return placements;
 }
 
 function sameGridSlot(a, b) {
@@ -267,7 +230,9 @@ function sameGridSlot(a, b) {
 
 function gridReadingOrder(placements) {
   return placements.map((placement, index) => ({placement, index}))
-    .sort((a, b) => a.placement.row - b.placement.row || a.placement.start - b.placement.start);
+    .sort((a, b) => a.placement.row - b.placement.row || a.placement.start - b.placement.start ||
+      (b.placement.width ?? 0) - (a.placement.width ?? 0) ||
+      (a.placement.anchorStart ?? a.placement.start) - (b.placement.anchorStart ?? b.placement.start));
 }
 
 function gridOpenSlot(layout, index, start, pointerRow) {
@@ -285,11 +250,13 @@ function gridOpenSlot(layout, index, start, pointerRow) {
 function gridCardSwap(layout, source, target) {
   if (source === target || source < 0 || target < 0) return;
   const {cards, placements, track, gutter, columns} = layout;
-  const occupied = placements.filter((_, index) => index !== source && index !== target);
   const from = placements[source];
   const to = placements[target];
   const moved = gridCardPlacement(cards[source], track, gutter, columns, to.row, to.start);
   const replaced = gridCardPlacement(cards[target], track, gutter, columns, from.row, from.start);
+  // Equal spans can exchange anchors. Reflow makes room for their new heights.
+  if (from.width === to.width) return [moved, replaced];
+  const occupied = placements.filter((_, index) => index !== source && index !== target);
   if (gridCardFits(moved, columns, occupied) && gridCardFits(replaced, columns, [...occupied, moved])) {
     return [moved, replaced];
   }
@@ -322,66 +289,177 @@ function placeAndPushGridCards(placements, columns, source, inserted) {
   return next;
 }
 
-function findCardGridDrop(item, group, hovered, x, y) {
-  const layout = cardGridLayouts.get(group);
-  if (!layout) return;
-  const {cards, track, columns} = layout;
-  const index = cards.findIndex(card => card.id === item.dataset.reorderItem);
-  if (index < 0) return;
-  if (hovered) {
-    const target = cards.findIndex(card => card.id === hovered.dataset.reorderItem);
-    if (target < 0 || target === index) return;
-    const bounds = hovered.getBoundingClientRect();
-    const fraction = (y - bounds.top) / bounds.height;
-    const inCenter = fraction >= .25 && fraction <= .75;
-    const edge = inCenter && gridCardSwap(layout, index, target) ? 'swap' : fraction < .5 ? 'before' : 'after';
-    return {target: hovered, edge};
+function planCardGridDrop(layout, source, target, edge, slot) {
+  const {cards, placements, columns, track, gutter} = layout;
+  let next;
+  if (slot) {
+    next = placeAndPushGridCards(placements, columns, source, slot);
+  } else if (edge === 'swap') {
+    const swapped = gridCardSwap(layout, source, target);
+    if (!swapped) return;
+    next = [...placements];
+    [next[source], next[target]] = swapped;
+  } else if (target >= 0 && target !== source && (edge === 'before' || edge === 'after')) {
+    next = reflowGridDrop(layout, source, target, edge);
+  } else {
+    return;
+  }
+  const result = compactGridCards(cards, next, track, gutter, columns);
+  return result.some((placement, index) => !sameGridSlot(placement, placements[index])) ? result : undefined;
+}
+
+function cardGridDragRect(layout, tracks, index, placement) {
+  const left = tracks[placement.start];
+  const top = (placement.row - 1) * layout.track;
+  const right = tracks[placement.start + placement.width] - layout.gutter;
+  const height = gridCardHeight(layout.cards[index], placement.start);
+  return {left, top, right, bottom: top + height};
+}
+
+function cardGridDragGeometry(layout, widths, height) {
+  const tracks = [0];
+  for (const width of widths) tracks.push(tracks.at(-1) + width + layout.gutter);
+  const rects = layout.placements.map((placement, index) => cardGridDragRect(layout, tracks, index, placement));
+  return {tracks, rects, width: tracks.at(-1) - layout.gutter, height};
+}
+
+function findCardGridDrop(layout, geometry, source, x, y) {
+  if (x < 0 || x >= geometry.width || y < 0 || y >= geometry.height) return;
+
+  function resolve(target, edge, slot) {
+    const placements = planCardGridDrop(layout, source, target, edge, slot);
+    if (placements) return {target, edge, slot, placements};
   }
 
-  const bounds = group.getBoundingClientRect();
-  if (x < bounds.left || x >= bounds.right || y < bounds.top || y >= bounds.bottom) return;
-  const styles = getComputedStyle(group);
-  const widths = styles.gridTemplateColumns.split(/\s+/).map(parseFloat);
-  const gap = parseFloat(styles.columnGap) || 0;
-  const width = gridCardWidth(cards[index], columns);
-  const relativeX = x - bounds.left;
-  const pointerRow = Math.floor((y - bounds.top) / track) + 1;
-  let left = 0;
-  for (let start = 0; start + width <= columns; start += width) {
-    const pixels = widths.slice(start, start + width).reduce((sum, size) => sum + size, gap * (width - 1));
-    if (relativeX >= left && relativeX < left + pixels) {
-      const placement = gridOpenSlot(layout, index, start, pointerRow);
-      if (!placement) return;
-      const {placements, gutter} = layout;
-      const pushed = placeAndPushGridCards(placements, columns, index, placement);
-      const result = compactGridCards(cards, pushed, track, gutter, columns);
-      if (result.every((actual, i) => sameGridSlot(actual, placements[i]))) return;
-      const actual = result[index];
-      const top = (actual.row - 1) * track;
-      let guide = group.querySelector('.card-grid-slot-guide');
-      if (!guide) {
-        guide = document.createElement('div');
-        guide.className = 'card-grid-slot-guide';
-        guide.setAttribute('aria-hidden', 'true');
-        group.append(guide);
-      }
-      guide.dataset.reorderSlot = `${placement.row}:${placement.start}`;
-      guide.style.left = `${left}px`;
-      guide.style.top = `${top}px`;
-      guide.style.width = `${pixels}px`;
-      guide.style.height = `${Math.min(actual.matchedHeight ?? gridCardHeight(cards[index], start), bounds.height - top)}px`;
-      const occupied = placements.filter((_, position) => position !== index);
-      return {target: guide, edge: gridCardFits(placement, columns, occupied) ? 'append' : 'make-room'};
+  // Use the board as it was at pickup, so a card sliding under a stationary pointer cannot change the drop.
+  let gapTarget;
+  let nearest = layout.gutter + layout.track;
+  for (const [index, rect] of geometry.rects.entries()) {
+    if (x < rect.left || x >= rect.right) continue;
+    if (y >= rect.top && y < rect.bottom) {
+      if (index === source) return;
+      const fraction = (y - rect.top) / (rect.bottom - rect.top);
+      const swap = fraction >= .25 && fraction <= .75 ? resolve(index, 'swap') : undefined;
+      return swap ?? resolve(index, fraction < .5 ? 'before' : 'after');
     }
-    left += pixels + gap;
+    if (index === source) continue;
+    const above = y < rect.top;
+    const distance = above ? rect.top - y : y - rect.bottom;
+    if (distance < nearest) {
+      nearest = distance;
+      gapTarget = {index, edge: above ? 'before' : 'after'};
+    }
   }
+  if (gapTarget) return resolve(gapTarget.index, gapTarget.edge);
+
+  const {cards, columns, track} = layout;
+  const width = gridCardWidth(cards[source], columns);
+  for (let start = 0; start + width <= columns; start += width) {
+    if (x < geometry.tracks[start] || x >= geometry.tracks[start + width] - layout.gutter) continue;
+    const slot = gridOpenSlot(layout, source, start, Math.floor(y / track) + 1);
+    if (slot) return resolve(-1, 'append', slot);
+  }
+}
+
+function beginCardGridDrag(item, group, originX, originY) {
+  const layout = cardGridLayouts.get(group);
+  const source = layout?.cards.findIndex(card => card.id === item.dataset.reorderItem);
+  if (!layout || source < 0) return;
+  const {elements, placements: original} = layout;
+  const sourceRect = item.getBoundingClientRect();
+  const grabX = originX - sourceRect.left;
+  const grabY = originY - sourceRect.top;
+  const widths = getComputedStyle(group).gridTemplateColumns.split(/\s+/).map(parseFloat);
+  const geometry = cardGridDragGeometry(layout, widths, group.getBoundingClientRect().height);
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const ghost = item.cloneNode(true);
+  ghost.classList.remove('reorder-dragging');
+  ghost.classList.add('card-grid-lifted');
+  ghost.inert = true;
+  ghost.setAttribute('aria-hidden', 'true');
+  for (const element of [ghost, ...ghost.querySelectorAll('[id], [data-reorder-item], [data-reorder-group]')]) {
+    element.removeAttribute('id');
+    element.removeAttribute('data-reorder-item');
+    element.removeAttribute('data-reorder-group');
+  }
+  ghost.style.width = `${sourceRect.width}px`;
+  document.body.append(ghost);
+
+  const opening = document.createElement('div');
+  opening.className = 'card-grid-opening';
+  opening.setAttribute('aria-hidden', 'true');
+  group.append(opening);
+  item.setAttribute('data-grid-drag-source', '');
+  activeCardGridDrags.add(group);
+
+  let animations = [];
+  let current;
+  let lastX = Infinity;
+  let lastY = Infinity;
+  function placeOpening(placement) {
+    const rect = cardGridDragRect(layout, geometry.tracks, source, placement);
+    Object.assign(opening.style, {
+      left: `${rect.left}px`, top: `${rect.top}px`,
+      width: `${rect.right - rect.left}px`, height: `${rect.bottom - rect.top}px`,
+    });
+  }
+
+  function showPlacements(placements, animate) {
+    const oldRects = animate ? elements.map(element => element.getBoundingClientRect()) : [];
+    animations.forEach(animation => animation.cancel());
+    animations = [];
+    applyCardGridPlacements(elements, placements);
+    if (!animate) return;
+    const newRects = elements.map(element => element.getBoundingClientRect());
+    elements.forEach((element, index) => {
+      if (index === source || !element.animate) return;
+      const x = oldRects[index].left - newRects[index].left;
+      const y = oldRects[index].top - newRects[index].top;
+      if (Math.abs(x) < 1 && Math.abs(y) < 1) return;
+      animations.push(element.animate(
+        [{transform: `translate(${x}px, ${y}px)`}, {transform: 'none'}],
+        {duration: 180, easing: 'cubic-bezier(.2,.7,.2,1)'},
+      ));
+    });
+  }
+
+  placeOpening(original[source]);
+  return {
+    update(x, y) {
+      ghost.style.translate = `${x - grabX}px ${y - grabY}px`;
+      const bounds = group.getBoundingClientRect();
+      const localX = x - bounds.left;
+      const localY = y - bounds.top;
+      const inside = localX >= 0 && localX < geometry.width && localY >= 0 && localY < geometry.height;
+      // Keep the chosen opening through small pointer movements at a zone boundary.
+      if (inside && Math.hypot(localX - lastX, localY - lastY) < 6) return current;
+      lastX = localX;
+      lastY = localY;
+      const next = inside ? findCardGridDrop(layout, geometry, source, localX, localY) : undefined;
+      if (next?.target === current?.target && next?.edge === current?.edge &&
+          next?.slot?.row === current?.slot?.row && next?.slot?.start === current?.slot?.start) return current;
+      current = next;
+      const placements = next?.placements ?? original;
+      showPlacements(placements, !reduceMotion);
+      placeOpening(placements[source]);
+      return current;
+    },
+    clear(committing) {
+      ghost.remove();
+      opening.remove();
+      item.removeAttribute('data-grid-drag-source');
+      activeCardGridDrags.delete(group);
+      showPlacements(original, !committing && !reduceMotion && group.isConnected);
+    },
+  };
 }
 
 function cardGridOwner(portalId) {
   return portalId === NYC_ROUTE ? state.nycLayout : portalById(portalId);
 }
 
-function gridSlotSnapshot(cards, placements, previous = [], moved = []) {
+function gridSlotSnapshot(cards, placements, previous = [], moved = [], intent = previous, mode) {
   const active = new Map(cards.map((card, index) => [card.id, {card, placement: placements[index]}]));
   // A hidden card or a displaced routine keeps its preferred slot behind the visible occupants.
   const deferred = previous.filter(({id, row, start}) => {
@@ -390,42 +468,43 @@ function gridSlotSnapshot(cards, placements, previous = [], moved = []) {
       (row !== current.placement.row || start !== current.placement.start));
   });
   const deferredIds = new Set(deferred.map(({id}) => id));
-  const visible = cards.flatMap(({id}, index) => deferredIds.has(id) ? [] :
-    [{id, row: placements[index].row, start: placements[index].start}]);
+  const preferred = new Map(intent.map(slot => [slot.id, slot]));
+  const visible = cards.flatMap(({id, preferredHalf, half}, index) => {
+    if (deferredIds.has(id)) return [];
+    const {row, start} = placements[index];
+    const halfOffset = preferredHalf && !half ? (preferred.get(id)?.start ?? 0) % 2 : 0;
+    return [{id, row, start: start + halfOffset}];
+  });
+  if (mode === 'single') {
+    const byId = new Map(visible.map(slot => [slot.id, slot]));
+    const order = gridReadingOrder(placements).map(({index}) => cards[index]);
+    for (let index = 1; index < order.length; index++) {
+      const left = order[index - 1];
+      const right = order[index];
+      if (!left.preferredHalf || !right.preferredHalf) continue;
+      const before = byId.get(left.id);
+      const after = byId.get(right.id);
+      if (before?.start === 0 && after?.start === 1 && preferred.get(left.id)?.row === preferred.get(right.id)?.row) {
+        after.row = before.row;
+      }
+    }
+  }
   return [...visible, ...deferred];
 }
 
-function moveCardGridItem(sourceId, targetId, group, {slot, edge}) {
+function moveCardGridItem(sourceId, group, next) {
   const layout = cardGridLayouts.get(group);
-  if (!layout) return;
+  if (!layout || !next) return;
   const {cards, placements, columns} = layout;
   const source = cards.findIndex(card => card.id === sourceId);
   if (source < 0) return;
-  const target = cards.findIndex(card => card.id === targetId);
-  let next = [...placements];
-  if (slot) {
-    const [row, start] = slot.split(':').map(Number);
-    const destination = gridOpenSlot(layout, source, start, row);
-    if (destination?.row !== row) return;
-    next = placeAndPushGridCards(placements, columns, source, destination);
-  } else if (edge === 'swap') {
-    const swapped = gridCardSwap(layout, source, target);
-    if (!swapped) return;
-    [next[source], next[target]] = swapped;
-  } else if (target >= 0 && target !== source && (edge === 'before' || edge === 'after')) {
-    next = reflowGridDrop(layout, source, target, edge);
-  } else {
-    return;
-  }
-  next = compactGridCards(cards, next, layout.track, layout.gutter, columns);
   const moved = next.flatMap((placement, index) =>
     sameGridSlot(placement, placements[index]) ? [] : [cards[index].id]);
-  if (!moved.length) return;
   const portalId = group.dataset.reorderPortal;
   const owner = portalId === NYC_ROUTE ? (state.nycLayout ??= {}) : cardGridOwner(portalId);
   if (!owner) return;
   owner.slots ??= {};
-  owner.slots[columns] = gridSlotSnapshot(cards, next, layout.slots ?? owner.slots[columns], moved);
+  owner.slots[columns] = gridSlotSnapshot(cards, next, layout.slots ?? owner.slots[columns], moved, layout.intent, layout.mode);
   save();
   render();
   document.querySelector('#list-order-status').textContent = `${cards[source].label ?? 'Card'} moved`;
@@ -443,10 +522,73 @@ function halfCardFits(columnWidth, gap, minimum) {
   return (columnWidth - gap) / 2 >= minimum;
 }
 
+function gridMainColumnWidth(boardWidth, gap, ratio) {
+  return ((boardWidth - 3 * gap) * Math.min(1, ratio)) / (1 + ratio) + gap;
+}
+
+function cardGridMode(boardWidth, gap, ratio, minColumn, minPair) {
+  if (boardWidth < minPair) return 'single';
+  return gridMainColumnWidth(boardWidth, gap, ratio) >= minColumn ? 'wide' : 'compact';
+}
+
+function responsiveGridIntent(cards, saved, columns, dashboard) {
+  const preferred = cards.map(card => ({...card, half: card.preferredHalf ?? card.half}));
+  const wide = gridIntent(preferred, 4, saved?.[4], dashboard);
+  if (columns === 4) return {wide, active: wide};
+  if (saved?.[2]?.length) return {wide, active: gridIntent(preferred, 2, saved[2])};
+  const byId = new Map(preferred.map(card => [card.id, card]));
+  const order = gridReadingOrder(wide).map(({placement}) => byId.get(placement.id));
+  return {wide, active: defaultGridSlots(order, 2)};
+}
+
+function rememberUnplacedCards(saved, intent) {
+  if (!saved?.length) return intent;
+  const remembered = new Set(saved.map(slot => slot.id));
+  const added = intent.filter(slot => !remembered.has(slot.id));
+  if (!added.length) return saved;
+  let end = saved.reduce((last, slot) => Math.max(last, slot.row), 0);
+  const start = added[0].row;
+  const span = added.reduce((last, slot) => Math.max(last, slot.row - start + 1), 0);
+  if (!Number.isSafeInteger(end + span)) {
+    // Old exports can contain large coordinates. Keep their relative order if there is no room to append.
+    const uniqueRows = [...new Set(saved.map(slot => slot.row))].sort((a, b) => a - b);
+    const rank = new Map(uniqueRows.map((row, index) => [row, index + 1]));
+    saved = saved.map(slot => ({...slot, row: rank.get(slot.row)}));
+    end = uniqueRows.length;
+  }
+  return [...saved, ...added.map(slot => ({...slot, row: end + (slot.row - start) + 1}))];
+}
+
+function retainCardGridIntent(panel) {
+  const grid = panel?.closest(gridSelector);
+  const layout = cardGridLayouts.get(grid);
+  if (!layout) return;
+  const owner = cardGridOwner(grid.dataset.reorderPortal);
+  if (!owner) return;
+  owner.slots ??= {};
+  owner.slots[4] = rememberUnplacedCards(owner.slots[4], layout.wideSlots);
+  if (layout.columns === 2 && owner.slots[2]?.length) {
+    owner.slots[2] = rememberUnplacedCards(owner.slots[2], layout.intent);
+  }
+}
+
+function applyCardGridPlacements(elements, placements) {
+  placements.forEach(({row, span, column}, index) => {
+    const style = elements[index].style;
+    for (const [key, value] of Object.entries({
+      '--portal-card-row': String(row),
+      '--portal-card-span': String(span),
+      '--portal-card-column': column,
+    })) {
+      if (style.getPropertyValue(key) !== value) style.setProperty(key, value);
+    }
+  });
+}
+
 function refreshPortalLayout() {
   portalLayoutObserver?.disconnect();
   if (typeof ResizeObserver === 'undefined') return;
-  const grids = [...document.querySelectorAll('.portal-grid[data-reorder-open-slots]')].map(grid => ({
+  const grids = [...document.querySelectorAll(gridSelector)].map(grid => ({
     grid, elements: [...grid.children].filter(child => child.matches('.panel[data-reorder-item]')),
   }));
   if (!grids.length) {
@@ -455,59 +597,48 @@ function refreshPortalLayout() {
   }
 
   function measureGrid({grid, elements}) {
-    if (!grid.isConnected || !grid.clientWidth) return;
+    if (!grid.isConnected || !grid.clientWidth || activeCardGridDrags.has(grid)) return;
     const styles = getComputedStyle(grid);
-    const gap = parseFloat(styles.columnGap) || 0;
-    const desktop = dashboardColumns.matches;
-    const columns = desktop ? 4 : 2;
+    const roomGap = parseFloat(styles.getPropertyValue('--grid-room-gap'));
     const ratio = parseFloat(styles.getPropertyValue('--portal-left-track')) || 1;
-    const columnWidth = desktop
-      ? ((grid.clientWidth - 3 * gap) * Math.min(1, ratio)) / (1 + ratio) + gap
-      : grid.clientWidth;
-    grid.classList.add('portal-masonry');
-    const visible = elements.filter(card => !card.hidden);
-    for (const element of visible) {
-      if (element.dataset.cardWidth !== 'half') continue;
-      const minimum = parseFloat(getComputedStyle(element).getPropertyValue('--card-half-min'));
-      element.toggleAttribute('data-card-half', halfCardFits(columnWidth, gap, minimum));
-    }
+    const mode = cardGridMode(grid.clientWidth, roomGap, ratio,
+      parseFloat(styles.getPropertyValue('--grid-column-min')), parseFloat(styles.getPropertyValue('--grid-pair-min')));
+    if (grid.dataset.gridMode !== mode) grid.dataset.gridMode = mode;
+    const gap = parseFloat(styles.columnGap) || 0;
+    const columns = mode === 'wide' ? 4 : 2;
+    const columnWidth = columns === 4 ? gridMainColumnWidth(grid.clientWidth, gap, ratio) : grid.clientWidth;
     const track = parseFloat(styles.getPropertyValue('--portal-track'));
-    const gutter = gap;
-    const cards = visible.map(element => ({
-      id: element.dataset.reorderItem,
-      label: element.querySelector('h2')?.textContent.trim() || undefined,
-      wide: element.matches('.reading-rotation--wide, .profile-photos'),
-      half: element.hasAttribute('data-card-half'),
-      preserveHeight: element.classList.contains('single-photo-card'),
-      defaultColumn: element.dataset.cardDefaultColumn,
-      scheduled: element.hasAttribute('data-dashboard-routine'),
-    }));
-    measureGridCardHeights(grid, visible, cards, columns);
-    const portalId = grid.dataset.reorderPortal;
-    const owner = cardGridOwner(portalId);
-    const dashboard = portalId === DASHBOARD_PORTAL_ID;
-    const previous = cardGridLayouts.get(grid);
-    let transientSlots = previous?.columns === columns ? previous.transientSlots : undefined;
-    if (dashboard && previous?.columns === columns &&
-        (previous.cards.length !== cards.length || cards.some((card, i) => card.id !== previous.cards[i]?.id))) {
-      transientSlots = dashboardVisibilitySlots(previous, cards);
-    }
-    const slots = transientSlots ?? owner?.slots?.[columns];
-    const placements = placeGridCards(cards, track, gutter, columns, slots, dashboard);
-    cardGridLayouts.set(grid, {cards, placements, track, gutter, columns, slots, transientSlots});
-    placements.forEach(({row, span, column, matchedHeight}, index) => {
-      const element = visible[index];
-      element.toggleAttribute('data-card-height-matched', matchedHeight !== undefined);
-      const style = element.style;
-      for (const [key, value] of Object.entries({
-        '--portal-card-row': String(row),
-        '--portal-card-span': String(span),
-        '--portal-card-column': column,
-        '--portal-card-match-height': matchedHeight === undefined ? '' : `${matchedHeight}px`,
-      })) {
-        if (style.getPropertyValue(key) !== value) style.setProperty(key, value);
-      }
+    const allCards = elements.map(element => {
+      const preferredHalf = element.dataset.cardWidth === 'half';
+      const half = preferredHalf && mode !== 'single' && halfCardFits(columnWidth, gap,
+        parseFloat(getComputedStyle(element).getPropertyValue('--card-half-min')));
+      element.toggleAttribute('data-card-half', half);
+      const heading = element.querySelector('h2');
+      const label = heading?.getAttribute('aria-label') ||
+        (heading?.getAttribute('role') !== 'presentation' ? heading?.textContent.trim() : undefined);
+      return {
+        id: element.dataset.reorderItem,
+        label,
+        wide: element.hasAttribute('data-card-wide'),
+        half, preferredHalf,
+        defaultColumn: element.dataset.cardDefaultColumn,
+        scheduled: element.hasAttribute('data-dashboard-routine'),
+      };
     });
+    const visible = elements.filter(element => !element.hidden);
+    const cards = allCards.filter((_, index) => !elements[index].hidden);
+    measureGridCardHeights(visible, cards, columns);
+    const portalId = grid.dataset.reorderPortal;
+    const saved = cardGridOwner(portalId)?.slots;
+    const {wide, active: intent} = responsiveGridIntent(allCards, saved, columns, portalId === DASHBOARD_PORTAL_ID);
+    const slots = saved?.[columns] ?? [];
+    const remembered = new Set(slots.map(slot => slot.id));
+    const hidden = new Set(allCards.filter((_, index) => elements[index].hidden).map(card => card.id));
+    const deferred = intent.filter(slot => hidden.has(slot.id) && !remembered.has(slot.id));
+    const placements = placeGridCards(cards, track, gap, columns, intent);
+    cardGridLayouts.set(grid, {cards, elements: visible, placements, track, gutter: gap,
+      columns, mode, slots: [...slots, ...deferred], intent, wideSlots: wide});
+    applyCardGridPlacements(visible, placements);
   }
 
   const measure = () => {

@@ -229,7 +229,8 @@ function focusPanel() {
   const priorities = plan?.priorities ?? [];
   const intention = plan?.intention ?? '';
   return `<section class="panel focus-panel" ${cardGridItemAttributes('dashboard:focus', 'left')} aria-labelledby="focus-title">
-    <div class="panel-head portal-card-head" data-reorder-handle><h2 id="focus-title">Today’s focus</h2></div>
+    ${cardGridGripMarkup()}
+    <div class="panel-head portal-card-head"><h2 id="focus-title">Today’s focus</h2></div>
     <div class="focus-intention">
       <textarea class="focus-intention-input inline-text-edit" data-today-intention="${date}" rows="1" maxlength="1000"
         aria-label="Today’s intention" placeholder="Set an intention…">
@@ -316,7 +317,7 @@ function createTodayTask(draft = '') {
   const lists = taskLists(state).filter(list => list.cardId);
   const destinations = [...lists.filter(dashboard), ...lists.filter(list => !dashboard(list))];
   const options = destinations.map(list => {
-    const owner = dashboard(list) ? 'Dashboard' : list.areaId === DAILY_ROUTINES_ID ? 'Daily rhythm' : list.name;
+    const owner = dashboard(list) ? 'Dashboard' : list.name;
     const label = `${owner} · ${list.cardName}`;
     return `<option value="${esc(listKey(list))}">${esc(label)}</option>`;
   }).join('');

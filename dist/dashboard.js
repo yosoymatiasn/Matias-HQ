@@ -1,14 +1,13 @@
-const dashboardColumns = window.matchMedia('(min-width: 1001px)');
 
 function renderDashboardRoundup(now, hideFocused = false) {
   const card = {id: 'dashboard:upcoming', title: 'Coming up', type: 'upcoming', items: [],
     upcoming: state.dashboard.upcoming};
-  const head = `<div class="panel-head portal-card-head" data-reorder-handle><h2>Coming up</h2>
+  const head = `<div class="panel-head portal-card-head"><h2>Coming up</h2>
     <button type="button" class="portal-icon-button card-options" id="dashboard-upcoming-settings"
       data-edit="dashboard-upcoming" aria-label="Coming up filters" aria-haspopup="dialog" title="Coming up filters">⋯</button>
   </div>`;
   return portalCardMarkup(state.dashboard, DASHBOARD_PORTAL_ID, card, undefined, undefined,
-    {id: card.id, column: 'left'}, {now, hideFocused, hideEmpty: !card.upcoming, head});
+    {id: card.id, column: 'left'}, {now, hideFocused, head});
 }
 
 function validRoutineTime(time) {
@@ -77,8 +76,7 @@ function routineDate(portalId, cardId, now = new Date()) {
 }
 
 function routineDaySignature(now) {
-  return JSON.stringify([[DAILY_ROUTINES_ID, state.daily], ...state.areas.map(area => [area.id, area])]
-    .flatMap(([id, portal]) => portal.cards
+  return JSON.stringify(state.areas.flatMap(({id, cards}) => cards
     .filter(card => card.type === 'routine' && routineResetTime(card))
     .map(card => [id, card.id, routineDate(id, card.id, now)])));
 }
@@ -149,19 +147,19 @@ function dashboardRoutineAttributes(areaId, card, time) {
 }
 
 function renderDashboardRoutines(time) {
-  const routines = [[DAILY_ROUTINES_ID, state.daily], ...state.areas.map(area => [area.id, area])]
-    .flatMap(([id, portal]) => portal.cards
+  const routines = state.areas.flatMap(portal => portal.cards
     .filter(card => card.type === 'routine' && card.dashboardRoutine && card.dashboardRoutine.mode !== 'off' &&
-      !dashboardCardPin(id, card.id))
-    .map(card => ({id, portal, card})));
-  return routines.map(({id, portal, card}) => {
-    const daily = id === DAILY_ROUTINES_ID;
-    const href = daily ? dailyRoutineURL(card.id) : portalTabURL(id, tabForCard(portal, card)?.id);
+      !dashboardCardPin(portal.id, card.id))
+    .map(card => ({portal, card})));
+  return routines.map(({portal, card}) => {
+    const {id} = portal;
+    const href = portalTabURL(id, tabForCard(portal, card)?.id);
     return `<section class="panel"${portalCardTint(card)}${halfCardAttributes(card)}
       ${cardGridItemAttributes(dashboardRoutineGridId(id, card.id), 'right')}${dashboardRoutineAttributes(id, card, time)}>
-      <div class="panel-head portal-card-head" data-reorder-handle>
+      ${cardGridGripMarkup()}
+      <div class="panel-head portal-card-head">
         <div class="portal-card-heading">${portalCardTitle(card, id)}
-          <a class="dashboard-card-origin" href="${href}" data-no-reorder>Open ${daily ? 'routine' : 'portal'} ↗</a>
+          <a class="dashboard-card-origin" href="${href}" data-no-reorder>${esc(portal.name)} <span aria-hidden="true">›</span></a>
         </div>
         ${dashboardRoutineButton(id, card)}
       </div>
@@ -192,19 +190,8 @@ function dashboardGridCardId(id) {
   return 'dashboard:card:' + id;
 }
 
-function dashboardVisibilitySlots(previous, cards) {
-  const visible = new Set(cards.map(card => card.id));
-  const snapshot = gridSlotSnapshot(previous.cards, previous.placements, previous.slots);
-  const known = new Set(snapshot.map(position => position.id));
-  return [...snapshot.filter(position => visible.has(position.id)),
-    ...snapshot.filter(position => !visible.has(position.id)),
-    ...cards.filter(card => card.scheduled && !known.has(card.id)).map(card => ({
-      id: card.id, row: 1, start: previous.columns === 4 && card.defaultColumn === 'right' ? 2 : 0,
-    }))];
-}
-
 function dashboardPinSource(pin, data = state) {
-  const area = pin.areaId === DAILY_ROUTINES_ID ? data.daily : data.areas.find(item => item.id === pin.areaId);
+  const area = data.areas.find(item => item.id === pin.areaId);
   const card = area?.cards?.find(item => item.id === pin.cardId);
   if (card) return {area, card, areaId: pin.areaId};
 }
@@ -268,7 +255,7 @@ function refreshDashboardGreeting(now) {
 
 function renderDashboard() {
   const now = new Date();
-  const starting = !state.areas.length && !state.dashboard.cards.length && !state.daily.cards.length;
+  const starting = !state.areas.length && !state.dashboard.cards.length;
   return `<section class="hero dashboard-hero">
     <div class="dashboard-greeting">
       <h1 data-dashboard-greeting>${dashboardGreeting(now)}</h1>

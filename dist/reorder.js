@@ -11,7 +11,7 @@ function reorderEntries(entries, sourceId, targetId, includes = () => true) {
   return result;
 }
 
-function bindReordering(root, onMove, findOpenSlot) {
+function bindReordering(root, onMove, beginGridDrag) {
   const holdDelay = 320;
   const movementThreshold = 8;
   let drag;
@@ -31,36 +31,42 @@ function bindReordering(root, onMove, findOpenSlot) {
       ? [...root.querySelectorAll('[data-task-drop-card]')].filter(card =>
         card.dataset.taskDropArea === group.dataset.reorderArea && card.dataset.taskDropCard !== group.dataset.reorderCard)
       : [];
-    const openSlots = findOpenSlot && group.hasAttribute('data-reorder-open-slots');
+    const openSlots = beginGridDrag && group.hasAttribute('data-reorder-open-slots');
     if (siblings.length < 2 && !openSlots && !taskCards.length) return;
 
     drag = {id, item, group, x, y, touch, taskCards, openSlots};
-    const activate = () => {
+    const activate = (showPickup = true) => {
       if (!item.isConnected) {
         clearDrag();
         return;
       }
       drag.active = true;
-      item.classList.add('reorder-dragging');
+      if (showPickup) item.classList.add('reorder-dragging');
       if (!touch) {
         try { root.setPointerCapture(id); }
         catch { clearDrag(); }
       }
     };
     if (target.closest('[data-reorder-immediate]')) activate();
+    else if (openSlots && !touch && target.closest('[data-card-grid-grip]')) activate(false);
     else drag.timer = setTimeout(activate, holdDelay);
   }
 
-  function clearDrag() {
+  function clearDrag({committing = false} = {}) {
     if (!drag) return;
     clearTimeout(drag.timer);
     if (drag.frame !== undefined) cancelAnimationFrame(drag.frame);
     drag.item.classList.remove('reorder-dragging');
     drag.target?.removeAttribute('data-reorder-drop');
+    drag.grid?.clear(committing);
     drag = undefined;
   }
 
   function updateTarget() {
+    if (drag.openSlots) {
+      drag.drop = drag.grid?.update(drag.x, drag.y);
+      return;
+    }
     const hit = document.elementFromPoint(drag.x, drag.y);
     let hovered = hit?.closest('[data-reorder-item]');
     const taskCard = drag.taskCards.find(card => card.contains(hit));
@@ -69,11 +75,6 @@ function bindReordering(root, onMove, findOpenSlot) {
       hoveredGroup.dataset.taskDoneGroup === drag.group.dataset.taskDoneGroup ? hovered : undefined;
     while (!taskCard && hovered && hovered.closest('[data-reorder-group]') !== drag.group) {
       hovered = hovered.parentElement?.closest('[data-reorder-item]');
-    }
-    if (drag.openSlots) {
-      const {target, edge} = findOpenSlot(drag.item, drag.group, hovered, drag.x, drag.y) ?? {};
-      markTarget(target, edge);
-      return;
     }
     const target = taskCard ? taskRow ?? taskCard : hovered && hovered !== drag.item ? hovered : null;
     let edge;
@@ -151,6 +152,8 @@ function bindReordering(root, onMove, findOpenSlot) {
     }
     if (!drag.moving) {
       if (Math.hypot(x - drag.x, y - drag.y) < movementThreshold) return;
+      drag.item.classList.add('reorder-dragging');
+      if (drag.openSlots) drag.grid = beginGridDrag(drag.item, drag.group, drag.x, drag.y);
       drag.moving = true;
       drag.frame = requestAnimationFrame(autoScroll);
     }
@@ -173,10 +176,11 @@ function bindReordering(root, onMove, findOpenSlot) {
     } else {
       markTarget(undefined);
     }
-    const {item, target, group, edge, taskCard} = drag;
-    clearDrag();
-    if (target) onMove(item.dataset.reorderItem, edge === 'append' && taskCard !== undefined ? undefined : target.dataset.reorderItem,
-      group, {slot: target.dataset.reorderSlot, edge, taskCard});
+    const {item, target, group, edge, taskCard, drop} = drag;
+    clearDrag({committing: Boolean(drop)});
+    if (drop) onMove(item.dataset.reorderItem, undefined, group, drop);
+    else if (target) onMove(item.dataset.reorderItem, edge === 'append' && taskCard !== undefined ? undefined :
+      target.dataset.reorderItem, group, {edge, taskCard});
   }
 
   root.addEventListener('pointerdown', event => {
@@ -197,6 +201,9 @@ function bindReordering(root, onMove, findOpenSlot) {
   }
 
   window.addEventListener('blur', clearDrag);
+  window.addEventListener('resize', () => {
+    if (drag?.grid) clearDrag();
+  });
   window.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || !drag) return;
     event.preventDefault();

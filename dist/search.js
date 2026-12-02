@@ -12,16 +12,12 @@ function collectHqSearchResults() {
   const portals = [
     {portal:state.dashboard, href:DASHBOARD_PORTAL_ID, scope:DASHBOARD_PORTAL_ID, name:'Dashboard'},
     {portal:state.pinboard, href:PINBOARD_ROUTE, scope:PINBOARD_ROUTE, name:'Pinboard'},
-    ...state.daily.cards.map(card => {
-      const href = dailyRoutineURL(card.id);
-      return {portal:{cards:[card]}, href, scope:href, name:portalCardLabel(card), daily:true};
-    }),
     ...state.areas.map(portal => ({portal, href:portalTabURL(portal.id), scope:portal.id, name:portal.name, tabs:true})),
     ...people.map(portal => ({portal, href:personURL(portal.id), scope:personURL(portal.id), name:portal.name, person:true})),
   ];
-  for (const {portal, href, scope, name, tabs, person, daily} of portals) {
+  for (const {portal, href, scope, name, tabs, person} of portals) {
     const context = person ? `Relationships › ${name}` : name;
-    if (!daily) results.push({title:name, context:person ? 'Relationships' : 'HQ', type:person ? 'Person' : 'Page', href, scope, person});
+    results.push({title:name, context:person ? 'Relationships' : 'HQ', type:person ? 'Person' : 'Page', href, scope, person});
     for (const card of portal.cards) {
       if (card.type === 'pinned') continue;
       const tab = tabs ? tabForCard(portal, card) : undefined;
@@ -31,7 +27,7 @@ function collectHqSearchResults() {
       const cardLabel = portalCardLabel(card);
       const owner = person && defaultPersonTitle === hqSearchText(card.title) ? name : undefined;
       results.push({title:card.type === 'notes' && !card.title.trim() ? 'Untitled note' : cardLabel,
-        context:daily ? 'Daily rhythm' : trail, type:daily ? 'Routine' : 'Card', href:destination, scope, person, cardId:card.id, owner,
+        context:trail, type:card.type === 'routine' ? 'Routine' : 'Card', href:destination, scope, person, cardId:card.id, owner,
         keywords:card.type === 'notes' ? (card.id === 'notes' ? portal.notes : card.note) : undefined});
       if (card.type === 'reading') {
         for (const item of card.items) results.push({
@@ -46,7 +42,7 @@ function collectHqSearchResults() {
         const attachedLinks = card.type === 'tasks' || card.type === 'routine' ? item.links ?? [] : [];
         results.push({
           title:card.type === 'links' ? item.name : photos ? item.title || 'Photo' : item.text,
-          context:daily ? `Daily rhythm › ${cardLabel}` : `${trail} › ${cardLabel}`,
+          context:`${trail} › ${cardLabel}`,
           type:card.type === 'links' ? 'Link' : card.type === 'routine' ? 'Routine step' :
             photos ? 'Photo' : person || scope === PINBOARD_ROUTE ? 'Reminder' : 'Task',
           href:destination, scope, person, cardId:card.id, itemId:item.id,
@@ -74,8 +70,6 @@ function collectHqSearchResults() {
 function currentHqSearchScope() {
   if (location.hash === PINBOARD_ROUTE) return {id:PINBOARD_ROUTE, name:'Pinboard'};
   if (location.hash === NYC_ROUTE) return {id:NYC_ROUTE, name:'Around NYC'};
-  const routine = dailyRoutineFromRoute();
-  if (routine) return {id:dailyRoutineURL(routine.id), name:portalCardLabel(routine)};
   const person = currentPerson();
   if (person) return {id:personURL(person.id), name:person.name};
   const area = portalById(currentPortalId());
@@ -130,10 +124,7 @@ function openHqSearch() {
   input.focus();
 }
 
-function revealHqSearchResult() {
-  if (!pendingSearchResult || pendingSearchResult.href !== location.hash) return false;
-  const {cardId, itemId, scope, type} = pendingSearchResult;
-  pendingSearchResult = undefined;
+function revealHqTarget({cardId, itemId}) {
   const main = document.querySelector('#main');
   const card = cardId ? [...main.querySelectorAll('[data-reorder-item], [data-nyc-category]')]
     .find(element => element.dataset.nycCategory === cardId ||
@@ -148,6 +139,15 @@ function revealHqSearchResult() {
   target.setAttribute('tabindex', '-1');
   target.focus({preventScroll:true});
   target.scrollIntoView({block:'center', behavior:'instant'});
+  return true;
+}
+
+function revealHqSearchResult() {
+  if (!pendingSearchResult || pendingSearchResult.href !== location.hash) return false;
+  const result = pendingSearchResult;
+  pendingSearchResult = undefined;
+  if (!revealHqTarget(result)) return false;
+  const {cardId, itemId, scope, type} = result;
   if (type === 'Reading') {
     const rotation = readingCardAt(scope, cardId);
     const reading = rotation?.items.find(item => item.id === itemId);

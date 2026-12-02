@@ -15,22 +15,22 @@ const portalCardTints = {
 };
 const portalTypes = {
   tasks: 'Task list', links: 'Links', routine: 'Routine', notes: 'Note', reading: 'Reading rotation',
-  photos: 'Photo gallery', upcoming: 'Upcoming', 'music-favorites': 'Favorites',
+  photos: 'Gallery', upcoming: 'Upcoming', 'music-favorites': 'Favorites',
 };
 const legacyNoteCardTypes = new Set(['facts', 'moments']);
 const legacyCardTypes = {routine: 'routine', tasks: 'tasks', links: 'links', notes: 'notes'};
-const cardWidths = {full: 'Full column', half: 'Half column'};
+const cardWidths = {half: 'Half', full: 'Full'};
 
 function supportsCardWidth(card) {
   return ['notes', 'tasks', 'routine', 'links', 'photos', 'reading'].includes(card.type);
 }
 
-function isPhotoGallery(card) {
-  return card.type === 'photos' && card.photoLayout !== 'single';
+function supportsCompactCard(card) {
+  return card?.type === 'notes' || card?.type === 'links' || card?.type === 'photos';
 }
 
 function canSpanColumns(card) {
-  return isPhotoGallery(card) || card.type === 'reading';
+  return card.type === 'photos' || card.type === 'reading';
 }
 
 function validCardWidth(card, width) {
@@ -38,51 +38,49 @@ function validCardWidth(card, width) {
 }
 
 function portalCardWidth(card) {
-  return card.width ?? card.photoWidth ?? 'full';
+  return card.width ?? 'full';
 }
 
 function halfCardAttributes(card) {
   return portalCardWidth(card) === 'half' ? ` data-card-width="half" data-half-card-type="${esc(card.type)}"` : '';
 }
 
+function cardChoice(name, value, label, checked, icon = '', hidden = false) {
+  return `<label class="card-icon-option"${hidden ? ' hidden' : ''}>
+    <input class="visually-hidden" type="radio" name="${name}" value="${value}" aria-label="${label}"${checked ? ' checked' : ''}${hidden ? ' disabled' : ''}>
+    ${icon}<span class="card-choice-label">${label}</span>
+  </label>`;
+}
+
 function cardWidthField(card, hidden = false, offerWide = canSpanColumns(card)) {
-  const options = offerWide ? {...cardWidths, wide: 'Both columns'} : cardWidths;
+  const options = offerWide ? {...cardWidths, wide: 'Wide'} : cardWidths;
   const hideWide = !canSpanColumns(card);
   return `<fieldset class="card-width-field card-icon-field"${hidden ? ' hidden disabled' : ''}>
     <legend>Width</legend>
     <div class="card-icon-options">
-      ${Object.entries(options).map(([width, label]) => `<label class="card-icon-option" title="${label}"${width === 'wide' && hideWide ? ' hidden' : ''}>
-        <input class="visually-hidden" type="radio" name="cardWidth" value="${width}" aria-label="${label}"${portalCardWidth(card) === width ? ' checked' : ''}${width === 'wide' && hideWide ? ' disabled' : ''}>
-        <span class="card-width-icon" data-width-icon="${width}" aria-hidden="true"></span>
-      </label>`).join('')}
+      ${Object.entries(options).map(([width, label]) => cardChoice('cardWidth', width, label, portalCardWidth(card) === width,
+        `<span class="card-width-icon" data-width-icon="${width}" aria-hidden="true"></span>`, width === 'wide' && hideWide)).join('')}
     </div>
     <p class="quiet-message" data-card-width-note role="status"></p>
   </fieldset>`;
 }
 
-function galleryIconField(name, legend, options, selected) {
+function cardChoiceField(name, legend, options, selected, iconFor = () => '') {
   return `<fieldset class="card-icon-field">
     <legend>${legend}</legend>
     <div class="card-icon-options">
-      ${Object.entries(options).map(([value, label]) => `<label class="card-icon-option" title="${label}">
-        <input class="visually-hidden" type="radio" name="${name}" value="${value}" aria-label="${label}"${value === selected ? ' checked' : ''}>
-        <span class="gallery-option-icon" data-gallery-option="${value}" aria-hidden="true"></span>
-      </label>`).join('')}
+      ${Object.entries(options).map(([value, label]) =>
+        cardChoice(name, value, label, value === selected, iconFor(value))).join('')}
     </div>
   </fieldset>`;
 }
 
-function setCardWidth(card, width) {
-  card.width = width;
-  delete card.photoWidth;
-}
-
 function portalCardLabel(card) {
-  return card.title.trim() || (card.photoLayout === 'single' ? 'Photo' : portalTypes[card.type] ?? 'Card');
+  return card.title.trim() || portalTypes[card.type] || 'Card';
 }
 
 function makePortalCard(type, title, items = []) {
-  return {id: uid(), type, title, items};
+  return {id: uid(), type, title, items, ...(type === 'photos' ? {galleryFrame: 'auto'} : {})};
 }
 
 function basePortalCards(area) {
@@ -158,14 +156,13 @@ function migrateLegacyNoteCards(data) {
 
 function portalById(id) {
   if (id === DASHBOARD_PORTAL_ID) return state.dashboard;
-  if (id === DAILY_ROUTINES_ID) return state.daily;
   if (id === PINBOARD_ROUTE) return state.pinboard;
   return personFromURL(id) ?? state.areas.find(area => area.id === id);
 }
 
-function portalCardItems(portal, card) {
+function portalCardItems(portal, card, data = state) {
   if (!portal || !card) return undefined;
-  if (card.sharedPhotoId) return personalPhotoPortal()?.cards.find(item => item.type === 'photos' && item.id === card.sharedPhotoId)?.items;
+  if (card.sharedPhotoId) return personalPhotoPortal(data)?.cards.find(item => item.type === 'photos' && item.id === card.sharedPhotoId)?.items;
   return Object.hasOwn(legacyCardTypes, card.id) ? portal[card.id] : card.items;
 }
 
@@ -182,15 +179,21 @@ function validPortalCards(cards, profile = false) {
     if (card.dashboardRoutine !== undefined && (card.type !== 'routine' || !validDashboardRoutine(card.dashboardRoutine))) return false;
     if (card.type === 'routine' && card.note !== undefined && typeof card.note !== 'string') return false;
     if (card.routineResetAt !== undefined && (card.type !== 'routine' || !validRoutineTime(card.routineResetAt))) return false;
+    if (card.legacyRoutineId !== undefined && (card.type !== 'routine' || !isText(card, 'legacyRoutineId'))) return false;
     if (card.upcoming !== undefined && (card.type !== 'upcoming' || !validUpcomingSettings(card.upcoming))) return false;
     if (card.tint !== undefined && (typeof card.tint !== 'string' || !Object.hasOwn(portalCardTints, card.tint))) return false;
+    if (card.appearance !== undefined && !(card.appearance === 'compact' && supportsCompactCard(card)) &&
+        !(card.appearance === 'fill' && card.type === 'photos')) return false;
     if (card.photoUse !== undefined && (card.type !== 'photos' || card.photoUse !== 'headshots')) return false;
+    // Startup and backup restore validate legacy Photo cards before normalizing them.
     if (card.photoLayout !== undefined && (card.type !== 'photos' || card.photoLayout !== 'single' ||
         card.sharedPhotoId !== undefined || card.items?.length !== 1 || !(card.items[0]?.image || card.items[0]?.mediaId))) return false;
     if (card.photoWidth !== undefined && (card.photoLayout !== 'single' || typeof card.photoWidth !== 'string' ||
         !Object.hasOwn(cardWidths, card.photoWidth))) return false;
-    if (card.galleryShape !== undefined && (!isPhotoGallery(card) || !Object.hasOwn(galleryTileShapes, card.galleryShape))) return false;
-    if (card.galleryThumbnailSize !== undefined && (!isPhotoGallery(card) || !Object.hasOwn(galleryThumbnailSizes, card.galleryThumbnailSize))) return false;
+    if (card.galleryShape !== undefined && (card.type !== 'photos' || !Object.hasOwn(galleryTileShapes, card.galleryShape))) return false;
+    if (card.galleryFrame !== undefined && (card.type !== 'photos' || !Object.hasOwn(galleryFrames, card.galleryFrame))) return false;
+    if (card.galleryThumbnailSize !== undefined && (card.type !== 'photos' || !Object.hasOwn(galleryThumbnailSizes, card.galleryThumbnailSize))) return false;
+    if (card.galleryStrip !== undefined && (card.type !== 'photos' || typeof card.galleryStrip !== 'boolean')) return false;
     if (card.readingPickId !== undefined && (card.type !== 'reading' || !isText(card, 'readingPickId'))) return false;
     if (card.width !== undefined && (typeof card.width !== 'string' || !validCardWidth(card, card.width))) return false;
     if (card.sharedPhotoId !== undefined && (profile || card.type !== 'photos' || typeof card.sharedPhotoId !== 'string' || !card.sharedPhotoId)) return false;
@@ -213,8 +216,9 @@ function validPortalCards(cards, profile = false) {
       if (card.type === 'photos' && ((item.image !== undefined && (!isText(item, 'image') || item.image && !hqPreviewPattern.test(item.image))) ||
           (item.mediaId !== undefined && (!isText(item, 'mediaId') || !item.mediaId)) ||
           (!isText(item, 'url') || item.url && !safeURL(item.url)))) return false;
-      if (item.galleryCrop !== undefined && (!isPhotoGallery(card) || !validPhotoCropPosition(item.galleryCrop))) return false;
-      if (item.photoFrame !== undefined && (card.photoLayout !== 'single' || !validPhotoFrame(item.photoFrame))) return false;
+      if (item.galleryCrop !== undefined && (card.type !== 'photos' || !validPhotoCropPosition(item.galleryCrop))) return false;
+      if (item.singleCrop !== undefined && (card.type !== 'photos' || !validPhotoCropPosition(item.singleCrop))) return false;
+      if (item.photoFrame !== undefined && (card.type !== 'photos' || !validLegacyPhotoFrame(item.photoFrame))) return false;
     }
   }
   return true;
@@ -239,17 +243,17 @@ function portalCardOptions(card) {
     data-card="${esc(card.id)}" aria-label="Options for ${esc(portalCardLabel(card))}" title="Card options"><span aria-hidden="true">⋯</span></button>`;
 }
 
-function portalCardTitle(card, portalId, heading = 'h2') {
+function portalCardTitle(card, portalId) {
   const empty = !card.title.trim();
-  return `<${heading} class="inline-card-heading"${empty ? ' role="presentation"' : ` aria-label="${esc(card.title)}"`}>
+  return `<h2 class="inline-card-heading"${empty ? ' role="presentation"' : ` aria-label="${esc(card.title)}"`}>
     ${card.type === 'links' ? linkVisualMarkup(card.visual) : ''}<span class="inline-card-title"
       data-title-portal="${esc(portalId)}" data-title-card="${esc(card.id)}"${empty ? ' data-empty' : ''}>
-      <button type="button" class="inline-card-title-text" data-edit-card-title data-reorder-button
+      <button type="button" class="inline-card-title-text" data-edit-card-title
         aria-label="${empty ? 'Add card title' : `Rename ${esc(card.title)}`}">${empty ? 'Add title…' : esc(card.title)}</button>
       <textarea class="inline-card-title-input inline-text-edit" aria-label="Card title"
         rows="1" maxlength="250" placeholder="Add title…" hidden></textarea>
     </span>
-  </${heading}>`;
+  </h2>`;
 }
 
 let cardTitleEdit;
@@ -300,13 +304,6 @@ function finishCardTitleEdit({cancel = false, restoreFocus = false, rendering = 
       const addItem = panel.querySelector('[data-card-item-label]');
       if (addItem) addItem.setAttribute('aria-label', `Add ${addItem.dataset.cardItemLabel} to ${name}`);
     }
-    if (titlePortal === DAILY_ROUTINES_ID) {
-      const href = dailyRoutineURL(titleCard);
-      const link = [...document.querySelectorAll('#nav [data-reorder-item]')].find(item => item.getAttribute('href') === href);
-      const name = portalCardLabel(card);
-      if (link) link.lastElementChild.textContent = name;
-      if (dailyRoutineFromRoute() === card) document.title = name + ' · Matias HQ';
-    }
   }
   if (restoreFocus) button.focus({preventScroll: true});
 }
@@ -337,9 +334,9 @@ document.addEventListener('keydown', event => {
   finishCardTitleEdit({cancel: event.key === 'Escape', restoreFocus: true});
 });
 
-function portalCardHead(card, portalId, actions = '', origin = '', heading = 'h2', metadata = '') {
-  const title = portalCardTitle(card, portalId, heading);
-  return `<div class="panel-head portal-card-head" data-reorder-handle>
+function portalCardHead(card, portalId, actions = '', origin = '', metadata = '') {
+  const title = portalCardTitle(card, portalId);
+  return `<div class="panel-head portal-card-head">
     ${origin || metadata ? `<div class="portal-card-heading">${title}${origin}${metadata}</div>` : title}
     <div class="portal-card-actions">${actions}${portalCardOptions(card)}</div>
   </div>`;
@@ -361,21 +358,12 @@ function portalCardMarkup(portal, portalId, card, pin, time, placement, context 
   const cardId = esc(card.id);
   const person = isPersonPortal(portal);
   const reminderList = person || portalId === PINBOARD_ROUTE;
-  const dailyRoutine = portalId === DAILY_ROUTINES_ID;
+  const compact = card.appearance === 'compact';
+  const fill = compact && card.type === 'photos' && galleryHasSinglePreview(items);
   const halfWidth = halfCardAttributes(card);
   const reorder = cardGridItemAttributes(placement?.id ?? card.id, placement?.column);
-  const origin = pin ? `<a class="dashboard-card-origin" href="${dailyRoutine ? dailyRoutineURL(card.id) : portalTabURL(portalId, tabForCard(portal, card)?.id)}" data-no-reorder>${esc(dailyRoutine ? 'Daily rhythm' : portal.name)} <span aria-hidden="true">›</span></a>` : '';
-  if (card.photoLayout === 'single') {
-    const photo = items[0];
-    return `<section class="panel single-photo-card" ${reorder}
-      ${pin ? `data-dashboard-pin="${esc(pin.id)}"` : ''}${halfWidth} data-reorder-handle>
-      <img class="photo-frame-image" src="${esc(photoPreview(photo))}" alt="${esc(photo.title || portalCardLabel(card))}"
-        ${photoFrameAttributes(photo.photoFrame)} loading="lazy" draggable="false">
-      ${origin}<div class="single-photo-title">${portalCardTitle(card, portalId)}</div>
-      <div class="single-photo-options">${portalCardOptions(card)}</div>
-    </section>`;
-  }
-  const head = (actions = '', metadata = '') => portalCardHead(card, portalId, actions, origin, dailyRoutine && !pin ? 'h1' : 'h2', metadata);
+  const origin = pin ? `<a class="dashboard-card-origin" href="${portalTabURL(portalId, tabForCard(portal, card)?.id)}" data-no-reorder>${esc(portal.name)} <span aria-hidden="true">›</span></a>` : '';
+  const head = (actions = '', metadata = '') => portalCardHead(card, portalId, actions, origin, metadata);
   const taskDrop = card.type === 'tasks' && !pin && !person && portalId !== PROFILE_ROUTE && portalId !== DASHBOARD_PORTAL_ID;
   let body;
   if (card.type === 'tasks') {
@@ -395,10 +383,10 @@ function portalCardMarkup(portal, portalId, card, pin, time, placement, context 
   } else if (card.type === 'links') {
     body = `${head()}
       ${quickLaunchRows(portalId, items, card.id, card.linkLayout)}
-      ${portalCardAddButton(card, 'link', 'link')}`;
+      ${!compact || !items.length ? portalCardAddButton(card, 'link', 'link') : ''}`;
   } else if (card.type === 'notes') {
     const note = card.id === 'notes' ? portal.notes : card.note;
-    body = `${head()}<textarea class="portal-note inline-text-edit" rows="3"
+    body = `${head()}<textarea class="portal-note inline-text-edit" rows="${compact ? 1 : 3}"
       data-inline-note="${esc(portalId)}" data-card="${cardId}" aria-label="${esc(portalCardLabel(card))}" placeholder="Add a note…">
 ${esc(note)}</textarea>`;
   } else if (card.type === 'music-favorites') {
@@ -407,25 +395,26 @@ ${esc(note)}</textarea>`;
     body = renderReadingCard(portalId, card, head);
   } else if (card.type === 'upcoming') {
     const viewKey = JSON.stringify([portalId, placement?.id ?? card.id]);
-    const sections = renderUpcomingSections(card.upcoming ?? defaultUpcomingSettings(portalId),
-      {now: context.now, hideFocused: context.hideFocused, viewKey});
-    if (!sections && context.hideEmpty) return '';
-    body = `${context.head ?? head()}${sections || '<p class="empty">Nothing coming up.</p>'}`;
+    const config = card.upcoming ?? defaultUpcomingSettings(portalId);
+    const sections = renderUpcomingSections(config, {now: context.now, hideFocused: context.hideFocused, viewKey});
+    body = `${context.head ?? head()}${sections || `<p class="empty">Nothing in the next ${config.days} days.</p>`}`;
   } else {
-    body = renderProfileCard(portalId, card, head);
+    body = renderGalleryCard(portalId, card, items, head);
   }
-  const wideGallery = isPhotoGallery(card) && photoGalleryWidth(portalId, card) === 'wide';
+  const wideGallery = card.type === 'photos' && photoGalleryWidth(portalId, card) === 'wide';
   const legacyReading = card.type === 'reading' && portalId === 'spanish' && card.id === 'reading';
-  const readingStyle = card.type === 'reading'
-    ? ` reading-rotation${(card.width ?? (legacyReading ? 'wide' : 'full')) === 'wide' ? ' reading-rotation--wide' : ''}` : '';
+  const reading = card.type === 'reading';
+  const wide = wideGallery || (reading && (card.width ?? (legacyReading ? 'wide' : 'full')) === 'wide');
   const untitledNote = card.type === 'notes' && !card.title.trim();
-  const style = readingStyle || (wideGallery ? ' profile-photos' : untitledNote ? ' untitled-note' :
-    card.type === 'upcoming' ? ' upcoming-card' : '');
+  const style = reading ? ' reading-rotation' : untitledNote ? ' untitled-note' :
+    card.type === 'upcoming' ? ' upcoming-card' : '';
   const dropAttributes = taskDrop ? ` data-task-drop-area="${esc(portalId)}" data-task-drop-card="${cardId}"` : '';
   const availability = pin && card.type === 'routine' ? dashboardRoutineAttributes(portalId, card, time) : '';
-  const readingAttributes = readingStyle && readingLocale(portalId) === 'es'
+  const readingAttributes = reading && readingLocale(portalId) === 'es'
     ? ` lang="es-AR"${legacyReading && card.tint === undefined ? ' data-reading-default-tint' : ''}` : '';
-  return `<section class="panel${style}"${portalCardTint(card)}${halfWidth} ${reorder}${pin ? ` data-dashboard-pin="${esc(pin.id)}"` : ''}${dropAttributes}${availability}${readingAttributes}>
+  const appearance = fill ? ' data-gallery-fill' : compact ? ' data-card-compact' : '';
+  return `<section class="panel${style}"${portalCardTint(card)}${halfWidth}${wide ? ' data-card-wide' : ''}${appearance} ${reorder}${pin ? ` data-dashboard-pin="${esc(pin.id)}"` : ''}${dropAttributes}${availability}${readingAttributes}>
+    ${cardGridGripMarkup()}
     ${body}
   </section>`;
 }
@@ -609,9 +598,9 @@ function portalCardChoices(portal, portalId) {
   const types = [...commonPortalCardTypes];
   if (state.areas.includes(portal)) types.push('routine', 'reading');
   if (pinboard) types.unshift(types.splice(types.indexOf('notes'), 1)[0]);
-  return types.flatMap(type => {
+  return types.map(type => {
     const name = type === 'tasks' && (person || pinboard) ? 'Reminders' : portalTypes[type];
-    return type === 'photos' ? [['photo', 'Photo'], [type, name]] : [[type, name]];
+    return [type, name];
   });
 }
 
@@ -634,12 +623,17 @@ function movePortalCard(card, source, target) {
 function editPortalCard(portal, card, portalId, pin, opener) {
   const person = isPersonPortal(portal);
   const dashboard = portalId === DASHBOARD_PORTAL_ID;
-  const standalone = portalId === DAILY_ROUTINES_ID;
-  const single = card?.photoLayout === 'single';
+  const items = card && portalCardItems(portal, card);
+  const galleryCard = card?.type === 'photos';
+  const multiPhoto = galleryCard && items?.length > 1;
+  const singlePhoto = galleryCard && galleryHasSinglePreview(items);
+  const showGalleryPreview = multiPhoto || singlePhoto;
+  const compactAvailable = supportsCompactCard(card);
+  const compactMenu = compactAvailable && !singlePhoto;
   const choices = portalCardChoices(portal, portalId);
   const titleField = card ? '' : '<label>Title<input name="cardTitle" maxlength="250"></label>';
   const initialType = {type: choices[0][0]};
-  const widthCard = card && isPhotoGallery(card) ? {...card, width: photoGalleryWidth(portalId, card)}
+  const widthCard = card?.type === 'photos' ? {...card, width: photoGalleryWidth(portalId, card)}
     : card?.type === 'reading' && portalId === 'spanish' && card.id === 'reading' && !card.width ? {...card, width: 'wide'} : card;
   const width = card ? (supportsCardWidth(card) ? cardWidthField(widthCard) : '')
     : cardWidthField(initialType, !supportsCardWidth(initialType), true);
@@ -651,7 +645,7 @@ function editPortalCard(portal, card, portalId, pin, opener) {
   const tabPicker = tabs.length ? `<label>Tab<select name="cardTab">
     ${tabs.map(tab => `<option value="${esc(tab.id)}" ${tab.id === selected ? 'selected' : ''}>${esc(tab.title)}</option>`).join('')}
   </select></label>` : '';
-  const colors = single ? '' : `<fieldset class="card-colors">
+  const colors = `<fieldset class="card-colors">
     <legend>Card color</legend>
     ${Object.entries(portalCardTints).map(([value, name]) => `<label class="card-color">
       <input class="visually-hidden" type="radio" name="cardTint" value="${value}"${value === (card?.tint ?? 'neutral') ? ' checked' : ''}>
@@ -666,7 +660,7 @@ function editPortalCard(portal, card, portalId, pin, opener) {
       ${destinations.map(area => `<option value="${esc(area.id)}">${esc(area.name)}</option>`).join('')}
     </select></label><button type="button" class="text-button" data-move-card disabled>Move card</button>
   </div>` : '';
-  const canScheduleRoutine = card?.type === 'routine' && (standalone || state.areas.includes(portal));
+  const canScheduleRoutine = card?.type === 'routine' && state.areas.includes(portal);
   const routineNote = card?.type === 'routine' ? `<label class="card-routine-note">Routine note
     <textarea name="routineNote" rows="2" placeholder="Add a note…">${esc(card.note)}</textarea>
   </label>` : '';
@@ -680,26 +674,43 @@ function editPortalCard(portal, card, portalId, pin, opener) {
     <span class="pin-icon" aria-hidden="true"></span>
     <span class="card-pin-hint" aria-hidden="true">${pinHint(pinned)}</span>
   </button>` : '';
-  const secondaryAction = card && !pin ? `<button type="button" class="card-settings-remove" data-delete-card>Remove ${standalone ? 'routine' : 'card'}</button>` : '';
+  const secondaryAction = card && !pin ? '<button type="button" class="card-settings-remove" data-delete-card>Remove card</button>' : '';
   const editsUpcoming = card?.type === 'upcoming';
   const upcoming = editsUpcoming ? upcomingFields(card.upcoming ?? defaultUpcomingSettings(portalId), portalId)
     : !card && choices.some(([type]) => type === 'upcoming')
       ? `<fieldset class="upcoming-config" data-upcoming-config hidden disabled>${upcomingFields(defaultUpcomingSettings(portalId), portalId, true)}</fieldset>`
       : '';
   const group = contents => contents ? `<div class="card-settings-group">${contents}</div>` : '';
-  const photoAction = single ? '<button class="card-settings-action" type="button" data-edit-single-photo><span>Edit photo</span><span aria-hidden="true">›</span></button>' : '';
-  const linkLayout = card?.type === 'links' ? linkLayoutField(card.linkLayout) : '';
+  const compact = card?.appearance === 'compact';
+  const compactAdd = compactMenu && items?.length && (card.type === 'links' ? 'link' : card.type === 'photos' ? profileItemName(card) : '');
+  const view = compactAvailable
+    ? cardChoiceField('cardView', 'View', {'': 'Standard', compact: 'Compact'}, compact ? 'compact' : '')
+    : '';
+  const compactActions = compactMenu ? `<div data-compact-card-actions${compact ? '' : ' hidden'}>
+    ${compactAdd ? `<button type="button" class="card-settings-action" data-add-compact-item
+      aria-haspopup="dialog"><span>Add ${compactAdd}</span><span aria-hidden="true">›</span></button>` : ''}
+    <label>Title<input name="compactCardTitle" value="${esc(card.title)}" maxlength="250"></label>
+  </div>` : '';
+  const linkLayout = card?.type === 'links' ? cardChoiceField('linkLayout', 'Link layout',
+    {list: 'List', grid: 'Tiles'}, card.linkLayout ?? 'list') : '';
   const readingAction = card?.type === 'reading' ? `<button class="card-settings-action" type="button" data-manage-readings>
     <span>${readingCopy[readingLocale(portalId)].manage}</span><span aria-hidden="true">›</span></button>` : '';
-  const galleryLayout = card && isPhotoGallery(card) ? `<div class="gallery-card-settings">
-    ${width}
-    ${galleryIconField('galleryShape', 'Tile shape', galleryTileShapes, galleryTileShape(card))}
-    ${galleryIconField('galleryThumbnailSize', 'Thumbnail size', galleryThumbnailSizes, card.galleryThumbnailSize ?? 'small')}
+  const galleryIcon = value => `<span class="gallery-option-icon" data-gallery-option="${value}" aria-hidden="true"></span>`;
+  const galleryLayout = galleryCard ? `<div class="gallery-card-settings">
+    ${cardChoiceField('galleryFrame', 'Frame', galleryFrames, card.galleryFrame ?? 'auto', galleryIcon)}
+    ${multiPhoto ? cardChoiceField('galleryThumbnailSize', 'Thumbnail size', galleryThumbnailSizes, card.galleryThumbnailSize ?? 'small', galleryIcon) : ''}
+    ${showGalleryPreview ? `<div class="gallery-display-preview" data-gallery-settings-preview aria-hidden="true">${gallerySettingsPreview(card, items)}</div>` : ''}
   </div>` : '';
+  const display = view || width || linkLayout || galleryLayout
+    ? `<section class="card-display-settings" aria-labelledby="card-display-title">
+      <h3 id="card-display-title">Display</h3>
+      <div class="card-display-choices">${view}${linkLayout}${width}</div>
+      ${galleryLayout}
+    </section>` : '';
   const linkIcon = card?.type === 'links' ? linkVisualFields(card.visual, false, 'Card icon') : '';
   const settingsFields = card
-    ? group(photoAction + readingAction + upcoming + routineNote + schedule + linkLayout)
-      + group(galleryLayout) + group((galleryLayout ? '' : width) + colors + linkIcon) + group(tabPicker + destination)
+    ? group(display + compactActions) + group(readingAction + upcoming + routineNote + schedule)
+      + group(colors + linkIcon) + group(tabPicker + destination)
     : types + titleField + upcoming + width + colors + tabPicker;
   const markup = `<div class="card-editor-fields${card ? ' card-settings-fields' : ''}">
       ${settingsFields}
@@ -709,26 +720,13 @@ function editPortalCard(portal, card, portalId, pin, opener) {
       const type = fields.cardType.value;
       const owner = portalById(portalId);
       if (!owner || !choices.some(([key]) => key === type)) return false;
-      if (type === 'photo') {
-        const next = makePortalCard('photos', '');
-        next.photoLayout = 'single';
-        if (fields.cardTab) next.tabId = fields.cardTab.value;
-        editProfileItem(portalId, next, undefined, photo => {
-          const current = portalById(portalId);
-          if (!current) return false;
-          next.title = photo.title;
-          next.items.push(photo);
-          current.cards.push(next);
-        });
-        return false;
-      }
       const title = fields.cardTitle.value.trim();
       const tint = fields.cardTint?.value;
       const next = makePortalCard(type, title);
       if (type === 'reading') next.readingPickId = '';
       if (supportsCardWidth(next) && fields.cardWidth) {
         if (!validCardWidth(next, fields.cardWidth.value)) return false;
-        setCardWidth(next, fields.cardWidth.value);
+        next.width = fields.cardWidth.value;
       }
       if (type === 'upcoming') {
         next.upcoming = readUpcomingFields(fields);
@@ -739,25 +737,19 @@ function editPortalCard(portal, card, portalId, pin, opener) {
       owner.cards.push(next);
     }, 'Add card');
     const picker = editor.querySelector('[name="cardType"]');
-    const title = editor.querySelector('[name="cardTitle"]');
     const width = editor.querySelector('.card-width-field');
     const wide = width.querySelector('[value="wide"]');
-    const swatches = editor.querySelector('.card-colors');
     const submit = dialog.querySelector('[type="submit"]');
     const filters = editor.querySelector('[data-upcoming-config]');
     const syncUpcomingSubmit = bindUpcomingFields(editor, submit, portalId, filters);
     picker.addEventListener('change', () => {
-      const photo = picker.value === 'photo';
       const scheduling = picker.value === 'upcoming';
-      title.closest('label').hidden = title.disabled = photo;
       const type = {type: picker.value};
       width.hidden = width.disabled = !supportsCardWidth(type);
       wide.closest('label').hidden = wide.disabled = !canSpanColumns(type);
       if (wide.disabled && wide.checked) width.querySelector('[value="full"]').checked = true;
-      swatches.hidden = swatches.disabled = photo;
       if (filters) filters.hidden = filters.disabled = !scheduling;
       syncUpcomingSubmit();
-      submit.textContent = photo ? 'Choose photo…' : 'Add card';
     });
     return;
   }
@@ -775,22 +767,24 @@ function editPortalCard(portal, card, portalId, pin, opener) {
   if (widthNote) {
     syncLiveCardWidthNote = () => {
       const panel = findCardSettingsOpener(opener)?.closest('.panel');
-      const layout = cardGridLayouts.get(panel?.closest('.portal-masonry'));
+      const layout = cardGridLayouts.get(panel?.closest(gridSelector));
       let message = '';
       if (layout && panel.dataset.cardWidth === 'half' && !panel.hasAttribute('data-card-half')) {
-        message = 'Full width here. Half width takes effect when there’s more room.';
+        message = 'Uses full width here. Half takes effect when there’s more room.';
       } else if (layout?.columns === 2 && canSpanColumns(card) && panel.dataset.cardWidth !== 'half') {
-        message = 'Full column and Both columns use the same width here.';
+        message = 'Full and Wide use the same width here.';
       }
       if (widthNote.textContent !== message) widthNote.textContent = message;
     };
     syncLiveCardWidthNote();
   }
   if (canScheduleRoutine) bindDashboardRoutineFields(editor, pinSource, apply);
-  editor.querySelector('[data-edit-single-photo]')?.addEventListener('click', () => {
+  const compactEditor = compactMenu ? editor.querySelector('[data-compact-card-actions]') : null;
+  const galleryPreview = showGalleryPreview ? editor.querySelector('[data-gallery-settings-preview]') : null;
+  if (compactAdd) compactEditor.querySelector('[data-add-compact-item]').onclick = () => {
     const current = currentCard();
-    if (current) editProfileItem(portalId, current, current.items[0]);
-  });
+    if (current) edit(card.type === 'photos' ? 'profile-item' : 'link', undefined, current.id, pin);
+  };
   editor.querySelector('[name="routineNote"]')?.addEventListener('input', event => {
     if (!event.isComposing) apply({note: event.target.value.trim() || undefined});
   });
@@ -798,14 +792,26 @@ function editPortalCard(portal, card, portalId, pin, opener) {
     const current = currentCard();
     if (!current) return;
     const {name, value} = target;
-    if (name === 'cardTint' && Object.hasOwn(portalCardTints, value)) apply({tint: value});
-    else if (name === 'cardWidth' && validCardWidth(current, value)) apply({width: value, photoWidth: undefined});
-    else if (name === 'galleryShape' && isPhotoGallery(current) && Object.hasOwn(galleryTileShapes, value)) apply({galleryShape: value});
-    else if (name === 'galleryThumbnailSize' && isPhotoGallery(current) && Object.hasOwn(galleryThumbnailSizes, value)) apply({galleryThumbnailSize: value});
+    if (name === 'cardView' && compactAvailable && (!value || value === 'compact')) {
+      apply({appearance: value || undefined});
+      if (compactEditor) compactEditor.hidden = value !== 'compact';
+    }
+    else if (name === 'compactCardTitle' && compactMenu) apply({title: value.trim()});
+    else if (name === 'cardTint' && Object.hasOwn(portalCardTints, value)) apply({tint: value});
+    else if (name === 'cardWidth' && validCardWidth(current, value) &&
+        value !== (current.type === 'photos' ? photoGalleryWidth(portalId, current) : portalCardWidth(current))) {
+      retainCardGridIntent(findCardSettingsOpener(opener)?.closest('.panel'));
+      apply({width: value});
+    }
+    else if (name === 'galleryFrame' && current.type === 'photos' && Object.hasOwn(galleryFrames, value)) apply({galleryFrame: value});
+    else if (name === 'galleryThumbnailSize' && current.type === 'photos' && Object.hasOwn(galleryThumbnailSizes, value)) apply({galleryThumbnailSize: value});
     else if (name === 'linkLayout' && current.type === 'links' && validLinkLayout(value)) apply({linkLayout: value});
     else if (name === 'cardTab' && portalCardTabs(portalById(portalId)).some(tab => tab.id === value)) apply({tabId: value});
+    if (galleryPreview && ['cardView', 'galleryFrame', 'galleryThumbnailSize'].includes(name)) {
+      galleryPreview.innerHTML = gallerySettingsPreview(current, portalCardItems(portalById(portalId), current) ?? []);
+    }
   }
-  for (const control of editor.querySelectorAll('[name="cardTint"], [name="cardTab"], [name="cardWidth"], [name="linkLayout"], [name="galleryShape"], [name="galleryThumbnailSize"]')) {
+  for (const control of editor.querySelectorAll('[name="cardView"], [name="compactCardTitle"], [name="cardTint"], [name="cardTab"], [name="cardWidth"], [name="linkLayout"], [name="galleryFrame"], [name="galleryThumbnailSize"]')) {
     control.addEventListener('change', updateSetting);
   }
   if (card.type === 'links') {
@@ -863,7 +869,6 @@ function editPortalCard(portal, card, portalId, pin, opener) {
     if (linked) for (const area of state.areas) area.cards = area.cards.filter(item => item.sharedPhotoId !== card.id);
     save();
     dialog.close();
-    if (standalone) location.hash = DASHBOARD_PORTAL_ID;
     render();
   });
 }

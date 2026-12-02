@@ -235,7 +235,8 @@ function nycSection(category, entries, filtered) {
   const editable = category.id !== nycUnsorted.id;
   const collapsed = category.collapsed && !filtered;
   return `<section class="panel nyc-section" data-nyc-category="${id}" ${cardGridItemAttributes(category.id)}>
-    <div class="panel-head portal-card-head" data-reorder-handle>
+    ${cardGridGripMarkup()}
+    <div class="panel-head portal-card-head">
       <h2>${linkVisualMarkup(category.visual)}${esc(category.name)}</h2>
       <div class="portal-card-actions">
         ${editable ? `<button type="button" class="portal-icon-button" data-nyc-collapse="${id}" aria-expanded="${!collapsed}"

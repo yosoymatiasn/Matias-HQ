@@ -16,8 +16,8 @@ const sandboxCatalog = {
   links: {group: 'Cards', label: 'Links · list', render: () => sandboxAreaCard('links')},
   tiles: {group: 'Cards', label: 'Links · grid', render: () => sandboxAreaCard('tiles')},
   reading: {group: 'Cards', label: 'Reading Rotation', render: () => sandboxAreaCard('reading')},
-  photo: {group: 'Cards', label: 'Single photo', render: () => sandboxAreaCard('photo')},
-  gallery: {group: 'Cards', label: 'Photo gallery', render: () => sandboxAreaCard('gallery')},
+  photo: {group: 'Cards', label: 'Gallery · one photo', render: () => sandboxAreaCard('photo')},
+  gallery: {group: 'Cards', label: 'Gallery · thumbnails', render: () => sandboxAreaCard('gallery')},
   favorites: {group: 'Cards', label: 'Spotify Favorites', render: () => sandboxAreaCard('favorites')},
   upcoming: {group: 'Cards', label: 'Upcoming', render: () => sandboxAreaCard('upcoming')},
   focus: {group: 'Modules', label: 'Today’s Focus', route: '#home', render: () => focusPanel()},
@@ -45,7 +45,7 @@ const sandboxCatalog = {
   nycPage: {group: 'Pages', label: 'Around NYC', route: NYC_ROUTE},
   peoplePage: {group: 'Pages', label: 'People directory', route: '#relationships/people'},
   personPage: {group: 'Pages', label: 'Person profile', route: '#relationships/person/sample-person'},
-  dailyPage: {group: 'Pages', label: 'Standalone routine', route: '#daily/sample-daily'},
+  dailyPage: {group: 'Pages', label: 'Routines Area', route: '#routines'},
 };
 
 const sandboxParams = new URL(location.href ?? 'http://localhost/').searchParams;
@@ -97,7 +97,8 @@ function sandboxFixture(preferences) {
     ...preferences, sidebar: {...defaultSidebar},
     appearance: readAppearance(JSON.stringify({palette: sandboxParams.get('palette'), mode: sandboxParams.get('mode')})),
   });
-  const card = (id, type, title, items = [], options = {}) => ({id, type, title, items, ...options});
+  const card = (id, type, title, items = [], options = {}) =>
+    ({id, type, title, items, ...(type === 'photos' ? {galleryFrame: 'auto'} : {}), ...options});
   const task = (id, text, options = {}) => ({id, text, done: false, ...options});
   const link = (id, name, path = '') => ({id, name, url: `https://example.org/${path}`});
   const today = day();
@@ -114,7 +115,9 @@ function sandboxFixture(preferences) {
   const links = [link('calendar', 'Rehearsal calendar', 'calendar'), link('notes-link', 'Scene notes and references', 'notes')];
   const photos = [156, 38, 215].map((hue, i) => ({id: 'sample-image-' + i, title: 'Sample photo ' + (i + 1), image: sandboxPhoto(hue)}));
   data.media = photos.filter(photo => photo.image);
-  const items = photos.map(({id, image, title}) => ({id, title, detail: '', url: '', ...(image ? {mediaId: id} : {})}));
+  const items = photos.map(({id, image, title}) => ({
+    id, title, detail: '', url: '', ...(image ? {mediaId: id} : {}),
+  }));
   const area = {
     ...makeArea(sandboxAreaId, 'Creative practice', '◇', ''),
     tasks, routine, links, notes: 'Start with one clear choice. Read the scene once before taking notes.',
@@ -131,7 +134,7 @@ function sandboxFixture(preferences) {
           text: 'Read once without stopping. Then read the first page out loud and notice where the thought changes.'},
         {id: 'script', title: 'Scene study notes', kind: 'Reference', source: '', minutes: '5', url: 'https://example.org/reading'},
       ], {readingPickId: 'scene-note'}),
-      card('photo', 'photos', 'Photo', items.slice(0, 1), items[0].mediaId ? {photoLayout: 'single'} : {}),
+      card('photo', 'photos', 'Photo', items.slice(0, 1), {width: 'full'}),
       card('gallery', 'photos', 'Gallery', items),
       card('favorites', 'music-favorites', 'Favorites', [{id: 'spotify:track:0000000000000000000001', title: 'After Hours', artist: 'Sample artist'}]),
       card('upcoming', 'upcoming', 'Upcoming'),
@@ -152,12 +155,29 @@ function sandboxFixture(preferences) {
   data.areas = [area, spanish, {...makeArea(RELATIONSHIPS_ID, 'Relationships', '○', ''), people: [person], cards: []}];
   data.pinboard.cards = [card('groceries', 'tasks', 'Grocery list',
     ['Protein', 'Fruit', 'Paper towels?', 'Snack meals'].map((text, i) => task('grocery-' + i, text)), {tint: 'butter'})];
+  if (sandboxSampleId === 'pinboardPage') {
+    data.pinboard.cards[0].width = 'half';
+    data.pinboard.cards.push(
+      card('pin-photo', 'photos', 'Photo', items.slice(0, 1), {width: 'half'}),
+      card('pin-note', 'notes', 'Note', [], {width: 'half', note: 'Pick up the coat on the way home.'}),
+      card('pin-reminders', 'tasks', 'Reminders', [task('pin-call', 'Call the rehearsal space')]),
+      card('pin-links', 'links', 'Links', links),
+      card('pin-gallery', 'photos', 'Gallery', items, {width: 'wide'}),
+    );
+    data.pinboard.slots = {4: [
+      {id: 'groceries', row: 1, start: 0}, {id: 'pin-photo', row: 1, start: 1},
+      {id: 'pin-reminders', row: 1, start: 2}, {id: 'pin-note', row: 2, start: 0},
+      {id: 'pin-links', row: 2, start: 2}, {id: 'pin-gallery', row: 3, start: 0},
+    ]};
+  }
   const dailySteps = routine.map(entry => ({...entry, id: 'daily-' + entry.id}));
   dailySteps.push(...spanish.cards.map((rotation, index) => task('daily-' + rotation.id,
     ['Read one cuento', 'Read one crónica'][index], {readingRotation: {areaId: spanish.id, cardId: rotation.id}})));
-  data.daily.cards = [card('sample-daily', 'routine', 'Morning', dailySteps, {
+  const routines = makeArea('routines', 'Routines', '↻', '');
+  routines.cards = [card('sample-daily', 'routine', 'Morning', dailySteps, {
     note: 'Give the first few minutes to something that matters.', dashboardRoutine: {mode: 'always'},
-  })];
+  }), card('sample-evening', 'routine', 'Evening', [task('daily-wind-down', 'Read a few pages')])];
+  data.areas.push(routines);
   data.nycCategories = [{id: 'events', name: 'Live performances'}];
   data.nyc = [
     {...link('concert', 'Chamber music by the water', 'concert'), section: 'events', note: 'Check the program before heading out.', neighborhood: 'DUMBO',

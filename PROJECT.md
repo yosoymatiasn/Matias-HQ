@@ -11,6 +11,24 @@
 - Use plain field labels across dialogs. Let fields be blank when the workflow allows it. Keep delete and remove actions visible in the footer. Use the shared line chevron for expandable settings.
 - Use a pencil to edit an individual item. Use the ellipsis for card and section settings.
 
+## Shared card layout
+
+Use the same grid on Dashboard, Areas, Pinboard, People profiles, and Around NYC. The grid records where cards belong and measures what fits on screen. Cards keep their source IDs and content. A Dashboard pin has its own position while editing the source card and its settings.
+
+| Available board width | Layout |
+| --- | --- |
+| Two main columns can each be at least 300 px | Two columns. Dashboard gives the left column slightly more space for Focus and Coming up. Other boards use equal columns. Each column can hold a pair of half-width cards. |
+| At least 480 px, with room for one main column | Full-width cards and eligible pairs of half-width cards. Read top to bottom, left to right within a pair. |
+| Below 480 px | One card per row, using the compact arrangement. |
+
+- Measure the board after the sidebar and page padding take their space. Available widths, preferred card widths, and spacing determine the rendered grid. A card can temporarily use its full column. A gallery or reading card set to Both columns spans the board on a wide layout.
+- Use a 24 px standard gap or 12 px Compact or 32 px Roomy. The single-card stack uses 16, 8, or 24 px respectively. Keep global and page-level spacing preferences.
+- Save the column and relative vertical order when the user arranges cards. Close vertical gaps. Preserve open space next to a card when filling it would change the arrangement. Keep a widening card anchored and move any obstructed neighbor to the first available position below it in the same main column. A card spanning both main columns clears both before the cards below it.
+- Each card uses its natural content height. Wide layouts can stack a card beneath the shorter side of a pair. Compact pairs share a row so the next row follows them in reading order. Photo framing follows the photo reference across reflow and width changes.
+- Derive compact order from desktop placement, using saved row and column order before measuring content. Honor any explicitly saved compact arrangement. A deliberate drag in compact or single layout edits the shared compact arrangement. Resizing the window, opening the sidebar, changing spacing, revealing a scheduled routine, and adding content resolve positions without saving them.
+- Grab the top edge of a card to move it. A quiet grip appears on hover. Mouse and trackpad drags start on movement. On touch, hold the top edge until the card lifts, then drag. A swipe before the hold scrolls. The card follows the pointer and the board previews the result by moving the other cards and leaving an opening. Target the middle of a compatible card to swap or a gap to insert. The board uses the positions at pickup to keep the preview steady as cards move. Release to save the shown arrangement, or press Escape to cancel. Use the width menu to resize.
+- The grid keeps the existing `slots[4]` and `slots[2]` backup format. A row is an ordering anchor. The renderer derives pixel positions and honors the saved sides of half-width cards when they fit. Keep slots for hidden cards and other tabs. A returning scheduled routine yields to an occupied slot.
+
 ## First version
 Home priorities and tasks, eight editable life areas, per-area tasks, daily routine definitions and completion, external resources, lightweight notes, add/delete areas, JSON backup and restore, browser-local persistence and responsive layout.
 
@@ -35,7 +53,7 @@ Calendar integration, cloud sync, and task scheduling are still pending. Portal 
 - **Subareas.** Explore reusing the People profile layout for one level of nesting. Start with Learning → History as a trial. Each subarea would have its own cards, tasks, and links. Keep tabs for organizing cards within a page. Open a subarea by clicking its name and add one with a small plus tile at the end of the list. Relationships would retain its People directory, birthdays, and reminders on Dashboard. Keep Spanish in the sidebar while it serves as a daily practice shortcut.
 
 ## Sidebar controls
-Dashboard and Around NYC are the main destinations. Daily rhythm opens standalone routine checklists directly. Areas hold topic-specific cards, including routines with their own Dashboard schedules. Backup controls sit in a disclosure at the bottom. Visibility and pinning are separate desktop preferences. The drawer closes after choosing a destination, clicking the backdrop, or pressing Escape. Mobile uses a closed-by-default drawer and preserves desktop preferences.
+Dashboard and Around NYC are the main destinations. General routines can live in a Routines Area alongside other Areas. Each Routine card can set its own Dashboard schedule. Existing standalone routines migrate into Routines, and legacy routine bookmarks open the migrated cards. Backup controls sit in a disclosure at the bottom. Visibility and pinning are separate desktop preferences. The drawer closes after choosing a destination, clicking the backdrop, or pressing Escape. Mobile uses a closed-by-default drawer and preserves desktop preferences.
 
 ## UI refinement
 Unified panel spacing and responsive grid breakpoints; bounded content width; improved wrapping, focus rings and touch targets. Sidebar now slides rather than toggling display, with inert hidden content and a fading overlay. Navigation-only entrance animation avoids replaying motion on every task change. Dialog, card and toast transitions honor reduced-motion preference. Visual browser verification remains pending environment support.
@@ -45,13 +63,13 @@ A personal collection in the sidebar. Editable category cards group saved links 
 
 Recurring schedules are optional on Around NYC links. Weekly weekdays and monthly weekday ordinals use New York time, with optional hours, date bounds, and an event link. Coming up offers Next 3 days, Tonight, and This weekend, with a separate three-item preview on Dashboard. This is a planning cue based on saved schedules. Follow the event link for current availability and confirm plans in Calendar.
 
-Around NYC saves manual card order and link order within each card. With filters on, reordering only changes the visible items' positions relative to each other. Press and hold a card heading or a link to reorder it. Coming up sorts by date and time.
+Around NYC saves manual card order and link order within each card. With filters on, reordering only changes the visible items’ positions relative to each other. Grab a card at its top edge. Press and hold a link to reorder it. Coming up sorts by date and time.
 
 ## Para leer
 Spanish shows one reading per local calendar day from a curated set of original links. The rotation mixes fiction, explainers, reporting, and transcripts. Otra lectura moves to the next pick, and the change survives reloads and backups. Personal HQ stores links and metadata without fetching the original text or calling an AI service.
 
 ## Portal cards and Profile
-Every life area has editable cards. Use the Add card tile or a card’s options button to customize the layout. Hold a heading to move a card. Multiple cards can share a type. Existing content stays in its original data or moves into the appropriate new Acting card while retaining item IDs.
+Every life area has editable cards. Use the Add card tile or a card’s options button to customize the layout. Grab a card at its top edge to move it. Multiple cards can share a type. Existing content stays in its original data or moves into the appropriate new Acting card while retaining item IDs.
 
 Prefer editing content in place. Click into a note to write, enter reminders at the end of their list, and use a small plus tile for new people or links on a person’s profile. Keep icon controls labeled for assistive technology. Use dialogs for actions that need several fields.
 

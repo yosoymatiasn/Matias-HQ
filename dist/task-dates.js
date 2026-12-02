@@ -450,14 +450,13 @@ function taskLists(data) {
     ...personTaskLists(data),
   ];
   for (const [areaId, portal] of [[DASHBOARD_PORTAL_ID, data.dashboard], [PROFILE_ROUTE, data.profile],
-    [PINBOARD_ROUTE, data.pinboard], [DAILY_ROUTINES_ID, data.daily], ...data.areas.map(area => [area.id, area])]) {
+    [PINBOARD_ROUTE, data.pinboard], ...data.areas.map(area => [area.id, area])]) {
     if (!portal) continue;
-    const daily = areaId === DAILY_ROUTINES_ID;
     for (const card of portal.cards.filter(card => ['tasks', 'routine'].includes(card.type))) {
       lists.push({type: card.type === 'routine' ? 'routine' : 'area-task', areaId, cardId: card.id, cardName: portalCardLabel(card),
-        name: daily || areaId === DASHBOARD_PORTAL_ID ? portalCardLabel(card) : areaId === PROFILE_ROUTE ? 'Profile' :
+        name: areaId === DASHBOARD_PORTAL_ID ? portalCardLabel(card) : areaId === PROFILE_ROUTE ? 'Profile' :
           areaId === PINBOARD_ROUTE ? 'Pinboard' : portal.name,
-        href: daily ? dailyRoutineURL(card.id) : [DASHBOARD_PORTAL_ID, PROFILE_ROUTE, PINBOARD_ROUTE].includes(areaId)
+        href: [DASHBOARD_PORTAL_ID, PROFILE_ROUTE, PINBOARD_ROUTE].includes(areaId)
           ? areaId : portalTabURL(areaId, tabForCard(portal, card)?.id),
         routineSourceAreaId: card.routineSourceAreaId,
         items: portalCardItems(portal, card)});
