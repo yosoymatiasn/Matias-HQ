@@ -667,6 +667,16 @@ let sidebarMarkup = '';
 function renderSidebar(area, nyc, sandbox = false) {
   const pinboard = location.hash === PINBOARD_ROUTE;
   const areaHref = (id) => `#${encodeURIComponent(id)}`;
+  const activeHref = sandbox
+    ? ''
+    : nyc
+      ? NYC_ROUTE
+      : pinboard
+        ? PINBOARD_ROUTE
+        : area
+          ? areaHref(area.id)
+          : '#home';
+  if (window.hqBridge?.renderSidebar(activeHref)) return;
   const link = (href, icon, label) => `<a href="${href}">
     <span class="nav-icon" aria-hidden="true">${esc(icon)}</span><span>${esc(label)}</span>
   </a>`;
@@ -704,15 +714,6 @@ function renderSidebar(area, nyc, sandbox = false) {
     sidebarMarkup = markup;
   }
   syncSidebarAreaGroups(nav);
-  const activeHref = sandbox
-    ? ''
-    : nyc
-      ? NYC_ROUTE
-      : pinboard
-        ? PINBOARD_ROUTE
-        : area
-          ? areaHref(area.id)
-          : '#home';
   const currentLink = nav.querySelector('[aria-current="page"]');
   const activeLink = activeHref ? nav.querySelector(`a[href="${activeHref}"]`) : null;
   if (currentLink === activeLink) return;
@@ -877,13 +878,9 @@ document.addEventListener('change', (event) => {
 
 document.addEventListener('click', (event) => {
   const button = event.target.closest('button');
-  if (!button) return;
+  if (!button || button.closest('[data-react-sidebar]')) return;
   if (button.dataset.toggleAreaGroup) {
-    const group = state.areaGroups.find((item) => item.id === button.dataset.toggleAreaGroup);
-    if (!group) return;
-    group.collapsed = !group.collapsed;
-    syncSidebarAreaGroups(document.querySelector('#nav'));
-    save();
+    toggleSidebarGroup(button.dataset.toggleAreaGroup);
     return;
   }
   const pinId = button.closest('[data-dashboard-pin]')?.dataset.dashboardPin;
@@ -1247,8 +1244,10 @@ function updateSidebar() {
   sidebarToggle.setAttribute('aria-expanded', String(open));
   sidebarToggle.setAttribute('aria-label', open ? 'Hide sidebar' : 'Show sidebar');
   sidebarToggle.title = open ? 'Hide sidebar' : 'Show sidebar';
-  sidebarPin.setAttribute('aria-pressed', String(pinned));
-  sidebarPin.title = pinned ? 'Unpin sidebar' : 'Pin sidebar';
+  if (sidebar.dataset.reactSidebar === undefined) {
+    sidebarPin.setAttribute('aria-pressed', String(pinned));
+    sidebarPin.title = pinned ? 'Unpin sidebar' : 'Pin sidebar';
+  }
   sidebarBackdrop.hidden = !drawer;
 }
 
@@ -1287,11 +1286,7 @@ sidebarToggle.addEventListener('click', () => {
     persistSidebar();
   }
 });
-sidebarPin.addEventListener('click', () => {
-  const preferences = state.preferences.sidebar;
-  preferences.pinned = !preferences.pinned;
-  persistSidebar();
-});
+sidebarPin.addEventListener('click', toggleSidebarPin);
 sidebarBackdrop.addEventListener('click', dismissSidebarDrawer);
 sidebar.addEventListener('click', (event) => {
   if (

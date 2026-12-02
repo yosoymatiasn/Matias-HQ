@@ -32,11 +32,35 @@
     finish?.(options);
   }
 
+  let sidebarActiveHref = '#home';
+  /** @type {(() => void) | undefined} */
+  let sidebarRenderer;
+
   function notify() {
     for (const listener of [...listeners]) listener();
   }
 
   window.hqBridge = {
+    getSidebar: () => readSidebarSnapshot(sidebarActiveHref),
+    toggleSidebarGroup,
+    toggleSidebarPin,
+    openSidebarEditor,
+    exportBackup: exportHqBackup,
+    importBackup: importSidebarBackup,
+    restoreLegacySidebar,
+    renderSidebar(activeHref) {
+      sidebarActiveHref = activeHref;
+      if (!sidebarRenderer) return false;
+      sidebarRenderer();
+      return true;
+    },
+    attachSidebarRenderer(next) {
+      sidebarRenderer = next;
+      next();
+      return () => {
+        if (sidebarRenderer === next) sidebarRenderer = undefined;
+      };
+    },
     subscribe(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);

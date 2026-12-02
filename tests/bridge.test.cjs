@@ -578,3 +578,63 @@ test('feature settings commands do not retain caller-owned mutable objects', () 
     0,
   );
 });
+
+test('sidebar snapshots are cached immutable projections without workspace content', () => {
+  const hq = openFixture();
+  const first = hq.run('window.hqBridge.getSidebar()');
+  assert.equal(hq.run('window.hqBridge.getSidebar()'), first);
+  assert.equal(first.activeHref, '#sandbox-example');
+  assert.ok(Object.isFrozen(first));
+  assert.ok(Object.isFrozen(first.sections));
+  assert.ok(Object.isFrozen(first.sections[0].links[0]));
+  assert.deepEqual(Object.keys(first.sections[0].links[0]).sort(), ['href', 'icon', 'id', 'label']);
+  hq.run("state.areas[0].notes='Unrelated edit';save();");
+  assert.equal(hq.run('window.hqBridge.getSidebar()'), first);
+  hq.run("state.areas[0].name='New name';save();");
+  const next = hq.run('window.hqBridge.getSidebar()');
+  assert.notEqual(next, first);
+  assert.equal(
+    first.sections.flatMap((section) => section.links).find((link) => link.id === 'sandbox-example')
+      .label,
+    'Creative practice',
+  );
+  assert.equal(
+    next.sections.flatMap((section) => section.links).find((link) => link.id === 'sandbox-example')
+      .label,
+    'New name',
+  );
+});
+
+test('sidebar renderer survives board refresh and detaches to the vanilla path', () => {
+  const hq = openFixture();
+  hq.run(
+    'let sidebarRenders=0;const detachSidebar=window.hqBridge.attachSidebarRenderer(()=>sidebarRenders++);',
+  );
+  const before = hq.run('sidebarRenders');
+  hq.run('render();');
+  assert.equal(hq.run('sidebarRenders'), before + 1);
+  hq.run("window.hqBridge.renderSidebar('#spanish');");
+  assert.equal(hq.run('window.hqBridge.getSidebar().activeHref'), '#spanish');
+  hq.run('detachSidebar();');
+  assert.equal(hq.run("window.hqBridge.renderSidebar('#home')"), false);
+});
+
+test('sidebar commands preserve storage keys and publish failed-save changes', () => {
+  const hq = openFixture();
+  hq.run('let sidebarNotices=0;window.hqBridge.subscribe(()=>sidebarNotices++);');
+  const before = hq.storage.get(stateKey);
+  hq.run("window.hqBridge.toggleSidebarGroup('missing');");
+  assert.equal(hq.storage.get(stateKey), before);
+  hq.run("window.hqBridge.toggleSidebarGroup('practice');window.hqBridge.toggleSidebarPin();");
+  const saved = hq.state();
+  assert.equal(saved.areaGroups.find((group) => group.id === 'practice').collapsed, true);
+  assert.equal(saved.preferences.sidebar.pinned, false);
+  assert.equal(hq.run('sidebarNotices'), 2);
+  const stored = hq.storage.get(stateKey);
+  hq.run(
+    "localStorage.setItem=()=>{throw new Error('Synthetic quota failure')};window.hqBridge.toggleSidebarPin();",
+  );
+  assert.equal(hq.run('window.hqBridge.getSidebar().pinned'), true);
+  assert.equal(hq.storage.get(stateKey), stored);
+  assert.equal(hq.run('sidebarNotices'), 3);
+});

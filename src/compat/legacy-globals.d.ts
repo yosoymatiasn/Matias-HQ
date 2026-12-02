@@ -17,6 +17,13 @@ import type {
 } from '../domain/cards';
 
 declare global {
+  function readSidebarSnapshot(activeHref: string): import('../state/sidebar').SidebarSnapshot;
+  function toggleSidebarGroup(id: string): void;
+  function toggleSidebarPin(): void;
+  function openSidebarEditor(kind: 'groups' | 'area'): void;
+  function exportHqBackup(): void;
+  function importSidebarBackup(input: HTMLInputElement): Promise<void>;
+  function restoreLegacySidebar(): void;
   function createCardSettingsSession(
     source: CardSource,
     pinId?: string,

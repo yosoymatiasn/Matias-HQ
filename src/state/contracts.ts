@@ -1,3 +1,4 @@
+import type { SidebarSnapshot } from './sidebar';
 import type { SettingsRenderer } from './card-settings';
 import type {
   CardSource,
@@ -28,6 +29,15 @@ export interface LegacyRenderer {
 /** One workspace, immutable projections, explicit feature commands. */
 export interface HqBridge {
   subscribe(listener: () => void): () => void;
+  getSidebar(): SidebarSnapshot;
+  toggleSidebarGroup(id: string): void;
+  toggleSidebarPin(): void;
+  openSidebarEditor(kind: 'groups' | 'area'): void;
+  exportBackup(): void;
+  importBackup(input: HTMLInputElement): Promise<void>;
+  attachSidebarRenderer(render: () => void): () => void;
+  renderSidebar(activeHref: string): boolean;
+  restoreLegacySidebar(): void;
   getNote(ownerId: string, cardId: string): NoteSnapshot | null;
   updateNote(ownerId: string, cardId: string, text: string): void;
   getLinks(source: CardSource): LinksSnapshot | null;
