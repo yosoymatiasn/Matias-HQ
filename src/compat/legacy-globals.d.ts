@@ -28,6 +28,11 @@ declare global {
   function restoreFocusPanel(host: HTMLElement): void;
   function saveInlineEdits(): void;
   function chooseTodayTask(query?: string): void;
+  function createRoutineScheduleSession(
+    source: { areaId: string; cardId: string },
+    opener: HTMLElement | undefined,
+    renderer: import('../state/routine-schedule').RoutineScheduleRenderer,
+  ): import('../state/routine-schedule').RoutineScheduleSession | null;
   function createFocusDialogSession(
     mode: 'pick' | 'create',
     draft: string,

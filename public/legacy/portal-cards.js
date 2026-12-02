@@ -691,6 +691,7 @@ function portalEditor(
 ) {
   finishLiveCardSettings?.();
   window.hqBridge?.closeCardSettingsView();
+  window.hqBridge?.closeRoutineScheduleView();
   window.hqBridge?.closeActionDetailsView();
   window.hqBridge?.closeFocusEditorView();
   window.hqBridge?.closeFocusDialogView();
@@ -770,6 +771,7 @@ function liveCardEditor(title, markup, currentOwner, { opener, pinSource, ...act
     syncLiveCardWidthNote = undefined;
     delete dialog.dataset.liveCardSettings;
     window.hqBridge?.closeCardSettingsView();
+    window.hqBridge?.closeRoutineScheduleView();
     if (!dialog.open && opener) {
       (
         findCardSettingsOpener(opener) ??

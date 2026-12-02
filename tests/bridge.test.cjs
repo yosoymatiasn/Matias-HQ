@@ -1146,3 +1146,90 @@ test('Focus creation validates destinations before writes and preserves source i
     'Created task',
   );
 });
+
+function scheduleFixture() {
+  const hq = openFixture();
+  hq.run(`
+    let scheduleSession, scheduleUnmounts = 0;
+    const scheduleSource = {areaId:'sandbox-example',cardId:'routine'};
+    const disposeSchedule = window.hqBridge.attachRoutineScheduleRenderer({
+      mount(host, session) { scheduleSession = session; },
+      unmount() { scheduleUnmounts++; }
+    });
+    window.hqBridge.tryRoutineSchedule(scheduleSource);
+  `);
+  return hq;
+}
+
+test('standalone routine schedule copies its inputs and retains the existing pin/reset/undo transaction', () => {
+  const hq = scheduleFixture();
+  const before = hq.state().areas[0].cards.find((c) => c.id === 'routine');
+  const saved = hq.storage.get(stateKey);
+  assert.ok(Object.isFrozen(hq.run('scheduleSession.initial')));
+  assert.equal(
+    hq.run("scheduleSession.change({mode:'window',start:'22:00',end:'22:00'})"),
+    'Choose two different times to apply this window.',
+  );
+  assert.equal(hq.storage.get(stateKey), saved);
+  const unmounts = hq.run('scheduleUnmounts');
+  hq.run(`
+    scheduleSource.cardId = 'tasks';
+    const next = {mode:'window',start:'22:00',end:'03:00'};
+    scheduleSession.change(next); next.start = '08:00';
+  `);
+  assert.equal(hq.run('scheduleUnmounts'), unmounts);
+  assert.equal(
+    hq.run("routineDate('sandbox-example','routine',new Date(2026,11,2,1))"),
+    '2026-12-01',
+  );
+  assert.equal(
+    hq.run("state.areas[0].cards.find(c=>c.id==='routine').dashboardRoutine.start"),
+    '22:00',
+  );
+  assert.ok(hq.run("dashboardCardPin('sandbox-example','routine')"));
+  hq.run("state.areas[0].routine[0].text='Concurrent contents';save();scheduleSession.close();");
+  hq.select('#toast-undo').onclick();
+  assert.deepEqual(
+    hq.state().areas[0].cards.find((c) => c.id === 'routine'),
+    before,
+  );
+  assert.equal(hq.state().areas[0].routine[0].text, 'Concurrent contents');
+  assert.equal(hq.run("dashboardCardPin('sandbox-example','routine')"), undefined);
+});
+
+test('standalone routine schedule rejects closed, replaced, removed and restored sources', () => {
+  for (const invalidate of [
+    'scheduleSession.close()',
+    "portalEditor('Replacement','',null)",
+    "state.areas[0].cards=state.areas[0].cards.filter(c=>c.id!=='routine')",
+    "state.restoreId='replacement'",
+  ]) {
+    const hq = scheduleFixture();
+    hq.run(invalidate);
+    const saved = hq.storage.get(stateKey);
+    hq.run("scheduleSession.change({mode:'always'})");
+    assert.equal(hq.storage.get(stateKey), saved, invalidate);
+  }
+});
+
+test('standalone routine renderer disposal and replacement close sessions and restore native fallback', () => {
+  const hq = scheduleFixture();
+  hq.run("scheduleSession.change({mode:'always'});disposeSchedule();");
+  assert.equal(hq.select('#editor').open, false);
+  assert.equal(
+    hq.run("window.hqBridge.tryRoutineSchedule({areaId:'sandbox-example',cardId:'routine'})"),
+    false,
+  );
+  const saved = hq.storage.get(stateKey);
+  hq.run("scheduleSession.change({mode:'off'});editDashboardRoutine('sandbox-example','routine')");
+  assert.equal(hq.storage.get(stateKey), saved);
+  assert.match(hq.select('#fields').innerHTML, /name="routineMode"/);
+  hq.run(`dialog.close();
+    const newer = window.hqBridge.attachRoutineScheduleRenderer({mount(){},unmount(){}});
+    window.hqBridge.tryRoutineSchedule({areaId:'sandbox-example',cardId:'routine'});
+    disposeSchedule();
+  `);
+  assert.equal(hq.select('#editor').open, true);
+  hq.run('window.hqBridge.attachRoutineScheduleRenderer({mount(){},unmount(){}})');
+  assert.equal(hq.select('#editor').open, false);
+});

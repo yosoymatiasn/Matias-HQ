@@ -80,7 +80,34 @@
     focusDialogSession = undefined;
     focusDialogRenderer?.unmount();
   }
+  /** @type {import('../../src/state/routine-schedule').RoutineScheduleRenderer | undefined} */
+  let routineScheduleRenderer;
+  /** @type {import('../../src/state/routine-schedule').RoutineScheduleSession | undefined} */
+  let routineScheduleSession;
+  function closeRoutineScheduleView() {
+    routineScheduleSession?.invalidate();
+    routineScheduleSession = undefined;
+    routineScheduleRenderer?.unmount();
+  }
   window.hqBridge = {
+    tryRoutineSchedule(source, opener) {
+      if (!routineScheduleRenderer) return false;
+      routineScheduleSession =
+        createRoutineScheduleSession(source, opener, routineScheduleRenderer) ?? undefined;
+      return Boolean(routineScheduleSession);
+    },
+    closeRoutineScheduleView,
+    attachRoutineScheduleRenderer(next) {
+      routineScheduleSession?.close();
+      closeRoutineScheduleView();
+      routineScheduleRenderer = next;
+      return () => {
+        if (routineScheduleRenderer !== next) return;
+        routineScheduleSession?.close();
+        closeRoutineScheduleView();
+        routineScheduleRenderer = undefined;
+      };
+    },
     getFocusPanelTarget: focusPanelTarget,
     getFocusPanel: readFocusPanel,
     updateFocusIntention,

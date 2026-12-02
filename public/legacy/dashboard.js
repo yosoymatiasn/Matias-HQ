@@ -187,7 +187,44 @@ function bindDashboardRoutineFields(editor, source, apply) {
   }
 }
 
+function createRoutineScheduleSession(source, opener, renderer) {
+  source = { areaId: source.areaId, cardId: source.cardId };
+  const restoreId = state.restoreId;
+  let active = true;
+  const current = () =>
+    state.restoreId === restoreId ? dashboardPinSource(source)?.card : undefined;
+  const card = current();
+  if (card?.type !== 'routine') return null;
+  const initial = Object.freeze({ ...dashboardRoutineSettings(source.areaId, card) });
+  const { editor, apply, isCurrent } = liveCardEditor(
+    `${portalCardLabel(card)} on Dashboard`,
+    '',
+    current,
+    { opener, pinSource: source },
+  );
+  const session = {
+    initial,
+    change(next) {
+      if (!active || !dialog.open || !isCurrent() || current()?.type !== 'routine') return '';
+      if (!validDashboardRoutine(next)) return 'Choose two different times to apply this window.';
+      applyDashboardRoutineSettings(source, structuredClone(next), apply);
+      return '';
+    },
+    close() {
+      if (!active || !isCurrent()) return;
+      dialog.close();
+      finishLiveCardSettings?.();
+    },
+    invalidate() {
+      active = false;
+    },
+  };
+  renderer.mount(editor, session);
+  return session;
+}
+
 function editDashboardRoutine(areaId, cardId, opener) {
+  if (window.hqBridge?.tryRoutineSchedule({ areaId, cardId }, opener)) return;
   const source = { areaId, cardId };
   const current = () => dashboardPinSource(source)?.card;
   const card = current();

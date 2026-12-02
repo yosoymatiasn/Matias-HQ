@@ -174,9 +174,7 @@ test('People task headers omit progress while Pinboard task headers retain it', 
   await expect(header(page, 'groceries', '#pinboard').locator('small')).toHaveText('0/4 complete');
 });
 
-test('routine headers retain source titles and schedule changes through the native form', async ({
-  page,
-}) => {
+test('routine headers retain source titles, schedule changes and focus', async ({ page }) => {
   await page.goto('/#routines');
   await rename(page, 'sample-daily', 'Morning practice', 'routines');
   await page.goto('/#home');

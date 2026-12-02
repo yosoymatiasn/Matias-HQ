@@ -55,6 +55,11 @@ export interface HqBridge {
   flushFocusIntention(): void;
   restoreFocusPanel(host: HTMLElement): void;
   openFocusPicker(): void;
+  tryRoutineSchedule(source: { areaId: string; cardId: string }, opener?: HTMLElement): boolean;
+  closeRoutineScheduleView(): void;
+  attachRoutineScheduleRenderer(
+    renderer: import('./routine-schedule').RoutineScheduleRenderer,
+  ): () => void;
   tryFocusDialog(mode: 'pick' | 'create', draft: string): boolean;
   closeFocusDialogView(): void;
   attachFocusDialogRenderer(renderer: import('./focus-dialog').FocusDialogRenderer): () => void;

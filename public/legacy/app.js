@@ -958,6 +958,7 @@ dialog.addEventListener('close', () => {
     window.hqBridge?.closeActionDetailsView();
     window.hqBridge?.closeFocusEditorView();
     window.hqBridge?.closeFocusDialogView();
+    window.hqBridge?.closeRoutineScheduleView();
     finishLiveCardSettings?.();
     areaOrganizer = undefined;
   }

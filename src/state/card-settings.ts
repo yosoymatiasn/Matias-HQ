@@ -1,3 +1,5 @@
+import type { RoutineSchedule } from './routine-schedule';
+
 /** A dialog session projects settings; the retained transaction owns writes and undo. */
 export interface SettingsOption {
   readonly value: string;
@@ -76,11 +78,6 @@ export interface SettingsRenderer {
   unmount(): void;
 }
 
-export interface RoutineSchedule {
-  readonly mode: 'always' | 'window' | 'off';
-  readonly start?: string;
-  readonly end?: string;
-}
 export interface GallerySettings {
   readonly frame: string;
   readonly size: string;
