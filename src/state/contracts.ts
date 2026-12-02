@@ -1,3 +1,9 @@
+import type {
+  TopBarSnapshot,
+  PortalTabsSnapshot,
+  TopBarAction,
+  PortalTabAction,
+} from './page-chrome';
 import type { SidebarSnapshot } from './sidebar';
 import type { SettingsRenderer } from './card-settings';
 import type {
@@ -29,6 +35,12 @@ export interface LegacyRenderer {
 /** One workspace, immutable projections, explicit feature commands. */
 export interface HqBridge {
   subscribe(listener: () => void): () => void;
+  getTopBar(host: HTMLElement): TopBarSnapshot;
+  getThemeLabel(): string;
+  topBarAction(action: TopBarAction, source: TopBarSnapshot, opener?: HTMLElement): void;
+  getPortalTabs(ownerId: string): PortalTabsSnapshot | null;
+  portalTabAction(action: PortalTabAction, source: PortalTabsSnapshot): void | Promise<void>;
+  renamePortalTab(source: PortalTabsSnapshot, title: string): boolean;
   getSidebar(): SidebarSnapshot;
   toggleSidebarGroup(id: string): void;
   toggleSidebarPin(): void;

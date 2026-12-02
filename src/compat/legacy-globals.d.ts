@@ -17,6 +17,23 @@ import type {
 } from '../domain/cards';
 
 declare global {
+  function readTopBarSnapshot(host: HTMLElement): import('../state/page-chrome').TopBarSnapshot;
+  function runTopBarAction(
+    action: import('../state/page-chrome').TopBarAction,
+    source: import('../state/page-chrome').TopBarSnapshot,
+    opener?: HTMLElement,
+  ): void;
+  function readPortalTabsSnapshot(
+    ownerId: string,
+  ): import('../state/page-chrome').PortalTabsSnapshot | null;
+  function runPortalTabAction(
+    action: import('../state/page-chrome').PortalTabAction,
+    source: import('../state/page-chrome').PortalTabsSnapshot,
+  ): void | Promise<void>;
+  function renameSourcePortalTab(
+    source: import('../state/page-chrome').PortalTabsSnapshot,
+    title: string,
+  ): boolean;
   function readSidebarSnapshot(activeHref: string): import('../state/sidebar').SidebarSnapshot;
   function toggleSidebarGroup(id: string): void;
   function toggleSidebarPin(): void;

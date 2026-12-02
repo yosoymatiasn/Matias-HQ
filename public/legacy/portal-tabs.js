@@ -82,7 +82,7 @@ function renderPortalTabs(portal, portalId) {
   const canRename = !people && active !== relationshipsOverview;
   const tabLink = (href, title, current, reorder = '') => `<a href="${href}" draggable="false"
     ${current ? 'aria-current="page"' : ''}${reorder}>${esc(title)}</a>`;
-  return `<div class="portal-tab-bar">
+  return `<div class="portal-tab-bar" data-portal-tabs="${esc(portalId)}">
     <div class="portal-tab-controls">
       <nav class="portal-tab-list" aria-label="${esc(portal.name)} tabs" data-reorder-group data-reorder-layout="grid" data-reorder-tabs="${esc(portalId)}">
         ${
@@ -137,14 +137,14 @@ function renderPortalTabs(portal, portalId) {
 
 document.addEventListener('click', (event) => {
   const menu = document.querySelector('.portal-tab-menu[open]');
-  if (menu && !menu.contains(event.target)) menu.open = false;
+  if (menu && !menu.closest('[data-react-tabs]') && !menu.contains(event.target)) menu.open = false;
 });
 
 document.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape' || event.defaultPrevented || document.querySelector('dialog[open]'))
     return;
   const menu = document.querySelector('.portal-tab-menu[open]');
-  if (!menu) return;
+  if (!menu || menu.closest('[data-react-tabs]')) return;
   event.preventDefault();
   menu.open = false;
   menu.querySelector('summary')?.focus({ preventScroll: true });
@@ -193,18 +193,20 @@ function renamePortalTab(tab) {
       input.reportValidity();
       return;
     }
-    tab.title = title;
-    save();
-    render();
-    document
-      .querySelector('.portal-tab-list [aria-current="page"]')
-      ?.focus({ preventScroll: true });
+    savePortalTabTitle(tab, title);
   };
   input.value = tab.title;
   input.setCustomValidity('');
   form.hidden = false;
   input.focus();
   input.select();
+}
+
+function savePortalTabTitle(tab, title) {
+  tab.title = title;
+  save();
+  render();
+  document.querySelector('.portal-tab-list [aria-current="page"]')?.focus({ preventScroll: true });
 }
 
 async function removePortalTab(portal, tab) {

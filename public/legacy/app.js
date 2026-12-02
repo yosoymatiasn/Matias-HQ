@@ -803,7 +803,14 @@ function render() {
         ? renderPersonProfile(person)
         : renderPortal(portal, id);
   main.innerHTML =
-    renderTopBar({ dashboard: home, areaPage, title, beforeTitle, pageActions }) + content;
+    renderTopBar({
+      dashboard: home,
+      areaPage,
+      title,
+      beforeTitle,
+      pageActions,
+      personId: person?.id,
+    }) + content;
   window.hqBridge?.afterRender();
   loadVisibleMusicAlbumOrders();
   refreshPortalLayout();
@@ -878,7 +885,12 @@ document.addEventListener('change', (event) => {
 
 document.addEventListener('click', (event) => {
   const button = event.target.closest('button');
-  if (!button || button.closest('[data-react-sidebar]')) return;
+  if (
+    !button ||
+    button.closest('[data-react-sidebar], [data-react-tabs]') ||
+    (button.closest('[data-react-top-bar]') && !button.closest('[data-native-dashboard-details]'))
+  )
+    return;
   if (button.dataset.toggleAreaGroup) {
     toggleSidebarGroup(button.dataset.toggleAreaGroup);
     return;

@@ -278,7 +278,11 @@ function navigateToHqTarget(result) {
 }
 
 document.addEventListener('click', (event) => {
-  if (event.target.closest('[data-open-hq-search]')) openHqSearch();
+  if (
+    event.target.closest('[data-open-hq-search]') &&
+    !event.target.closest('[data-react-top-bar]')
+  )
+    openHqSearch();
 });
 
 hqSearchDialog.addEventListener('input', (event) => {

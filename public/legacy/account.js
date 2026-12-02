@@ -36,7 +36,8 @@ function applyAppearance({ palette, mode }) {
       document.querySelector('meta[name="theme-color"]')?.setAttribute('content', background);
   }
   const toggle = document.querySelector('[data-toggle-theme]');
-  if (toggle) toggle.textContent = mode === 'dark' ? 'Light mode' : 'Dark mode';
+  if (toggle?.closest('[data-react-top-bar]')) window.hqBridge?.notify();
+  else if (toggle) toggle.textContent = mode === 'dark' ? 'Light mode' : 'Dark mode';
 }
 
 function saveAppearance(next) {
@@ -175,6 +176,7 @@ function renderTopBar({
   title = '',
   beforeTitle = '',
   pageActions = '',
+  personId = '',
 } = {}) {
   const themeLabel = document.documentElement.dataset.theme === 'dark' ? 'Light mode' : 'Dark mode';
   const now = new Date();
@@ -184,7 +186,7 @@ function renderTopBar({
     day: 'numeric',
     year: 'numeric',
   });
-  return `<header class="app-top-bar${dashboard ? '' : ' app-top-bar--compact'}${areaPage ? ' app-top-bar--area' : ''}">
+  return `<header class="app-top-bar${dashboard ? '' : ' app-top-bar--compact'}${areaPage ? ' app-top-bar--area' : ''}" data-top-bar-title="${esc(title)}" data-top-bar-date="${esc(date)}" data-dashboard="${dashboard}" data-area-page="${areaPage}" data-person-id="${esc(personId)}">
     <div class="app-top-content">
       ${
         dashboard
@@ -227,7 +229,7 @@ function renderTopBar({
 
 document.addEventListener('click', (event) => {
   const menu = document.querySelector('#account-menu');
-  if (!menu?.open) return;
+  if (!menu?.open || menu.closest('[data-react-top-bar]')) return;
   const panel = event.target.closest('.account-menu-panel');
   if (panel && event.target.closest('[data-toggle-theme]')) {
     saveAppearance({ ...appearance, mode: appearance.mode === 'dark' ? 'light' : 'dark' });
@@ -242,7 +244,7 @@ document.addEventListener('click', (event) => {
 document.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape' || event.defaultPrevented) return;
   const menu = document.querySelector('#account-menu[open]');
-  if (menu) {
+  if (menu && !menu.closest('[data-react-top-bar]')) {
     menu.open = false;
     menu.querySelector('summary')?.focus();
   }

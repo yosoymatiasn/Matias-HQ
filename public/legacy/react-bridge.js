@@ -41,6 +41,13 @@
   }
 
   window.hqBridge = {
+    getTopBar: readTopBarSnapshot,
+    getThemeLabel: () =>
+      document.documentElement.dataset.theme === 'dark' ? 'Light mode' : 'Dark mode',
+    topBarAction: runTopBarAction,
+    getPortalTabs: readPortalTabsSnapshot,
+    portalTabAction: runPortalTabAction,
+    renamePortalTab: renameSourcePortalTab,
     getSidebar: () => readSidebarSnapshot(sidebarActiveHref),
     toggleSidebarGroup,
     toggleSidebarPin,

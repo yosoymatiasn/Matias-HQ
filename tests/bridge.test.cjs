@@ -638,3 +638,51 @@ test('sidebar commands preserve storage keys and publish failed-save changes', (
   assert.equal(hq.storage.get(stateKey), stored);
   assert.equal(hq.run('sidebarNotices'), 3);
 });
+
+test('tab projections preserve saved route identity and synthetic People tabs', () => {
+  const hq = openFixture();
+  const tabs = hq.run("window.hqBridge.getPortalTabs('sandbox-example')");
+  assert.ok(Object.isFrozen(tabs));
+  assert.ok(Object.isFrozen(tabs.links[0]));
+  assert.equal(tabs.activeId, 'work');
+  assert.equal(tabs.links[1].href, '#sandbox-example/tab/references');
+  hq.location.hash = '#relationships/people';
+  const people = hq.run("window.hqBridge.getPortalTabs('relationships')");
+  assert.equal(people.people, true);
+  assert.equal(people.canRename, false);
+  assert.equal(people.links.find((link) => link.current).title, 'People');
+  hq.location.hash = '#relationships';
+  const overview = hq.run("window.hqBridge.getPortalTabs('relationships')");
+  assert.equal(overview.canRename, false);
+  assert.equal(overview.activeId, 'overview');
+  assert.equal(hq.run("window.hqBridge.getPortalTabs('missing')"), null);
+});
+
+test('React tab rename commands preserve content and reject stale or invalid sources', () => {
+  const hq = openFixture();
+  hq.run(
+    "const tabSource=window.hqBridge.getPortalTabs('sandbox-example');const cardData=JSON.stringify(state.areas[0].cards);",
+  );
+  assert.equal(hq.run("window.hqBridge.renamePortalTab(tabSource,'  ')"), false);
+  assert.equal(hq.run("window.hqBridge.renamePortalTab(tabSource,'Practice')"), true);
+  assert.equal(hq.run('state.areas[0].tabs[0].title'), 'Practice');
+  assert.equal(hq.run('JSON.stringify(state.areas[0].cards)===cardData'), true);
+  const saved = hq.storage.get(stateKey);
+  hq.run("state.restoreId='changed';");
+  assert.equal(hq.run("window.hqBridge.renamePortalTab(tabSource,'Late')"), false);
+  hq.run("window.hqBridge.portalTabAction('add',tabSource)");
+  assert.equal(hq.storage.get(stateKey), saved);
+});
+
+test('top bar commands preserve existing theme storage and reject stale page actions', () => {
+  const hq = openFixture();
+  hq.run(
+    "const topBarSource={ownerId:'missing',personId:''};window.hqBridge.topBarAction('area',topBarSource);",
+  );
+  assert.notEqual(hq.select('#editor').open, true);
+  const before = hq.state().preferences.appearance.mode;
+  hq.run("window.hqBridge.topBarAction('theme',topBarSource);");
+  assert.notEqual(hq.state().preferences.appearance.mode, before);
+  hq.run("window.hqBridge.topBarAction('theme',topBarSource);");
+  assert.equal(hq.state().preferences.appearance.mode, before);
+});
