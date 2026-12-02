@@ -1,3 +1,4 @@
+import type { SettingsRenderer } from './card-settings';
 import type {
   CardSource,
   LinksSnapshot,
@@ -34,6 +35,9 @@ export interface HqBridge {
   getCardHeader(source: CardSource, pinId?: string): CardHeaderSnapshot | null;
   renameCard(source: CardSource, text: string, restoreId?: string): void;
   openCardSettings(source: CardSource, pinId: string | undefined, opener: HTMLElement): void;
+  tryCardSettings(source: CardSource, pinId?: string, opener?: HTMLElement): boolean;
+  attachSettingsRenderer(renderer: SettingsRenderer): () => void;
+  closeCardSettingsView(): void;
   attachTitleEdit(finish: (options: FinishTitleOptions) => void): () => void;
   finishTitleEdit(options?: FinishTitleOptions): void;
   attachRenderer(renderer: LegacyRenderer): () => void;

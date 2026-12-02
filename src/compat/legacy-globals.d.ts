@@ -1,3 +1,4 @@
+import type { CardSettingsSession, SettingsHosts } from '../state/card-settings';
 // Only the classic runtime entry points used by the checked compatibility adapter.
 // Other legacy files are still covered by runtime validators and regression tests.
 import type {
@@ -15,6 +16,11 @@ import type {
 } from '../domain/cards';
 
 declare global {
+  function createCardSettingsSession(
+    source: CardSource,
+    pinId?: string,
+    opener?: HTMLElement,
+  ): { session: CardSettingsSession; hosts: SettingsHosts } | null;
   function cardHeaderData(source: CardSource, pinId?: string): CardHeaderSnapshot | null;
   function renameSourceCard(source: CardSource, text: string, restoreId?: string): void;
   function openSourceCardSettings(

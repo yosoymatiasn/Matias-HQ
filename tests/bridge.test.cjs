@@ -283,3 +283,72 @@ test('settings commands resolve explicit card owners and reject stale pin placem
   );
   assert.equal(hq.select('#editor').open, false);
 });
+
+function settingsFixture(cardId = 'links') {
+  const hq = openFixture();
+  hq.run(`
+    let settingsSession;
+    let settingsUnmounts = 0;
+    const disposeSettings = window.hqBridge.attachSettingsRenderer({
+      mount(hosts, session) { settingsSession = session; },
+      unmount() { settingsUnmounts++; }
+    });
+    window.hqBridge.tryCardSettings({ownerId:'sandbox-example', cardId:${JSON.stringify(cardId)}});
+  `);
+  return hq;
+}
+
+test('settings projections are immutable and board refreshes retain the dialog session', () => {
+  const hq = settingsFixture();
+  const initial = hq.run('settingsSession.initial');
+  assert.ok(Object.isFrozen(initial));
+  assert.ok(Object.isFrozen(initial.colors));
+  assert.ok(Object.isFrozen(initial.colors[0]));
+  const count = hq.run('settingsUnmounts');
+  hq.run(
+    `settingsSession.change('cardView','compact'); settingsSession.change('cardTint','sage');`,
+  );
+  assert.equal(hq.run('settingsUnmounts'), count);
+  assert.equal(hq.state().areas[0].cards.find((c) => c.id === 'links').tint, 'sage');
+  hq.run(`portalEditor('Replacement', '<input>', null);`);
+  assert.ok(hq.run('settingsUnmounts') > count);
+  hq.run(`settingsSession.change('cardTint','rose');`);
+  assert.equal(hq.state().areas[0].cards.find((c) => c.id === 'links').tint, 'sage');
+});
+
+test('settings commands reject invalid values and drafts from a replaced workspace', () => {
+  const hq = settingsFixture();
+  const before = hq.storage.get(stateKey);
+  hq.run(
+    `settingsSession.change('cardWidth','wide'); settingsSession.change('cardTint','bad'); settingsSession.change('cardTab','missing');`,
+  );
+  assert.equal(hq.storage.get(stateKey), before);
+  hq.run(
+    `state.restoreId = 'replacement'; settingsSession.change('cardView','compact'); settingsSession.changeVisual('X',''); settingsSession.setPinned(true);`,
+  );
+  assert.equal(hq.storage.get(stateKey), before);
+  assert.equal(hq.state().areas[0].cards.find((c) => c.id === 'links').appearance, undefined);
+});
+
+test('settings visual commands reuse validation without mutating the opening projection', () => {
+  const hq = settingsFixture();
+  hq.run(`settingsSession.changeVisual('  ★  ', 'missing');`);
+  assert.deepEqual(hq.state().areas[0].cards.find((c) => c.id === 'links').visual, { icon: '★' });
+  assert.equal(hq.run('settingsSession.initial.icon'), '');
+  hq.run(
+    `settingsSession.changeVisual('', ''); settingsSession.close(); settingsSession.changeVisual('stale', '');`,
+  );
+  assert.equal(hq.state().areas[0].cards.find((c) => c.id === 'links').visual, undefined);
+});
+
+test('settings renderer disposal closes the transaction and restores the vanilla fallback', () => {
+  const hq = settingsFixture('notes');
+  hq.run(`settingsSession.change('cardView','compact'); disposeSettings();`);
+  assert.equal(hq.select('#editor').open, false);
+  assert.equal(
+    hq.run(`window.hqBridge.tryCardSettings({ownerId:'sandbox-example',cardId:'notes'})`),
+    false,
+  );
+  hq.run(`settingsSession.change('cardView','');`);
+  assert.equal(hq.state().areas[0].cards.find((c) => c.id === 'notes').appearance, 'compact');
+});

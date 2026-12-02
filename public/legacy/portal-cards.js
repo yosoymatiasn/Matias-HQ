@@ -682,6 +682,7 @@ function portalEditor(
   { headingAction = '', secondaryAction = '', liveSettings = false } = {},
 ) {
   finishLiveCardSettings?.();
+  window.hqBridge?.closeCardSettingsView();
   if (liveSettings) dialog.dataset.liveCardSettings = 'true';
   else delete dialog.dataset.liveCardSettings;
   document.querySelector('#edit-title').textContent = title;
@@ -757,6 +758,7 @@ function liveCardEditor(title, markup, currentOwner, { opener, pinSource, ...act
     finishLiveCardSettings = undefined;
     syncLiveCardWidthNote = undefined;
     delete dialog.dataset.liveCardSettings;
+    window.hqBridge?.closeCardSettingsView();
     if (!dialog.open && opener) {
       (
         findCardSettingsOpener(opener) ??
@@ -810,7 +812,7 @@ function liveCardEditor(title, markup, currentOwner, { opener, pinSource, ...act
     }
     if (changed) refresh();
   };
-  return { editor, apply };
+  return { editor, apply, isCurrent: () => finishLiveCardSettings === finish };
 }
 
 let pressedCardSettingsBackdrop = false;
@@ -883,6 +885,11 @@ function movePortalCard(card, source, target) {
 }
 
 function editPortalCard(portal, card, portalId, pin, opener) {
+  if (
+    card &&
+    window.hqBridge?.tryCardSettings({ ownerId: portalId, cardId: card.id }, pin?.id, opener)
+  )
+    return;
   const person = isPersonPortal(portal);
   const dashboard = portalId === DASHBOARD_PORTAL_ID;
   const items = card && portalCardItems(portal, card);

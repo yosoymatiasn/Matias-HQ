@@ -10,6 +10,10 @@
   const linkSnapshots = new Map();
   /** @type {import('../../src/state/contracts').LegacyRenderer | undefined} */
   let renderer;
+  /** @type {import('../../src/state/card-settings').SettingsRenderer | undefined} */
+  let settingsRenderer;
+  /** @type {import('../../src/state/card-settings').CardSettingsSession | undefined} */
+  let settingsSession;
   /** @type {Map<string, import('../../src/domain/cards').ReadingSnapshot>} */
   const readingSnapshots = new Map();
   const readingLabels = Object.freeze({
@@ -192,6 +196,30 @@
     },
     renameCard: renameSourceCard,
     openCardSettings: openSourceCardSettings,
+    tryCardSettings(source, pinId, opener) {
+      if (!settingsRenderer) return false;
+      const result = createCardSettingsSession(source, pinId, opener);
+      if (!result) return false;
+      settingsSession = result.session;
+      settingsRenderer.mount(result.hosts, result.session);
+      return true;
+    },
+    closeCardSettingsView() {
+      settingsSession = undefined;
+      settingsRenderer?.unmount();
+    },
+    attachSettingsRenderer(next) {
+      settingsSession?.close();
+      settingsRenderer?.unmount();
+      settingsRenderer = next;
+      return () => {
+        if (settingsRenderer !== next) return;
+        settingsSession?.close();
+        next.unmount();
+        settingsRenderer = undefined;
+        settingsSession = undefined;
+      };
+    },
     attachTitleEdit(finish) {
       finishCardTitleEdit();
       titleEdit = finish;

@@ -1,8 +1,13 @@
 import { mountCards } from './compat/mount-cards';
+import { mountSettings } from './compat/mount-settings';
 
 // A temporary comparison/rollback path; this never changes saved preferences.
 const legacyOnly = new URLSearchParams(window.location.search).get('hq-legacy') === '1';
 if (!legacyOnly) {
-  const dispose = mountCards(window.hqBridge);
-  import.meta.hot?.dispose(dispose);
+  const disposeCards = mountCards(window.hqBridge);
+  const disposeSettings = mountSettings(window.hqBridge);
+  import.meta.hot?.dispose(() => {
+    disposeSettings();
+    disposeCards();
+  });
 }
