@@ -892,6 +892,39 @@ function movePortalCard(card, source, target) {
   }
 }
 
+function canMoveCardToArea(owner, ownerId, card) {
+  return Boolean(
+    card &&
+    (ownerId === DASHBOARD_PORTAL_ID ||
+      (card.type === 'music-favorites' && state.areas.includes(owner))),
+  );
+}
+
+// Both settings renderers use the same source move, history repair and focus return.
+function moveCardFromSettings(ownerId, cardId, destinationId, pinId, opener) {
+  const source = portalById(ownerId);
+  const card = source?.cards.find((item) => item.id === cardId);
+  const target = state.areas.find((area) => area.id === destinationId && area !== source);
+  if (!target || !canMoveCardToArea(source, ownerId, card)) return;
+  if (pinId && dashboardCardPin(ownerId, cardId)?.id !== pinId) return;
+  const dashboard = ownerId === DASHBOARD_PORTAL_ID;
+  if (dashboard) moveDashboardCard(card, target);
+  else movePortalCard(card, source, target);
+  // The close event follows render. Keep its focus target current after owner/ID changes.
+  if (pinId && opener && reactCardSettingsOpeners.has(opener))
+    reactCardSettingsOpeners.set(opener, { ownerId: target.id, cardId: card.id, pinId });
+  save();
+  dialog.close();
+  render();
+  const focus = pinId
+    ? [...document.querySelectorAll('.card-options')].find(
+        (button) => button.closest('[data-dashboard-pin]')?.dataset.dashboardPin === pinId,
+      )
+    : document.querySelector('.portal-card-footer .portal-add-card');
+  focus?.focus({ preventScroll: true });
+  if (!dashboard && storageOK) toast(`Moved to ${target.name}.`);
+}
+
 function editPortalCard(portal, card, portalId, pin, opener) {
   if (
     card &&
@@ -946,8 +979,7 @@ function editPortalCard(portal, card, portalId, pin, opener) {
       )
       .join('')}
   </fieldset>`;
-  const canMove =
-    card && (dashboard || (card.type === 'music-favorites' && state.areas.includes(portal)));
+  const canMove = canMoveCardToArea(portal, portalId, card);
   const destinations = canMove ? state.areas.filter((area) => area !== portal) : [];
   const destination = destinations.length
     ? `<div class="card-move">
@@ -1212,22 +1244,7 @@ function editPortalCard(portal, card, portalId, pin, opener) {
       move.disabled = !select.value;
     });
     move.addEventListener('click', () => {
-      const current = currentCard();
-      const source = portalById(portalId);
-      const target = state.areas.find((area) => area.id === select.value && area !== source);
-      if (!current || !target) return;
-      if (dashboard) moveDashboardCard(current, target);
-      else movePortalCard(current, source, target);
-      save();
-      dialog.close();
-      render();
-      const focus = pin
-        ? [...document.querySelectorAll('.card-options')].find(
-            (button) => button.closest('[data-dashboard-pin]')?.dataset.dashboardPin === pin.id,
-          )
-        : document.querySelector('.portal-card-footer .portal-add-card');
-      focus?.focus({ preventScroll: true });
-      if (!dashboard && storageOK) toast(`Moved to ${target.name}.`);
+      moveCardFromSettings(portalId, card.id, select.value, pin?.id, opener);
     });
   }
   dialog

@@ -31,78 +31,78 @@ export function CardSettings({
   return (
     <>
       <div className="card-editor-fields card-settings-fields">
-        <div className="card-settings-group">
-          <section className="card-display-settings" aria-labelledby="card-display-title">
-            <h3 id="card-display-title">Display</h3>
-            <div className="card-display-choices">
-              {initial.kind !== 'reading' && (
-                <ChoiceField
-                  name="cardView"
-                  label="View"
-                  options={[
-                    { value: '', label: 'Standard' },
-                    { value: 'compact', label: 'Compact' },
-                  ]}
-                  value={initial.compact ? 'compact' : ''}
-                  onChange={(value) => {
-                    setCompact(value === 'compact');
-                    session.change('cardView', value);
-                  }}
-                />
-              )}
-              {initial.kind === 'links' && (
-                <ChoiceField
-                  name="linkLayout"
-                  label="Link layout"
-                  options={[
-                    { value: 'list', label: 'List' },
-                    { value: 'grid', label: 'Tiles' },
-                  ]}
-                  value={initial.layout}
-                  onChange={(value) => session.change('linkLayout', value)}
-                />
-              )}
-              <ChoiceField
-                name="cardWidth"
-                label="Width"
-                width
-                note={widthNote}
-                options={[
-                  { value: 'half', label: 'Half' },
-                  { value: 'full', label: 'Full' },
-                  ...(initial.kind === 'reading' ? [{ value: 'wide', label: 'Wide' }] : []),
-                ]}
-                value={initial.width}
-                onChange={(value) => session.change('cardWidth', value)}
-              />
-            </div>
-          </section>
-          {initial.kind !== 'reading' && (
-            <div data-compact-card-actions hidden={!compact}>
-              {initial.addLink && (
-                <button
-                  type="button"
-                  className="card-settings-action"
-                  data-add-compact-item
-                  aria-haspopup="dialog"
-                  onClick={() => session.addLink()}
-                >
-                  <span>Add link</span>
-                  <span aria-hidden="true">›</span>
-                </button>
-              )}
-              <label>
-                Title
-                <input
-                  ref={title}
-                  name="compactCardTitle"
-                  maxLength={250}
-                  defaultValue={initial.title}
-                />
-              </label>
-            </div>
-          )}
-        </div>
+        {(initial.compactAvailable || initial.widthOptions.length > 0) && (
+          <div className="card-settings-group">
+            <section className="card-display-settings" aria-labelledby="card-display-title">
+              <h3 id="card-display-title">Display</h3>
+              <div className="card-display-choices">
+                {initial.compactAvailable && (
+                  <ChoiceField
+                    name="cardView"
+                    label="View"
+                    options={[
+                      { value: '', label: 'Standard' },
+                      { value: 'compact', label: 'Compact' },
+                    ]}
+                    value={initial.compact ? 'compact' : ''}
+                    onChange={(value) => {
+                      setCompact(value === 'compact');
+                      session.change('cardView', value);
+                    }}
+                  />
+                )}
+                {initial.kind === 'links' && (
+                  <ChoiceField
+                    name="linkLayout"
+                    label="Link layout"
+                    options={[
+                      { value: 'list', label: 'List' },
+                      { value: 'grid', label: 'Tiles' },
+                    ]}
+                    value={initial.layout}
+                    onChange={(value) => session.change('linkLayout', value)}
+                  />
+                )}
+                {initial.widthOptions.length > 0 && (
+                  <ChoiceField
+                    name="cardWidth"
+                    label="Width"
+                    width
+                    note={widthNote}
+                    options={initial.widthOptions}
+                    value={initial.width}
+                    onChange={(value) => session.change('cardWidth', value)}
+                  />
+                )}
+              </div>
+            </section>
+            {initial.compactAvailable && (
+              <div data-compact-card-actions hidden={!compact}>
+                {initial.addLink && (
+                  <button
+                    type="button"
+                    className="card-settings-action"
+                    data-add-compact-item
+                    aria-haspopup="dialog"
+                    onClick={() => session.addLink()}
+                  >
+                    <span>Add link</span>
+                    <span aria-hidden="true">›</span>
+                  </button>
+                )}
+                <label>
+                  Title
+                  <input
+                    ref={title}
+                    name="compactCardTitle"
+                    maxLength={250}
+                    defaultValue={initial.title}
+                  />
+                </label>
+              </div>
+            )}
+          </div>
+        )}
         {initial.kind === 'reading' && (
           <div className="card-settings-group">
             <button

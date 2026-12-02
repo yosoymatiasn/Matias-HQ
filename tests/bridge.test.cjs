@@ -408,3 +408,76 @@ test('scheduled routine header variants retain source links and explicit editor 
   hq.run(`window.hqBridge.openRoutineSchedule(${source});`);
   assert.equal(hq.select('#edit-title').textContent, 'Morning on Dashboard');
 });
+
+test('Task and Favorites settings expose only their supported controls and commands', () => {
+  const tasks = settingsFixture('tasks');
+  assert.equal(tasks.run('settingsSession.initial.compactAvailable'), false);
+  assert.equal(tasks.run('settingsSession.initial.widthOptions.length'), 2);
+  assert.equal(tasks.run('settingsSession.initial.destinations.length'), 0);
+  const before = tasks.storage.get(stateKey);
+  tasks.run(`settingsSession.change('cardView','compact');settingsSession.move('spanish');`);
+  assert.equal(tasks.storage.get(stateKey), before);
+  const favorites = settingsFixture('favorites');
+  assert.equal(favorites.run('settingsSession.initial.compactAvailable'), false);
+  assert.equal(favorites.run('settingsSession.initial.widthOptions.length'), 0);
+  assert.equal(
+    favorites.run(`settingsSession.initial.destinations.some(o=>o.value==='spanish')`),
+    true,
+  );
+  const saved = favorites.storage.get(stateKey);
+  favorites.run(
+    `settingsSession.change('cardWidth','half');settingsSession.close();settingsSession.move('spanish');`,
+  );
+  assert.equal(favorites.storage.get(stateKey), saved);
+});
+
+test('Favorites settings moves preserve tracks and pin identity through ID collisions', () => {
+  const hq = settingsFixture('favorites');
+  hq.run(`
+    const favorite = state.areas[0].cards.find(c=>c.id==='favorites');
+    const tracksBefore = JSON.stringify(favorite.items);
+    state.areas[1].cards.push({...favorite,items:[],title:'Existing destination'});
+    state.dashboard.cards.push({id:'favorite-pin',type:'pinned',areaId:'sandbox-example',cardId:favorite.id});
+    state.areas[0].slots={4:[{id:favorite.id,start:0,row:1}],2:[{id:favorite.id,start:0,row:1}]};
+    settingsSession.move('sandbox-example');
+  `);
+  assert.equal(hq.run(`favorite.id`), 'favorites');
+  hq.run(`settingsSession.move('spanish');`);
+  assert.equal(hq.run('state.areas[0].cards.includes(favorite)'), false);
+  assert.notEqual(hq.run('favorite.id'), 'favorites');
+  assert.equal(hq.run('JSON.stringify(favorite.items)'), hq.run('tracksBefore'));
+  const pin = hq.state().dashboard.cards.find((c) => c.id === 'favorite-pin');
+  assert.equal(pin.areaId, 'spanish');
+  assert.equal(pin.cardId, hq.run('favorite.id'));
+  assert.deepEqual(hq.state().areas[0].slots, { 4: [], 2: [] });
+  assert.equal(hq.run('favorite.tabId'), undefined);
+  hq.run(`settingsSession.change('cardTint','rose');`);
+  assert.equal(hq.run('favorite.tint'), undefined);
+});
+
+test('Dashboard Task settings moves preserve Focus identity and completion History', () => {
+  const hq = settingsFixture('tasks');
+  hq.run(`
+    createTodayTask();
+    onEdit({taskText:{value:'Moved task from settings'},taskList:{value:''}});
+    const dashboardTaskCard = state.dashboard.cards.find(c=>c.type==='tasks');
+    const movedTask = dashboardTaskCard.items[0];
+    const taskKeyBefore = movedTask.taskKey;
+    const priority = todayPlan().priorities.find(p=>p.text==='Moved task from settings');
+    state.areas[0].cards.push({...makePortalCard('tasks','ID collision'),id:dashboardTaskCard.id});
+    setTaskDone('area-task',DASHBOARD_PORTAL_ID,dashboardTaskCard.id,movedTask,true);
+    window.hqBridge.tryCardSettings({ownerId:DASHBOARD_PORTAL_ID,cardId:dashboardTaskCard.id});
+    settingsSession.move('sandbox-example');
+  `);
+  assert.equal(hq.run('resolveTodayTask(priority.source).task === movedTask'), true);
+  assert.equal(hq.run('movedTask.taskKey'), hq.run('taskKeyBefore'));
+  assert.equal(hq.run('movedTask.done'), true);
+  assert.equal(
+    hq.run(
+      `dailyEntry(day()).tasks.some(t=>t.id===taskLogId('area-task','sandbox-example',dashboardTaskCard.id,movedTask.id))`,
+    ),
+    true,
+  );
+  const reloaded = openHq(hq.storage);
+  assert.equal(reloaded.run(`state.areas[0].cards.find(c=>c.title==='Tasks').items[0].done`), true);
+});

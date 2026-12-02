@@ -133,7 +133,7 @@ test('Gallery header adds to the source from a pin and preserves Compact control
   expect(errors).toEqual([]);
 });
 
-test('Favorites and Upcoming header titles retain native settings and source identity', async ({
+test('Favorites and Upcoming header titles retain settings and source identity', async ({
   page,
 }) => {
   await page.goto('/#sandbox-example');

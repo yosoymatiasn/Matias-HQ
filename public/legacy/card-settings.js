@@ -4,7 +4,11 @@ function createCardSettingsSession(source, pinId, opener) {
   const owner = portalById(ownerId);
   const card = owner?.cards.find((item) => item.id === source.cardId);
   const pin = pinId ? dashboardCardPin(ownerId, source.cardId) : undefined;
-  if (!card || !['notes', 'links', 'reading'].includes(card.type) || (pinId && pin?.id !== pinId))
+  if (
+    !card ||
+    !['notes', 'links', 'reading', 'tasks', 'music-favorites'].includes(card.type) ||
+    (pinId && pin?.id !== pinId)
+  )
     return null;
   const restoreId = state.restoreId;
   const currentCard = () =>
@@ -12,6 +16,7 @@ function createCardSettingsSession(source, pinId, opener) {
       ? portalById(ownerId)?.cards.find((item) => item.id === source.cardId)
       : undefined;
   const dashboard = ownerId === DASHBOARD_PORTAL_ID;
+  const canMove = canMoveCardToArea(owner, ownerId, card);
   const tabs = isPersonPortal(owner) ? [] : portalCardTabs(owner);
   const pinSource = { areaId: ownerId, cardId: card.id };
   const canPin = state.areas.includes(owner);
@@ -22,6 +27,14 @@ function createCardSettingsSession(source, pinId, opener) {
   const initial = Object.freeze({
     kind: card.type,
     title: card.title,
+    compactAvailable: supportsCompactCard(card),
+    widthOptions: Object.freeze(
+      supportsCardWidth(card)
+        ? Object.entries({ ...cardWidths, ...(canSpanColumns(card) ? { wide: 'Wide' } : {}) }).map(
+            ([value, label]) => Object.freeze({ value, label }),
+          )
+        : [],
+    ),
     compact: card.appearance === 'compact',
     addLink: card.type === 'links' && Boolean(portalCardItems(owner, card)?.length),
     width:
@@ -43,7 +56,7 @@ function createCardSettingsSession(source, pinId, opener) {
     ),
     tabs: options(tabs, (tab) => tab.title),
     destinations: options(
-      dashboard ? state.areas.filter((area) => area !== owner) : [],
+      canMove ? state.areas.filter((area) => area !== owner) : [],
       (area) => area.name,
     ),
     media: options(state.media ?? [], (photo, index) => photo.title || `Photo ${index + 1}`),
@@ -111,16 +124,8 @@ function createCardSettingsSession(source, pinId, opener) {
       if (pin && !pinned) dialog.close();
     },
     move(destination) {
-      const current = activeCard();
-      const target = state.areas.find((area) => area.id === destination);
-      if (!current || !dashboard || !target) return;
-      moveDashboardCard(current, target);
-      save();
-      dialog.close();
-      render();
-      document
-        .querySelector('.portal-card-footer .portal-add-card')
-        ?.focus({ preventScroll: true });
+      if (!activeCard()) return;
+      moveCardFromSettings(ownerId, card.id, destination, pinId, opener);
     },
     async remove() {
       if (!activeCard() || pin) return;

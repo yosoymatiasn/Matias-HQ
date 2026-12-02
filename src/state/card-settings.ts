@@ -7,7 +7,9 @@ export type CardSetting =
   'cardView' | 'compactCardTitle' | 'cardTint' | 'cardWidth' | 'linkLayout' | 'cardTab';
 export interface CardSettingsSession {
   readonly initial: Readonly<{
-    kind: 'notes' | 'links' | 'reading';
+    kind: 'notes' | 'links' | 'reading' | 'tasks' | 'music-favorites';
+    compactAvailable: boolean;
+    widthOptions: readonly SettingsOption[];
     title: string;
     compact: boolean;
     addLink: boolean;
