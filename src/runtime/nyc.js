@@ -729,6 +729,10 @@ export function renderNycResults() {
 }
 export function refreshNycResults() {
   if (sandboxPreview?.group === 'Modules') return render();
+  if (window.hqBridge?.refreshNycPage()) {
+    refreshPortalLayout();
+    return;
+  }
   window.hqBridge?.beforeNycRender();
   document.querySelector('#nyc-results').innerHTML = renderNycResults();
   window.hqBridge?.afterNycRender();

@@ -1,3 +1,5 @@
+import { projectNycPage } from './nyc-page.js';
+import { NYC_ROUTE } from './nyc.js';
 import { dashboardClockLabel, dashboardDateLabel } from './account.js';
 import { day, edit, state } from './app.js';
 import { projectCardBoard } from './card-board.js';
@@ -11,17 +13,18 @@ import { dashboardGreetingView } from '../domain/dashboard-greeting';
 
 /** @returns {import('../state/page-view').PageView | null} */
 export function projectPageView(context) {
-  if (context.nyc) return null;
   const now = new Date(),
     date = dashboardDateLabel(now);
   const directory = context.id === RELATIONSHIPS_ID && isPeopleDirectoryRoute();
-  const ownerId = context.home
-    ? DASHBOARD_PORTAL_ID
-    : context.personId
-      ? personURL(context.personId)
-      : context.id;
-  const board = directory ? null : projectCardBoard(ownerId, now);
-  if (!directory && !board) return null;
+  const ownerId = context.nyc
+    ? NYC_ROUTE
+    : context.home
+      ? DASHBOARD_PORTAL_ID
+      : context.personId
+        ? personURL(context.personId)
+        : context.id;
+  const board = directory || context.nyc ? null : projectCardBoard(ownerId, now);
+  if (!directory && !context.nyc && !board) return null;
   const person = currentPerson();
   const people =
     directory || (person && (person.birthday || person.obsidian))
@@ -53,6 +56,7 @@ export function projectPageView(context) {
           summary: '',
         })
       : undefined,
+    nyc: context.nyc ? projectNycPage(now) : undefined,
     hero: context.home
       ? Object.freeze({
           greeting: dashboardGreetingView(now),
@@ -72,6 +76,10 @@ export function projectPageView(context) {
 /** @type {import('../state/contracts').HqBridge['openPageEditor']} */
 export function openPageEditor(target, action, opener) {
   if (target.restoreId !== state.restoreId || target.route !== location.hash) return;
-  if (action === 'new-card' || action === 'new-area')
+  if (
+    action === 'new-card' ||
+    action === 'new-area' ||
+    ((action === 'nyc' || action === 'new-nyc-category') && location.hash === NYC_ROUTE)
+  )
     edit(action, undefined, undefined, undefined, opener);
 }

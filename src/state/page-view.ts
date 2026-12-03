@@ -11,6 +11,7 @@ export interface PageContext {
   readonly title?: string;
   readonly areaPage: boolean;
 }
+export type PageEditorAction = 'new-card' | 'new-area' | 'nyc' | 'new-nyc-category';
 export interface PageTarget {
   readonly route: string;
   readonly restoreId?: string;
@@ -26,6 +27,7 @@ export interface PageView {
   readonly topBar: TopBarSnapshot;
   readonly dashboardHeader?: DashboardHeaderView;
   readonly hero?: DashboardHeroView;
+  readonly nyc?: import('./nyc-view').NycPageView;
   readonly tabs: PortalTabsSnapshot | null;
   readonly people?: PeopleViewTarget;
   readonly board: CardBoardView | null;

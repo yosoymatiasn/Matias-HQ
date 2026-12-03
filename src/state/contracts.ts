@@ -84,9 +84,11 @@ export interface HqBridge {
   attachPageRenderer(renderer: import('./page-view').PageRenderer): () => void;
   openPageEditor(
     target: import('./page-view').PageTarget,
-    action: 'new-card' | 'new-area',
+    action: import('./page-view').PageEditorAction,
     opener: HTMLElement,
   ): void;
+  attachNycPage(update: (view: import('./nyc-view').NycPageView) => void): () => void;
+  refreshNycPage(): boolean;
   attachDashboardHero(
     host: HTMLElement,
     update: (patch: import('./page-view').DashboardHeroPatch) => void,

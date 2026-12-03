@@ -24,6 +24,10 @@ test('Task Notes preserve autofocus, multiline drafts, trim, immediate updates, 
   await open(page);
   await expect(input(page)).toBeFocused();
   await expect(input(page)).toHaveAttribute('maxlength', '5000');
+  // Native dialog close is queued; visibility/focus can settle before its save handler.
+  await page.evaluate(
+    "taskNotesDialog.addEventListener('close', () => globalThis.notesClosedForTest = true, { once: true })",
+  );
   await input(page).fill('  First line\nSecond <line> & text  ');
   expect(await page.evaluate("state.areas[0].tasks.find(t=>t.id==='submit').notes")).toBe(
     'First line\nSecond <line> & text',
@@ -31,6 +35,7 @@ test('Task Notes preserve autofocus, multiline drafts, trim, immediate updates, 
   await page.keyboard.press('Escape');
   await expect(notes(page)).not.toBeVisible();
   await expect(page.locator('[data-music-action=notes]')).toBeFocused();
+  await expect.poll(() => page.evaluate('globalThis.notesClosedForTest')).toBe(true);
   expect(
     await page.evaluate(
       "JSON.parse(localStorage.getItem('personal-hq-v1')).areas[0].tasks.find(t=>t.id==='submit').notes",

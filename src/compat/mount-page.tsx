@@ -1,3 +1,4 @@
+import { nycPageFocusSelector } from './nyc-focus';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import type { CardDraft } from '../features/boards/CardBoard';
@@ -10,6 +11,7 @@ import { captureBoardDrafts, restoreBoardDrafts } from './card-board-drafts';
 export function mountPage(bridge: HqBridge) {
   const main = document.querySelector<HTMLElement>('#main')!;
   let root: Root | undefined;
+  let previousArchiveOpen = false;
   let currentView: PageView | undefined;
   let previousDisclosures: { owner: string; drafts: Map<string, CardDraft> } | undefined;
   const detach = bridge.attachPageRenderer({
@@ -33,15 +35,27 @@ export function mountPage(bridge: HqBridge) {
             });
         }
       }
+      const archiveOpen =
+        main.querySelector<HTMLDetailsElement>('[data-nyc-archive]')?.open ??
+        (currentView?.nyc ? previousArchiveOpen : false);
+      const nycFocus = view.nyc ? nycPageFocusSelector(main) : undefined;
       currentView = view;
       main.dataset.reactPage = '';
       root = createRoot(main);
-      flushSync(() => root!.render(<AppPage bridge={bridge} view={view} drafts={drafts} />));
+      flushSync(() =>
+        root!.render(
+          <AppPage bridge={bridge} view={view} drafts={drafts} archiveOpen={archiveOpen} />,
+        ),
+      );
       const nextBoard = main.querySelector<HTMLElement>('[data-react-card-board]');
       if (saved && nextBoard) restoreBoardDrafts(nextBoard, saved);
+      if (nycFocus) main.querySelector<HTMLElement>(nycFocus)?.focus({ preventScroll: true });
     },
     unmount() {
       if (!root) return;
+      previousArchiveOpen =
+        currentView?.target.route === location.hash &&
+        (main.querySelector<HTMLDetailsElement>('[data-nyc-archive]')?.open ?? false);
       const board = main.querySelector<HTMLElement>('[data-react-card-board]');
       previousDisclosures =
         board && currentView?.board
@@ -59,7 +73,12 @@ export function mountPage(bridge: HqBridge) {
     const board = main.querySelector<HTMLElement>('[data-react-card-board]');
     const saved = board ? captureBoardDrafts(board) : undefined;
     const view = currentView;
+    const archiveOpen = main.querySelector<HTMLDetailsElement>('[data-nyc-archive]')?.open;
+    const nycFocus = view?.nyc ? nycPageFocusSelector(main) : undefined;
     detach();
+    const archive = main.querySelector<HTMLDetailsElement>('[data-nyc-archive]');
+    if (archive && archiveOpen !== undefined) archive.open = archiveOpen;
+    if (nycFocus) main.querySelector<HTMLElement>(nycFocus)?.focus({ preventScroll: true });
     const restored = main.querySelector<HTMLElement>('.portal-grid[data-reorder-portal]');
     if (
       !saved ||

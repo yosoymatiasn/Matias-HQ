@@ -34,3 +34,14 @@ export type NycViewSnapshot =
   | Readonly<{ kind: 'upcoming'; range: string; rows: readonly NycUpcomingRow[] }>;
 export type NycViewAction =
   'filter' | 'range' | 'collapse' | 'settings' | 'add' | 'star' | 'edit' | 'restore';
+
+/** Whole-page layout projection; entries and commands stay in the existing shared views. */
+export interface NycPageView {
+  readonly target: import('./page-view').PageTarget;
+  readonly filters: NycViewTarget;
+  readonly upcoming: NycViewTarget;
+  readonly archive: NycViewTarget;
+  readonly categories: readonly NycViewTarget[];
+  readonly empty: boolean;
+  readonly spacing: string;
+}

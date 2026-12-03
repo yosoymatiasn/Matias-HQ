@@ -16,7 +16,7 @@ test('main React pages navigate without invoking legacy page or card markup', as
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.evaluate(
-    `for (const name of ['renderDashboard', 'renderDashboardBoard', 'renderPortal', 'renderPortalCardGrid', 'renderPersonProfile', 'renderPeopleDirectory', 'renderTopBar', 'portalCardMarkup']) globalThis[name] = () => { throw new Error('Unexpected legacy renderer: ' + name); }`,
+    `for (const name of ['renderDashboard', 'renderDashboardBoard', 'renderPortal', 'renderPortalCardGrid', 'renderPersonProfile', 'renderPeopleDirectory', 'renderTopBar', 'portalCardMarkup', 'renderNyc', 'renderNycResults', 'nycSection']) globalThis[name] = () => { throw new Error('Unexpected legacy renderer: ' + name); }`,
   );
   for (const route of [
     'sandbox-example',
@@ -24,6 +24,7 @@ test('main React pages navigate without invoking legacy page or card markup', as
     'relationships/person/sample-person',
     'relationships/people',
     'pinboard',
+    'around-nyc',
     'home',
   ]) {
     await page.evaluate((route) => {
@@ -80,7 +81,7 @@ test('greeting emphasis and clothing note update inside the live React hero with
   await expect(page.locator('[data-weather-note]')).toBeHidden();
   expect(await page.evaluate("localStorage.getItem('personal-hq-v1')")).toBe(before);
 });
-test('React page ownership cleans up across retained NYC and Sandbox pages and rejects stale page commands', async ({
+test('React page ownership cleans up across NYC and retained Sandbox pages and rejects stale page commands', async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -112,9 +113,7 @@ test('React page ownership cleans up across retained NYC and Sandbox pages and r
                 ? 'Relationships · Matias HQ'
                 : 'Creative practice · Matias HQ',
       );
-    await expect(page.locator('#main[data-react-page]')).toHaveCount(
-      ['around-nyc', 'sandbox'].includes(route) ? 0 : 1,
-    );
+    await expect(page.locator('#main[data-react-page]')).toHaveCount(route === 'sandbox' ? 0 : 1);
   }
   await page.evaluate(() => {
     location.hash = 'pinboard';

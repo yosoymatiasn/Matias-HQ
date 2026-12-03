@@ -1,4 +1,5 @@
 // @ts-check
+import { projectNycPage } from './nyc-page.js';
 import { projectPageView, openPageEditor } from './page-view.js';
 import { render } from './app.js';
 import { refreshPortalLayout } from './card-layout.js';
@@ -299,6 +300,9 @@ export function initializeReactBridgeModule() {
     }
     /** @type {import('../state/page-view').PageRenderer | undefined} */
     let pageRenderer;
+    /** @type {((view: import('../state/nyc-view').NycPageView) => void) | undefined} */
+    let nycPageUpdate;
+
     /** @type {WeakMap<Element, (patch: import('../state/page-view').DashboardHeroPatch) => void>} */
     const dashboardHeroListeners = new WeakMap();
     /** @type {WeakMap<HTMLElement,(patch:import('../state/dashboard-header').DashboardHeaderPatch)=>void>} */
@@ -618,6 +622,18 @@ export function initializeReactBridgeModule() {
         };
       },
       openPageEditor,
+      attachNycPage(update) {
+        nycPageUpdate = update;
+        return () => {
+          if (nycPageUpdate === update) nycPageUpdate = undefined;
+        };
+      },
+      refreshNycPage() {
+        if (!nycPageUpdate) return false;
+        nycViewSnapshots.clear();
+        nycPageUpdate(projectNycPage());
+        return true;
+      },
       attachDashboardHero(host, update) {
         dashboardHeroListeners.set(host, update);
         return () => {

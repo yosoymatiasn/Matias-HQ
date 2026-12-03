@@ -3,11 +3,15 @@ import type { PageTarget } from '../../state/page-view';
 export function AddCardTile({
   bridge,
   target,
-  dashboard,
+  dashboard = false,
+  action = 'new-card',
+  label = 'Add card',
 }: {
   bridge: HqBridge;
   target: PageTarget;
-  dashboard: boolean;
+  dashboard?: boolean;
+  action?: 'new-card' | 'new-nyc-category';
+  label?: string;
 }) {
   return (
     <div className="portal-card-footer">
@@ -15,14 +19,14 @@ export function AddCardTile({
         type="button"
         className="panel portal-add-card"
         id={dashboard ? 'dashboard-add-card' : undefined}
-        data-edit="new-card"
+        data-edit={action}
         aria-haspopup="dialog"
         onClick={(event) => {
           event.stopPropagation();
-          bridge.openPageEditor(target, 'new-card', event.currentTarget);
+          bridge.openPageEditor(target, action, event.currentTarget);
         }}
       >
-        <span aria-hidden="true">+</span> Add card
+        <span aria-hidden="true">+</span> {label}
       </button>
     </div>
   );

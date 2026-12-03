@@ -1,3 +1,4 @@
+import { NycPage } from '../features/nyc/NycPage';
 import type { HqBridge } from '../state/contracts';
 import type { PageView } from '../state/page-view';
 import type { CardDraft } from '../features/boards/CardBoard';
@@ -12,10 +13,12 @@ export function AppPage({
   bridge,
   view,
   drafts,
+  archiveOpen,
 }: {
   bridge: HqBridge;
   view: PageView;
   drafts: ReadonlyMap<string, CardDraft>;
+  archiveOpen: boolean;
 }) {
   const { topBar } = view;
   return (
@@ -31,6 +34,7 @@ export function AppPage({
       >
         <TopBar bridge={bridge} data={topBar} dashboardView={view.dashboardHeader} />
       </header>
+      {view.nyc && <NycPage bridge={bridge} initial={view.nyc} initialArchiveOpen={archiveOpen} />}
       {view.hero && <DashboardHero bridge={bridge} initial={view.hero} target={view.target} />}
       {view.tabs && (
         <div className="portal-tab-bar" data-portal-tabs={view.tabs.ownerId} data-react-tabs="">
