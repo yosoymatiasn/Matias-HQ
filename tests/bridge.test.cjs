@@ -2199,3 +2199,112 @@ test('Media Library disposal invalidates its session and retains the native fall
   assert.match(hq.select('#fields').innerHTML, /data-media-upload/);
   assert.match(hq.select('#fields').innerHTML, /In use/);
 });
+
+function openAvatarFixture() {
+  const { mediaLibraryFixture } = require('./helpers/fixtures.cjs');
+  const fixture = mediaLibraryFixture();
+  fixture.profile.avatar = { mediaId: 'avatar-media', x: 25, y: 75, zoom: 150 };
+  const hq = openHq(new Map([[stateKey, JSON.stringify(fixture)]]));
+  hq.run(
+    'let avatarSession;const disposeAvatar=window.hqBridge.attachAvatarEditorRenderer({mount(host,session){avatarSession=session;return ()=>false},unmount(){}});editProfileAvatar(state.profile);',
+  );
+  return hq;
+}
+test('Avatar opening choices and crops are immutable copies with literal and fallback labels', () => {
+  const hq = openAvatarFixture();
+  const opening = hq.run('avatarSession.opening');
+  assert.equal(opening.current, 1);
+  assert.equal(opening.crop.zoom, 150);
+  assert.equal(opening.photos[4].label, 'Unused <photo> & more');
+  assert.equal(opening.photos[5].label, 'Photo 6');
+  for (const value of [
+    opening,
+    opening.photos,
+    opening.photos[0],
+    opening.crop,
+    opening.defaultCrop,
+  ])
+    assert.ok(Object.isFrozen(value));
+  assert.equal(
+    hq.run('Object.isFrozen(state.profile.avatar)||Object.isFrozen(state.media[0])'),
+    false,
+  );
+  hq.run('state.profile.avatar.x=90;state.media[1].title="Changed"');
+  assert.equal(opening.crop.x, 25);
+  assert.equal(opening.photos[1].label, 'avatar-media');
+});
+test('Avatar initial and missing-photo openings use the centered default without deleting stored data', () => {
+  for (const change of ['delete state.profile.avatar', 'state.media=[]']) {
+    const hq = openAvatarFixture();
+    hq.run(change);
+    const before = JSON.stringify(hq.state());
+    hq.run('editProfileAvatar(state.profile)');
+    assert.equal(hq.run('avatarSession.opening.current'), -1);
+    assert.equal(hq.run('avatarSession.opening.crop.zoom'), 100);
+    assert.equal(hq.run('avatarSession.opening.crop.x'), 50);
+    assert.equal(JSON.stringify(hq.state()), before);
+  }
+});
+test('Avatar commits resolve stable media IDs after cross-tab replacement/reorder and copy the crop', () => {
+  const hq = openAvatarFixture();
+  hq.run(
+    "state=structuredClone(state);state.media.reverse();const cropDraft={x:14,y:86,zoom:175};const avatarSaved=avatarSession.commit({mediaId:'unused-media',crop:cropDraft});cropDraft.x=99;",
+  );
+  assert.equal(hq.run('avatarSaved'), true);
+  assert.deepEqual(hq.state().profile.avatar, { mediaId: 'unused-media', x: 14, y: 86, zoom: 175 });
+  assert.equal(hq.run('avatarSession.commit({crop:avatarSession.opening.defaultCrop})'), false);
+});
+test('Avatar rejects unavailable or unopened media and invalid crops before writing, then permits retry', () => {
+  const hq = openAvatarFixture();
+  hq.run(
+    "state.media=state.media.filter(p=>p.id!=='unused-media');state.media.push({id:'new-media',image:'data:image/jpeg;base64,AAAA',title:'New'});",
+  );
+  const before = JSON.stringify(hq.state());
+  for (const draft of [
+    { mediaId: 'unused-media', crop: { x: 50, y: 50, zoom: 100 } },
+    { mediaId: 'new-media', crop: { x: 50, y: 50, zoom: 100 } },
+    { mediaId: 'avatar-media', crop: { x: -1, y: 50, zoom: 100 } },
+    { mediaId: 'avatar-media', crop: { x: 50, y: 50, zoom: 301 } },
+    { mediaId: 'avatar-media', crop: { x: 50.5, y: 50, zoom: 100 } },
+  ])
+    assert.equal(hq.run(`avatarSession.commit(${JSON.stringify(draft)})`), false);
+  assert.equal(JSON.stringify(hq.state()), before);
+  assert.equal(hq.run('avatarSession.commit({crop:avatarSession.opening.defaultCrop})'), true);
+  assert.equal(hq.state().profile.avatar, undefined);
+  assert.equal(hq.state().media.length, 6);
+});
+test('Avatar closed, replaced, restored and disposed sessions reject late writes', () => {
+  for (const change of [
+    'dialog.close()',
+    "portalEditor('Replacement','',null)",
+    "state.restoreId='new'",
+    'disposeAvatar()',
+    'avatarSession.invalidate()',
+  ]) {
+    const hq = openAvatarFixture();
+    hq.run('const staleAvatar=avatarSession');
+    hq.run(change);
+    const before = JSON.stringify(hq.state());
+    assert.equal(
+      hq.run("staleAvatar.commit({mediaId:'unused-media',crop:{x:50,y:50,zoom:100}})"),
+      false,
+    );
+    assert.equal(JSON.stringify(hq.state()), before);
+  }
+});
+test('Avatar renderer disposal restores native saving and initial clearing with unchanged media', () => {
+  const hq = openAvatarFixture();
+  hq.run('disposeAvatar();editProfileAvatar(state.profile)');
+  assert.match(hq.select('#fields').innerHTML, /name="avatarChoice"/);
+  hq.submitEditor({ avatarChoice: '4', avatarX: '10', avatarY: '90', avatarZoom: '200' });
+  assert.deepEqual(JSON.parse(hq.storage.get(stateKey)).profile.avatar, {
+    mediaId: 'unused-media',
+    x: 10,
+    y: 90,
+    zoom: 200,
+  });
+  hq.run('editProfileAvatar(state.profile)');
+  hq.submitEditor({ avatarChoice: '-1', avatarX: '50', avatarY: '50', avatarZoom: '100' });
+  assert.equal(hq.state().profile.avatar, undefined);
+  assert.equal(hq.state().media.length, 6);
+});

@@ -80,6 +80,15 @@
     readingDialogSession = undefined;
     readingDialogRenderer?.unmount();
   }
+  /** @type {import('../../src/state/avatar-editor').AvatarEditorRenderer | undefined} */
+  let avatarEditorRenderer;
+  /** @type {import('../../src/state/avatar-editor').AvatarEditorSession | undefined} */
+  let avatarEditorSession;
+  function closeAvatarEditorView() {
+    avatarEditorSession?.invalidate();
+    avatarEditorSession = undefined;
+    avatarEditorRenderer?.unmount();
+  }
   /** @type {import('../../src/state/media-library').MediaLibraryRenderer | undefined} */
   let mediaLibraryRenderer;
   /** @type {import('../../src/state/media-library').MediaLibrarySession | undefined} */
@@ -246,6 +255,23 @@
         readingDialogSession?.close();
         closeReadingDialogView();
         readingDialogRenderer = undefined;
+      };
+    },
+    tryAvatarEditor() {
+      if (!avatarEditorRenderer) return false;
+      avatarEditorSession = createAvatarEditorSession(avatarEditorRenderer);
+      return true;
+    },
+    closeAvatarEditorView,
+    attachAvatarEditorRenderer(next) {
+      avatarEditorSession?.close();
+      closeAvatarEditorView();
+      avatarEditorRenderer = next;
+      return () => {
+        if (avatarEditorRenderer !== next) return;
+        avatarEditorSession?.close();
+        closeAvatarEditorView();
+        avatarEditorRenderer = undefined;
       };
     },
     tryMediaLibrary() {

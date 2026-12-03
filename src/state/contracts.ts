@@ -128,6 +128,9 @@ export interface HqBridge {
   attachReadingDialogRenderer(
     renderer: import('./reading-dialog').ReadingDialogRenderer,
   ): () => void;
+  tryAvatarEditor(): boolean;
+  closeAvatarEditorView(): void;
+  attachAvatarEditorRenderer(renderer: import('./avatar-editor').AvatarEditorRenderer): () => void;
   tryMediaLibrary(): boolean;
   closeMediaLibraryView(): void;
   attachMediaLibraryRenderer(renderer: import('./media-library').MediaLibraryRenderer): () => void;

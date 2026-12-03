@@ -199,6 +199,7 @@ function profileAvatarMarkup(photo, crop) {
 }
 
 function editProfileAvatar(profile) {
+  if (window.hqBridge?.tryAvatarEditor()) return;
   const choices = state.media ?? [];
   const current = choices.findIndex((photo) => photo.id === profile.avatar?.mediaId);
   const crop = current < 0 ? defaultAvatarCrop : profile.avatar;
@@ -230,16 +231,7 @@ function editProfileAvatar(profile) {
     ${choices.length ? '' : '<p class="empty">Upload a photo to the Media Library to use it here.</p>'}`,
     (fields) => {
       const choice = choices[Number(fields.avatarChoice.value)];
-      if (!choice) {
-        delete state.profile.avatar;
-        return;
-      }
-      const avatar = { mediaId: choice.id, ...readCrop(fields) };
-      if (!profileAvatarPhoto(state.profile, avatar)) {
-        toast('This photo is no longer available. Choose another photo.');
-        return false;
-      }
-      state.profile.avatar = avatar;
+      return commitProfileAvatar(choice?.id, readCrop(fields));
     },
   );
   const fields = editor.closest('form').elements;
