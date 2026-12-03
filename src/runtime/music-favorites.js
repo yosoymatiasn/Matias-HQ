@@ -1,3 +1,4 @@
+import { comparisonRenderers } from '../compat/rendering-mode';
 import { cacheActionRowProjection } from './action-row.js';
 import { currentPortalId, dialog, state } from './app.js';
 import { dashboardCardPin } from './dashboard.js';
@@ -78,6 +79,7 @@ export function removeMusicFavoriteFromView(card, id, ownerId, pinId, keyboard) 
 }
 /** @type {typeof import('../compat/runtime-contracts').restoreMusicFavorites} */
 export function restoreMusicFavorites(host, target) {
+  if (!comparisonRenderers) return;
   const card = currentMusicFavorites(target);
   host.innerHTML = card ? renderMusicFavorites(card, target.ownerId) : '';
 }

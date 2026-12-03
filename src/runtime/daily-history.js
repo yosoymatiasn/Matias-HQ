@@ -1,3 +1,4 @@
+import { comparisonRenderers } from '../compat/rendering-mode';
 import {
   actionDate,
   actionDone,
@@ -533,8 +534,19 @@ export function carryWeeklyFocus(date, id) {
   return true;
 }
 export function renderDailyHistory({ editingNote = false } = {}) {
+  const reviewOpen = dailyHistoryDialog.querySelector('.history-week-review')?.open;
   window.hqBridge?.unmountHistoryView();
   const today = day();
+  const obsidian = state.preferences.obsidian;
+  const noteURL =
+    obsidian &&
+    obsidianNoteURL(
+      [obsidian.dailyFolder, historyDate + '.md'].filter(Boolean).join('/'),
+      obsidian.vault,
+    );
+  setHistoryViewSnapshot(createHistoryViewSnapshot(today, { editingNote, noteURL }));
+  if (window.hqBridge?.mountHistoryView(historyViewSnapshot, reviewOpen)) return;
+  if (!comparisonRenderers) return;
   const isToday = historyDate === today;
   const entry = state.dayHistory?.[historyDate];
   const legacyFocus = entry?.plan ? null : entry?.focus;
@@ -560,16 +572,7 @@ export function renderDailyHistory({ editingNote = false } = {}) {
     : historyDate === localDateOffset(today, -1)
       ? 'Yesterday'
       : '';
-  const obsidian = state.preferences.obsidian;
-  const noteURL =
-    obsidian &&
-    obsidianNoteURL(
-      [obsidian.dailyFolder, historyDate + '.md'].filter(Boolean).join('/'),
-      obsidian.vault,
-    );
-  const review = isToday
-    ? renderWeeklyFocusReview(today, dailyHistoryDialog.querySelector('.history-week-review')?.open)
-    : '';
+  const review = isToday ? renderWeeklyFocusReview(today, reviewOpen) : '';
   dailyHistoryDialog.querySelector('[data-history-content]').innerHTML = `
     ${historyViewRegion('calendar', renderHistoryCalendar(today))}
     <div data-history-region="heading" style="display: contents"><div class="history-day-heading" aria-live="polite">
@@ -595,13 +598,6 @@ export function renderDailyHistory({ editingNote = false } = {}) {
       ${historyViewRegion('log', renderHistoryLog(entry, state.dailyInputs, isToday, editingNote, noteURL))}
     </div>
     ${review ? historyViewRegion('review', review) : ''}`;
-  setHistoryViewSnapshot(
-    createHistoryViewSnapshot(today, {
-      editingNote,
-      noteURL,
-    }),
-  );
-  window.hqBridge?.mountHistoryView(historyViewSnapshot);
 }
 export function updateHistoryDayMarker(date = historyDate) {
   const button = dailyHistoryDialog.querySelector(`[data-history-day="${date}"]`);

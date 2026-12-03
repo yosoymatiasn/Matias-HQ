@@ -1,3 +1,4 @@
+import { comparisonRenderers } from '../compat/rendering-mode';
 import { day, dialog, esc, state } from './app.js';
 import { describeUpcomingSettings } from './card-settings.js';
 import { nycOccurrences, renderNycUpcomingList } from './nyc-schedules.js';
@@ -445,6 +446,7 @@ export function bindLiveUpcomingFields(editor, portalId, current, apply) {
 /** @type {typeof import('../compat/runtime-contracts').editUpcomingSettings} */
 export function editUpcomingSettings(portalId, opener) {
   if (window.hqBridge?.tryUpcomingFilters(portalId, opener)) return;
+  if (!comparisonRenderers) return;
   const { editor, apply } = liveCardEditor(
     'Card settings',
     upcomingFields(state.dashboard.upcoming ?? defaultUpcomingSettings(portalId), portalId),

@@ -1,3 +1,4 @@
+import { comparisonRenderers } from '../compat/rendering-mode';
 import { cacheActionRowProjection } from './action-row.js';
 import { addForm, addTaskFromInlineForm, esc, queueInlineEdit, routineRows, state } from './app.js';
 import { routineNoteMarkup } from './daily-routines.js';
@@ -77,6 +78,7 @@ export function routineBodyMarkup(ownerId, card, scheduled = false) {
 }
 /** @type {typeof import('../compat/runtime-contracts').restoreRoutineCard} */
 export function restoreRoutineCard(host, target, keepEmptyNote) {
+  if (!comparisonRenderers) return;
   const current = currentRoutineCard(target);
   host.innerHTML = current
     ? routineBodyContents(target.ownerId, current.card, target.scheduled, keepEmptyNote)

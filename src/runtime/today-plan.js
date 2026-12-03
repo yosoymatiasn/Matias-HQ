@@ -1,3 +1,4 @@
+import { comparisonRenderers } from '../compat/rendering-mode';
 import {
   actionDate,
   actionDone,
@@ -374,6 +375,7 @@ export function setTodayPriority(id, done, shortVersion = false) {
 }
 export function editStandalonePriority(id) {
   if (window.hqBridge?.tryFocusEditor(id)) return;
+  if (!comparisonRenderers) return;
   const priority = todayPlan()?.priorities.find((item) => item.id === id);
   if (!priority || resolveTodayTask(priority.source)) return;
   const opening = focusEditorOpening(id);
@@ -472,6 +474,7 @@ ${esc(intention)}</textarea>
 /** @type {typeof import('../compat/runtime-contracts').chooseTodayTask} */
 export function chooseTodayTask(query = '') {
   if (window.hqBridge?.tryFocusDialog('pick', query)) return;
+  if (!comparisonRenderers) return;
   const choices = focusTaskChoices();
   const editor = portalEditor(
     'Add to Today’s Focus',
@@ -520,6 +523,7 @@ export function chooseTodayTask(query = '') {
 }
 export function createTodayTask(draft = '') {
   if (window.hqBridge?.tryFocusDialog('create', draft)) return;
+  if (!comparisonRenderers) return;
   const options = focusTaskDestinations()
     .map(({ value, label }) => `<option value="${esc(value)}">${esc(label)}</option>`)
     .join('');

@@ -1,3 +1,4 @@
+import { comparisonRenderers } from '../compat/rendering-mode';
 import { cacheActionRowProjection } from './action-row.js';
 import { day, esc, state } from './app.js';
 import { dashboardUpcomingHead } from './dashboard.js';
@@ -131,6 +132,7 @@ export function upcomingBodyMarkup(ownerId, card, context) {
 }
 /** @type {typeof import('../compat/runtime-contracts').restoreUpcomingView} */
 export function restoreUpcomingView(host, target, openSections) {
+  if (!comparisonRenderers) return;
   const config = currentUpcomingConfig(target);
   host.innerHTML = config ? upcomingBodyContents(config, target, openSections) : '';
 }

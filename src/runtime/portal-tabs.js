@@ -1,3 +1,4 @@
+import { comparisonRenderers } from '../compat/rendering-mode';
 import { confirmHqAction, esc, render, save } from './app.js';
 import { commitAreaTab } from './area-editor.js';
 import { RELATIONSHIPS_ID, isPeopleDirectoryRoute, peopleDirectoryURL } from './people.js';
@@ -135,6 +136,7 @@ export function addPortalTab(portal) {
     })
   )
     return;
+  if (!comparisonRenderers) return;
   portalEditor(
     'Add tab',
     '<label>Tab name<input name="tabTitle" maxlength="250" required autofocus></label>',

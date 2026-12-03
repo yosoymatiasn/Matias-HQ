@@ -1,3 +1,4 @@
+import { comparisonRenderers } from '../compat/rendering-mode';
 import {
   currentPortalId,
   edit,
@@ -80,6 +81,7 @@ export function importSidebarBackup(input) {
 }
 /** @type {typeof import('../compat/runtime-contracts').restoreLegacySidebar} */
 export function restoreLegacySidebar() {
+  if (!comparisonRenderers) return;
   setSidebarMarkup('');
   renderSidebar(
     portalById(currentPortalId()),

@@ -1,3 +1,4 @@
+import { comparisonRenderers, nativePreviewMarkup } from '../compat/rendering-mode';
 import { portalStarters, linkKey, addPortalStarters } from '../persistence/legacy-starters';
 import { emptyHqState } from '../persistence/workspace-defaults';
 import { initializeHqState } from '../persistence/workspace-migrations';
@@ -264,7 +265,7 @@ export function confirmHqAction(message, action = 'Remove') {
     message,
     action,
   });
-  if (!react) {
+  if (!react && comparisonRenderers) {
     modal.querySelector('#hq-confirm-title').textContent = message;
     modal.querySelector('[data-confirm-action]').textContent = action;
   }
@@ -495,6 +496,7 @@ export function renderSidebar(area, nyc, sandbox = false) {
           ? areaHref(area.id)
           : '#home';
   if (window.hqBridge?.renderSidebar(activeHref)) return;
+  if (!comparisonRenderers) return;
   const link = (href, icon, label) => `<a href="${href}">
     <span class="nav-icon" aria-hidden="true">${esc(icon)}</span><span>${esc(label)}</span>
   </a>`;
@@ -576,7 +578,7 @@ export function render() {
   });
   closeQuickTaskDate();
   const main = document.querySelector('#main');
-  if (sandboxPreview && sandboxPreview.group !== 'Pages') {
+  if (nativePreviewMarkup && sandboxPreview && sandboxPreview.group !== 'Pages') {
     document.title = sandboxPreview.label + ' · Sandbox';
     main.innerHTML =
       sandboxPreview.render?.() ??
@@ -612,7 +614,10 @@ export function render() {
   renderSidebar(portal, nyc);
   syncMusicTaskContext();
   syncMusicFavoriteButton();
-  if (!window.hqBridge?.tryPageView({ home, nyc, id, personId: person?.id, title, areaPage })) {
+  if (
+    !window.hqBridge?.tryPageView({ home, nyc, id, personId: person?.id, title, areaPage }) &&
+    comparisonRenderers
+  ) {
     const beforeTitle = person
       ? `<a class="portal-icon-button app-parent-link" href="${peopleDirectoryURL}" aria-label="Back to People" title="Back to People">←</a>`
       : '';
@@ -734,6 +739,7 @@ export function edit(type, id, cardId, pin, opener) {
       })
     )
       return;
+    if (!comparisonRenderers) return;
     const details =
       optionalField('Description', 'description', area?.description) +
       optionalField('Symbol', 'icon', area?.icon ?? '○');
@@ -886,7 +892,7 @@ export function setSidebarMarkup(next) {
   return (sidebarMarkup = next);
 }
 let initialized = false;
-export function initializeAppModule() {
+export function initializeAppModule({ deferRender = false } = {}) {
   if (initialized) return;
   initialized = true;
   storageOK = true;
@@ -1201,7 +1207,7 @@ export function initializeAppModule() {
       render();
     } catch {}
   });
-  render();
+  if (!deferRender) render();
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) refreshTimeSensitiveContent();
   });
@@ -1305,5 +1311,5 @@ export function initializeAppModule() {
   if (saveStartupUpdates) save();
   initializeMusic();
   initializeDevNotes();
-  initializeSandbox();
+  if (!deferRender) initializeSandbox();
 }

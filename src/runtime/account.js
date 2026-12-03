@@ -1,3 +1,4 @@
+import { comparisonRenderers } from '../compat/rendering-mode';
 import { day, esc, save, state, storageOK } from './app.js';
 import { appearanceSpacingDraft } from './appearance-view.js';
 import { gridSpacingOptions, previewGridSpacing } from './card-layout.js';
@@ -54,6 +55,7 @@ export function openAppearance(opener) {
   const dialog = document.querySelector('#appearance-dialog');
   if (dialog.open) return;
   if (window.hqBridge?.tryAppearance(opener)) return;
+  if (!comparisonRenderers) return;
   const form = dialog.querySelector('form');
   const portalId = document.querySelector('#main .portal-grid[data-reorder-open-slots]')?.dataset
     .reorderPortal;

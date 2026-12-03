@@ -1,3 +1,4 @@
+import { nativePreviewMarkup } from '../compat/rendering-mode';
 import {
   appearance,
   applyAppearance,
@@ -566,7 +567,10 @@ export function rebuildSandboxBoard(focusIndex) {
   if (next) next.focus();
   else document.querySelector('[data-sandbox-add] select').focus();
 }
+let sandboxStarted = false;
 export function initializeSandbox() {
+  if (sandboxStarted) return;
+  sandboxStarted = true;
   if (sandboxPreview) {
     const root = document.documentElement;
     root.dataset.sandboxPreview = sandboxPreview.group.toLowerCase();
@@ -731,115 +735,123 @@ export function initializeSandboxModule() {
       group: 'Cards',
       label: 'Grocery list',
       route: PINBOARD_ROUTE,
-      render: () => sandboxCard(state.pinboard, PINBOARD_ROUTE, 'groceries'),
+      render: nativePreviewMarkup
+        ? () => sandboxCard(state.pinboard, PINBOARD_ROUTE, 'groceries')
+        : undefined,
     },
     tasks: {
       group: 'Cards',
       label: 'Next actions',
-      render: () => sandboxAreaCard('tasks'),
+      render: nativePreviewMarkup ? () => sandboxAreaCard('tasks') : undefined,
     },
     empty: {
       group: 'Cards',
       label: 'Empty task list',
-      render: () => sandboxAreaCard('empty'),
+      render: nativePreviewMarkup ? () => sandboxAreaCard('empty') : undefined,
     },
     routine: {
       group: 'Cards',
       label: 'Routine steps',
-      render: () => sandboxAreaCard('routine'),
+      render: nativePreviewMarkup ? () => sandboxAreaCard('routine') : undefined,
     },
     reminders: {
       group: 'Cards',
       label: 'People reminders',
       route: '#relationships/person/sample-person',
-      render: () => {
-        const person = personById('sample-person');
-        return sandboxCard(person, personURL(person.id), 'reminders');
-      },
+      render: nativePreviewMarkup
+        ? () => {
+            const person = personById('sample-person');
+            return sandboxCard(person, personURL(person.id), 'reminders');
+          }
+        : undefined,
     },
     notes: {
       group: 'Cards',
       label: 'Note',
-      render: () => sandboxAreaCard('notes'),
+      render: nativePreviewMarkup ? () => sandboxAreaCard('notes') : undefined,
     },
     links: {
       group: 'Cards',
       label: 'Links · list',
-      render: () => sandboxAreaCard('links'),
+      render: nativePreviewMarkup ? () => sandboxAreaCard('links') : undefined,
     },
     tiles: {
       group: 'Cards',
       label: 'Links · grid',
-      render: () => sandboxAreaCard('tiles'),
+      render: nativePreviewMarkup ? () => sandboxAreaCard('tiles') : undefined,
     },
     reading: {
       group: 'Cards',
       label: 'Reading Rotation',
-      render: () => sandboxAreaCard('reading'),
+      render: nativePreviewMarkup ? () => sandboxAreaCard('reading') : undefined,
     },
     photo: {
       group: 'Cards',
       label: 'Gallery · one photo',
-      render: () => sandboxAreaCard('photo'),
+      render: nativePreviewMarkup ? () => sandboxAreaCard('photo') : undefined,
     },
     gallery: {
       group: 'Cards',
       label: 'Gallery · thumbnails',
-      render: () => sandboxAreaCard('gallery'),
+      render: nativePreviewMarkup ? () => sandboxAreaCard('gallery') : undefined,
     },
     favorites: {
       group: 'Cards',
       label: 'Spotify Favorites',
-      render: () => sandboxAreaCard('favorites'),
+      render: nativePreviewMarkup ? () => sandboxAreaCard('favorites') : undefined,
     },
     upcoming: {
       group: 'Cards',
       label: 'Upcoming',
-      render: () => sandboxAreaCard('upcoming'),
+      render: nativePreviewMarkup ? () => sandboxAreaCard('upcoming') : undefined,
     },
     focus: {
       group: 'Modules',
       label: 'Today’s Focus',
       route: '#home',
-      render: () => focusPanel(),
+      render: nativePreviewMarkup ? () => focusPanel() : undefined,
     },
     comingUp: {
       group: 'Modules',
       label: 'Dashboard Coming up',
       route: '#home',
-      render: () => renderDashboardRoundup(new Date()),
+      render: nativePreviewMarkup ? () => renderDashboardRoundup(new Date()) : undefined,
     },
     tabs: {
       group: 'Modules',
       label: 'Area tab bar',
-      render: () => renderPortalTabs(portalById(sandboxAreaId), sandboxAreaId),
+      render: nativePreviewMarkup
+        ? () => renderPortalTabs(portalById(sandboxAreaId), sandboxAreaId)
+        : undefined,
     },
     header: {
       group: 'Modules',
       label: 'Area header',
-      render: () =>
-        renderTopBar({
-          areaPage: true,
-          title: 'Creative practice',
-          pageActions: areaPageActions(),
-        }),
+      render: nativePreviewMarkup
+        ? () =>
+            renderTopBar({
+              areaPage: true,
+              title: 'Creative practice',
+              pageActions: areaPageActions(),
+            })
+        : undefined,
     },
     nycCard: {
       group: 'Modules',
       label: 'Around NYC category',
       route: NYC_ROUTE,
-      render: () => sandboxNycSample(false),
+      render: nativePreviewMarkup ? () => sandboxNycSample(false) : undefined,
     },
     nycEvents: {
       group: 'Modules',
       label: 'Around NYC events',
       route: NYC_ROUTE,
-      render: () => sandboxNycSample(true),
+      render: nativePreviewMarkup ? () => sandboxNycSample(true) : undefined,
     },
     spotify: {
       group: 'Modules',
       label: 'Spotify dock',
-      render: () => '',
+      render: nativePreviewMarkup ? () => '' : undefined,
       open: () => showMusicDock(true),
     },
     addLink: {

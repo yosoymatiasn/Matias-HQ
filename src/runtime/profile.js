@@ -1,3 +1,4 @@
+import { comparisonRenderers } from '../compat/rendering-mode';
 import { dialog, esc, makeArea, safeURL, state, uid } from './app.js';
 import { commitProfileAvatar } from './avatar-editor.js';
 import { taskLogId } from './daily-history.js';
@@ -213,6 +214,7 @@ export function profileAvatarMarkup(photo, crop) {
 }
 export function editProfileAvatar(profile) {
   if (window.hqBridge?.tryAvatarEditor()) return;
+  if (!comparisonRenderers) return;
   const choices = state.media ?? [];
   const current = choices.findIndex((photo) => photo.id === profile.avatar?.mediaId);
   const crop = current < 0 ? defaultAvatarCrop : profile.avatar;
@@ -355,6 +357,7 @@ export function viewGalleryPhoto(card, item, portalId) {
     })
   )
     return;
+  if (!comparisonRenderers) return;
   const name = item.title || profileItemName(card);
   const original = photoOriginalLink(item);
   return portalEditor(
@@ -535,6 +538,7 @@ export function editProfileItem(portalId, card, item, galleryCard = card) {
     })
   )
     return;
+  if (!comparisonRenderers) return;
   let preview = photoPreview(item);
   let selectedMedia = item?.mediaId;
   let pending = false;

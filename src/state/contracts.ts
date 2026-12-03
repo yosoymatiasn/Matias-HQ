@@ -193,7 +193,10 @@ export interface HqBridge {
     id: string,
   ): Promise<boolean>;
   restoreHistoryLog(host: HTMLElement, data: import('./history-view').HistoryViewSnapshot): void;
-  mountHistoryView(data: import('./history-view').HistoryViewSnapshot): void;
+  mountHistoryView(
+    data: import('./history-view').HistoryViewSnapshot,
+    reviewOpen?: boolean,
+  ): boolean;
   updateHistoryView(data: import('./history-view').HistoryViewSnapshot): void;
   unmountHistoryView(): void;
   attachHistoryViewRenderer(renderer: import('./history-view').HistoryViewRenderer): () => void;

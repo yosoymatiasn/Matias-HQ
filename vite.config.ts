@@ -9,5 +9,18 @@ export default defineConfig(({ mode }) => ({
   plugins: [react(), isolatedPreview(), ...(mode === 'test' ? [runtimeTestBindings()] : [])],
   server: { port: 4173, strictPort: true },
   preview: { port: 4173, strictPort: true },
-  build: { outDir: 'dist' },
+  build: {
+    outDir: 'dist',
+    rolldownOptions: {
+      output: {
+        // Cache React independently of app edits; keep feature UI separate from services.
+        codeSplitting: {
+          groups: [
+            { name: 'react', test: /node_modules/, priority: 20 },
+            { name: 'ui', test: /src\/(features|components)\//, priority: 10 },
+          ],
+        },
+      },
+    },
+  },
 }));

@@ -52,7 +52,7 @@ export interface HistoryViewSnapshot extends HistoryTarget {
     | null;
 }
 export interface HistoryViewRenderer {
-  mount(data: HistoryViewSnapshot): void;
+  mount(data: HistoryViewSnapshot, reviewOpen?: boolean): void;
   update(data: HistoryViewSnapshot): void;
   unmount(): void;
 }

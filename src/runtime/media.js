@@ -1,3 +1,4 @@
+import { comparisonRenderers } from '../compat/rendering-mode';
 import { confirmHqAction, dialog, esc, save, state, uid } from './app.js';
 import { portalEditor } from './portal-cards.js';
 import { headshotPreview } from './profile.js';
@@ -146,6 +147,7 @@ export function removeUnusedMedia(id) {
 }
 export function openMediaLibrary() {
   if (window.hqBridge?.tryMediaLibrary()) return;
+  if (!comparisonRenderers) return;
   const photos = state.media ?? [];
   const editor = portalEditor(
     'Media Library',

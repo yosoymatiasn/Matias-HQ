@@ -1,3 +1,4 @@
+import { comparisonRenderers } from '../compat/rendering-mode';
 import { cacheActionRowProjection } from './action-row.js';
 import { state } from './app.js';
 import {
@@ -46,6 +47,7 @@ export function addPersonFromDirectory(target) {
 }
 /** @type {typeof import('../compat/runtime-contracts').restorePeopleView} */
 export function restorePeopleView(host, target) {
+  if (!comparisonRenderers) return;
   const data = readPeopleView(target);
   host.innerHTML = !data
     ? ''

@@ -1,3 +1,4 @@
+import { comparisonRenderers } from '../compat/rendering-mode';
 import { cacheActionRowProjection } from './action-row.js';
 import { safeURL, state } from './app.js';
 import { dashboardCardPin } from './dashboard.js';
@@ -91,6 +92,7 @@ export function openGalleryItem(target, itemId, action) {
 }
 /** @type {typeof import('../compat/runtime-contracts').restoreGalleryCard} */
 export function restoreGalleryCard(host, target) {
+  if (!comparisonRenderers) return;
   const current = currentGalleryCard(target);
   host.innerHTML = current
     ? galleryBodyContents(

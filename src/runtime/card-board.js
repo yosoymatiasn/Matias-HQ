@@ -1,3 +1,4 @@
+import { comparisonRenderers } from '../compat/rendering-mode';
 import { expandedTaskDetails } from './task-dates.js';
 import { taskCardIdentity } from './task-card.js';
 import { day, state } from './app.js';
@@ -179,6 +180,7 @@ export function projectCardBoard(ownerId, now = new Date()) {
 }
 /** @type {import('../state/contracts').HqBridge['restoreCardBoard']} */
 export function restoreCardBoard(host, view) {
+  if (!comparisonRenderers) return;
   if (view.ownerId === DASHBOARD_PORTAL_ID) {
     const template = document.createElement('template');
     template.innerHTML = renderDashboardBoard(new Date(view.now));

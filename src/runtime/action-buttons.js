@@ -1,3 +1,4 @@
+import { comparisonRenderers } from '../compat/rendering-mode';
 import { completionPriority, completionTarget } from './action-completion.js';
 import { actionDate, actionDone, actionOccurs } from './action-schedule.js';
 import { actionTextItem, actionTextSource } from './action-text.js';
@@ -113,6 +114,7 @@ export function runActionButton(target, command, keyboard = false) {
 }
 /** @type {typeof import('../compat/runtime-contracts').restoreActionButtons} */
 export function restoreActionButtons(host, target) {
+  if (!comparisonRenderers) return;
   const data = readActionButtons(target);
   if (!data) {
     host.replaceChildren();

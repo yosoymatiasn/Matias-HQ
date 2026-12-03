@@ -1,3 +1,4 @@
+import { comparisonRenderers } from '../compat/rendering-mode';
 import { cacheActionRowProjection } from './action-row.js';
 import { render, save, state } from './app.js';
 import { hqMediaAsset } from './media.js';
@@ -158,6 +159,7 @@ export function nycViewAction(target, action, id, opener) {
 }
 /** @type {typeof import('../compat/runtime-contracts').restoreNycView} */
 export function restoreNycView(host, target) {
+  if (!comparisonRenderers) return;
   const data = readNycView(target);
   if (!data) {
     host.innerHTML = '';

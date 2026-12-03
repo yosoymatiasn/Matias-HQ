@@ -1,3 +1,4 @@
+import { comparisonRenderers } from '../compat/rendering-mode';
 import { cacheActionRowProjection } from './action-row.js';
 import { day, queueInlineEdit, state } from './app.js';
 import { focusTarget } from './focus-controls.js';
@@ -34,6 +35,7 @@ export function updateFocusIntention(target, value) {
 }
 /** @type {typeof import('../compat/runtime-contracts').restoreFocusPanel} */
 export function restoreFocusPanel(host) {
+  if (!comparisonRenderers) return;
   const template = document.createElement('template');
   template.innerHTML = focusPanel();
   host.replaceChildren(...template.content.firstElementChild.childNodes);

@@ -1,3 +1,4 @@
+import { comparisonRenderers } from '../compat/rendering-mode';
 import { actionDone } from './action-schedule.js';
 import { dialog, esc, field, state, toast } from './app.js';
 import { validCardGridSlots } from './card-layout.js';
@@ -242,6 +243,7 @@ export function renderPersonProfile(person) {
 }
 export function editPerson(id) {
   if (window.hqBridge?.tryPersonEditor(id)) return;
+  if (!comparisonRenderers) return;
   const area = relationshipsArea();
   const person = id ? personById(id) : null;
   if (!area || (id && !person)) return;

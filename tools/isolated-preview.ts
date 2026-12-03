@@ -22,7 +22,12 @@ export function isolatedPreview(): Plugin {
         logLevel: 'error',
         plugins: [react()],
         oxc: { jsx: { development: false, refresh: false } },
-        define: { 'process.env.NODE_ENV': JSON.stringify('production') },
+        define: {
+          'process.env.NODE_ENV': JSON.stringify('production'),
+          'import.meta.env.DEV': false,
+          'import.meta.env.PROD': true,
+          'import.meta.env.HQ_SANDBOX': true,
+        },
         build: {
           write: false,
           minify: true,

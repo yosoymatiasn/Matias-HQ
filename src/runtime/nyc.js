@@ -1,3 +1,4 @@
+import { comparisonRenderers } from '../compat/rendering-mode';
 import {
   dialog,
   esc,
@@ -759,6 +760,7 @@ export function renderNyc() {
 }
 export function editNycCategory(id, opener) {
   if (window.hqBridge?.tryNycCategory(id, opener)) return;
+  if (!comparisonRenderers) return;
   const currentCategory = () => state.nycCategories.find((item) => item.id === id);
   const category = currentCategory();
   if (id && !category) return;
@@ -859,6 +861,7 @@ export function storeNycLink(next) {
 }
 export function editNyc(id, categoryId) {
   if (window.hqBridge?.tryNycEditor(id, categoryId)) return;
+  if (!comparisonRenderers) return;
   const entry = nycEntries().find((item) => item.id === id);
   if (id && !entry) return;
   const section = entry?.section ?? categoryId ?? nycUnsorted.id;

@@ -1,3 +1,4 @@
+import { comparisonRenderers } from '../compat/rendering-mode';
 import { currentPortalId, esc, render, save, state } from './app.js';
 import { NYC_ROUTE, nycEntries, nycFilters, nycMatches, nycUnsorted } from './nyc.js';
 import { RELATIONSHIPS_ID, currentPerson, personURL, relationshipsArea } from './people.js';
@@ -253,6 +254,7 @@ export function openHqSearch() {
     hqSearchDialog.querySelector('#hq-search-input').focus();
     return;
   }
+  if (!comparisonRenderers) return;
   const scope = hqSearchDialog.querySelector('#hq-search-scope');
   scope.innerHTML = `${current ? `<option value="${esc(current.id)}">${esc(current.name)}</option>` : ''}<option value="">All HQ</option>`;
   const input = hqSearchDialog.querySelector('#hq-search-input');

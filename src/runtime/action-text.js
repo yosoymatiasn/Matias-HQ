@@ -1,3 +1,4 @@
+import { comparisonRenderers } from '../compat/rendering-mode';
 import { collection, save, state } from './app.js';
 import { PERSON_TASK_TYPE } from './people.js';
 import { syncTaskTextRows, taskNotesLimit, taskTextEditor, updateTaskNotes } from './task-dates.js';
@@ -72,6 +73,7 @@ export function commitActionText(source, field, raw, original, rendering = false
 }
 /** @type {typeof import('../compat/runtime-contracts').restoreActionText} */
 export function restoreActionText(host, source) {
+  if (!comparisonRenderers) return;
   const item = actionTextItem(source);
   host.innerHTML = item
     ? taskTextEditor(item, 'text', source.type) + taskTextEditor(item, 'notes', source.type)

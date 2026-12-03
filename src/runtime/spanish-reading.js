@@ -1,3 +1,4 @@
+import { comparisonRenderers } from '../compat/rendering-mode';
 import { actionOccurs } from './action-schedule.js';
 import { collection, day, dialog, esc, field, removeListItem, render, save, state } from './app.js';
 import { nycValidDate } from './nyc-schedules.js';
@@ -380,6 +381,7 @@ export function readingDocument(areaId, card, item, fromPool = false) {
     })
   )
     return;
+  if (!comparisonRenderers) return;
   const locale = readingLocale(areaId);
   const copy = readingCopy[locale];
   const meta = readingMeta(item, locale);
@@ -428,6 +430,7 @@ export function editReadingPool(areaId, card, focusId) {
     })
   )
     return;
+  if (!comparisonRenderers) return;
   const locale = readingLocale(areaId);
   const copy = readingCopy[locale];
   const restoreId = state.restoreId;
@@ -502,6 +505,7 @@ export function editReading(areaId, card, item) {
     })
   )
     return;
+  if (!comparisonRenderers) return;
   const locale = readingLocale(areaId);
   const copy = readingCopy[locale];
   const restoreId = state.restoreId;

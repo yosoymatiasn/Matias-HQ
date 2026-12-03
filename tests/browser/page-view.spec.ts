@@ -151,3 +151,33 @@ test('empty Dashboard first-area action creates one area and survives reload', a
   ).toHaveCount(0);
   await context.close();
 });
+
+test('normal startup renders the page directly without a native HTML pass', async ({
+  context,
+  page,
+}) => {
+  await context.addInitScript(() => {
+    const descriptor = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML')!;
+    const writes: string[] = [];
+    Object.defineProperty(window, 'mainHtmlWritesForTest', { value: writes });
+    Object.defineProperty(Element.prototype, 'innerHTML', {
+      ...descriptor,
+      set(value) {
+        if ((this as Element).id === 'main') writes.push(String(value));
+        descriptor.set!.call(this, value);
+      },
+    });
+  });
+  for (const route of [
+    'home',
+    'sandbox-example',
+    'around-nyc',
+    'relationships/people',
+    'relationships/person/sample-person',
+    'pinboard',
+  ]) {
+    await page.goto('/#' + route);
+    await expect(page.locator('#main[data-react-page]')).toHaveCount(1);
+    expect(await page.evaluate('globalThis.mainHtmlWritesForTest')).toEqual([]);
+  }
+});

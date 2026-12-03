@@ -54,7 +54,7 @@ import {
 } from './card-controls.js';
 import { createCardCreationSession } from './card-creation.js';
 import { createCardSettingsSession } from './card-settings.js';
-import { dailyHistoryDialog } from './daily-history.js';
+import { renderDailyHistory, dailyHistoryDialog } from './daily-history.js';
 import { readDashboardHeader, restoreDashboardHeader } from './dashboard-header.js';
 import { createRoutineScheduleSession } from './dashboard.js';
 import {
@@ -578,8 +578,10 @@ export function initializeReactBridgeModule() {
       restoreHistoryLog,
       historyViewAction,
       restoreHistoryViewMarkers,
-      mountHistoryView(data) {
-        historyViewRenderer?.mount(data);
+      mountHistoryView(data, reviewOpen) {
+        if (!historyViewRenderer) return false;
+        historyViewRenderer.mount(data, reviewOpen);
+        return true;
       },
       updateHistoryView(data) {
         historyViewRenderer?.update(data);
@@ -595,6 +597,8 @@ export function initializeReactBridgeModule() {
           if (historyViewRenderer !== next) return;
           next.unmount();
           historyViewRenderer = undefined;
+          if (dailyHistoryDialog.open)
+            renderDailyHistory({ editingNote: historyViewSnapshot?.log.editingNote });
         };
       },
       getUpcomingViewTarget: upcomingViewTarget,

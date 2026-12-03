@@ -1,3 +1,4 @@
+import { comparisonRenderers } from '../compat/rendering-mode';
 import { cacheActionRowProjection } from './action-row.js';
 import { dialog, field, removeListItem, state, toast, uid } from './app.js';
 import { linkVisualFields, linkVisualFromDraft } from './link-visuals.js';
@@ -15,6 +16,7 @@ function editPortalLink(portalId, cardId, id) {
     )
   )
     return;
+  if (!comparisonRenderers) return;
   const portal = portalById(portalId);
   const card = portal?.cards.find((candidate) => candidate.id === cardId);
   if (!portal || card?.type !== 'links') return;

@@ -1,124 +1,89 @@
 import { captureHistoryLogDraft, restoreHistoryLogDraft } from './history-log-draft';
-import { HistoryLog } from '../features/history/HistoryLog';
+import { HistoryView } from '../features/history/HistoryView';
+import type { HistoryInitialState } from '../features/history/HistoryView';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 import type { HqBridge } from '../state/contracts';
 import type { HistoryViewSnapshot } from '../state/history-view';
-import { HistoryCalendar } from '../features/history/HistoryCalendar';
-import { HistoryHeading, HistoryWork } from '../features/history/HistoryRecord';
-import { HistoryReview } from '../features/history/HistoryReview';
 
-// These roots deliberately do not subscribe to board saves. Log drafts survive marker and check-in updates.
+// History refreshes independently of board saves; marker updates retain local drafts and field DOM.
 export function mountHistoryView(bridge: HqBridge) {
-  const dialog = document.querySelector<HTMLDialogElement>('#daily-history-dialog')!;
-  const roots = new Map<
-    HTMLElement,
-    {
-      root: Root;
-      fallback: string;
-      kind: string;
-      initialOpen: boolean;
-      initialDate?: string;
-      initialType?: 'number' | 'check';
-      draft?: ReturnType<typeof captureHistoryLogDraft>;
-    }
-  >();
-  let latest: HistoryViewSnapshot | undefined;
-  function focusIdentity() {
+  const host = document.querySelector<HTMLElement>('[data-history-content]')!;
+  let root: Root | undefined;
+  let initial: HistoryInitialState = {};
+  let retainedReviewOpen = false;
+  function capture() {
     const active = document.activeElement;
-    if (!(active instanceof HTMLElement) || !active.closest('[data-history-region]')) return;
-    const region = active.closest<HTMLElement>('[data-history-region]')!;
-    // All migrated controls retain their fallback attributes and order.
+    const region =
+      active instanceof HTMLElement ? active.closest<HTMLElement>('[data-history-region]') : null;
+    const log = host.querySelector<HTMLElement>('[data-history-region="log"]');
     return {
-      kind: region.dataset.historyRegion,
-      index: [
-        ...region.querySelectorAll('button,input,textarea,select,summary,[tabindex]'),
-      ].indexOf(active),
+      kind: region?.dataset.historyRegion,
+      index: region
+        ? [...region.querySelectorAll('button,input,textarea,select,summary,[tabindex]')].indexOf(
+            active!,
+          )
+        : -1,
+      draft: log ? captureHistoryLogDraft(log) : undefined,
+      initial: {
+        calendarOpen: host.querySelector<HTMLDetailsElement>('.history-jump')?.open,
+        calendarDate: host.querySelector<HTMLInputElement>('[data-history-date]')?.value,
+        logOpen: log?.querySelector('details')?.open,
+        logType: log?.querySelector<HTMLSelectElement>('[name="metricType"]')?.value as
+          'number' | 'check' | undefined,
+        reviewOpen: host.querySelector<HTMLDetailsElement>('.history-week-review')?.open,
+      },
     };
   }
-  function restoreFocus(identity: ReturnType<typeof focusIdentity>) {
-    if (!identity) return;
-    dialog
-      .querySelector(`[data-history-region="${identity.kind}"]`)
-      ?.querySelectorAll<HTMLElement>('button,input,textarea,select,summary,[tabindex]')
-      [identity.index]?.focus({ preventScroll: true });
+  function restore(saved: ReturnType<typeof capture>) {
+    const log = host.querySelector<HTMLElement>('[data-history-region="log"]');
+    if (log && saved.draft) restoreHistoryLogDraft(log, saved.draft);
+    for (const [selector, open] of [
+      ['.history-jump', saved.initial.calendarOpen],
+      ['[data-history-region="log"] details', saved.initial.logOpen],
+      ['.history-week-review', saved.initial.reviewOpen],
+    ] as const) {
+      const details = host.querySelector<HTMLDetailsElement>(selector);
+      if (details && open !== undefined) details.open = open;
+    }
+    const date = host.querySelector<HTMLInputElement>('[data-history-date]');
+    if (date && saved.initial.calendarDate) date.value = saved.initial.calendarDate;
+    if (saved.kind)
+      host
+        .querySelector(`[data-history-region="${saved.kind}"]`)
+        ?.querySelectorAll<HTMLElement>('button,input,textarea,select,summary,[tabindex]')
+        [saved.index]?.focus({ preventScroll: true });
   }
   function update(data: HistoryViewSnapshot) {
-    latest = data;
-    flushSync(() => {
-      for (const entry of roots.values()) {
-        const props = { bridge, data };
-        entry.root.render(
-          entry.kind === 'calendar' ? (
-            <HistoryCalendar
-              {...props}
-              initialOpen={entry.initialOpen}
-              initialDate={entry.initialDate}
-            />
-          ) : entry.kind === 'heading' ? (
-            <HistoryHeading data={data} />
-          ) : entry.kind === 'work' ? (
-            <HistoryWork {...props} />
-          ) : entry.kind === 'log' ? (
-            <HistoryLog
-              {...props}
-              initialOpen={entry.initialOpen}
-              initialType={entry.initialType}
-            />
-          ) : (
-            <HistoryReview {...props} initialOpen={entry.initialOpen} />
-          ),
-        );
-      }
-    });
+    if (root)
+      flushSync(() => root!.render(<HistoryView bridge={bridge} data={data} initial={initial} />));
   }
   function unmount() {
-    const focus = focusIdentity();
-    for (const [host, entry] of roots) {
-      const draft = entry.kind === 'log' ? captureHistoryLogDraft(host) : undefined;
-      const open = host.querySelector('details')?.open;
-      const date = host.querySelector<HTMLInputElement>('[data-history-date]')?.value;
-      entry.root.unmount();
-      if (entry.kind === 'log' && latest) bridge.restoreHistoryLog(host, latest);
-      else host.innerHTML = entry.fallback;
-      if (draft) restoreHistoryLogDraft(host, draft);
-      delete host.dataset.reactOwned;
-      delete host.dataset.reactHistoryRegion;
-      const details = host.querySelector('details');
-      if (details && open !== undefined) details.open = open;
-      const field = host.querySelector<HTMLInputElement>('[data-history-date]');
-      if (field && date !== undefined) field.value = date;
-    }
-    roots.clear();
-    if (latest) bridge.restoreHistoryViewMarkers(latest);
-    restoreFocus(focus);
-    latest = undefined;
+    if (root)
+      retainedReviewOpen =
+        host.querySelector<HTMLDetailsElement>('.history-week-review')?.open ?? false;
+    root?.unmount();
+    root = undefined;
   }
-  return bridge.attachHistoryViewRenderer({
-    mount(data) {
+  const detach = bridge.attachHistoryViewRenderer({
+    mount(data, reviewOpen) {
+      const saved = capture();
       unmount();
-      const focus = focusIdentity();
-      for (const host of dialog.querySelectorAll<HTMLElement>('[data-history-region]')) {
-        const entry = {
-          draft: host.dataset.historyRegion === 'log' ? captureHistoryLogDraft(host) : undefined,
-          initialType: host.querySelector<HTMLSelectElement>('[name="metricType"]')?.value as
-            'number' | 'check' | undefined,
-          root: createRoot(host),
-          fallback: host.innerHTML,
-          kind: host.dataset.historyRegion!,
-          initialOpen: host.querySelector('details')?.open ?? false,
-          initialDate: host.querySelector<HTMLInputElement>('[data-history-date]')?.value,
-        };
-        roots.set(host, entry);
-        host.dataset.reactOwned = '';
-        host.dataset.reactHistoryRegion = entry.kind;
-      }
+      initial = {
+        ...saved.initial,
+        reviewOpen: reviewOpen ?? saved.initial.reviewOpen ?? retainedReviewOpen,
+      };
+      root = createRoot(host);
       update(data);
-      for (const [host, entry] of roots) if (entry.draft) restoreHistoryLogDraft(host, entry.draft);
-      restoreFocus(focus);
+      restore(saved);
     },
     update,
     unmount,
   });
+  return () => {
+    const saved = capture();
+    detach();
+    restore(saved);
+  };
 }

@@ -1,3 +1,4 @@
+import { comparisonRenderers } from '../compat/rendering-mode';
 import { actionDate, actionDone, actionOccurs } from './action-schedule.js';
 import {
   confirmHqAction,
@@ -1057,6 +1058,7 @@ export function editPortalCard(portal, card, portalId, pin, opener) {
     )
   )
     return;
+  if (!comparisonRenderers) return;
   const person = isPersonPortal(portal);
   const dashboard = portalId === DASHBOARD_PORTAL_ID;
   const items = card && portalCardItems(portal, card);

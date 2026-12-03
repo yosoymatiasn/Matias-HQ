@@ -1,3 +1,4 @@
+import { comparisonRenderers } from '../compat/rendering-mode';
 import { cacheActionRowProjection } from './action-row.js';
 import { state } from './app.js';
 import {
@@ -87,6 +88,7 @@ export function updateHistoryViewMarker(date, logged) {
 }
 /** @type {typeof import('../compat/runtime-contracts').restoreHistoryViewMarkers} */
 export function restoreHistoryViewMarkers(snapshot) {
+  if (!comparisonRenderers) return;
   for (const item of snapshot.calendar.days) {
     const button = dailyHistoryDialog.querySelector(`[data-history-day="${item.date}"]`);
     if (!button) continue;

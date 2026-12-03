@@ -1,3 +1,4 @@
+import { comparisonRenderers } from '../compat/rendering-mode';
 import { cacheActionRowProjection } from './action-row.js';
 import { addForm, addTaskFromInlineForm, esc, state, taskCardGroups, taskCardRows } from './app.js';
 import { PERSON_TASK_TYPE, RELATIONSHIPS_ID, isPersonPortal, personReminderId } from './people.js';
@@ -93,6 +94,7 @@ export function taskBodyMarkup(ownerId, card, transferable) {
 }
 /** @type {typeof import('../compat/runtime-contracts').restoreTaskCard} */
 export function restoreTaskCard(host, target) {
+  if (!comparisonRenderers) return;
   const current = currentTaskCard(target);
   host.innerHTML = current
     ? taskBodyContents(target.ownerId, current.card, target.transferable)

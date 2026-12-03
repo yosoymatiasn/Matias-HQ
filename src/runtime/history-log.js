@@ -1,3 +1,4 @@
+import { comparisonRenderers } from '../compat/rendering-mode';
 import { cacheActionRowProjection } from './action-row.js';
 import { day, queueInlineEdit, save, state, uid } from './app.js';
 import {
@@ -201,6 +202,7 @@ export async function removeHistoryLogInput(target, id) {
 }
 /** @type {typeof import('../compat/runtime-contracts').restoreHistoryLog} */
 export function restoreHistoryLog(host, data) {
+  if (!comparisonRenderers) return;
   const inputs = Object.fromEntries(
     data.log.inputs
       .filter((input) => input.value !== undefined)

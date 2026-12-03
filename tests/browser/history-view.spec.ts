@@ -259,3 +259,28 @@ test('Sandbox History edits stay isolated and roots clear on close', async ({ pa
   await page.evaluate('openDailyHistory()');
   await expect(d.locator('[data-history-note]')).not.toHaveValue('Sandbox History note');
 });
+
+test('History composes directly without native HTML and retains review disclosure across reopening', async ({
+  context,
+  page,
+}) => {
+  await context.addInitScript(() => {
+    const descriptor = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML')!;
+    const writes: string[] = [];
+    Object.defineProperty(window, 'historyHtmlWritesForTest', { value: writes });
+    Object.defineProperty(Element.prototype, 'innerHTML', {
+      ...descriptor,
+      set(value) {
+        if ((this as Element).hasAttribute('data-history-content')) writes.push(String(value));
+        descriptor.set!.call(this, value);
+      },
+    });
+  });
+  await open(page);
+  await history(page).locator('.history-week-review summary').click();
+  await page.keyboard.press('Escape');
+  await expect(history(page)).not.toBeVisible();
+  await page.locator('[data-open-daily-history]').click();
+  await expect(history(page).locator('.history-week-review')).toHaveAttribute('open', '');
+  expect(await page.evaluate('window.historyHtmlWritesForTest')).toEqual([]);
+});

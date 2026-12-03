@@ -216,3 +216,56 @@ for (const width of [1440, 1001, 1000, 390])
       });
     }
   });
+
+test('concurrent Spotify connection requests share one player across page refreshes', async ({
+  page,
+}) => {
+  await page.goto('/#home');
+  await page.evaluate(`
+    window.playerCounts = { created: 0, connected: 0, disconnected: 0 };
+    window.Spotify = { Player: class {
+      listeners = {};
+      constructor() { window.playerCounts.created++; }
+      addListener(name, callback) { this.listeners[name] = callback; }
+      connect() { window.playerCounts.connected++; queueMicrotask(() => this.listeners.ready({device_id:'synthetic-player'})); return Promise.resolve(true); }
+      disconnect() { window.playerCounts.disconnected++; }
+    }};
+    spotifyConnection = { refreshToken: 'synthetic-refresh', accessToken: 'synthetic-access', expiresAt: Date.now() + 3600000 };
+    window.connectionResults = Promise.all([connectMusicPlayer(), connectMusicPlayer()]).then(([a,b]) => {
+      window.connectedDevice = a;
+      return a === b && a.id === 'synthetic-player';
+    });
+  `);
+  expect(await page.evaluate('window.connectionResults')).toBe(true);
+  for (const route of ['sandbox-example', 'around-nyc', 'home']) {
+    await page.evaluate((route) => {
+      location.hash = route;
+    }, route);
+    await expect(page.locator('#main[data-react-page]')).toHaveCount(1);
+    await page.evaluate('render()');
+    expect(await page.evaluate('musicDevice === window.connectedDevice')).toBe(true);
+  }
+  expect(await page.evaluate('window.playerCounts')).toEqual({
+    created: 1,
+    connected: 1,
+    disconnected: 0,
+  });
+  await page.evaluate('disconnectMusicPlayer()');
+  expect(await page.evaluate('window.playerCounts.disconnected')).toBe(1);
+});
+
+test('a disconnected pending Spotify request cannot create a late player', async ({ page }) => {
+  await page.goto('/#home');
+  await page.evaluate(`
+    window.createdPlayers = 0;
+    window.Spotify = { Player: class { constructor() { window.createdPlayers++; } } };
+    spotifyAccessToken = () => new Promise(resolve => { window.resolveSyntheticToken = resolve; });
+    window.pendingConnection = connectMusicPlayer().then(() => 'connected', error => error.message);
+    void 0;
+  `);
+  await expect.poll(() => page.evaluate('typeof window.resolveSyntheticToken')).toBe('function');
+  await page.evaluate("disconnectMusicPlayer();window.resolveSyntheticToken('synthetic-token')");
+  expect(await page.evaluate('window.pendingConnection')).toBe('Spotify connection changed.');
+  expect(await page.evaluate('window.createdPlayers')).toBe(0);
+  expect(await page.evaluate('musicDevice === undefined')).toBe(true);
+});

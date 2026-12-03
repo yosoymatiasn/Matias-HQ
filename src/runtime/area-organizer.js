@@ -1,3 +1,4 @@
+import { comparisonRenderers } from '../compat/rendering-mode';
 import { dismissSidebarDrawer, esc, state, uid } from './app.js';
 import { showAreaOrganizerError } from './area-organizer-view.js';
 import { portalEditor } from './portal-cards.js';
@@ -104,7 +105,7 @@ export function editAreaOrganizer() {
     restoreId,
     error: '',
   };
-  if (!window.hqBridge?.tryAreaOrganizer(editor)) renderAreaOrganizer();
+  if (!window.hqBridge?.tryAreaOrganizer(editor) && comparisonRenderers) renderAreaOrganizer();
 }
 export function organizerGrip(kind, item, expanded) {
   return `<button class="portal-icon-button organizer-grip" type="button" data-organizer-move="${kind}"
@@ -123,6 +124,7 @@ export function renderAreaOrganizer(focus = areaOrganizer.openMove, editName = f
     focusAreaOrganizer(focus, editName);
     return;
   }
+  if (!comparisonRenderers) return;
   const { sections, list, openMove } = areaOrganizer;
   const groups = sections.slice(0, -1);
   const expanded = (kind, id) => openMove?.kind === kind && openMove.id === id;

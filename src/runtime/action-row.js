@@ -1,3 +1,4 @@
+import { comparisonRenderers } from '../compat/rendering-mode';
 import { completionPriority } from './action-completion.js';
 import { actionDate, actionDone, actionOccurs, actionRepeat } from './action-schedule.js';
 import { actionTextItem, actionTextSource } from './action-text.js';
@@ -144,6 +145,7 @@ export function readActionMusic(source) {
 }
 /** @type {typeof import('../compat/runtime-contracts').restoreActionRow} */
 export function restoreActionRow(host, target) {
+  if (!comparisonRenderers) return;
   const item = actionTextItem(target.source);
   if (!item) {
     host.replaceChildren();

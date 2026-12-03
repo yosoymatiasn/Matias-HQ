@@ -1,3 +1,4 @@
+import { comparisonRenderers } from '../compat/rendering-mode';
 import { dashboardGreetingView } from '../domain/dashboard-greeting';
 import { day, dialog, esc, state, toast, uid } from './app.js';
 import {
@@ -289,6 +290,7 @@ export function editDashboardRoutine(areaId, cardId, opener) {
     )
   )
     return;
+  if (!comparisonRenderers) return;
   const source = {
     areaId,
     cardId,

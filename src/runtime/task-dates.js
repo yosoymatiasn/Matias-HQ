@@ -1,3 +1,4 @@
+import { comparisonRenderers } from '../compat/rendering-mode';
 import { localDateOffset } from '../domain/calendar';
 export { localDateOffset };
 import {
@@ -437,6 +438,7 @@ export function openTaskNotes(findTask) {
     taskNotesDialog.querySelector('[data-task-notes-input]').focus();
     return;
   }
+  if (!comparisonRenderers) return;
   taskNotesDialog.querySelector('[data-task-notes-name]').textContent = task.text;
   taskNotesInput.value = task.notes ?? '';
   taskNotesDialog.showModal();
@@ -515,6 +517,7 @@ export function moveAreaTask(areaId, cardId, destinationId, itemId, anchorId, ed
 }
 export function editTaskDate(type, areaId, cardId, id) {
   if (window.hqBridge?.tryActionDetails(type, areaId, cardId, id)) return;
+  if (!comparisonRenderers) return;
   const opening = actionDetailsOpening(type, areaId, cardId, id);
   if (!opening) return;
   const item = collection(type, areaId, cardId)?.find((entry) => entry.id === id);

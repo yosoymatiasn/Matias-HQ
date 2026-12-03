@@ -1,3 +1,4 @@
+import { comparisonRenderers } from '../compat/rendering-mode';
 import { esc, render, save, state } from './app.js';
 import { dashboardWeatherPatch } from './dashboard-header.js';
 import { nycValidDate } from './nyc-schedules.js';
@@ -339,6 +340,7 @@ export async function openWeatherForecast(place = currentWeatherLocation()) {
       forecast: forecast ? weatherForecastDisplay(forecast) : null,
     });
     if (window.hqBridge?.tryWeatherForecast(view)) return;
+    if (!comparisonRenderers) return;
     weatherForecastTitle.textContent = view.title;
     weatherForecastStatus.textContent = view.status;
     weatherForecastContent.innerHTML = forecast ? renderWeatherForecast(forecast) : '';

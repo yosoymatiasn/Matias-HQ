@@ -1,3 +1,4 @@
+import { comparisonRenderers } from '../compat/rendering-mode';
 import {
   currentPortalId,
   esc,
@@ -121,6 +122,7 @@ export function musicFavoritesCard() {
 }
 export function placeMusicFavorites(track) {
   if (window.hqBridge?.tryFavoritePlacement(track)) return;
+  if (!comparisonRenderers) return;
   const currentArea = currentPortalId();
   portalEditor(
     'Place Favorites',
@@ -1306,6 +1308,7 @@ export function openMusicSettings() {
     musicSettings.showModal();
     return;
   }
+  if (!comparisonRenderers) return;
   const form = musicSettings.querySelector('form');
   const current = spotifyConnection;
   form.elements.clientId.value = current?.clientId ?? '';

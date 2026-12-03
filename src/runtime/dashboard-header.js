@@ -1,3 +1,4 @@
+import { comparisonRenderers } from '../compat/rendering-mode';
 import { currentWeatherLocation } from './weather.js';
 export // Read the existing initial presentation once at the compatibility boundary.
 function readDashboardHeader(host) {
@@ -17,6 +18,7 @@ function readDashboardHeader(host) {
 }
 /** @type {typeof import('../compat/runtime-contracts').restoreDashboardHeader} */
 export function restoreDashboardHeader(host, view) {
+  if (!comparisonRenderers) return;
   const clock = host.querySelector('[data-dashboard-clock]');
   clock.textContent = view.clock;
   clock.dateTime = view.clockTime;

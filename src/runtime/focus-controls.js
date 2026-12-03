@@ -1,3 +1,4 @@
+import { comparisonRenderers } from '../compat/rendering-mode';
 import { completionPriority, completionTarget } from './action-completion.js';
 import { cacheActionRowProjection } from './action-row.js';
 import { actionDate, actionOccurs, actionRepeat } from './action-schedule.js';
@@ -117,6 +118,7 @@ export function runFocusRow(target, command) {
 }
 /** @type {typeof import('../compat/runtime-contracts').restoreFocusRow} */
 export function restoreFocusRow(host, target) {
+  if (!comparisonRenderers) return;
   const priority = completionPriority(target);
   if (!priority) {
     host.replaceChildren();
