@@ -1245,6 +1245,10 @@ async function musicCommand(action, reference, label, taskId) {
 }
 
 function openMusicSettings() {
+  if (window.hqBridge?.tryMusicSettings()) {
+    musicSettings.showModal();
+    return;
+  }
   const form = musicSettings.querySelector('form');
   const current = spotifyConnection;
   form.elements.clientId.value = current?.clientId ?? '';
@@ -1414,25 +1418,20 @@ function initializeMusic() {
   });
 
   musicSettings.addEventListener('submit', async (event) => {
+    if (musicSettings.dataset.reactMusicSettings !== undefined) return;
     const action = event.submitter?.value;
     if (action === 'cancel') return;
     event.preventDefault();
     const { clientId, background } = event.target.elements;
-    const uri = background.value.trim()
-      ? spotifyReference(background.value)
-      : defaultBackgroundMusic;
     const message = musicSettings.querySelector('[data-music-settings-message]');
-    if (!uri?.startsWith('spotify:playlist:')) {
-      message.textContent = 'Paste a Spotify playlist link for background music.';
+    const result = applyMusicSettings(
+      { clientId: clientId.value, background: background.value },
+      action,
+    );
+    if (!result.ok) {
+      message.textContent = result.error;
       return;
     }
-    if (action === 'connect' && !spotifyClientIdPattern.test(clientId.value.trim())) {
-      message.textContent = 'Enter the Client ID from your Spotify developer dashboard.';
-      return;
-    }
-    state.preferences.music = { background: uri };
-    save();
-    syncMusicDock();
     if (action !== 'connect') {
       musicSettings.close();
       return;
@@ -1446,33 +1445,14 @@ function initializeMusic() {
     }
   });
   musicSettings.querySelector('[data-copy-music-redirect]').addEventListener('click', async () => {
-    const message = musicSettings.querySelector('[data-music-settings-message]');
-    try {
-      await navigator.clipboard.writeText(spotifyRedirectUri());
-      message.textContent = 'Redirect URI copied.';
-    } catch {
-      message.textContent = 'Select and copy the redirect URI above.';
-    }
+    musicSettings.querySelector('[data-music-settings-message]').textContent =
+      await copyMusicRedirect();
   });
-  musicSettings.querySelector('[data-music-disconnect]').addEventListener('click', () => {
-    rememberMusicPosition(true);
-    disconnectMusicPlayer();
-    musicSelection = undefined;
-    musicResume = undefined;
-    musicPending = undefined;
-    musicFinishedSelection = undefined;
-    musicAutoplaySelection = undefined;
-    try {
-      sessionStorage.removeItem(musicSessionKey);
-      sessionStorage.removeItem(musicBackgroundSessionKey);
-    } catch {}
-    const saved = putSpotifyConnection({ clientId: spotifyConnection?.clientId });
-    musicSettings.close();
-    musicStatus(
-      saved
-        ? 'Spotify disconnected.'
-        : 'Spotify disconnected for this page. This browser could not update the saved connection.',
-    );
+  musicSettings
+    .querySelector('[data-music-disconnect]')
+    .addEventListener('click', disconnectMusicSettings);
+  musicSettings.addEventListener('close', () => {
+    if (!musicSettings.open) window.hqBridge?.closeMusicSettingsView();
   });
   if (sandboxPreview) return;
   completeSpotifySignIn()

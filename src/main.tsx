@@ -1,3 +1,4 @@
+import { mountMusicSettings } from './compat/mount-music-settings';
 import { mountWeatherLocations } from './compat/mount-weather-locations';
 import { mountWeatherForecast } from './compat/mount-weather-forecast';
 import { mountSearch } from './compat/mount-search';
@@ -27,6 +28,7 @@ const legacyOnly = new URLSearchParams(window.location.search).get('hq-legacy') 
 if (!legacyOnly) {
   const disposeNycCategory = mountNycCategory(window.hqBridge);
   const disposeNycEditor = mountNycEditor(window.hqBridge);
+  const disposeMusicSettings = mountMusicSettings(window.hqBridge);
   const disposeWeatherLocations = mountWeatherLocations(window.hqBridge);
   const disposeWeatherForecast = mountWeatherForecast(window.hqBridge);
   const disposeSearch = mountSearch(window.hqBridge);
@@ -54,6 +56,7 @@ if (!legacyOnly) {
     disposeSearch();
     disposeWeatherForecast();
     disposeWeatherLocations();
+    disposeMusicSettings();
     disposeNycViews();
     disposePersonEditor();
     disposeAvatarEditor();

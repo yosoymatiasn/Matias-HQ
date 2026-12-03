@@ -2916,3 +2916,98 @@ test('Weather sessions reject commands after restore, close, replacement and dis
     assert.equal(JSON.stringify(hq.state()), before);
   }
 });
+
+function openMusicSettingsFixture() {
+  const hq = openHq(
+    new Map([[stateKey, JSON.stringify(migrationFixture())]]),
+    '#home',
+    'https://hq.example/',
+    { navigator: { clipboard: { writeText: async () => {} } } },
+  );
+  hq.run(
+    `let settingsSession;const disposeMusicSettings=window.hqBridge.attachMusicSettingsRenderer({mount(host,session){settingsSession=session},unmount(){}});openMusicSettings();`,
+  );
+  return hq;
+}
+test('Music settings expose immutable editable metadata without Spotify credentials or mutable preferences', () => {
+  const hq = openMusicSettingsFixture();
+  hq.run(
+    "spotifyConnection={clientId:'a'.repeat(32),refreshToken:'private',accessToken:'private'};openMusicSettings();const musicOpening=settingsSession.opening",
+  );
+  assert.ok(hq.run('Object.isFrozen(musicOpening.initial)'));
+  assert.equal(hq.run('musicOpening.connected'), true);
+  assert.equal(hq.run("JSON.stringify(musicOpening).includes('private')"), false);
+  hq.run("state.preferences.music={background:'spotify:playlist:'+'Z'.repeat(22)}");
+  assert.notEqual(
+    hq.run('musicOpening.initial.background'),
+    hq.run('spotifyLink(backgroundMusic())'),
+  );
+});
+test('Music settings validate before writes and preserve default playlist and save-only connection semantics', async () => {
+  const hq = openMusicSettingsFixture(),
+    before = JSON.stringify(hq.state());
+  assert.equal(
+    (await hq.run("settingsSession.submit('save',{background:'javascript:1',clientId:''})")).ok,
+    false,
+  );
+  assert.equal(
+    (await hq.run("settingsSession.submit('connect',{background:'',clientId:'wrong'})")).ok,
+    false,
+  );
+  assert.equal(JSON.stringify(hq.state()), before);
+  assert.equal(
+    (await hq.run("settingsSession.submit('save',{background:' ',clientId:'unused'})")).ok,
+    true,
+  );
+  assert.equal(hq.state().preferences.music.background, hq.run('defaultBackgroundMusic'));
+  assert.equal(hq.run('spotifyConnection'), null);
+  assert.equal(
+    (
+      await hq.run(
+        "settingsSession.submit('save',{background:'spotify:playlist:'+'Z'.repeat(22),clientId:''})",
+      )
+    ).ok,
+    false,
+  );
+});
+test('Music settings reject stale saves/disconnection and late clipboard results', async () => {
+  for (const invalidation of [
+    "state.restoreId='new'",
+    'musicSettings.close()',
+    'openMusicSettings()',
+    'disposeMusicSettings()',
+  ]) {
+    const hq = openMusicSettingsFixture();
+    hq.run(
+      'const oldSettings=settingsSession;let finishCopy;copyMusicRedirect=()=>new Promise(resolve=>finishCopy=resolve)',
+    );
+    const pending = hq.run('oldSettings.copyRedirect()');
+    hq.run(invalidation);
+    const before = JSON.stringify(hq.state());
+    assert.equal(
+      (
+        await hq.run(
+          "oldSettings.submit('save',{background:'spotify:playlist:'+'Z'.repeat(22),clientId:''})",
+        )
+      ).ok,
+      false,
+    );
+    hq.run("oldSettings.disconnect();finishCopy('Copied')");
+    assert.equal(await pending, undefined);
+    assert.equal(JSON.stringify(hq.state()), before);
+  }
+});
+test('Music settings send one sign-in attempt with the existing selection and ignore late UI errors', async () => {
+  const hq = openMusicSettingsFixture();
+  hq.run(
+    "let attempts=0,rejectSignIn;musicPending={uri:'spotify:playlist:'+'Z'.repeat(22),label:'Pending'};beginSpotifySignIn=(client,selection)=>{attempts++;if(selection!==musicPending)throw Error('Wrong selection');return new Promise((resolve,reject)=>rejectSignIn=reject)};const oldSettings=settingsSession",
+  );
+  const pending = hq.run("oldSettings.submit('connect',{background:'',clientId:'a'.repeat(32)})");
+  assert.equal(
+    (await hq.run("oldSettings.submit('connect',{background:'',clientId:'a'.repeat(32)})")).ok,
+    false,
+  );
+  assert.equal(hq.run('attempts'), 1);
+  hq.run("disposeMusicSettings();rejectSignIn(Error('Late error'))");
+  assert.equal((await pending).error, undefined);
+});

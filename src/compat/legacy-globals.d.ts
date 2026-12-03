@@ -17,6 +17,10 @@ import type {
 } from '../domain/cards';
 
 declare global {
+  const musicSettings: HTMLDialogElement;
+  function createMusicSettingsSession(
+    renderer: import('../state/music-settings').MusicSettingsRenderer,
+  ): import('../state/music-settings').MusicSettingsSession;
   const weatherLocationDialog: HTMLDialogElement;
   function createWeatherLocationsSession(
     renderer: import('../state/weather-locations').WeatherLocationsRenderer,

@@ -127,6 +127,15 @@
     galleryDialogSession = undefined;
     galleryDialogRenderer?.unmount();
   }
+  /** @type {import('../../src/state/music-settings').MusicSettingsRenderer | undefined} */
+  let musicSettingsRenderer;
+  /** @type {import('../../src/state/music-settings').MusicSettingsSession | undefined} */
+  let musicSettingsSession;
+  function closeMusicSettingsView() {
+    musicSettingsSession?.invalidate();
+    musicSettingsSession = undefined;
+    musicSettingsRenderer?.unmount();
+  }
   /** @type {import('../../src/state/weather-locations').WeatherLocationsRenderer | undefined} */
   let weatherLocationsRenderer;
   /** @type {import('../../src/state/weather-locations').WeatherLocationsSession | undefined} */
@@ -423,6 +432,24 @@
         galleryDialogSession?.close();
         closeGalleryDialogView();
         galleryDialogRenderer = undefined;
+      };
+    },
+    tryMusicSettings() {
+      if (!musicSettingsRenderer) return false;
+      closeMusicSettingsView();
+      musicSettingsSession = createMusicSettingsSession(musicSettingsRenderer);
+      return true;
+    },
+    closeMusicSettingsView,
+    attachMusicSettingsRenderer(next) {
+      musicSettings.close();
+      closeMusicSettingsView();
+      musicSettingsRenderer = next;
+      return () => {
+        if (musicSettingsRenderer !== next) return;
+        musicSettings.close();
+        closeMusicSettingsView();
+        musicSettingsRenderer = undefined;
       };
     },
     tryWeatherLocations() {

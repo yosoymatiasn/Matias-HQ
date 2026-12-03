@@ -47,6 +47,11 @@ export interface LegacyRenderer {
 
 /** One workspace, immutable projections, explicit feature commands. */
 export interface HqBridge {
+  tryMusicSettings(): boolean;
+  closeMusicSettingsView(): void;
+  attachMusicSettingsRenderer(
+    renderer: import('./music-settings').MusicSettingsRenderer,
+  ): () => void;
   tryWeatherLocations(): boolean;
   refreshWeatherLocations(): boolean;
   tryMoveWeatherLocation(source: string, target: string): boolean;
