@@ -140,7 +140,7 @@ Final acceptance passes: 268 logic checks, 448 built-browser checks, 43 Vite-dev
 
 ## Post-migration consolidation audit — 2026-12-03
 
-**Status: audit complete; implementation plan proposed for review, not authorized by this audit.** Parent: https://trello.com/c/Pueqnlsp . Baseline is saved v50/application source `36d2a13a94d32b57e79cab7f0261165310cbd4b7`; checkout `3205c95` differs only in migration documentation. No application, stylesheet, dependency or build configuration was changed for this audit. No publication occurred.
+**Status: implementation approved by Matías on December 3; in progress.** Parent: https://trello.com/c/Pueqnlsp . Baseline is saved v50/application source `36d2a13a94d32b57e79cab7f0261165310cbd4b7`; checkout `3205c95` differs only in migration documentation. No application, stylesheet, dependency or build configuration was changed for this audit. No publication occurred.
 
 ### Scope and evidence
 
@@ -162,7 +162,7 @@ Reuse the just-completed v50 baseline: 268 logic, 448 built-browser, 43 Strict M
 
 What is already sound: one workspace, immutable cached projections and local drafts, persistent page identity, cleanup-aware subscriptions, no runtime dependencies beyond React/React DOM, strict TypeScript for TS, existing native interaction semantics, and shared palette tokens. All three !important declarations are intentional reduced-motion overrides (style:1806–1808). Keep them. The source graph reaches every runtime file from the application entry; it establishes no whole runtime file as dead. Conditional comparison renderers and native Sandbox hosts are documented test/runtime support, not blanket deletion candidates. Music (1,524 lines), portal-cards (1,522) and layout remain possible future responsibility splits, not automatic targets based on length.
 
-### Proposed independently verifiable milestones
+### Approved independently verifiable milestones
 
 1. **Restore safeguards and freeze the reference.** Fix A1; prove checking is active with a controlled negative probe, then typecheck. Preserve v50 as the rollback/visual reference. Establish a small deterministic style matrix and report-only dependency baseline. Acceptance: compiler coverage is real, baseline artifacts identify their source, no application behavior changes.
 2. **Break a small dependency boundary.** Extract uid as its own primitive; in a separate commit extract one pure validator family and shared imports. Keep one workspace owner; no new store or service locator. Acceptance: those back-edges disappear, pure validation can run without loading UI, legacy/malformed/unknown-field acceptance and ordering remain identical, relevant save/restore checks pass.
@@ -171,7 +171,7 @@ What is already sound: one workspace, immutable cached projections and local dra
 5. **Pilot feature style isolation, then expand in small batches.** Start with Dev's relatively contained styles, then separately consider History and card settings. Keep global base/native dialog styles intentional. Trial CSS Modules only if class isolation adds value after milestone 3; preserve data attributes/native controller/test contracts. Acceptance per feature: normal/hover/focus/disabled/error, standard/compact where applicable, desktop/mobile, themes and Sandbox agree with v50. Each feature is independently revertible.
 6. **Enforce the achieved boundaries and close out.** Add a small Stylelint configuration; extend existing lint with simple import restrictions, using dependency-cruiser only if it handles the required graph/configuration better. Fail new forbidden edges; document narrowly scoped existing cycles instead of suppressing the entire runtime. Remove only individually proven unused code/exports after checking tests, generated bindings and preview/comparison entries. Acceptance: relevant checks plus final full regression/production/rollback, current AGENTS/README/MIGRATION and Trello, newly saved candidate; publication remains separate.
 
-These are proposed milestones, not a mandate to install tools or eliminate all legacy debt. Milestones 2 and 3 are independent; do not mix their changes. Stop expanding a primitive when callers need many unrelated variants or special cases. One responsibility per commit; revert code/artifacts, never automatically restore older user data.
+These approved milestones do not mandate installing every suggested tool or eliminating all legacy debt. Milestones 2 and 3 are independent; do not mix their changes. Stop expanding a primitive when callers need many unrelated variants or special cases. One responsibility per commit; revert code/artifacts, never automatically restore older user data.
 
 ### Verification and tooling decisions
 

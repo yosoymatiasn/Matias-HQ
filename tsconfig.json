@@ -27,6 +27,8 @@
     "tools",
     "tests/runtime-entry.ts",
     "tests/production",
-    "playwright.production.config.ts"
+    "playwright.production.config.ts",
+    "tests/styles",
+    "playwright.styles.config.ts"
   ]
 }
