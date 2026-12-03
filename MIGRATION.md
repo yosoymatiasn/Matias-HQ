@@ -1,6 +1,6 @@
 # Matias HQ migration
 
-Status: local implementation and automated migration verification complete; publication and live release checks pending. On 2026-12-02 Matías delegated technical decisions and requested migration for human readability and maintainability. Deployment still requires explicit approval.
+Status: functional migration verified; approved architecture cleanup in progress; publication and live release checks pending. On 2026-12-02 Matías delegated technical decisions and requested migration for human readability and maintainability. Deployment still requires explicit approval.
 
 Tracker: https://trello.com/c/xJuYg7vW
 
@@ -82,6 +82,40 @@ Final verification: all 268 logic checks, 445 browser checks, 11 clean-productio
 The production suite checks desktop/mobile startup, editor families, History persistence, legacy raw imports/unknown fields, failed restore without active-data replacement, old preview bookmarks and all 36 actual opaque iframe samples. The repeatable ResizeObserver audit previously improved from 23 warnings to zero. Existing browser tests cover failed storage, grouped Undo, cross-tab edits, source/pin identity, dates, keyboard/touch and layout.
 
 A real disposable-browser rollback rehearsal passed: candidate-written data → original v48 → edits in v48 → React again, preserving unknown fields. No backup restoration was needed. Plain Python hosting under a path prefix passed assets, hash routes, OAuth-query startup and real Sandbox frames, with no missing assets, test globals or page errors. Final 1440/390px screenshots were inspected. All tests use synthetic data, never the user's regular profile.
+
+## React architecture audit — 2026-12-03
+
+A focused source review of all 38 React effect/layout-effect sites, store subscriptions, renderer lifecycle, component boundaries and retained native listeners qualifies “complete” above: functional migration/parity is complete; it does not mean all legacy architectural debt is removed. No application changes or new browser test run were made for this review. Prior test totals remain the candidate's behavioral evidence, not proof of architectural cleanliness.
+
+- **Effects:** No cascading effect-driven state pipeline was identified. Most effects handle focus, native form registration or subscriptions; inspected listener effects remove their handlers, and bridge subscriptions detach. DevPanel's board-editor reset uses a revision-triggered effect that reads additional props; ActionText's focus effect also omits values from dependencies. These are transition-oriented designs, not demonstrated stale-closure bugs, but should be made explicit. There is no automated React Hooks lint check in the current scripts.
+- **State:** One authoritative workspace with cached projections and `useSyncExternalStore`; local drafts and integration state have separate lifetimes. No competing editable workspace was found. The broad HqBridge object is passed through several component layers. Prefer narrower feature command interfaces; no new state library is justified by this review.
+- **CSS/listeners:** Global CSS, including broad element selectors and densely packed legacy rules, remains a readability/collision risk. Existing native account/tab handlers skip React-owned regions; their initializers are guarded, React handlers clean up, and bridge detach callbacks protect newer registrations. This source review found no specific duplicate-listener defect, but does not establish that every runtime listener is leak-free.
+- **Imperative ownership:** Native focus, measurement, dialogs, drag and external services are reasonable boundaries. More substantial debt remains in `compat/mount-page.tsx` and `runtime/react-bridge.js`: a full render unmounts/recreates the main React root and transfers drafts/disclosures/focus through DOM queries. Some editor fields and disclosures are also synchronized imperatively. This works under existing parity coverage, but increases the cost of future changes and is not a fully declarative page lifecycle.
+- **Size:** The largest React files are DevPanel (332 lines) and CardSettings (282), with several responsibilities already extracted. The greater concentration is retained `runtime/react-bridge.js` (1,545 lines) and `runtime/app.js` (1,315). Their size alone is not a defect; their cross-feature coordination is the stronger reason to split them.
+
+Recommended bounded follow-up, in order: (1) retain the main root across ordinary page updates and replace DOM draft transfer with explicit state while preserving existing reset/focus semantics; (2) split renderer registrations/feature commands out of the central bridge and narrow consumer contracts; (3) clarify the transition-only effects and add a proportionate hook-dependency check; (4) format and organize existing CSS, scoping selectors incrementally under visual parity checks. Keep native service/browser boundaries where warranted. Do not add a state framework or redesign features. Verify each change with affected draft/focus, cross-tab, dialog, lifecycle and visual checks before moving on. These are maintainability follow-ups; this audit did not establish a new release-blocking functional regression.
+
+Saved v49 remains unchanged and undeployed. Any application follow-up requires a newly verified candidate; do not imply v49 includes it.
+
+## Approved architecture cleanup
+
+Approved by Matías on 2026-12-03. Continue autonomously through independently verified checkpoints; publication remains a separate approval. Saved v49 is the pre-cleanup reference, not the next release candidate.
+
+| Milestone | Acceptance | Status |
+| --- | --- | --- |
+| 1. Lifecycle safeguards | Hooks lint; explicit draft/reset matrix; repeat mount/dispose checks | Verified |
+| 2. Page lifecycle boundary | Separate update, leave, workspace replacement and disposal without behavior changes | Pending |
+| 3. Persistent React pages | Stable page/card identity; explicit drafts; no ordinary-update DOM reconstruction/transfer | Pending |
+| 4. Feature state/effects | Clear transitions/dependencies; editor save/cancel/validation/focus/undo parity | Pending |
+| 5. Focused controllers | Feature command/renderer modules and narrow consumers; one workspace | Pending |
+| 6. Readable CSS | Format, preserve cascade order, then scope risky selectors with visual parity | Pending |
+| 7. Acceptance review | Full regression, architecture review, current docs/tracker, newly verified candidate | Pending |
+
+Checkpoint 1: Hooks lint/typecheck pass; 119 affected built-browser checks and 25 Vite-development checks pass with Strict Mode enabled for every development root. Added repeated-navigation listener/subscription stability checks. The baseline confirms ordinary note updates retain an Add draft, but an explicit full render clears it; preserve that distinction. Dev board editing now has a keyed opening boundary rather than an omitted-dependency reset effect. The TypeScript ESLint package does not support the pinned TS 7 compiler, so the Hooks-only check uses Babel syntax parsing without changing the compiler.
+
+Draft/reset matrix: ordinary source updates preserve intended input drafts, selections and focus; source/pin placements have distinct UI identity but shared persisted source; route/tab changes reset only the fields that currently reset; moving/deleting cards cannot redirect a pending edit; normal cross-tab updates retain pending inline edits, while workspace restore invalidates stale sessions; dialog roots retain their established close/reopen and board-save behavior; HMR transfers drafts only at the renderer boundary. Characterize exact per-feature behavior before changing lifecycle assumptions. Keep native Sandbox ownership explicit when it replaces the main container.
+
+Each checkpoint changes one responsibility, runs affected checks, and records evidence here. Use existing browser/logic suites, adding tests only for meaningful gaps. Keep file moves, behavioral refactors and CSS changes separate. Roll back a failed checkpoint in code, never by restoring older user data. Scope: persistent page root, focused feature contracts/controllers, explicit effects/listener lifecycle, readable CSS and documented native boundaries. No new state framework, redesign, storage schema/origin changes or unrelated features.
 
 ## Release sequence
 

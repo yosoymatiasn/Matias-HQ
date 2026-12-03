@@ -13,7 +13,7 @@ import { actionTextRenderer } from './mount-action-text';
 import { pageChromeRenderer } from './mount-page-chrome';
 import { CardHeader } from '../components/cards/CardHeader';
 import { flushSync } from 'react-dom';
-import { createRoot } from 'react-dom/client';
+import { createRoot } from '../app/react-root';
 import type { Root } from 'react-dom/client';
 import { NotesCard } from '../features/notes/NotesCard';
 import { ReadingCard } from '../features/reading/ReadingCard';

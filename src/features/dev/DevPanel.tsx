@@ -1,5 +1,6 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import type { DevNoteView, DevPanelCommands, DevPanelView } from '../../state/dev-panel';
+import { DevBoardForm } from './DevBoardForm';
 import { DevConnections } from './DevConnections';
 
 function DevNote({
@@ -93,18 +94,8 @@ export function DevPanel({
   initialBoard: { board: string; error: string };
 }) {
   const draft = useRef<HTMLTextAreaElement>(null);
-  const boardInput = useRef<HTMLInputElement>(null);
   const boardButton = useRef<HTMLButtonElement>(null);
   const history = useRef<HTMLDetailsElement>(null);
-  const [board, setBoard] = useState(initialBoard.board);
-  const [error, setError] = useState(initialBoard.error);
-  useLayoutEffect(() => {
-    if (boardEditor.open && boardEditor.revision > 0) {
-      setBoard(view.board);
-      setError('');
-      boardInput.current?.focus();
-    }
-  }, [boardEditor.revision]);
   useLayoutEffect(() => {
     if (!view.done.length && history.current) history.current.open = false;
   }, [view.done.length]);
@@ -189,56 +180,18 @@ export function DevPanel({
         </div>
       </div>
       <div className="dev-content" data-dev-content="">
-        <form
-          className="dev-board-form"
-          id="dev-board-form"
-          autoComplete="off"
-          data-dev-board-form=""
-          hidden={!boardEditor.open}
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!commands.saveBoard(board)) {
-              setError('Paste a link to a Trello board.');
-              boardInput.current?.focus();
-              return;
-            }
+        <DevBoardForm
+          key={boardEditor.revision}
+          open={boardEditor.open}
+          initialBoard={boardEditor.revision ? view.board : initialBoard.board}
+          initialError={boardEditor.revision ? '' : initialBoard.error}
+          focusOnMount={boardEditor.open && boardEditor.revision > 0}
+          commands={commands}
+          close={() => {
             editBoard(false);
-            commands.status('Trello link saved.');
             boardButton.current?.focus();
           }}
-        >
-          <label htmlFor="dev-board-url">Trello board URL</label>
-          <input
-            ref={boardInput}
-            id="dev-board-url"
-            type="url"
-            name="board"
-            maxLength={500}
-            placeholder="https://trello.com/b/…"
-            aria-describedby="dev-board-error"
-            value={board}
-            onChange={(e) => setBoard(e.target.value)}
-          />
-          <div className="dev-board-actions">
-            <button
-              type="button"
-              className="text-button"
-              data-dev-board-cancel=""
-              onClick={() => {
-                editBoard(false);
-                boardButton.current?.focus();
-              }}
-            >
-              Cancel
-            </button>
-            <button type="submit" className="primary">
-              Save
-            </button>
-          </div>
-          <p className="quiet-message" id="dev-board-error" data-dev-board-error="" role="status">
-            {error}
-          </p>
-        </form>
+        />
         <form
           className="dev-capture"
           autoComplete="off"

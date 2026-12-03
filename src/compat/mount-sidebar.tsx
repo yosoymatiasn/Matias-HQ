@@ -1,5 +1,5 @@
 import { flushSync } from 'react-dom';
-import { createRoot } from 'react-dom/client';
+import { createRoot } from '../app/react-root';
 import { Sidebar } from '../features/sidebar/Sidebar';
 import type { HqBridge } from '../state/contracts';
 

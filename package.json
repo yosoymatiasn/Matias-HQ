@@ -16,18 +16,22 @@
     "format": "prettier --write src public/theme-init.js tools scripts index.html tests/helpers tests/bridge.test.cjs tests/browser tests/production vite.config.ts playwright.config.ts playwright.production.config.ts tests/runtime-entry.ts tests/*.test.ts",
     "format:check": "prettier --check src public/theme-init.js tools scripts index.html tests/helpers tests/bridge.test.cjs tests/browser tests/production vite.config.ts playwright.config.ts playwright.production.config.ts tests/runtime-entry.ts tests/*.test.ts",
     "test:runtime:build": "node scripts/build-runtime-tests.mjs",
-    "test:production": "npm run test:runtime:build && npm run build && playwright test --config=playwright.production.config.ts"
+    "test:production": "npm run test:runtime:build && npm run build && playwright test --config=playwright.production.config.ts",
+    "lint": "eslint src --max-warnings 0"
   },
   "dependencies": {
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@babel/eslint-parser": "^8.1.5",
     "@playwright/test": "1.65.2",
     "@types/node": "24.19.4",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "prettier": "3.10.1",
     "typescript": "7.0.2",
     "vite": "8.4.1"

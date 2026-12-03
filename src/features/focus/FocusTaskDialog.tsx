@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState, useRef } from 'react';
+import { useLayoutEffect, useState, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import type { FocusDialogHosts, FocusDialogSession } from '../../state/focus-dialog';
 export function FocusTaskDialog({
@@ -14,14 +14,17 @@ export function FocusTaskDialog({
   const [query, setQuery] = useState(opening.draft);
   const text = useRef<HTMLInputElement>(null),
     destination = useRef<HTMLSelectElement>(null);
-  const visible =
-    opening.mode === 'pick'
-      ? opening.choices
-          .map((choice, index) => ({ choice, index }))
-          .filter(({ choice }) =>
-            (choice.text + ' ' + choice.area).toLowerCase().includes(query.trim().toLowerCase()),
-          )
-      : [];
+  const visible = useMemo(
+    () =>
+      opening.mode === 'pick'
+        ? opening.choices
+            .map((choice, index) => ({ choice, index }))
+            .filter(({ choice }) =>
+              (choice.text + ' ' + choice.area).toLowerCase().includes(query.trim().toLowerCase()),
+            )
+        : [],
+    [opening, query],
+  );
   const visibleIndices = new Set(visible.map(({ index }) => index));
   useLayoutEffect(() => {
     registerSubmit((submitter) => {

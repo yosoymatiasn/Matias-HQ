@@ -1,5 +1,5 @@
 import { flushSync } from 'react-dom';
-import { createRoot } from 'react-dom/client';
+import { createRoot } from '../app/react-root';
 import type { Root } from 'react-dom/client';
 import type { HqBridge } from '../state/contracts';
 import { AreaEditor } from '../features/areas/AreaEditor';

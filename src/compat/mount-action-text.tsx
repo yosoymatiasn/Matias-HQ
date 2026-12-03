@@ -1,5 +1,5 @@
 import { flushSync } from 'react-dom';
-import { createRoot } from 'react-dom/client';
+import { createRoot } from '../app/react-root';
 import type { Root } from 'react-dom/client';
 import type { HqBridge, LegacyRenderer } from '../state/contracts';
 import type { ActionSource } from '../state/action-text';

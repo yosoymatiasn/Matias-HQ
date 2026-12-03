@@ -28,7 +28,10 @@ function TextField({
   const note = field === 'notes';
   const value = data[field];
   useEffect(() => () => detach.current?.(), []);
+  const previousEditing = useRef(editing);
   useLayoutEffect(() => {
+    if (previousEditing.current === editing) return;
+    previousEditing.current = editing;
     if (editing && input.current) {
       input.current.focus({ preventScroll: true });
       input.current.setSelectionRange(input.current.value.length, input.current.value.length);
@@ -42,7 +45,7 @@ function TextField({
           ?.querySelector<HTMLButtonElement>('.task-row-title')
       )?.focus({ preventScroll: true });
     }
-  }, [editing]);
+  }, [editing, note, value]);
   const begin = () => {
     detach.current = bridge.attachActionTextEdit(({ cancel, restoreFocus, rendering }) => {
       if (!cancel && input.current)

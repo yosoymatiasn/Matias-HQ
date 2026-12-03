@@ -1,6 +1,6 @@
 import { nycPageFocusSelector } from './nyc-focus';
 import { flushSync } from 'react-dom';
-import { createRoot } from 'react-dom/client';
+import { createRoot } from '../app/react-root';
 import type { CardDraft } from '../features/boards/CardBoard';
 import type { PageView } from '../state/page-view';
 import type { Root } from 'react-dom/client';

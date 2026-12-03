@@ -2,7 +2,7 @@ import { captureHistoryLogDraft, restoreHistoryLogDraft } from './history-log-dr
 import { HistoryView } from '../features/history/HistoryView';
 import type { HistoryInitialState } from '../features/history/HistoryView';
 import { flushSync } from 'react-dom';
-import { createRoot } from 'react-dom/client';
+import { createRoot } from '../app/react-root';
 import type { Root } from 'react-dom/client';
 import type { HqBridge } from '../state/contracts';
 import type { HistoryViewSnapshot } from '../state/history-view';
