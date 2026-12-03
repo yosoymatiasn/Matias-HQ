@@ -19,16 +19,25 @@ import {
 } from './portal-tabs.js';
 import { editProfileAvatar, profileAvatarPhoto } from './profile.js';
 import { openHqSearch } from './search.js';
-export // Source-bound projections and commands for the React top bar and Area tabs.
-function readTopBarSnapshot(host) {
-  const personId = host.dataset.personId ?? '';
-  const photo = profileAvatarPhoto(state.profile);
-  const crop = state.profile.avatar;
-  return Object.freeze({
+// Source-bound projections and commands for the React top bar and Area tabs.
+export function readTopBarSnapshot(host) {
+  return createTopBarSnapshot({
     title: host.dataset.topBarTitle ?? '',
     date: host.dataset.topBarDate ?? '',
     dashboard: host.dataset.dashboard === 'true',
     areaPage: host.dataset.areaPage === 'true',
+    personId: host.dataset.personId ?? '',
+  });
+}
+/** @returns {import('../state/page-chrome').TopBarSnapshot} */
+export function createTopBarSnapshot({ title, date, dashboard, areaPage, personId }) {
+  const photo = profileAvatarPhoto(state.profile);
+  const crop = state.profile.avatar;
+  return Object.freeze({
+    title,
+    date,
+    dashboard,
+    areaPage,
     ownerId: currentPortalId(),
     personId,
     personLabel: currentPerson()?.name ?? '',

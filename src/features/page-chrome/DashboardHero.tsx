@@ -1,0 +1,57 @@
+import { useLayoutEffect, useRef, useState } from 'react';
+import type { HqBridge } from '../../state/contracts';
+import type { DashboardHeroView, PageTarget } from '../../state/page-view';
+export function DashboardHero({
+  bridge,
+  initial,
+  target,
+}: {
+  bridge: HqBridge;
+  initial: DashboardHeroView;
+  target: PageTarget;
+}) {
+  const host = useRef<HTMLElement>(null);
+  const [view, setView] = useState(initial);
+  useLayoutEffect(
+    () =>
+      bridge.attachDashboardHero(host.current!, (patch) =>
+        setView((previous) => {
+          const greeting = patch.greeting ?? previous.greeting;
+          const weatherNote = patch.weatherNote ?? previous.weatherNote;
+          return greeting.lead === previous.greeting.lead &&
+            greeting.emphasizeName === previous.greeting.emphasizeName &&
+            weatherNote === previous.weatherNote
+            ? previous
+            : { ...previous, greeting, weatherNote };
+        }),
+      ),
+    [bridge],
+  );
+  return (
+    <section className="hero dashboard-hero" data-react-dashboard-hero="" ref={host}>
+      <div className="dashboard-greeting">
+        <h1 data-dashboard-greeting="">
+          {view.greeting.lead}
+          {view.greeting.emphasizeName ? <strong>Matías.</strong> : 'Matías.'}
+        </h1>
+        <p className="dashboard-weather-note" data-weather-note="" hidden={!view.weatherNote}>
+          {view.weatherNote}
+        </p>
+        {view.starting && (
+          <button
+            type="button"
+            className="primary dashboard-start-area"
+            data-edit="new-area"
+            aria-haspopup="dialog"
+            onClick={(event) => {
+              event.stopPropagation();
+              bridge.openPageEditor(target, 'new-area', event.currentTarget);
+            }}
+          >
+            Create your first area
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}

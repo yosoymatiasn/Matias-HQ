@@ -1,0 +1,77 @@
+import { dashboardClockLabel, dashboardDateLabel } from './account.js';
+import { day, edit, state } from './app.js';
+import { projectCardBoard } from './card-board.js';
+import { gridSpacingFor } from './card-layout.js';
+import { createTopBarSnapshot, readPortalTabsSnapshot } from './page-chrome.js';
+import { currentPerson, isPeopleDirectoryRoute, personURL, RELATIONSHIPS_ID } from './people.js';
+import { PINBOARD_ROUTE } from './pinboard.js';
+import { DASHBOARD_PORTAL_ID } from './portal-cards.js';
+import { currentWeatherLocation } from './weather.js';
+import { dashboardGreetingView } from '../domain/dashboard-greeting';
+
+/** @returns {import('../state/page-view').PageView | null} */
+export function projectPageView(context) {
+  if (context.nyc) return null;
+  const now = new Date(),
+    date = dashboardDateLabel(now);
+  const directory = context.id === RELATIONSHIPS_ID && isPeopleDirectoryRoute();
+  const ownerId = context.home
+    ? DASHBOARD_PORTAL_ID
+    : context.personId
+      ? personURL(context.personId)
+      : context.id;
+  const board = directory ? null : projectCardBoard(ownerId, now);
+  if (!directory && !board) return null;
+  const person = currentPerson();
+  const people =
+    directory || (person && (person.birthday || person.obsidian))
+      ? Object.freeze({
+          kind: directory ? 'directory' : 'profile',
+          personId: context.personId,
+          restoreId: state.restoreId,
+        })
+      : undefined;
+  return Object.freeze({
+    target: Object.freeze({ route: location.hash, restoreId: state.restoreId }),
+    topBar: createTopBarSnapshot({
+      title: context.title ?? '',
+      date,
+      dashboard: context.home,
+      areaPage: context.areaPage,
+      personId: context.personId ?? '',
+    }),
+    dashboardHeader: context.home
+      ? Object.freeze({
+          date,
+          dateTime: day(now),
+          clock: dashboardClockLabel(now),
+          clockTime: now.toTimeString().slice(0, 5),
+          city: currentWeatherLocation()?.name ?? '',
+          weatherVisible: false,
+          symbol: '',
+          temperature: '',
+          summary: '',
+        })
+      : undefined,
+    hero: context.home
+      ? Object.freeze({
+          greeting: dashboardGreetingView(now),
+          weatherNote: '',
+          starting: !state.areas.length && !state.dashboard.cards.length,
+        })
+      : undefined,
+    tabs: context.areaPage ? readPortalTabsSnapshot(context.id) : null,
+    people,
+    board,
+    boardClass:
+      'portal-grid' +
+      (context.home ? ' dashboard-board' : context.id === PINBOARD_ROUTE ? ' pinboard-grid' : ''),
+    spacing: gridSpacingFor(ownerId, state.preferences),
+  });
+}
+/** @type {import('../state/contracts').HqBridge['openPageEditor']} */
+export function openPageEditor(target, action, opener) {
+  if (target.restoreId !== state.restoreId || target.route !== location.hash) return;
+  if (action === 'new-card' || action === 'new-area')
+    edit(action, undefined, undefined, undefined, opener);
+}

@@ -1,15 +1,26 @@
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createDashboardHeaderStore } from '../../state/dashboard-header';
+import type { DashboardHeaderView } from '../../state/dashboard-header';
 import type { HqBridge } from '../../state/contracts';
-export function DashboardHeader({ bridge, original }: { bridge: HqBridge; original: HTMLElement }) {
+export function DashboardHeader({
+  bridge,
+  original,
+  initial,
+}: {
+  bridge: HqBridge;
+  original?: HTMLElement;
+  initial?: DashboardHeaderView;
+}) {
   const host = useRef<HTMLDivElement>(null);
-  const [store] = useState(() => createDashboardHeaderStore(bridge.readDashboardHeader(original)));
+  const [store] = useState(() =>
+    createDashboardHeaderStore(initial ?? bridge.readDashboardHeader(original!)),
+  );
   const view = useSyncExternalStore(store.subscribe, store.getSnapshot);
   useLayoutEffect(() => {
     const detach = bridge.attachDashboardHeader(host.current!, store.update);
     return () => {
       detach();
-      bridge.restoreDashboardHeader(original, store.getSnapshot());
+      if (original) bridge.restoreDashboardHeader(original, store.getSnapshot());
     };
   }, [bridge, original, store]);
   return (

@@ -210,7 +210,9 @@ export function showDashboardWeather(row, forecast, updated = '') {
   }
   const note = document.querySelector('[data-weather-note]');
   if (!note) return;
-  note.textContent = updated ? '' : (forecast?.note ?? '');
+  const weatherNote = updated ? '' : (forecast?.note ?? '');
+  if (window.hqBridge?.updateDashboardHero(note, { weatherNote })) return;
+  note.textContent = weatherNote;
   note.hidden = !note.textContent;
 }
 export function weatherDegrees(value) {

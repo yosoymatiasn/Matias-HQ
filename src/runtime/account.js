@@ -182,6 +182,14 @@ export function renderDashboardHeaderDetails(now, date) {
     </div>
   </div>`;
 }
+export function dashboardDateLabel(now) {
+  return now.toLocaleDateString('en-US', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+  });
+}
 export function renderTopBar({
   dashboard = false,
   areaPage = false,
@@ -192,12 +200,7 @@ export function renderTopBar({
 } = {}) {
   const themeLabel = document.documentElement.dataset.theme === 'dark' ? 'Light mode' : 'Dark mode';
   const now = new Date();
-  const date = now.toLocaleDateString('en-US', {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-  });
+  const date = dashboardDateLabel(now);
   return `<header class="app-top-bar${dashboard ? '' : ' app-top-bar--compact'}${areaPage ? ' app-top-bar--area' : ''}" data-top-bar-title="${esc(title)}" data-top-bar-date="${esc(date)}" data-dashboard="${dashboard}" data-area-page="${areaPage}" data-person-id="${esc(personId)}">
     <div class="app-top-content">
       ${

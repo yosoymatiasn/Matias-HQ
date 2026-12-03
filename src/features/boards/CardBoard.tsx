@@ -157,7 +157,13 @@ export function CardBoard({
             />
           </div>
         )}
-        <CardBody bridge={bridge} card={card} draft={drafts.get(card.placementId) ?? emptyDraft} />
+        <CardBody
+          bridge={bridge}
+          card={card}
+          draft={
+            drafts.get(card.placementId) ?? { ...emptyDraft, completed: card.completedExpanded }
+          }
+        />
       </CardFrame>
     ),
   );

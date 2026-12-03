@@ -38,6 +38,7 @@ export function mountCards(bridge: HqBridge) {
   const people = peopleViewsRenderer(bridge);
   return bridge.attachRenderer({
     mount() {
+      if (document.querySelector('#main[data-react-page]')) return;
       chrome.mount();
       people.mount();
       boards.mount();

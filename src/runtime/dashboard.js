@@ -1,3 +1,4 @@
+import { dashboardGreetingView } from '../domain/dashboard-greeting';
 import { day, dialog, esc, state, toast, uid } from './app.js';
 import {
   cardGridAttributes,
@@ -436,14 +437,14 @@ export function renderDashboardBoard(now) {
   </div>`;
 }
 export function dashboardGreeting(now) {
-  const hour = now.getHours();
-  if (hour < 5) return 'Go to sleep, <strong>Matías.</strong>';
-  const salutation = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
-  return `${salutation}, Matías.`;
+  const greeting = dashboardGreetingView(now);
+  return greeting.lead + (greeting.emphasizeName ? '<strong>Matías.</strong>' : 'Matías.');
 }
 export function refreshDashboardGreeting(now) {
   const heading = document.querySelector('[data-dashboard-greeting]');
   if (!heading) return;
+  if (window.hqBridge?.updateDashboardHero(heading, { greeting: dashboardGreetingView(now) }))
+    return;
   const greeting = dashboardGreeting(now);
   if (heading.innerHTML !== greeting) heading.innerHTML = greeting;
 }

@@ -1,0 +1,79 @@
+import type { HqBridge } from '../state/contracts';
+import type { PageView } from '../state/page-view';
+import type { CardDraft } from '../features/boards/CardBoard';
+import { TopBar } from '../features/page-chrome/TopBar';
+import { PortalTabs } from '../features/page-chrome/PortalTabs';
+import { DashboardHero } from '../features/page-chrome/DashboardHero';
+import { CardBoard } from '../features/boards/CardBoard';
+import { AddCardTile } from '../features/boards/AddCardTile';
+import { PeopleView } from '../features/people/PeopleView';
+
+export function AppPage({
+  bridge,
+  view,
+  drafts,
+}: {
+  bridge: HqBridge;
+  view: PageView;
+  drafts: ReadonlyMap<string, CardDraft>;
+}) {
+  const { topBar } = view;
+  return (
+    <>
+      <header
+        className={`app-top-bar${topBar.dashboard ? '' : ' app-top-bar--compact'}${topBar.areaPage ? ' app-top-bar--area' : ''}`}
+        data-top-bar-title={topBar.title}
+        data-top-bar-date={topBar.date}
+        data-dashboard={String(topBar.dashboard)}
+        data-area-page={String(topBar.areaPage)}
+        data-person-id={topBar.personId}
+        data-react-top-bar=""
+      >
+        <TopBar bridge={bridge} data={topBar} dashboardView={view.dashboardHeader} />
+      </header>
+      {view.hero && <DashboardHero bridge={bridge} initial={view.hero} target={view.target} />}
+      {view.tabs && (
+        <div className="portal-tab-bar" data-portal-tabs={view.tabs.ownerId} data-react-tabs="">
+          <PortalTabs bridge={bridge} data={view.tabs} />
+        </div>
+      )}
+      {view.people?.kind === 'directory' ? (
+        <section
+          className="people-directory"
+          aria-label="People directory"
+          data-people-view="directory"
+          data-react-people-view=""
+        >
+          <PeopleView bridge={bridge} target={view.people} />
+        </section>
+      ) : (
+        view.people && (
+          <div
+            className="person-meta"
+            data-people-view="profile"
+            data-person-id={view.people.personId}
+            data-react-people-view=""
+          >
+            <PeopleView bridge={bridge} target={view.people} />
+          </div>
+        )
+      )}
+      {view.board && (
+        <>
+          <div
+            className={view.boardClass}
+            data-reorder-group=""
+            data-reorder-layout="grid"
+            data-reorder-open-slots=""
+            data-reorder-portal={view.board.ownerId}
+            data-grid-spacing={view.spacing}
+            data-react-card-board=""
+          >
+            <CardBoard bridge={bridge} view={view.board} drafts={drafts} />
+          </div>
+          <AddCardTile bridge={bridge} target={view.target} dashboard={topBar.dashboard} />
+        </>
+      )}
+    </>
+  );
+}

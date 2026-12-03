@@ -8,10 +8,12 @@ export function TopBar({
   bridge,
   data,
   dashboardDetails,
+  dashboardView,
 }: {
   bridge: HqBridge;
   data: TopBarSnapshot;
-  dashboardDetails: HTMLElement | null;
+  dashboardDetails?: HTMLElement | null;
+  dashboardView?: import('../../state/dashboard-header').DashboardHeaderView;
 }) {
   const menu = useRef<HTMLDetailsElement>(null);
   const theme = useSyncExternalStore(bridge.subscribe, bridge.getThemeLabel);
@@ -40,8 +42,12 @@ export function TopBar({
   return (
     <>
       <div className="app-top-content">
-        {data.dashboard && dashboardDetails ? (
-          <DashboardHeader bridge={bridge} original={dashboardDetails} />
+        {data.dashboard && (dashboardDetails || dashboardView) ? (
+          <DashboardHeader
+            bridge={bridge}
+            original={dashboardDetails ?? undefined}
+            initial={dashboardView}
+          />
         ) : data.title ? (
           <div className="app-page-title">
             {data.parentHref && (

@@ -1,3 +1,5 @@
+import { expandedTaskDetails } from './task-dates.js';
+import { taskCardIdentity } from './task-card.js';
 import { day, state } from './app.js';
 import {
   dashboardCardPin,
@@ -80,6 +82,9 @@ function projectCard(owner, ownerId, card, now, options = {}) {
       !isPersonPortal(owner) &&
       ownerId !== PROFILE_ROUTE &&
       ownerId !== DASHBOARD_PORTAL_ID,
+    completedExpanded:
+      card.type === 'tasks' &&
+      expandedTaskDetails.has(taskCardIdentity(ownerId, card).disclosureKey),
     scheduled,
     availability,
     hidden:
@@ -100,11 +105,15 @@ function projectCard(owner, ownerId, card, now, options = {}) {
 /** @type {import('../state/contracts').HqBridge['getCardBoard']} */
 export function readCardBoard(host) {
   const ownerId = host.dataset.reorderPortal;
-  const owner = portalById(ownerId);
-  if (!owner) return null;
   // Retain the board's original occurrence instant while replacing its renderer.
   const context = host.querySelector('[data-upcoming-context]')?.dataset.upcomingContext;
   const now = context ? new Date(JSON.parse(context).now) : new Date();
+  return projectCardBoard(ownerId, now);
+}
+/** @returns {import('../state/card-board').CardBoardView | null} */
+export function projectCardBoard(ownerId, now = new Date()) {
+  const owner = portalById(ownerId);
+  if (!owner) return null;
   let cards;
   if (ownerId === DASHBOARD_PORTAL_ID) {
     const routines = state.areas.flatMap((area) =>

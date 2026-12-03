@@ -1,6 +1,8 @@
+// @ts-check
+import { projectPageView, openPageEditor } from './page-view.js';
+import { render } from './app.js';
 import { refreshPortalLayout } from './card-layout.js';
 import { readCardBoard, restoreCardBoard } from './card-board.js';
-// @ts-check
 import {
   actionButtonsSnapshots,
   readActionButtons,
@@ -209,7 +211,6 @@ let initialized = false;
 export function initializeReactBridgeModule() {
   if (initialized) return;
   initialized = true;
-  // @ts-check
   // Temporary boundary between the classic runtime and typed React features.
   // This file shares the legacy script scope; React never reads global state directly.
   (() => {
@@ -296,6 +297,10 @@ export function initializeReactBridgeModule() {
       readingDialogSession = undefined;
       readingDialogRenderer?.unmount();
     }
+    /** @type {import('../state/page-view').PageRenderer | undefined} */
+    let pageRenderer;
+    /** @type {WeakMap<Element, (patch: import('../state/page-view').DashboardHeroPatch) => void>} */
+    const dashboardHeroListeners = new WeakMap();
     /** @type {WeakMap<HTMLElement,(patch:import('../state/dashboard-header').DashboardHeaderPatch)=>void>} */
     const dashboardHeaderListeners = new WeakMap();
     /** @type {import('../state/confirmation').ConfirmationRenderer | undefined} */
@@ -592,6 +597,40 @@ export function initializeReactBridgeModule() {
       getUpcomingView: readUpcomingView,
       restoreUpcomingView,
       openUpcomingFilters: (opener) => editUpcomingSettings(DASHBOARD_PORTAL_ID, opener),
+      tryPageView(context) {
+        if (!pageRenderer) return false;
+        const view = projectPageView(context);
+        if (!view) return false;
+        pageRenderer.render(view);
+        return true;
+      },
+      attachPageRenderer(next) {
+        pageRenderer?.unmount();
+        pageRenderer = next;
+        render();
+        return () => {
+          if (pageRenderer !== next) return;
+          finishTitleEdit({ rendering: true });
+          finishTaskTextEdit({ rendering: true });
+          next.unmount();
+          pageRenderer = undefined;
+          render();
+        };
+      },
+      openPageEditor,
+      attachDashboardHero(host, update) {
+        dashboardHeroListeners.set(host, update);
+        return () => {
+          if (dashboardHeroListeners.get(host) === update) dashboardHeroListeners.delete(host);
+        };
+      },
+      updateDashboardHero(element, patch) {
+        const host = element.closest('[data-react-dashboard-hero]');
+        const update = host ? dashboardHeroListeners.get(host) : undefined;
+        if (!update) return false;
+        update(patch);
+        return true;
+      },
       refreshCardLayout: refreshPortalLayout,
       getCardBoard: readCardBoard,
       restoreCardBoard,
@@ -1417,6 +1456,7 @@ export function initializeReactBridgeModule() {
         finishTaskTextEdit({
           rendering: true,
         });
+        pageRenderer?.unmount();
         renderer?.unmount();
         noteSnapshots.clear();
         linkSnapshots.clear();

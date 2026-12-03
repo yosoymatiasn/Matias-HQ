@@ -80,6 +80,18 @@ export interface HqBridge {
   tryNycCategory(id?: string, opener?: HTMLElement): boolean;
   closeNycCategoryView(): void;
   attachNycCategoryRenderer(renderer: import('./nyc-category').NycCategoryRenderer): () => void;
+  tryPageView(context: import('./page-view').PageContext): boolean;
+  attachPageRenderer(renderer: import('./page-view').PageRenderer): () => void;
+  openPageEditor(
+    target: import('./page-view').PageTarget,
+    action: 'new-card' | 'new-area',
+    opener: HTMLElement,
+  ): void;
+  attachDashboardHero(
+    host: HTMLElement,
+    update: (patch: import('./page-view').DashboardHeroPatch) => void,
+  ): () => void;
+  updateDashboardHero(element: Element, patch: import('./page-view').DashboardHeroPatch): boolean;
   refreshCardLayout(): void;
   getCardBoard(host: HTMLElement): import('./card-board').CardBoardView | null;
   restoreCardBoard(host: HTMLElement, view: import('./card-board').CardBoardView): void;

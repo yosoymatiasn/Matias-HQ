@@ -1,3 +1,4 @@
+import { mountPage } from './compat/mount-page';
 import { initializeRuntime } from './app/start-runtime';
 import { mountDevPanel } from './compat/mount-dev-panel';
 import { mountConfirmation } from './compat/mount-confirmation';
@@ -69,6 +70,7 @@ if (!legacyOnly) {
   const disposeSidebar = mountSidebar(window.hqBridge);
   const disposeCards = mountCards(window.hqBridge);
   const disposeSettings = mountSettings(window.hqBridge);
+  const disposePage = mountPage(window.hqBridge);
   import.meta.hot?.dispose(() => {
     disposeDevPanel();
     disposeNycCategory();
@@ -102,5 +104,6 @@ if (!legacyOnly) {
     disposeSettings();
     disposeCards();
     disposeSidebar();
+    disposePage();
   });
 }

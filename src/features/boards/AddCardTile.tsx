@@ -1,0 +1,29 @@
+import type { HqBridge } from '../../state/contracts';
+import type { PageTarget } from '../../state/page-view';
+export function AddCardTile({
+  bridge,
+  target,
+  dashboard,
+}: {
+  bridge: HqBridge;
+  target: PageTarget;
+  dashboard: boolean;
+}) {
+  return (
+    <div className="portal-card-footer">
+      <button
+        type="button"
+        className="panel portal-add-card"
+        id={dashboard ? 'dashboard-add-card' : undefined}
+        data-edit="new-card"
+        aria-haspopup="dialog"
+        onClick={(event) => {
+          event.stopPropagation();
+          bridge.openPageEditor(target, 'new-card', event.currentTarget);
+        }}
+      >
+        <span aria-hidden="true">+</span> Add card
+      </button>
+    </div>
+  );
+}

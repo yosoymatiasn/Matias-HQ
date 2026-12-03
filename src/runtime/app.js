@@ -963,26 +963,28 @@ export function render() {
   renderSidebar(portal, nyc);
   syncMusicTaskContext();
   syncMusicFavoriteButton();
-  const beforeTitle = person
-    ? `<a class="portal-icon-button app-parent-link" href="${peopleDirectoryURL}" aria-label="Back to People" title="Back to People">←</a>`
-    : '';
-  const pageActions = person ? personEditButton(person) : areaPage ? areaPageActions() : '';
-  const content = home
-    ? renderDashboard()
-    : nyc
-      ? renderNyc()
-      : person
-        ? renderPersonProfile(person)
-        : renderPortal(portal, id);
-  main.innerHTML =
-    renderTopBar({
-      dashboard: home,
-      areaPage,
-      title,
-      beforeTitle,
-      pageActions,
-      personId: person?.id,
-    }) + content;
+  if (!window.hqBridge?.tryPageView({ home, nyc, id, personId: person?.id, title, areaPage })) {
+    const beforeTitle = person
+      ? `<a class="portal-icon-button app-parent-link" href="${peopleDirectoryURL}" aria-label="Back to People" title="Back to People">←</a>`
+      : '';
+    const pageActions = person ? personEditButton(person) : areaPage ? areaPageActions() : '';
+    const content = home
+      ? renderDashboard()
+      : nyc
+        ? renderNyc()
+        : person
+          ? renderPersonProfile(person)
+          : renderPortal(portal, id);
+    main.innerHTML =
+      renderTopBar({
+        dashboard: home,
+        areaPage,
+        title,
+        beforeTitle,
+        pageActions,
+        personId: person?.id,
+      }) + content;
+  }
   window.hqBridge?.afterRender();
   loadVisibleMusicAlbumOrders();
   refreshPortalLayout();

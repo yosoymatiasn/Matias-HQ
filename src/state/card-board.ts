@@ -20,6 +20,7 @@ export interface BoardCardView {
   readonly spanish: boolean;
   readonly defaultReadingTint: boolean;
   readonly transferable: boolean;
+  readonly completedExpanded: boolean;
   readonly scheduled: boolean;
   readonly availability: boolean;
   readonly hidden: boolean;
