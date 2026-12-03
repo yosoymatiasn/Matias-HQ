@@ -3,7 +3,9 @@
 @import './foundation.css';
 @import './tokens/layout.css';
 @import './layout.css';
-@import './dev.css';
+@import '../features/dev/launcher.css';
+@import '../components/confirmation.css';
+@import '../features/dev/dev.css';
 @import './shell-dialog-overrides.css';
 @import './dashboard-cards.css';
 @import './card-settings-actions.css';
