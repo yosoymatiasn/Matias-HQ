@@ -82,6 +82,15 @@
     readingDialogSession = undefined;
     readingDialogRenderer?.unmount();
   }
+  /** @type {import('../../src/state/appearance').AppearanceRenderer | undefined} */
+  let appearanceRenderer;
+  /** @type {import('../../src/state/appearance').AppearanceSession | undefined} */
+  let appearanceSession;
+  function closeAppearanceView() {
+    appearanceSession?.invalidate();
+    appearanceSession = undefined;
+    appearanceRenderer?.unmount();
+  }
   /** @type {import('../../src/state/task-notes').TaskNotesRenderer | undefined} */
   let taskNotesRenderer;
   /** @type {import('../../src/state/task-notes').TaskNotesSession | undefined} */
@@ -445,6 +454,24 @@
         taskNotesDialog.close();
         closeTaskNotesView();
         taskNotesRenderer = undefined;
+      };
+    },
+    tryAppearance(opener) {
+      if (!appearanceRenderer) return false;
+      closeAppearanceView();
+      appearanceSession = createAppearanceSession(appearanceRenderer, opener);
+      return true;
+    },
+    closeAppearanceView,
+    attachAppearanceRenderer(next) {
+      appearanceSession?.close();
+      closeAppearanceView();
+      appearanceRenderer = next;
+      return () => {
+        if (appearanceRenderer !== next) return;
+        appearanceSession?.close();
+        closeAppearanceView();
+        appearanceRenderer = undefined;
       };
     },
     tryAvatarEditor() {

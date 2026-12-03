@@ -206,6 +206,9 @@ export interface HqBridge {
   tryTaskNotes(findTask: () => import('./task-notes').TaskNoteSource | undefined): boolean;
   closeTaskNotesView(): void;
   attachTaskNotesRenderer(renderer: import('./task-notes').TaskNotesRenderer): () => void;
+  tryAppearance(opener?: HTMLElement): boolean;
+  closeAppearanceView(): void;
+  attachAppearanceRenderer(renderer: import('./appearance').AppearanceRenderer): () => void;
   tryAvatarEditor(): boolean;
   closeAvatarEditorView(): void;
   attachAvatarEditorRenderer(renderer: import('./avatar-editor').AvatarEditorRenderer): () => void;

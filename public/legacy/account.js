@@ -52,6 +52,7 @@ document.addEventListener('DOMContentLoaded', () => applyAppearance(appearance),
 function openAppearance(opener) {
   const dialog = document.querySelector('#appearance-dialog');
   if (dialog.open) return;
+  if (window.hqBridge?.tryAppearance(opener)) return;
   const form = dialog.querySelector('form');
   const portalId = document.querySelector('#main .portal-grid[data-reorder-open-slots]')?.dataset
     .reorderPortal;
@@ -103,12 +104,11 @@ function openAppearance(opener) {
     </fieldset>`;
   const draft = () => ({ palette: form.elements.palette.value, mode: form.elements.mode.value });
   function spacingDraft() {
-    const override = form.elements.pageGridSpacing?.value;
-    const gridSpacingOverrides = portalId
-      ? { ...state.preferences.gridSpacingOverrides, [portalId]: override }
-      : { ...state.preferences.gridSpacingOverrides };
-    if (portalId && !validGridSpacing(override)) delete gridSpacingOverrides[portalId];
-    return { gridSpacing: form.elements.gridSpacing.value, gridSpacingOverrides };
+    return appearanceSpacingDraft(
+      portalId,
+      form.elements.gridSpacing.value,
+      form.elements.pageGridSpacing?.value,
+    );
   }
   form.onchange = () => {
     applyAppearance(draft());

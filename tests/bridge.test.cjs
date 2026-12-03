@@ -3167,3 +3167,35 @@ test('Task Notes rejects restored, deleted and invalidated sources and stale que
     false,
   );
 });
+
+test('Appearance sessions copy opening values, preserve current other-page spacing and commit once', () => {
+  const hq = openFixture();
+  hq.run(
+    "document.querySelector('#main .portal-grid[data-reorder-open-slots]').dataset.reorderPortal='sandbox-example';var appearanceSession=createAppearanceSession({mount(){},unmount(){}});var appearanceDraft={...appearanceSession.opening.initial,palette:'harbor',mode:'dark',gridSpacing:'roomy',pageGridSpacing:'compact'};state.preferences.gridSpacingOverrides={other:'roomy'};appearanceSession.preview(appearanceDraft)",
+  );
+  assert.ok(hq.run('Object.isFrozen(appearanceSession.opening.initial)'));
+  assert.notEqual(hq.state().preferences.appearance.palette, 'harbor');
+  assert.equal(hq.run('appearanceSession.commit(appearanceDraft)'), true);
+  assert.equal(hq.run('appearanceSession.commit(appearanceDraft)'), false);
+  assert.deepEqual(hq.state().preferences.gridSpacingOverrides, {
+    other: 'roomy',
+    'sandbox-example': 'compact',
+  });
+  hq.run("appearanceDraft.palette='orbit'");
+  assert.equal(hq.state().preferences.appearance.palette, 'harbor');
+});
+test('Appearance rejects invalid, restored and invalidated drafts and clears only current spacing overrides', () => {
+  const hq = openFixture();
+  hq.run(
+    "state.preferences.gridSpacingOverrides={a:'compact',b:'roomy'};var spacing=appearanceSpacingDraft('a','standard','');var session=createAppearanceSession({mount(){},unmount(){}});var draft={...session.opening.initial,palette:'unknown'}",
+  );
+  assert.deepEqual(JSON.parse(hq.run('JSON.stringify(spacing.gridSpacingOverrides)')), {
+    b: 'roomy',
+  });
+  assert.deepEqual(hq.state().preferences.gridSpacingOverrides, { a: 'compact', b: 'roomy' });
+  assert.equal(hq.run('session.commit(draft)'), false);
+  hq.run("draft.palette='cafe';state.restoreId='new'");
+  assert.equal(hq.run('session.commit(draft)'), false);
+  hq.run('session.invalidate()');
+  assert.equal(hq.run('session.commit(draft)'), false);
+});

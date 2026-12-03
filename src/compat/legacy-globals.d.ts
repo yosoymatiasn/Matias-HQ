@@ -17,6 +17,10 @@ import type {
 } from '../domain/cards';
 
 declare global {
+  function createAppearanceSession(
+    renderer: import('../state/appearance').AppearanceRenderer,
+    opener?: HTMLElement,
+  ): import('../state/appearance').AppearanceSession;
   const taskNotesDialog: HTMLDialogElement;
   function createTaskNotesSession(
     renderer: import('../state/task-notes').TaskNotesRenderer,
