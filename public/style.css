@@ -1,3 +1,4 @@
+/* Cascade order is deliberate: foundation and layout overrides precede feature sections. Shared typography/forms remain global; shell layout is scoped without adding specificity. Keep section order when editing; themes.css owns palette tokens and sandbox.css owns preview layout. */
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Libre+Caslon+Display&display=swap');
 * {
   box-sizing: border-box;
@@ -36,7 +37,7 @@ button:hover,
 a:hover {
   opacity: 0.78;
 }
-aside {
+aside:where(#sidebar) {
   position: fixed;
   inset: 0 auto 0 0;
   width: 238px;
@@ -72,7 +73,7 @@ aside {
 .nav-label {
   margin: 47px 12px 15px;
 }
-nav a {
+nav:where(#nav, .portal-tab-list, .history-calendar) a {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -81,7 +82,7 @@ nav a {
   border-radius: 6px;
   color: var(--muted);
 }
-nav a.active {
+nav:where(#nav, .portal-tab-list, .history-calendar) a.active {
   color: var(--green);
   background: var(--selected);
   font-weight: 600;
@@ -107,12 +108,12 @@ nav a.active {
   font-size: 10px;
   margin-top: 15px;
 }
-main {
+main:where(#main) {
   margin-left: 238px;
   padding: 36px 5.2%;
   max-width: 1600px;
 }
-header {
+header:where(.app-top-bar) {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -408,17 +409,17 @@ dialog textarea {
   font-size: 12px;
 }
 @media (min-width: 1450px) {
-  main {
+  main:where(#main) {
     padding-left: 80px;
     padding-right: 80px;
   }
 }
 @media (max-width: 1000px) {
-  aside {
+  aside:where(#sidebar) {
     width: 195px;
     padding: 30px 17px;
   }
-  main {
+  main:where(#main) {
     margin-left: 195px;
     padding: 30px;
   }
@@ -434,7 +435,7 @@ dialog textarea {
   }
 }
 @media (max-width: 700px) {
-  aside {
+  aside:where(#sidebar) {
     position: static;
     width: auto;
     padding: 20px;
@@ -445,18 +446,18 @@ dialog textarea {
   .sidebar-bottom p {
     display: none;
   }
-  nav {
+  nav:where(#nav, .portal-tab-list, .history-calendar) {
     display: flex;
     overflow: auto;
     margin-top: 16px;
     gap: 3px;
   }
-  nav a {
+  nav:where(#nav, .portal-tab-list, .history-calendar) a {
     white-space: nowrap;
     font-size: 12px;
     padding: 9px;
   }
-  nav a span {
+  nav:where(#nav, .portal-tab-list, .history-calendar) a span {
     display: none;
   }
   .sidebar-bottom {
@@ -471,7 +472,7 @@ dialog textarea {
   .sidebar-bottom button {
     font-size: 10px;
   }
-  main {
+  main:where(#main) {
     margin: 0;
     padding: 23px 20px;
   }
@@ -504,7 +505,7 @@ dialog textarea {
   .status {
     font-size: 10px;
   }
-  header {
+  header:where(.app-top-bar) {
     font-size: 10px;
   }
   .portal-grid .wide {
@@ -520,24 +521,24 @@ dialog textarea {
 body {
   line-height: 1.5;
 }
-main {
+main:where(#main) {
   max-width: none;
   padding: 24px clamp(24px, 5.2vw, 80px) 32px;
   transition: margin-left 320ms var(--ease);
 }
-main > header,
-main > .hero,
-main > .daily-grid,
-main > .section-head,
-main > .areas,
-main > .portal-grid,
-main > div,
-main > .footer {
+main:where(#main) > header:where(.app-top-bar),
+main:where(#main) > .hero,
+main:where(#main) > .daily-grid,
+main:where(#main) > .section-head,
+main:where(#main) > .areas,
+main:where(#main) > .portal-grid,
+main:where(#main) > div,
+main:where(#main) > .footer {
   max-width: 1160px;
   margin-left: auto;
   margin-right: auto;
 }
-header {
+header:where(.app-top-bar) {
   min-height: 48px;
   gap: 20px;
   padding-bottom: 20px;
@@ -997,25 +998,25 @@ button[aria-pressed='true'] > .pin-icon::before {
   top: 0;
   right: 0;
 }
-#sidebar nav {
+#sidebar nav:where(#nav, .portal-tab-list, .history-calendar) {
   min-height: 0;
   margin: 18px 0 12px;
   padding: 4px;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-#sidebar nav a {
+#sidebar nav:where(#nav, .portal-tab-list, .history-calendar) a {
   min-height: 40px;
   margin: 2px 0;
   gap: 10px;
   padding: 8px 10px;
   overflow-wrap: anywhere;
 }
-#sidebar nav a:hover {
+#sidebar nav:where(#nav, .portal-tab-list, .history-calendar) a:hover {
   background: var(--hover);
   color: var(--green);
 }
-#sidebar nav a[aria-current='page'] {
+#sidebar nav:where(#nav, .portal-tab-list, .history-calendar) a[aria-current='page'] {
   background: var(--selected);
   color: var(--green);
   font-weight: 600;
@@ -1495,7 +1496,7 @@ button[aria-pressed='true'] > .pin-icon::before {
 body.sidebar-drawer-open {
   overflow: hidden;
 }
-body.sidebar-unpinned main {
+body.sidebar-unpinned main:where(#main) {
   margin-left: 0;
 }
 body.sidebar-hidden #sidebar {
@@ -1649,14 +1650,14 @@ dialog textarea {
     transform: translateY(0);
   }
 }
-main.page-enter {
+main:where(#main).page-enter {
   animation: page-enter 240ms var(--ease);
 }
 @media (min-width: 701px) and (max-width: 1000px) {
   :root {
     --sidebar-width: 210px;
   }
-  main {
+  main:where(#main) {
     margin-left: 210px;
     padding: 24px 28px 28px;
   }
@@ -1685,16 +1686,16 @@ main.page-enter {
     min-height: 44px;
     padding-left: 54px;
   }
-  #sidebar nav {
+  #sidebar nav:where(#nav, .portal-tab-list, .history-calendar) {
     display: block;
     margin-top: 12px;
   }
-  #sidebar nav a {
+  #sidebar nav:where(#nav, .portal-tab-list, .history-calendar) a {
     min-height: 44px;
     font-size: 14px;
     white-space: normal;
   }
-  #sidebar nav a span {
+  #sidebar nav:where(#nav, .portal-tab-list, .history-calendar) a span {
     display: inline;
   }
   .sidebar-add,
@@ -1708,7 +1709,7 @@ main.page-enter {
   #sidebar .sidebar-bottom button {
     min-height: 44px;
   }
-  body main {
+  body main:where(#main) {
     margin-left: 0;
     padding: 12px 20px 24px;
   }
@@ -1719,7 +1720,7 @@ main.page-enter {
   .sidebar-pin {
     display: none;
   }
-  header {
+  header:where(.app-top-bar) {
     align-items: flex-start;
     gap: 8px;
     font-size: 11px;
@@ -3477,8 +3478,8 @@ dialog details[open] > summary::before,
   }
 }
 /* Around NYC */
-main > .nyc-toolbar,
-main > #nyc-results {
+main:where(#main) > .nyc-toolbar,
+main:where(#main) > #nyc-results {
   max-width: 1160px;
 }
 .nyc-saved-heading {
@@ -6141,12 +6142,12 @@ dialog .avatar-picker-option {
 }
 
 /* Spotify */
-body > main {
+body > main:where(#main) {
   padding-bottom: calc(
     var(--music-dock-height, 54px) + max(16px, env(safe-area-inset-bottom, 0px)) + 16px
   );
 }
-body:has(> #music-dock.music-open) > main {
+body:has(> #music-dock.music-open) > main:where(#main) {
   padding-bottom: calc(
     var(--music-dock-height, 216px) + max(16px, env(safe-area-inset-bottom, 0px)) + 16px
   );

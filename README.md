@@ -79,6 +79,8 @@ React UI lives in `src/features/`, grouped by feature, with reusable cards/actio
 
 The workspace has one owner. React reads cached immutable projections and sends typed commands; local form drafts remain in components. Existing domain algorithms, browser dialogs, routing, layout/drag and integration services remain explicit JavaScript modules. Comparison renderer source is retained for dev/tests and isolated Sandbox hosts; normal production excludes comparison editors. History and regular pages compose directly in React without first creating native content. Normal page updates keep the React root and reconcile existing elements. Full-refresh draft resets are explicit; workspace replacement resets stale UI. `page-render.js` coordinates page transactions, while `editor-routing.js`, `task-view.js` and `browser-feedback.js` keep their responsibilities separate from workspace ownership.
 
+The formatted styles remain in `public/`: `style.css` owns shared typography/forms, shell layout and feature sections; `themes.css` owns palette tokens; `sandbox.css` owns preview layout. Keep cascade order stable. Shell element selectors are scoped with `:where` to avoid affecting new unrelated components without increasing specificity. `npm run format:check` includes these styles.
+
 ### Spotify
 
 1. Open HQ at `http://127.0.0.1:4173/` or its HTTPS address. If you already use `http://localhost:4173/`, export a backup there and import it at the new address to carry your data over.
