@@ -216,7 +216,31 @@ function mediaLibraryFixture() {
   fixture.areas[0].cards.find((c) => c.id === 'tiles').visual = { mediaId: 'card-media' };
   return fixture;
 }
+function peopleFixture() {
+  const fixture = migrationFixture();
+  const area = fixture.areas.find((entry) => entry.id === 'relationships');
+  const sam = area.people[0];
+  sam.obsidian = 'obsidian://open?vault=Example&file=People%2FSam';
+  sam.birthday = { month: 2, day: 29, year: 2000 };
+  sam.cards.find((card) => card.id === 'reminders').legacyReminderId = sam.id;
+  sam.cards.push({
+    id: 'second-reminders',
+    type: 'tasks',
+    title: 'Other reminders',
+    items: [
+      { id: 'second-open', text: 'Ask about opening night', done: false },
+      { id: 'second-done', text: 'Send the script', done: true },
+    ],
+  });
+  area.people = [
+    { id: 'zoe', name: 'Zoë Martin', obsidian: '', cards: [] },
+    sam,
+    { id: 'ada / ñ', name: 'Ada <friend> & Co', obsidian: '', cards: [] },
+  ];
+  return fixture;
+}
 module.exports = {
+  peopleFixture,
   migrationFixture,
   linksFixture,
   readingFixture,

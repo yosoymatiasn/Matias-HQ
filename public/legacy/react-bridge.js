@@ -205,6 +205,10 @@
     setTaskCardExpanded,
     addCardTask,
     restoreTaskCard,
+    getPeopleViewTarget: peopleViewTarget,
+    getPeopleView: readPeopleView,
+    addPersonFromDirectory,
+    restorePeopleView,
     getGalleryCardTarget: galleryCardTarget,
     getGalleryCard: readGalleryCard,
     openGalleryItem,
@@ -691,6 +695,7 @@
       focusPanelSnapshots.clear();
       routineCardSnapshots.clear();
       galleryCardSnapshots.clear();
+      peopleViewSnapshots.clear();
       taskCardSnapshots.clear();
       upcomingViewSnapshots.clear();
       focusRowSnapshots.clear();
@@ -723,6 +728,7 @@
         focusPanelSnapshots.clear();
         routineCardSnapshots.clear();
         galleryCardSnapshots.clear();
+        peopleViewSnapshots.clear();
         taskCardSnapshots.clear();
         upcomingViewSnapshots.clear();
         focusRowSnapshots.clear();

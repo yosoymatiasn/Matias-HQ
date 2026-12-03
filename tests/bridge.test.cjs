@@ -2308,3 +2308,68 @@ test('Avatar renderer disposal restores native saving and initial clearing with 
   assert.equal(hq.state().profile.avatar, undefined);
   assert.equal(hq.state().media.length, 6);
 });
+
+test('People projections sort copied scalar rows and retain legacy/multiple-list reminder counts', () => {
+  const { peopleFixture } = require('./helpers/fixtures.cjs');
+  const hq = openHq(new Map([[stateKey, JSON.stringify(peopleFixture())]]));
+  hq.run("const peopleTarget=peopleViewTarget({dataset:{peopleView:'directory'}})");
+  const first = hq.run('readPeopleView(peopleTarget)');
+  assert.deepEqual(
+    Array.from(first.people, (p) => p.name),
+    ['Ada <friend> & Co', 'Sam Rivera', 'Zoë Martin'],
+  );
+  assert.equal(first.people[0].href, '#relationships/person/ada%20%2F%20%C3%B1');
+  assert.equal(first.people[1].open, 2);
+  assert.equal(first.people[2].open, 0);
+  assert.ok(Object.isFrozen(first.people[1]));
+  assert.equal(hq.run('Object.isFrozen(personById("sample-person"))'), false);
+  assert.equal(hq.run('readPeopleView(peopleTarget)'), first);
+  hq.run("personById('sample-person').cards.find(c=>c.id==='reminders').items[0].done=true");
+  assert.equal(hq.run('readPeopleView(peopleTarget).people[1].open'), 1);
+  assert.equal(first.people[1].open, 2);
+});
+test('People reminder counts share recurring occurrence completion and preserve source list identities', () => {
+  const { peopleFixture } = require('./helpers/fixtures.cjs');
+  const hq = openHq(new Map([[stateKey, JSON.stringify(peopleFixture())]]));
+  hq.run(
+    "const peopleTarget=peopleViewTarget({dataset:{peopleView:'directory'}});const reminder=personById('sample-person').cards.find(c=>c.id==='reminders').items[0];reminder.schedule={repeat:'daily'};setTaskDone(PERSON_TASK_TYPE,RELATIONSHIPS_ID,'sample-person',reminder,true);",
+  );
+  assert.equal(hq.run('readPeopleView(peopleTarget).people[1].open'), 1);
+  hq.run("setTaskDone(PERSON_TASK_TYPE,RELATIONSHIPS_ID,'sample-person',reminder,false)");
+  assert.equal(hq.run('readPeopleView(peopleTarget).people[1].open'), 2);
+});
+test('Person metadata projections preserve leap birthdays, optional years and exact Obsidian links', () => {
+  const { peopleFixture } = require('./helpers/fixtures.cjs');
+  const hq = openHq(new Map([[stateKey, JSON.stringify(peopleFixture())]]));
+  hq.run(
+    "const personTarget=peopleViewTarget({dataset:{peopleView:'profile',personId:'sample-person'}})",
+  );
+  const first = hq.run('readPeopleView(personTarget)');
+  assert.equal(first.birthday, 'February 29, 2000');
+  assert.equal(first.obsidian, 'obsidian://open?vault=Example&file=People%2FSam');
+  hq.run("delete personById('sample-person').birthday.year");
+  assert.equal(hq.run('readPeopleView(personTarget).birthday'), 'February 29');
+  hq.run("delete personById('sample-person').birthday;personById('sample-person').obsidian=''");
+  assert.equal(hq.run('readPeopleView(personTarget).birthday'), '');
+  assert.equal(hq.run('readPeopleView(personTarget).obsidian'), '');
+});
+test('People targets reject restored/deleted sources and native restoration reads current data', () => {
+  const { peopleFixture } = require('./helpers/fixtures.cjs');
+  const hq = openHq(new Map([[stateKey, JSON.stringify(peopleFixture())]]));
+  hq.run(
+    "const dirTarget=peopleViewTarget({dataset:{peopleView:'directory'}});const profileTarget=peopleViewTarget({dataset:{peopleView:'profile',personId:'sample-person'}});personById('sample-person').name='New name';restorePeopleView(document.querySelector('#people-test'),dirTarget)",
+  );
+  assert.match(hq.select('#people-test').innerHTML, /New name/);
+  hq.run(
+    "relationshipsArea().people=[];restorePeopleView(document.querySelector('#people-test'),dirTarget)",
+  );
+  assert.match(hq.select('#people-test').innerHTML, />\+<\/span> Add person/);
+  assert.equal(hq.run('readPeopleView(profileTarget)'), null);
+  hq.run("state.restoreId='new';addPersonFromDirectory(dirTarget)");
+  assert.equal(hq.select('#editor').open, undefined);
+  assert.equal(hq.run('readPeopleView(dirTarget)'), null);
+  hq.run(
+    "const currentTarget=peopleViewTarget({dataset:{peopleView:'directory'}});state.areas=state.areas.filter(a=>a.id!==RELATIONSHIPS_ID);addPersonFromDirectory(currentTarget)",
+  );
+  assert.equal(hq.run('readPeopleView(currentTarget)'), null);
+});

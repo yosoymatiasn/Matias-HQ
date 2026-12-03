@@ -182,28 +182,39 @@ function personReminderList(id) {
   return personTaskLists(state).find((list) => list.cardId === id);
 }
 
-function renderPeopleDirectory(area) {
-  const people = [...(area.people ?? [])].sort((a, b) => a.name.localeCompare(b.name));
-  return `<section class="people-directory" aria-label="People directory">
-    <ul class="people-list">${people
-      .map((person) => {
-        const open = person.cards
-          .filter((card) => card.type === 'tasks')
-          .flatMap((card) =>
-            card.items.filter(
-              (item) =>
-                !actionDone(item, PERSON_TASK_TYPE, RELATIONSHIPS_ID, personReminderId(card)),
-            ),
-          ).length;
-        return `<li><a href="${personURL(person.id)}">
+function peopleDirectoryEntries(area) {
+  return [...(area.people ?? [])]
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map((person) => ({
+      id: person.id,
+      name: person.name,
+      href: personURL(person.id),
+      open: person.cards
+        .filter((card) => card.type === 'tasks')
+        .flatMap((card) =>
+          card.items.filter(
+            (item) => !actionDone(item, PERSON_TASK_TYPE, RELATIONSHIPS_ID, personReminderId(card)),
+          ),
+        ).length,
+    }));
+}
+function peopleDirectoryContents(people) {
+  return `<ul class="people-list">${people
+    .map(
+      (person) =>
+        `<li><a href="${person.href}">
         <span>${esc(person.name)}</span>
-        ${open ? `<small>${open} ${open === 1 ? 'reminder' : 'reminders'}</small>` : ''}
-      </a></li>`;
-      })
-      .join('')}
+        ${person.open ? `<small>${person.open} ${person.open === 1 ? 'reminder' : 'reminders'}</small>` : ''}
+      </a></li>`,
+    )
+    .join('')}
       <li><button type="button" class="panel portal-add-card compact-add" data-edit="new-person"
         aria-label="Add person" title="Add person"><span aria-hidden="true">+</span>${people.length ? '' : ' Add person'}</button></li>
-    </ul>
+    </ul>`;
+}
+function renderPeopleDirectory(area) {
+  return `<section class="people-directory" aria-label="People directory" data-people-view="directory">
+    ${peopleDirectoryContents(peopleDirectoryEntries(area))}
   </section>`;
 }
 
@@ -212,12 +223,21 @@ function personEditButton(person) {
     aria-label="Edit ${esc(person.name)}" title="Edit person">✎</button>`;
 }
 
+function personMetadata(person) {
+  return {
+    birthday: person.birthday ? personBirthdayLabel(person.birthday) : '',
+    obsidian: person.obsidian,
+  };
+}
+function personMetadataContents(data) {
+  return `${data.birthday ? `<span>Birthday · ${esc(data.birthday)}</span>` : ''}
+    ${data.obsidian ? `<a href="${esc(data.obsidian)}">Open in Obsidian ↗</a>` : ''}`;
+}
 function renderPersonProfile(person) {
   return `${
     person.birthday || person.obsidian
-      ? `<div class="person-meta">
-    ${person.birthday ? `<span>Birthday · ${esc(personBirthdayLabel(person.birthday))}</span>` : ''}
-    ${person.obsidian ? `<a href="${esc(person.obsidian)}">Open in Obsidian ↗</a>` : ''}
+      ? `<div class="person-meta" data-people-view="profile" data-person-id="${esc(person.id)}">
+    ${personMetadataContents(personMetadata(person))}
   </div>`
       : ''
   }

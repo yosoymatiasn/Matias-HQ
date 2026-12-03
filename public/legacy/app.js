@@ -882,6 +882,7 @@ document.addEventListener('click', (event) => {
     !button ||
     button.dataset.reactActionButton !== undefined ||
     button.dataset.reactGalleryButton !== undefined ||
+    button.dataset.reactPeopleButton !== undefined ||
     button.closest('[data-react-sidebar], [data-react-tabs]') ||
     (button.closest('[data-react-top-bar]') && !button.closest('[data-native-dashboard-details]'))
   )

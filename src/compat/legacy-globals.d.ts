@@ -17,6 +17,16 @@ import type {
 } from '../domain/cards';
 
 declare global {
+  function peopleViewTarget(host: HTMLElement): import('../state/people-view').PeopleViewTarget;
+  function readPeopleView(
+    target: import('../state/people-view').PeopleViewTarget,
+  ): import('../state/people-view').PeopleViewSnapshot | null;
+  function addPersonFromDirectory(target: import('../state/people-view').PeopleViewTarget): void;
+  function restorePeopleView(
+    host: HTMLElement,
+    target: import('../state/people-view').PeopleViewTarget,
+  ): void;
+  const peopleViewSnapshots: Map<string, import('../state/people-view').PeopleViewSnapshot>;
   function createReadingDialogSession(
     request: import('../state/reading-dialog').ReadingDialogRequest,
     renderer: import('../state/reading-dialog').ReadingDialogRenderer,

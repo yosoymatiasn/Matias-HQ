@@ -1,3 +1,4 @@
+import { peopleViewsRenderer } from './mount-people-views';
 import { galleryCardsRenderer } from './mount-gallery-cards';
 import { taskCardsRenderer } from './mount-task-cards';
 import { upcomingRenderer } from './mount-upcoming';
@@ -30,9 +31,11 @@ export function mountCards(bridge: HqBridge) {
   const completion = actionCompletionRenderer(bridge);
   const actions = actionTextRenderer(bridge);
   const chrome = pageChromeRenderer(bridge);
+  const people = peopleViewsRenderer(bridge);
   return bridge.attachRenderer({
     mount() {
       chrome.mount();
+      people.mount();
       focus.mount();
       tasks.mount();
       routines.mount();
@@ -90,6 +93,7 @@ export function mountCards(bridge: HqBridge) {
     },
     unmount() {
       chrome.unmount();
+      people.unmount();
       actions.unmount();
       buttons.unmount();
       completion.unmount();

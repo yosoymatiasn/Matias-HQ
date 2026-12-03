@@ -1,0 +1,215 @@
+import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const { peopleFixture } = require('../helpers/fixtures.cjs');
+const key = 'personal-hq-v1';
+const directory = (page: Page) => page.locator('.people-directory');
+const sam = (page: Page) =>
+  directory(page).locator('a[href="#relationships/person/sample-person"]');
+const save = (page: Page) => page.locator('#edit-form [type=submit]').click();
+const stored = (page: Page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), key);
+test.use({ timezoneId: 'America/New_York' });
+test.beforeEach(async ({ context, page }) => {
+  await context.route('https://**', (r) => r.abort());
+  await page.clock.setFixedTime(new Date('2026-12-02T17:00:00Z'));
+  await context.addInitScript(
+    ({ fixture, key }) => {
+      if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(fixture));
+    },
+    { fixture: peopleFixture(), key },
+  );
+});
+test('Directory preserves sorted literal names, reminder counts, encoded routes and keyboard navigation', async ({
+  page,
+}) => {
+  await page.goto('/#relationships/people');
+  await expect(directory(page)).toHaveAttribute('data-react-people-view', '');
+  expect(await directory(page).locator('a > span').allTextContents()).toEqual([
+    'Ada <friend> & Co',
+    'Sam Rivera',
+    'Zoë Martin',
+  ]);
+  await expect(sam(page).locator('small')).toHaveText('2 reminders');
+  await expect(directory(page).locator('small')).toHaveCount(1);
+  const ada = directory(page).getByRole('link', { name: 'Ada <friend> & Co', exact: true });
+  await expect(ada).toHaveAttribute('href', '#relationships/person/ada%20%2F%20%C3%B1');
+  await ada.focus();
+  await ada.press('Enter');
+  await expect(page.locator('h1')).toHaveText('Ada <friend> & Co');
+  await expect(page.locator('.person-meta')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Back to People', exact: true }).click();
+  await expect(directory(page)).toBeVisible();
+});
+test('Person metadata preserves birthday/year, exact Obsidian links and independent card roots', async ({
+  page,
+}) => {
+  await page.goto('/#relationships/person/sample-person');
+  const meta = page.locator('.person-meta');
+  await expect(meta).toHaveAttribute('data-react-people-view', '');
+  await expect(meta).toContainText('Birthday · February 29, 2000');
+  await expect(meta.getByRole('link')).toHaveAttribute(
+    'href',
+    'obsidian://open?vault=Example&file=People%2FSam',
+  );
+  await expect(page.locator('[data-react-card=notes][data-react-owned]')).toHaveCount(1);
+  await expect(page.locator('[data-react-task-body]')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Edit Sam Rivera', exact: true }).click();
+  await page.locator('#fields summary').click();
+  await page.locator('[name=birthYear]').fill('');
+  await save(page);
+  await expect(meta).toContainText('Birthday · February 29');
+  await expect(meta).not.toContainText('2000');
+  await page.reload();
+  await expect(meta).not.toContainText('2000');
+});
+test('Add person opens once, validates and saves through the retained editor; cancel leaves data unchanged', async ({
+  page,
+}) => {
+  await page.goto('/#relationships/people');
+  const before = await stored(page);
+  await page.evaluate(
+    'window.personOpenCount=0;window.nativeEditPerson=editPerson;editPerson=(...args)=>{window.personOpenCount++;return window.nativeEditPerson(...args)}',
+  );
+  await directory(page).getByRole('button', { name: 'Add person', exact: true }).click();
+  expect(await page.evaluate('window.personOpenCount')).toBe(1);
+  await expect(page.locator('#edit-title')).toBeFocused();
+  await page.locator('[name=personName]').fill('Cancelled');
+  await page.locator('#cancel').click();
+  expect(await stored(page)).toEqual(before);
+  await directory(page).getByRole('button', { name: 'Add person', exact: true }).focus();
+  await page.keyboard.press('Enter');
+  await page.locator('[name=personName]').fill('  Beatriz  ');
+  await page.locator('#fields summary').click();
+  await page.locator('[name=personObsidian]').fill('https://example.com');
+  await save(page);
+  await expect(page.locator('#editor')).toBeVisible();
+  await page.locator('[name=personObsidian]').fill('obsidian://open?vault=Example&file=Beatriz');
+  await save(page);
+  await expect(page.locator('h1')).toHaveText('Beatriz');
+  await expect(page.locator('.person-meta')).toContainText('Open in Obsidian');
+  await page.reload();
+  await expect(page.locator('h1')).toHaveText('Beatriz');
+  const people = (await stored(page)).areas.find((a: any) => a.id === 'relationships').people;
+  expect(people).toHaveLength(4);
+  expect(people.at(-1).cards.map((c: any) => c.type)).toEqual(['notes', 'tasks']);
+});
+test('Reminder completion updates counts across profile, directory, other tabs and reload', async ({
+  context,
+  page,
+}) => {
+  await page.goto('/#relationships/people');
+  const other = await context.newPage();
+  await other.goto('/#relationships/person/sample-person');
+  await other.locator('[data-react-task-body][data-card=reminders] input[type=checkbox]').click();
+  await expect(sam(page).locator('small')).toHaveText('1 reminder');
+  await other
+    .locator(
+      '[data-react-task-body][data-card=second-reminders] [data-task-done-group="false"] input[type=checkbox]',
+    )
+    .first()
+    .click();
+  await expect(sam(page).locator('small')).toHaveCount(0);
+  await page.reload();
+  await expect(sam(page).locator('small')).toHaveCount(0);
+});
+test('Cross-tab person metadata and rename update live; deletion returns to the directory without old metadata', async ({
+  context,
+  page,
+}) => {
+  await page.goto('/#relationships/person/sample-person');
+  const other = await context.newPage();
+  await other.goto('/#relationships/person/sample-person');
+  await other.getByRole('button', { name: 'Edit Sam Rivera', exact: true }).click();
+  await other.locator('[name=personName]').fill('Renamed friend');
+  await other.locator('#fields summary').click();
+  await other.locator('[name=birthMonth]').selectOption('');
+  await other.locator('[name=birthDay]').fill('');
+  await other.locator('[name=birthYear]').fill('');
+  await save(other);
+  await expect(page.locator('h1')).toHaveText('Renamed friend');
+  await expect(page.locator('.person-meta span')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Edit Renamed friend', exact: true }).click();
+  await page.locator('[data-delete-person]').click();
+  await page.locator('[data-confirm-action]').click();
+  await expect(directory(page)).toBeVisible();
+  await expect(sam(page)).toHaveCount(0);
+  await expect(page.locator('.person-meta')).toHaveCount(0);
+});
+test('Empty directory keeps its Add label and Sandbox additions leave personal storage unchanged', async ({
+  page,
+}) => {
+  await page.goto('/#relationships/people');
+  const before = await stored(page);
+  await page.evaluate('relationshipsArea().people=[];render()');
+  await expect(directory(page).getByRole('button')).toHaveText('+ Add person');
+  await expect(directory(page).locator('a')).toHaveCount(0);
+  await page.goto('/?sandbox-preview=peoplePage#relationships/people');
+  await directory(page).getByRole('button', { name: 'Add person', exact: true }).click();
+  await page.locator('[name=personName]').fill('Sandbox friend');
+  await save(page);
+  expect(await stored(page)).toEqual(before);
+});
+for (const width of [1440, 1001, 1000, 390])
+  test(`People geometry and focus match the native fallback at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    for (const pinned of [true, false]) {
+      const results: any[] = [];
+      const focus: any[] = [];
+      for (const legacy of [true, false]) {
+        await page.goto(`/${legacy ? '?hq-legacy=1' : ''}#relationships/people`);
+        await page.evaluate((pinned) => {
+          state.preferences.sidebar = { pinned, open: pinned };
+          render();
+        }, pinned);
+        const states: any[] = [];
+        const focused: any[] = [];
+        for (const mode of ['directory', 'empty', 'profile', 'birthday', 'link', 'neither']) {
+          if (mode === 'empty')
+            await page.evaluate(
+              'window.savedPeople=relationshipsArea().people;relationshipsArea().people=[];render()',
+            );
+          if (mode === 'profile') {
+            await page.evaluate('relationshipsArea().people=window.savedPeople');
+            await page.goto(`/${legacy ? '?hq-legacy=1' : ''}#relationships/person/sample-person`);
+          }
+          if (mode === 'birthday')
+            await page.evaluate("personById('sample-person').obsidian='';render()");
+          if (mode === 'link')
+            await page.evaluate(
+              "delete personById('sample-person').birthday;personById('sample-person').obsidian='obsidian://open?vault=Example&file=People%2FSam';render()",
+            );
+          if (mode === 'neither')
+            await page.evaluate("personById('sample-person').obsidian='';render()");
+          await page.evaluate(
+            () =>
+              new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+          );
+          states.push(
+            await page
+              .locator(
+                '.people-directory, .people-list a, .people-list button, .person-meta, .person-meta > *, .portal-grid',
+              )
+              .evaluateAll((es) =>
+                es.map((e) => {
+                  const { x, y, width, height } = e.getBoundingClientRect();
+                  return { x, y, width, height };
+                }),
+              ),
+          );
+          focused.push(await page.evaluate(() => document.activeElement?.tagName));
+        }
+        results.push(states);
+        focus.push(focused);
+      }
+      expect(focus[0]).toEqual(focus[1]);
+      results[0].forEach((boxes: any[], i: number) => {
+        expect(boxes.length).toBe(results[1][i].length);
+        boxes.forEach((box: any, j: number) => {
+          for (const axis of ['x', 'y', 'width', 'height'])
+            expect(Math.abs(box[axis] - results[1][i][j][axis])).toBeLessThanOrEqual(1);
+        });
+      });
+    }
+  });

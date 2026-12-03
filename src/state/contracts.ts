@@ -69,6 +69,12 @@ export interface HqBridge {
   attachUpcomingFilterRenderer(
     renderer: import('./upcoming-filters').UpcomingFilterRenderer,
   ): () => void;
+  getPeopleViewTarget(host: HTMLElement): import('./people-view').PeopleViewTarget;
+  getPeopleView(
+    target: import('./people-view').PeopleViewTarget,
+  ): import('./people-view').PeopleViewSnapshot | null;
+  addPersonFromDirectory(target: import('./people-view').PeopleViewTarget): void;
+  restorePeopleView(host: HTMLElement, target: import('./people-view').PeopleViewTarget): void;
   getGalleryCardTarget(host: HTMLElement): import('./gallery-card').GalleryCardTarget;
   getGalleryCard(
     target: import('./gallery-card').GalleryCardTarget,
