@@ -1687,3 +1687,90 @@ test('Card creation renderer replacement and disposal invalidate only their own 
   hq.submitEditor({ cardType: 'notes', cardTitle: '', cardWidth: 'half', cardTint: 'sage' });
   assert.equal(hq.state().dashboard.cards.at(-1).width, 'half');
 });
+
+function linkEditorFixture(id = 'calendar') {
+  const hq = openFixture();
+  const linkId = hq.state().areas[0].links[0].id;
+  hq.run(`state.media=[{id:'image',title:'Photo',image:'data:image/jpeg;base64,AA=='}];let linkSession;const linkSource={ownerId:'sandbox-example',cardId:'links'};
+    const disposeLinkEditor=window.hqBridge.attachLinkEditorRenderer({mount(hosts,session){linkSession=session;return ()=>false},unmount(){}});
+    window.hqBridge.tryLinkEditor(linkSource,${id ? JSON.stringify(linkId) : 'undefined'});
+    const linkDraft={name:'  Edited link  ',url:'  obsidian://open?vault=Example&file=Scene  ',icon:'  ★  ',mediaId:'',hideFavicon:true};`);
+  return hq;
+}
+test('Link editor projects immutable scalar drafts and validates before updating the source', () => {
+  const hq = linkEditorFixture();
+  assert.ok(Object.isFrozen(hq.run('linkSession.opening.initial')));
+  assert.ok(Object.isFrozen(hq.run('linkSession.opening.media[0]')));
+  const before = hq.state();
+  for (const overrides of [
+    "{name:'   '}",
+    "{url:'javascript:alert(1)'}",
+    "{url:'file:///tmp/example'}",
+  ]) {
+    assert.equal(hq.run(`linkSession.commit({...linkDraft,...${overrides}})`), false);
+    assert.deepEqual(hq.state(), before);
+  }
+  hq.run("linkSource.ownerId='#home';location.hash='#pinboard'");
+  assert.equal(hq.run('linkSession.commit(linkDraft)'), true);
+  const link = hq.state().areas[0].links[0];
+  assert.equal(link.name, 'Edited link');
+  assert.equal(link.url, 'obsidian://open?vault=Example&file=Scene');
+  assert.deepEqual(link.visual, { icon: '★', hideFavicon: true });
+  assert.equal(hq.run('linkSession.commit(linkDraft)'), false);
+});
+test('Link editor resolves media at commit, retains IDs/other fields and creates exactly once', () => {
+  const hq = linkEditorFixture();
+  const id = hq.state().areas[0].links[0].id;
+  hq.run(
+    "state.areas[0].links[0].extra='Retained';linkDraft.mediaId=state.media[0].id;state.media=[];linkDraft.icon='';linkDraft.hideFavicon=false",
+  );
+  assert.equal(hq.run('linkSession.commit(linkDraft)'), true);
+  assert.deepEqual(hq.state().areas[0].links[0], {
+    id,
+    name: 'Edited link',
+    url: 'obsidian://open?vault=Example&file=Scene',
+    extra: 'Retained',
+  });
+  const add = linkEditorFixture(null);
+  const before = add.state().areas[0].links.length;
+  assert.equal(add.run('linkSession.commit(linkDraft)'), true);
+  assert.equal(add.run('linkSession.commit(linkDraft)'), false);
+  assert.equal(add.state().areas[0].links.length, before + 1);
+});
+test('Link editor rejects closed, replaced, restored or missing sources for saves and deletion', () => {
+  for (const action of [
+    'linkSession.close()',
+    "portalEditor('Replacement','',null)",
+    "state.restoreId='new'",
+    'state.areas=[]',
+    'state.areas[0].links=[]',
+    "state.areas[0].cards.find(c=>c.id==='links').type='notes'",
+  ]) {
+    const hq = linkEditorFixture();
+    hq.run(action);
+    const before = hq.state();
+    assert.equal(hq.run('linkSession.commit(linkDraft)'), false);
+    assert.equal(hq.run('linkSession.remove(true)'), false);
+    assert.deepEqual(hq.state(), before);
+  }
+});
+test('Link editor deletion undo survives close and preserves later edits; disposal retains native fallback', () => {
+  const hq = linkEditorFixture();
+  const original = hq.state().areas[0].links[0];
+  assert.equal(hq.run('linkSession.remove(true)'), true);
+  hq.run("state.areas[0].links[0].name='Later edit'");
+  hq.select('#toast-undo').onclick();
+  assert.deepEqual(hq.state().areas[0].links[0], original);
+  assert.equal(hq.state().areas[0].links[1].name, 'Later edit');
+  hq.run(
+    "window.hqBridge.tryLinkEditor({ownerId:'sandbox-example',cardId:'links'});disposeLinkEditor()",
+  );
+  assert.equal(hq.select('#editor').open, false);
+  assert.equal(
+    hq.run("window.hqBridge.tryLinkEditor({ownerId:'sandbox-example',cardId:'links'})"),
+    false,
+  );
+  hq.run("editPortalLink('sandbox-example','links')");
+  hq.submitEditor({ name: 'Native', url: 'https://example.org', linkIcon: '★' });
+  assert.equal(hq.state().areas[0].links.at(-1).name, 'Native');
+});

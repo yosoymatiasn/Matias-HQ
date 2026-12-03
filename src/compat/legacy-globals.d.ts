@@ -17,6 +17,11 @@ import type {
 } from '../domain/cards';
 
 declare global {
+  function createLinkEditorSession(
+    source: CardSource,
+    id: string | undefined,
+    renderer: import('../state/link-editor').LinkEditorRenderer,
+  ): import('../state/link-editor').LinkEditorSession | undefined;
   function createCardCreationSession(
     ownerId: string,
     renderer: import('../state/card-creation').CardCreationRenderer,

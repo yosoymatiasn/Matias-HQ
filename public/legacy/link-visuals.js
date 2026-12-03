@@ -37,13 +37,21 @@ function linkVisualFields(visual, automatic = false, label = 'Appearance') {
 
 function readLinkVisual(fields, current) {
   if (!fields.linkIcon) return current;
-  const icon = fields.linkIcon.value.trim().slice(0, 12);
-  const media = hqMediaAsset(fields.linkMedia?.value);
-  return icon || media || fields.hideLinkFavicon?.checked
+  return linkVisualFromDraft(
+    fields.linkIcon.value,
+    fields.linkMedia?.value,
+    fields.hideLinkFavicon?.checked,
+  );
+}
+
+function linkVisualFromDraft(rawIcon, mediaId, hideFavicon) {
+  const icon = rawIcon.trim().slice(0, 12);
+  const media = hqMediaAsset(mediaId);
+  return icon || media || hideFavicon
     ? {
         ...(icon ? { icon } : {}),
         ...(media ? { mediaId: media.id } : {}),
-        ...(fields.hideLinkFavicon?.checked ? { hideFavicon: true } : {}),
+        ...(hideFavicon ? { hideFavicon: true } : {}),
       }
     : undefined;
 }

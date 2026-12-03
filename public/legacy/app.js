@@ -972,6 +972,7 @@ dialog.addEventListener('close', () => {
     window.hqBridge?.closeFocusEditorView();
     window.hqBridge?.closeFocusDialogView();
     window.hqBridge?.closeCardCreationView();
+    window.hqBridge?.closeLinkEditorView();
     window.hqBridge?.closeRoutineScheduleView();
     window.hqBridge?.closeUpcomingFilterView();
     finishLiveCardSettings?.();
@@ -1103,6 +1104,7 @@ document.querySelector('#edit-form').addEventListener('submit', (event) => {
   const galleryControl = opener?.matches(galleryControls) ? opener.dataset : undefined;
   const galleryPin = galleryControl && opener.closest('[data-dashboard-pin]')?.dataset.dashboardPin;
   const addItem = !galleryControl && opener?.matches('.card-add-item') ? opener.dataset : undefined;
+  const addPin = addItem && opener.closest('[data-dashboard-pin]')?.dataset.dashboardPin;
   const taskRow = opener?.hasAttribute('data-inline-task-details')
     ? opener.closest('[data-inline-task-row]')
     : undefined;
@@ -1129,12 +1131,11 @@ document.querySelector('#edit-form').addEventListener('submit', (event) => {
     document.getElementById(openerId)?.focus({ preventScroll: true });
   }
   if (addItem) {
-    const pinId = opener.closest('[data-dashboard-pin]')?.dataset.dashboardPin;
     const next = [...document.querySelectorAll('.card-add-item')].find(
       (button) =>
         button.dataset.card === addItem.card &&
         button.dataset.edit === addItem.edit &&
-        button.closest('[data-dashboard-pin]')?.dataset.dashboardPin === pinId,
+        button.closest('[data-dashboard-pin]')?.dataset.dashboardPin === addPin,
     );
     const options = opener.closest('[data-card-compact]')?.querySelector('.card-options');
     (next ?? findCardSettingsOpener(options))?.focus({ preventScroll: true });

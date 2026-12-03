@@ -113,6 +113,9 @@ export interface HqBridge {
   attachRoutineScheduleRenderer(
     renderer: import('./routine-schedule').RoutineScheduleRenderer,
   ): () => void;
+  tryLinkEditor(source: CardSource, id?: string): boolean;
+  closeLinkEditorView(): void;
+  attachLinkEditorRenderer(renderer: import('./link-editor').LinkEditorRenderer): () => void;
   tryCardCreation(ownerId: string): boolean;
   closeCardCreationView(): void;
   attachCardCreationRenderer(renderer: import('./card-creation').CardCreationRenderer): () => void;

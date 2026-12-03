@@ -1,5 +1,6 @@
-// Shared native link editor. Both React and vanilla callers supply the source explicitly.
+// Both renderers share source resolution, validation, writes and deletion/undo.
 function editPortalLink(portalId, cardId, id) {
+  if (window.hqBridge?.tryLinkEditor({ ownerId: portalId, cardId }, id)) return;
   const portal = portalById(portalId);
   const card = portal?.cards.find((candidate) => candidate.id === cardId);
   if (!portal || card?.type !== 'links') return;
@@ -11,18 +12,13 @@ function editPortalLink(portalId, cardId, id) {
       field('Address', 'url', link?.url ?? 'https://') +
       linkVisualFields(link?.visual, true),
     (fields) => {
-      const items = collection('link', portalId, card.id);
-      const existing = id ? items?.find((item) => item.id === id) : undefined;
-      if (!items || (id && !existing)) return false;
-      const url = fields.url.value.trim();
-      const name = fields.name.value.trim();
-      if (!safePortalLink(url) || !name) {
-        toast('Enter a name and a web or Obsidian note address.');
-        return false;
-      }
-      const visual = readLinkVisual(fields, existing?.visual);
-      if (existing) Object.assign(existing, { name, url, visual });
-      else items.push({ id: uid(), name, url, visual });
+      return commitPortalLink({ ownerId: portalId, cardId }, id, {
+        name: fields.name.value,
+        url: fields.url.value,
+        icon: fields.linkIcon?.value,
+        mediaId: fields.linkMedia?.value,
+        hideFavicon: fields.hideLinkFavicon?.checked,
+      });
     },
     link ? 'Save changes' : 'Add link',
     {
@@ -32,13 +28,98 @@ function editPortalLink(portalId, cardId, id) {
     },
   );
   dialog.querySelector('[data-delete-link]')?.addEventListener('click', (event) => {
-    dialog.close();
-    if (
-      removeListItem(() => collection('link', portalId, card.id), id, 'Link') &&
-      event.detail === 0
-    ) {
-      document.querySelector('#toast-undo').focus({ preventScroll: true });
-    }
+    removePortalLink({ ownerId: portalId, cardId }, id, event.detail === 0);
   });
   return editor;
+}
+
+function linkEditorItems(source) {
+  const owner = portalById(source.ownerId);
+  const card = owner?.cards.find((item) => item.id === source.cardId);
+  return card?.type === 'links' ? portalCardItems(owner, card) : undefined;
+}
+function commitPortalLink(source, id, draft) {
+  const items = linkEditorItems(source);
+  const existing = id ? items?.find((item) => item.id === id) : undefined;
+  if (!items || (id && !existing)) return false;
+  const name = draft.name.trim();
+  const url = draft.url.trim();
+  if (!safePortalLink(url) || !name) {
+    toast('Enter a name and a web or Obsidian note address.');
+    return false;
+  }
+  const visual =
+    draft.icon === undefined
+      ? existing?.visual
+      : linkVisualFromDraft(draft.icon, draft.mediaId, draft.hideFavicon);
+  if (existing) Object.assign(existing, { name, url, visual });
+  else items.push({ id: uid(), name, url, visual });
+  return true;
+}
+function removePortalLink(source, id, keyboard) {
+  dialog.close();
+  const removed = removeListItem(() => linkEditorItems(source), id, 'Link');
+  if (removed && keyboard) document.querySelector('#toast-undo').focus({ preventScroll: true });
+  return removed;
+}
+function createLinkEditorSession(source, id, renderer) {
+  const items = linkEditorItems(source);
+  const link = id ? items?.find((item) => item.id === id) : undefined;
+  if (!items || (id && !link)) return;
+  const restoreId = state.restoreId;
+  const opening = cacheActionRowProjection(new Map(), 'opening', {
+    source: { ...source },
+    editing: Boolean(link),
+    customVisual: Boolean(link?.visual),
+    initial: {
+      name: link?.name ?? '',
+      url: link?.url ?? 'https://',
+      icon: link?.visual?.icon ?? '',
+      mediaId: link?.visual?.mediaId ?? '',
+      hideFavicon: link?.visual?.hideFavicon ?? false,
+    },
+    media: (state.media ?? []).map((photo, index) => ({
+      value: photo.id,
+      label: photo.title || `Photo ${index + 1}`,
+    })),
+  });
+  let submit;
+  const replacing = dialog.open;
+  const fields = portalEditor(
+    link ? 'Edit link' : 'Add link',
+    '',
+    () => submit?.() ?? false,
+    link ? 'Save changes' : 'Add link',
+  );
+  let active = true;
+  const valid = () => active && dialog.open && state.restoreId === restoreId;
+  const session = {
+    opening,
+    commit(draft) {
+      if (!valid() || !commitPortalLink(opening.source, id, draft)) return false;
+      active = false;
+      return true;
+    },
+    remove(keyboard) {
+      if (!valid() || !id || !linkEditorItems(opening.source)?.some((item) => item.id === id))
+        return false;
+      active = false;
+      return removePortalLink(opening.source, id, keyboard);
+    },
+    close() {
+      if (active) {
+        active = false;
+        dialog.close();
+      }
+    },
+    invalidate() {
+      active = false;
+    },
+  };
+  submit = renderer.mount(
+    { fields, secondary: document.querySelector('#edit-secondary-action') },
+    session,
+  );
+  if (replacing) fields.querySelector('input')?.focus();
+  return session;
 }

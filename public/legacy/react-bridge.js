@@ -71,6 +71,15 @@
     focusEditorSession = undefined;
     focusEditorRenderer?.unmount();
   }
+  /** @type {import('../../src/state/link-editor').LinkEditorRenderer | undefined} */
+  let linkEditorRenderer;
+  /** @type {import('../../src/state/link-editor').LinkEditorSession | undefined} */
+  let linkEditorSession;
+  function closeLinkEditorView() {
+    linkEditorSession?.invalidate();
+    linkEditorSession = undefined;
+    linkEditorRenderer?.unmount();
+  }
   /** @type {import('../../src/state/card-creation').CardCreationRenderer | undefined} */
   let cardCreationRenderer;
   /** @type {import('../../src/state/card-creation').CardCreationSession | undefined} */
@@ -191,6 +200,23 @@
     flushFocusIntention: () => saveInlineEdits(),
     restoreFocusPanel,
     openFocusPicker: () => chooseTodayTask(),
+    tryLinkEditor(source, id) {
+      if (!linkEditorRenderer) return false;
+      linkEditorSession = createLinkEditorSession(source, id, linkEditorRenderer);
+      return Boolean(linkEditorSession);
+    },
+    closeLinkEditorView,
+    attachLinkEditorRenderer(next) {
+      linkEditorSession?.close();
+      closeLinkEditorView();
+      linkEditorRenderer = next;
+      return () => {
+        if (linkEditorRenderer !== next) return;
+        linkEditorSession?.close();
+        closeLinkEditorView();
+        linkEditorRenderer = undefined;
+      };
+    },
     tryCardCreation(ownerId) {
       if (!cardCreationRenderer) return false;
       cardCreationSession = createCardCreationSession(ownerId, cardCreationRenderer);
