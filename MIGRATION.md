@@ -111,6 +111,8 @@ Approved by Matías on 2026-12-03. Continue autonomously through independently v
 | 6. Readable CSS | Format, preserve cascade order, then scope risky selectors with visual parity | Pending |
 | 7. Acceptance review | Full regression, architecture review, current docs/tracker, newly verified candidate | Pending |
 
+Checkpoint 6a: all three stylesheets are formatted without reordering rules. Browser CSSOM comparison confirms 1,265 application, 14 theme and 27 Sandbox rules remain equivalent after insignificant whitespace/numeric normalization; quoted strings are preserved. Selector scoping is a separate next checkpoint.
+
 Checkpoint 5: 33 focused `runtime/bridges/` adapters own feature sessions, cleanup and card projection caches. The bridge assembly is 470 lines (previously 1,545); the workspace/app module is 801 lines (previously 1,315), with page rendering, task views, editor routing and browser feedback separated. Feature service types compose only consumed commands/child contracts. All 268 logic and 448 browser checks pass; Hooks lint/typecheck pass. TypeScript now rejects unused bindings/parameters. Data schema and service ownership are unchanged.
 
 Checkpoint 4: Dev capture/notes/Done disclosure are controlled React state; DevNote and DevBoardForm have separate responsibilities. Page menus share a cleaned-up listener hook with declarative open state. Strict Mode affected run passed 28 checks and exposed Dev blank-note recovery against a deliberately frozen controller snapshot; corrected to read committed text on blur, then all 8 Dev checks passed. Hooks lint/typecheck pass. Native form submission, validation, focus and measurement remain explicit browser boundaries.

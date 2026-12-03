@@ -3,13 +3,14 @@
   --warning: #6d4812;
   --warning-bg: #faeaca;
 }
-:root[data-theme="dark"] {
+:root[data-theme='dark'] {
   color-scheme: dark;
   --warning: #ffdb96;
   --warning-bg: #493419;
 }
 
-:root, [data-palette="forest"] {
+:root,
+[data-palette='forest'] {
   --bg: #f6f5f0;
   --card: #fdfcf8;
   --ink: #27362f;
@@ -34,7 +35,7 @@
   --indicator: #77936a;
 }
 
-[data-palette="forest"][data-theme="dark"] {
+[data-palette='forest'][data-theme='dark'] {
   --bg: #1b211d;
   --card: #242c26;
   --ink: #e5ede3;
@@ -59,7 +60,7 @@
   --indicator: #9fc19a;
 }
 
-[data-palette="cafe"] {
+[data-palette='cafe'] {
   --bg: #f6eee3;
   --card: #fffaf3;
   --ink: #34231a;
@@ -84,7 +85,7 @@
   --indicator: #a45f36;
 }
 
-[data-palette="cafe"][data-theme="dark"] {
+[data-palette='cafe'][data-theme='dark'] {
   --bg: #211814;
   --card: #2e221c;
   --ink: #f7e9da;
@@ -109,7 +110,7 @@
   --indicator: #e4a66f;
 }
 
-[data-palette="orbit"] {
+[data-palette='orbit'] {
   --bg: #edf4fc;
   --card: #fbfdff;
   --ink: #172941;
@@ -134,7 +135,7 @@
   --indicator: #2773bb;
 }
 
-[data-palette="orbit"][data-theme="dark"] {
+[data-palette='orbit'][data-theme='dark'] {
   --bg: #0d1626;
   --card: #142137;
   --ink: #eaf2ff;
@@ -159,7 +160,7 @@
   --indicator: #78d8ea;
 }
 
-[data-palette="dusk"] {
+[data-palette='dusk'] {
   --bg: #f4eef5;
   --card: #fffaff;
   --ink: #302236;
@@ -184,7 +185,7 @@
   --indicator: #9b6194;
 }
 
-[data-palette="dusk"][data-theme="dark"] {
+[data-palette='dusk'][data-theme='dark'] {
   --bg: #221b2b;
   --card: #302437;
   --ink: #f5eaf6;
@@ -209,7 +210,7 @@
   --indicator: #d9a0cf;
 }
 
-[data-palette="harbor"] {
+[data-palette='harbor'] {
   --bg: #edf3ef;
   --card: #fbfdf9;
   --ink: #193637;
@@ -234,7 +235,7 @@
   --indicator: #479283;
 }
 
-[data-palette="harbor"][data-theme="dark"] {
+[data-palette='harbor'][data-theme='dark'] {
   --bg: #112322;
   --card: #1a302e;
   --ink: #e5f2eb;
@@ -259,7 +260,7 @@
   --indicator: #7fc0ab;
 }
 
-[data-palette="graphite"] {
+[data-palette='graphite'] {
   --bg: #f1f1ef;
   --card: #fcfcfa;
   --ink: #272a2e;
@@ -284,7 +285,7 @@
   --indicator: #876029;
 }
 
-[data-palette="graphite"][data-theme="dark"] {
+[data-palette='graphite'][data-theme='dark'] {
   --bg: #1a1c20;
   --card: #24272d;
   --ink: #f2f1ef;
