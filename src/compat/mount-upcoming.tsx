@@ -38,7 +38,7 @@ export function upcomingRenderer(bridge: HqBridge): LegacyRenderer {
   return {
     mount() {
       document.querySelectorAll<HTMLElement>('[data-upcoming-body]').forEach((host) => {
-        if (roots.has(host)) return;
+        if (roots.has(host) || host.closest('[data-react-card-board]')) return;
         const target = bridge.getUpcomingViewTarget(host),
           initialOpen = disclosures(host),
           focus = bookmark(host);

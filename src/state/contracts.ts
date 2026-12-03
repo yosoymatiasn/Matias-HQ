@@ -80,6 +80,9 @@ export interface HqBridge {
   tryNycCategory(id?: string, opener?: HTMLElement): boolean;
   closeNycCategoryView(): void;
   attachNycCategoryRenderer(renderer: import('./nyc-category').NycCategoryRenderer): () => void;
+  refreshCardLayout(): void;
+  getCardBoard(host: HTMLElement): import('./card-board').CardBoardView | null;
+  restoreCardBoard(host: HTMLElement, view: import('./card-board').CardBoardView): void;
   getTaskCardTarget(host: HTMLElement): import('./task-card').TaskCardTarget;
   getTaskCard(
     target: import('./task-card').TaskCardTarget,

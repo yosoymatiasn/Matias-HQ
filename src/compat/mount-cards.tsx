@@ -1,3 +1,4 @@
+import { cardBoardsRenderer } from './mount-card-boards';
 import { musicFavoritesRenderer } from './mount-music-favorites';
 import { peopleViewsRenderer } from './mount-people-views';
 import { galleryCardsRenderer } from './mount-gallery-cards';
@@ -21,6 +22,7 @@ import type { CardSource, HqBridge } from '../state/contracts';
 
 /** Each host belongs to legacy rendering; only its contents belong to React. */
 export function mountCards(bridge: HqBridge) {
+  const boards = cardBoardsRenderer(bridge);
   const roots = new Map<HTMLElement, Root>();
   const focus = focusPanelRenderer(bridge);
   const tasks = taskCardsRenderer(bridge);
@@ -38,6 +40,7 @@ export function mountCards(bridge: HqBridge) {
     mount() {
       chrome.mount();
       people.mount();
+      boards.mount();
       focus.mount();
       tasks.mount();
       routines.mount();
@@ -49,7 +52,7 @@ export function mountCards(bridge: HqBridge) {
       completion.mount();
       buttons.mount();
       document.querySelectorAll<HTMLElement>('[data-react-header]').forEach((host) => {
-        if (roots.has(host)) return;
+        if (roots.has(host) || host.closest('[data-react-card-board]')) return;
         const { owner, card, pin, headerVariant } = host.dataset;
         if (owner === undefined || card === undefined) return;
         const source = Object.freeze({ ownerId: owner, cardId: card });
@@ -68,7 +71,7 @@ export function mountCards(bridge: HqBridge) {
         );
       });
       document.querySelectorAll<HTMLElement>('[data-react-card]').forEach((host) => {
-        if (roots.has(host)) return;
+        if (roots.has(host) || host.closest('[data-react-card-board]')) return;
         const { owner, card, reactCard } = host.dataset;
         if (
           owner === undefined ||
@@ -112,6 +115,7 @@ export function mountCards(bridge: HqBridge) {
         delete host.dataset.reactOwned;
       });
       roots.clear();
+      boards.unmount();
     },
   });
 }

@@ -1,3 +1,5 @@
+import { refreshPortalLayout } from './card-layout.js';
+import { readCardBoard, restoreCardBoard } from './card-board.js';
 // @ts-check
 import {
   actionButtonsSnapshots,
@@ -590,6 +592,9 @@ export function initializeReactBridgeModule() {
       getUpcomingView: readUpcomingView,
       restoreUpcomingView,
       openUpcomingFilters: (opener) => editUpcomingSettings(DASHBOARD_PORTAL_ID, opener),
+      refreshCardLayout: refreshPortalLayout,
+      getCardBoard: readCardBoard,
+      restoreCardBoard,
       getTaskCardTarget: taskCardTarget,
       getTaskCard: readTaskCard,
       setTaskCardExpanded,

@@ -36,7 +36,7 @@ export function taskCardsRenderer(bridge: HqBridge): LegacyRenderer {
   return {
     mount() {
       document.querySelectorAll<HTMLElement>('[data-task-body]').forEach((host) => {
-        if (roots.has(host)) return;
+        if (roots.has(host) || host.closest('[data-react-card-board]')) return;
         const target = bridge.getTaskCardTarget(host);
         const focus = bookmark(host);
         const initialDraft = host.querySelector<HTMLInputElement>('.add input')?.value ?? '';

@@ -32,7 +32,7 @@ export function focusPanelRenderer(bridge: HqBridge): LegacyRenderer {
   return {
     mount() {
       document.querySelectorAll<HTMLElement>('[data-focus-panel]').forEach((host) => {
-        if (roots.has(host)) return;
+        if (roots.has(host) || host.closest('[data-react-card-board]')) return;
         const focus = bookmark(host);
         const target = bridge.getFocusPanelTarget();
         const root = createRoot(host);

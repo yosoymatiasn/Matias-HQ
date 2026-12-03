@@ -28,7 +28,7 @@ export function galleryCardsRenderer(bridge: HqBridge): LegacyRenderer {
   return {
     mount() {
       document.querySelectorAll<HTMLElement>('[data-gallery-body]').forEach((host) => {
-        if (roots.has(host)) return;
+        if (roots.has(host) || host.closest('[data-react-card-board]')) return;
         const target = bridge.getGalleryCardTarget(host);
         const saved = bookmark(host);
         const root = createRoot(host);

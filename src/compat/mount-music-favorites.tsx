@@ -17,7 +17,7 @@ export function musicFavoritesRenderer(bridge: HqBridge): LegacyRenderer {
   return {
     mount() {
       document.querySelectorAll<HTMLElement>('[data-music-favorites-body]').forEach((host) => {
-        if (roots.has(host)) return;
+        if (roots.has(host) || host.closest('[data-react-card-board]')) return;
         const target = bridge.getMusicFavoritesTarget(host),
           saved = bookmark(host),
           root = createRoot(host);

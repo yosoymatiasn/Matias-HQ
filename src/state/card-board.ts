@@ -1,0 +1,38 @@
+import type { CardSource } from '../domain/cards';
+import type { FocusPanelTarget } from './focus-panel';
+import type { UpcomingViewTarget } from './upcoming-view';
+
+/** Placement is separate from source identity, including Dashboard pins. */
+export interface BoardCardView {
+  readonly kind:
+    'notes' | 'links' | 'reading' | 'tasks' | 'routine' | 'photos' | 'upcoming' | 'music-favorites';
+  readonly source: CardSource;
+  readonly restoreId?: string;
+  readonly placementId: string;
+  readonly column?: 'left' | 'right';
+  readonly pinId?: string;
+  readonly className: string;
+  readonly tint?: string;
+  readonly half: boolean;
+  readonly wide: boolean;
+  readonly compact: boolean;
+  readonly fill: boolean;
+  readonly spanish: boolean;
+  readonly defaultReadingTint: boolean;
+  readonly transferable: boolean;
+  readonly scheduled: boolean;
+  readonly availability: boolean;
+  readonly hidden: boolean;
+  readonly sharedPhotoId?: string;
+  readonly upcoming: UpcomingViewTarget;
+}
+export interface BoardFocusView {
+  readonly kind: 'focus';
+  readonly placementId: 'dashboard:focus';
+  readonly target: FocusPanelTarget;
+}
+export interface CardBoardView {
+  readonly ownerId: string;
+  readonly now: string;
+  readonly cards: readonly (BoardCardView | BoardFocusView)[];
+}

@@ -35,7 +35,7 @@ export function routineCardsRenderer(bridge: HqBridge): LegacyRenderer {
   return {
     mount() {
       document.querySelectorAll<HTMLElement>('[data-routine-body]').forEach((host) => {
-        if (roots.has(host)) return;
+        if (roots.has(host) || host.closest('[data-react-card-board]')) return;
         const target = bridge.getRoutineCardTarget(host);
         const focus = bookmark(host);
         const initialDraft = host.querySelector<HTMLInputElement>('.add input')?.value ?? '';
