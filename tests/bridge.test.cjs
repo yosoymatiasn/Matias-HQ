@@ -1457,3 +1457,101 @@ test('History marker updates publish only explicitly and commands reject closed,
   hq.run('disposeHistory()');
   assert.ok(hq.run('historyUnmounts') >= 1);
 });
+
+// The VM harness has no DOM parser; provide calendar labels used by native marker updates.
+function openHistoryLogFixture() {
+  const hq = openFixture();
+  for (const date of [hq.run('day()'), hq.run('localDateOffset(day(),-1)')]) {
+    hq.select(`[data-history-day="${date}"]`).getAttribute = () => 'Synthetic day';
+  }
+  return hq;
+}
+
+test('History log projections detach scalar fields and commands preserve No, zero, trimming and validation', () => {
+  const hq = openHistoryLogFixture();
+  hq.run(`state.dailyInputs=structuredClone(defaultDailyInputs);
+    state.dailyInputs[0].extra={mutable:true};openDailyHistory();const logTarget=historyViewSnapshot;`);
+  const data = hq.run('historyViewSnapshot.log');
+  assert.ok(Object.isFrozen(data.inputs[0]));
+  assert.equal(hq.run('Object.isFrozen(state.dailyInputs[0].extra)'), false);
+  assert.equal(data.inputs[0].extra, undefined);
+  assert.equal(hq.run("historyLogAction(logTarget,{kind:'number',id:'missing',value:0})"), false);
+  assert.equal(
+    hq.run("historyLogAction(logTarget,{kind:'number',id:'spanish-speaking',value:Infinity})"),
+    false,
+  );
+  hq.run(
+    "historyLogAction(logTarget,{kind:'number',id:'spanish-speaking',value:0});historyLogAction(logTarget,{kind:'choice',id:'voice-work',value:false});",
+  );
+  assert.deepEqual(JSON.parse(hq.run('JSON.stringify(dailyEntry(day()).inputs)')), {
+    'spanish-speaking': 0,
+    'voice-work': false,
+  });
+  assert.equal(
+    hq.run("historyLogAction(logTarget,{kind:'add',name:'   ',type:'number',unit:''})"),
+    false,
+  );
+  hq.run(
+    "historyLogAction(logTarget,{kind:'add',name:'  Stretch  ',type:'check',unit:'discard'});",
+  );
+  assert.equal(hq.state().dailyInputs.at(-1).name, 'Stretch');
+  assert.equal(hq.state().dailyInputs.at(-1).unit, '');
+  hq.run(
+    "state.dailyInputs.push({id:'note',name:'Note count',type:'number',unit:''});renderDailyHistory();historyLogAction(historyViewSnapshot,{kind:'number',id:'note',value:3})",
+  );
+  assert.equal(hq.run("historyViewSnapshot.log.inputs.find(input=>input.id==='note').value"), 3);
+  assert.equal(typeof hq.run('historyViewSnapshot.log.note'), 'string');
+  hq.run(
+    "state.dailyInputs.push({id:'__proto__',name:'Imported ID',type:'number',unit:''});renderDailyHistory();",
+  );
+  assert.equal(
+    hq.run("historyViewSnapshot.log.inputs.find(input=>input.id==='__proto__').value"),
+    undefined,
+  );
+  assert.equal(hq.run('Object.isFrozen(Object.prototype)'), false);
+  hq.run("historyLogAction(historyViewSnapshot,{kind:'number',id:'__proto__',value:2})");
+  assert.equal(hq.run("dailyEntry(day()).inputs['__proto__']"), 2);
+});
+
+test('History pending edits keep their original date and cannot replay into a restored workspace', () => {
+  const hq = openHistoryLogFixture();
+  hq.run('openDailyHistory();const targetLog=historyViewSnapshot;save();');
+  const before = hq.storage.get(stateKey);
+  hq.run(
+    "historyLogAction(targetLog,{kind:'note',value:'  raw note  '});historyLogAction(targetLog,{kind:'number',id:'spanish-speaking',value:0});",
+  );
+  assert.equal(hq.storage.get(stateKey), before);
+  assert.equal(hq.run('dailyEntry(targetLog.date).note'), '  raw note  ');
+  hq.run('historyDate=localDateOffset(day(),-1);restorePendingInlineEdits();');
+  assert.equal(hq.run('dailyEntry(targetLog.date).inputs["spanish-speaking"]'), 0);
+  assert.equal(hq.run("historyLogAction(targetLog,{kind:'note',value:'old date'})"), false);
+  hq.run(
+    "state=structuredClone(state);state.restoreId='replacement';delete dailyEntry(targetLog.date).note;dailyEntry(targetLog.date).inputs={};restorePendingInlineEdits();",
+  );
+  assert.equal(hq.run('dailyEntry(targetLog.date).note'), undefined);
+  assert.equal(hq.run('Object.keys(dailyEntry(targetLog.date).inputs).length'), 0);
+  assert.equal(hq.run('pendingInlineEdits.size'), 0);
+});
+
+test('History delete confirmation guards the opening workspace and Undo restores all dated values', async () => {
+  const hq = openHistoryLogFixture();
+  hq.run(
+    "openDailyHistory();const firstLog=historyViewSnapshot;writeHistoryInput(day(),'voice-work',false);writeHistoryInput(localDateOffset(day(),-1),'voice-work',true);save();",
+  );
+  const confirm = hq.select('#hq-confirm');
+  confirm.onShow = () => {
+    hq.run("state.restoreId='replacement'");
+    confirm.close('confirm');
+  };
+  assert.equal(await hq.run("removeHistoryLogInput(firstLog,'voice-work')"), false);
+  assert.ok(hq.state().dailyInputs.some((input) => input.id === 'voice-work'));
+  confirm.onShow = () => confirm.close('confirm');
+  assert.equal(
+    await hq.run("removeHistoryLogInput(createHistoryViewSnapshot(day()),'voice-work')"),
+    true,
+  );
+  assert.equal(hq.run("dailyEntry(day()).inputs['voice-work']"), undefined);
+  hq.select('#toast-undo').onclick();
+  assert.equal(hq.run("dailyEntry(day()).inputs['voice-work']"), false);
+  assert.equal(hq.run("dailyEntry(localDateOffset(day(),-1)).inputs['voice-work']"), true);
+});

@@ -124,7 +124,7 @@ test('History task editing returns to the same saved date and opener', async ({ 
   await d.locator('[data-history-today]').click();
   await expect(d.locator('.history-plan [data-history-task]')).toHaveText('Edited current source');
 });
-test('Native log edits update React markers without replacing jump and manage drafts', async ({
+test('Log edits update React markers without replacing jump and manage drafts', async ({
   page,
 }) => {
   await open(page);

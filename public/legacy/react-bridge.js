@@ -92,6 +92,9 @@
   /** @type {import('../../src/state/history-view').HistoryViewRenderer | undefined} */
   let historyViewRenderer;
   window.hqBridge = {
+    historyLogAction,
+    removeHistoryLogInput,
+    restoreHistoryLog,
     historyViewAction,
     restoreHistoryViewMarkers,
     mountHistoryView(data) {

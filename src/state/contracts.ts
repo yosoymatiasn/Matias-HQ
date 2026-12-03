@@ -85,6 +85,15 @@ export interface HqBridge {
   flushFocusIntention(): void;
   restoreFocusPanel(host: HTMLElement): void;
   openFocusPicker(): void;
+  historyLogAction(
+    target: import('./history-view').HistoryTarget,
+    action: import('./history-log').HistoryLogAction,
+  ): boolean;
+  removeHistoryLogInput(
+    target: import('./history-view').HistoryTarget,
+    id: string,
+  ): Promise<boolean>;
+  restoreHistoryLog(host: HTMLElement, data: import('./history-view').HistoryViewSnapshot): void;
   mountHistoryView(data: import('./history-view').HistoryViewSnapshot): void;
   updateHistoryView(data: import('./history-view').HistoryViewSnapshot): void;
   unmountHistoryView(): void;

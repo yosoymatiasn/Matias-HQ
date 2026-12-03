@@ -498,10 +498,10 @@ function renderDailyHistory({ editingNote = false } = {}) {
       ${priorities}</div></div>`
           : ''
       }
-      ${renderHistoryLog(entry, state.dailyInputs, isToday, editingNote, noteURL)}
+      ${historyViewRegion('log', renderHistoryLog(entry, state.dailyInputs, isToday, editingNote, noteURL))}
     </div>
     ${review ? historyViewRegion('review', review) : ''}`;
-  historyViewSnapshot = createHistoryViewSnapshot(today);
+  historyViewSnapshot = createHistoryViewSnapshot(today, { editingNote, noteURL });
   window.hqBridge?.mountHistoryView(historyViewSnapshot);
 }
 
@@ -561,13 +561,19 @@ function writeHistoryInput(date, id, value) {
 }
 
 function refreshHistoryInputs() {
+  refreshHistoryLogProjection();
+  if (
+    dailyHistoryDialog.querySelector('[data-history-region="log"]')?.dataset.reactHistoryRegion ===
+    'log'
+  )
+    return;
   dailyHistoryDialog.querySelector('[data-history-inputs]').innerHTML = renderHistoryInputs(
     state.dayHistory?.[historyDate],
     state.dailyInputs,
   );
 }
 
-async function deleteHistoryInput(id) {
+async function deleteHistoryInput(id, current = () => true) {
   const metric = state.dailyInputs.find((input) => input.id === id);
   if (!metric) return false;
   const values = Object.entries(state.dayHistory ?? {})
@@ -576,7 +582,7 @@ async function deleteHistoryInput(id) {
   const description = values.length
     ? `Delete “${metric.name}” and its saved values from all dates?`
     : `Delete “${metric.name}”?`;
-  if (!(await confirmHqAction(description, 'Delete'))) return false;
+  if (!(await confirmHqAction(description, 'Delete')) || !current()) return false;
   return removeListItem(() => state.dailyInputs, id, 'Check-in', {
     onRemove: () => values.forEach(([date]) => writeHistoryInput(date, id, undefined)),
     onRestore: () => values.forEach(([date, value]) => writeHistoryInput(date, id, value)),
@@ -585,7 +591,7 @@ async function deleteHistoryInput(id) {
       refreshHistoryInputs();
       values.forEach(([date]) => updateHistoryDayMarker(date));
       const settings = dailyHistoryDialog.querySelector('[data-history-input-settings]');
-      if (settings) {
+      if (settings && !settings.closest?.('[data-react-history-region="log"]')) {
         settings.innerHTML = renderHistoryInputSettings(state.dailyInputs);
         dailyHistoryDialog.querySelector('.history-manage > summary').textContent = state
           .dailyInputs.length
@@ -686,13 +692,11 @@ function runHistoryAction(action, button) {
     );
   }
   if (historyChoice !== undefined) {
-    writeHistoryInput(
+    chooseHistoryInput(
       historyDate,
       historyChoice,
       historyValue ? historyValue === 'yes' : undefined,
     );
-    save();
-    updateHistoryDayMarker();
     for (const option of button.parentElement.querySelectorAll('button')) {
       option.setAttribute('aria-pressed', String(option === button));
     }
@@ -701,41 +705,21 @@ function runHistoryAction(action, button) {
 
 dailyHistoryDialog.addEventListener('input', (event) => {
   const input = event.target;
+  if (input.dataset.reactHistoryControl !== undefined) return;
   const { historyInput, historyNote } = input.dataset;
   if (historyInput) {
     if (!input.validity.valid) return;
-    const value = input.value ? input.valueAsNumber : undefined;
-    if (value !== undefined && !Number.isFinite(value)) return;
-    const date = historyDate;
-    queueInlineEdit(JSON.stringify(['history-input', date, historyInput]), () => {
-      writeHistoryInput(date, historyInput, value);
-      return true;
-    });
-    updateHistoryDayMarker();
-    return;
-  }
-  if (!historyNote) return;
-  const { value } = input;
-  queueInlineEdit(`history-note:${historyNote}`, () => {
-    if (value.trim()) dailyEntry(historyNote).note = value;
-    else if (state.dayHistory?.[historyNote]) delete state.dayHistory[historyNote].note;
-    return true;
-  });
-  updateHistoryDayMarker();
+    queueHistoryNumber(historyDate, historyInput, input.value ? input.valueAsNumber : undefined);
+  } else if (historyNote) queueHistoryNote(historyNote, input.value);
 });
 
 dailyHistoryDialog.addEventListener('change', (event) => {
   const input = event.target;
+  if (input.dataset.reactHistoryControl !== undefined) return;
   if (input.name === 'metricType') {
     input.form.querySelector('[data-history-unit]').hidden = input.value !== 'number';
   } else if (input.dataset.historyVisibility) {
-    state.dailyInputs = state.dailyInputs.map((metric) =>
-      metric.id === input.dataset.historyVisibility
-        ? { ...metric, hidden: !input.checked }
-        : metric,
-    );
-    save();
-    refreshHistoryInputs();
+    setHistoryInputVisibility(input.dataset.historyVisibility, input.checked);
   }
 });
 
@@ -765,19 +749,5 @@ dailyHistoryDialog.addEventListener('submit', (event) => {
     fields.metricName.reportValidity();
     return;
   }
-  const type = fields.metricType.value;
-  const id = uid();
-  state.dailyInputs.push({
-    id,
-    name,
-    type,
-    unit: type === 'number' ? fields.metricUnit.value.trim() : '',
-  });
-  save();
-  renderDailyHistory();
-  dailyHistoryDialog
-    .querySelector(
-      `[data-history-input="${id}"], [data-history-choice="${id}"][data-history-value="yes"]`,
-    )
-    ?.focus();
+  addHistoryInput({ name, type: fields.metricType.value, unit: fields.metricUnit.value });
 });

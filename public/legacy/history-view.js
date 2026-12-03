@@ -1,10 +1,10 @@
-// History refreshes explicitly. Board saves must not reset the native log editor or its drafts.
+// History refreshes explicitly. Board saves must not reset the log editor or its drafts.
 let historyViewSnapshot;
 const historyViewProjections = new Map();
 function historyViewRegion(kind, markup) {
   return `<div data-history-region="${kind}" style="display: contents">${markup}</div>`;
 }
-function createHistoryViewSnapshot(today) {
+function createHistoryViewSnapshot(today, { editingNote = false, noteURL = '' } = {}) {
   const entry = state.dayHistory?.[historyDate];
   const activity = [
     ['Routine steps', routineHistory(historyDate, entry?.routines ?? [])],
@@ -20,6 +20,7 @@ function createHistoryViewSnapshot(today) {
       })),
     }));
   return cacheActionRowProjection(historyViewProjections, 'view', {
+    log: historyLogProjection(editingNote, noteURL),
     date: historyDate,
     today,
     restoreId: state.restoreId,

@@ -17,6 +17,18 @@ import type {
 } from '../domain/cards';
 
 declare global {
+  function historyLogAction(
+    target: import('../state/history-view').HistoryTarget,
+    action: import('../state/history-log').HistoryLogAction,
+  ): boolean;
+  function removeHistoryLogInput(
+    target: import('../state/history-view').HistoryTarget,
+    id: string,
+  ): Promise<boolean>;
+  function restoreHistoryLog(
+    host: HTMLElement,
+    data: import('../state/history-view').HistoryViewSnapshot,
+  ): void;
   const dailyHistoryDialog: HTMLDialogElement;
   let historyViewSnapshot: import('../state/history-view').HistoryViewSnapshot | undefined;
   function historyViewAction(

@@ -10,6 +10,7 @@ export type HistoryViewAction =
   | { historyTask: string; historyPlanDate?: string }
   | { historyCarry: string; historyPlanDate: string };
 export interface HistoryViewSnapshot extends HistoryTarget {
+  readonly log: import('./history-log').HistoryLogSnapshot;
   readonly today: string;
   readonly logged: boolean;
   readonly dateLabel: string;
