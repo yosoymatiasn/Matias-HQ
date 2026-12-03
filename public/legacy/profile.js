@@ -338,9 +338,18 @@ function photoOriginalLink(item) {
     : '';
 }
 
-function viewGalleryPhoto(card, item) {
+function viewGalleryPhoto(card, item, portalId) {
   const preview = photoPreview(item);
   if (!preview) return;
+  if (
+    portalId !== undefined &&
+    window.hqBridge?.tryGalleryDialog({
+      source: { ownerId: portalId, cardId: card.id },
+      kind: 'view',
+      itemId: item?.id,
+    })
+  )
+    return;
   const name = item.title || profileItemName(card);
   const original = photoOriginalLink(item);
   return portalEditor(
@@ -524,6 +533,15 @@ function editProfileItem(portalId, card, item, galleryCard = card) {
   const single = card.items.length === (item ? 1 : 0);
   const frame = galleryPhotoFrame(galleryCard, item, single);
   const canCrop = frame.shape !== 'original';
+  if (
+    window.hqBridge?.tryGalleryDialog({
+      source: { ownerId: portalId, cardId: card.id },
+      kind: 'edit',
+      itemId: item?.id,
+      frame,
+    })
+  )
+    return;
   let preview = photoPreview(item);
   let selectedMedia = item?.mediaId;
   let pending = false;
@@ -552,40 +570,22 @@ function editProfileItem(portalId, card, item, galleryCard = card) {
       optionalField(label === 'headshot' ? 'Look or use' : 'Caption', 'itemTitle', item?.title) +
       `<label>Note<textarea name="itemDetail" maxlength="800">${esc(item?.detail)}</textarea></label>`,
     (fields) => {
-      const title = fields.itemTitle.value.trim();
       if (pending) return false;
-      const currentCard = portalById(portalId)?.cards.find((entry) => entry.id === card.id);
-      const currentItem = item && currentCard?.items.find((entry) => entry.id === item.id);
-      if (currentCard?.type !== 'photos' || (item && !currentItem)) return false;
-      const data = { id: item?.id ?? uid(), title, detail: fields.itemDetail.value.trim() };
-      const original = fields.itemURL.value.trim();
-      if (original && !safeURL(original)) {
-        toast('Use an http:// or https:// link for the original.');
-        return false;
-      }
-      if (!preview && !original) {
-        editor.querySelector('[data-preview-status]').textContent =
-          'Add a photo or a link to the original.';
-        return false;
-      }
-      if (preview && canCrop) {
-        const crop = readPhotoCrop(fields);
-        if (!validPhotoCropPosition(crop)) return false;
-        data[single ? 'singleCrop' : 'galleryCrop'] = crop;
-      }
-      try {
-        data.mediaId = preview
-          ? (hqMediaAsset(selectedMedia)?.id ?? storeHqPreview(preview, title))
-          : undefined;
-      } catch (error) {
-        editor.querySelector('[data-preview-status]').textContent = error.message;
-        return false;
-      }
-      data.url = original;
-      if (currentItem) {
-        Object.assign(currentItem, data);
-        delete currentItem.image;
-      } else currentCard.items.push(data);
+      const result = commitGalleryPhoto(
+        { ownerId: portalId, cardId: card.id },
+        item?.id,
+        {
+          title: fields.itemTitle.value,
+          detail: fields.itemDetail.value,
+          url: fields.itemURL.value,
+          preview,
+          mediaId: selectedMedia,
+          crop: readPhotoCrop(fields),
+        },
+        { single, canCrop },
+      );
+      if (result.error) editor.querySelector('[data-preview-status]').textContent = result.error;
+      return result.ok;
     },
     item ? 'Save changes' : `Add ${label}`,
     {
@@ -652,14 +652,6 @@ function editProfileItem(portalId, card, item, galleryCard = card) {
   });
   if (item)
     dialog.querySelector('[data-remove-gallery-photo]').onclick = (event) => {
-      dialog.close();
-      if (
-        removeListItem(() => collection('card-item', portalId, card.id), item.id, 'Photo', {
-          removed: 'Photo removed.',
-        }) &&
-        event.detail === 0
-      ) {
-        document.querySelector('#toast-undo').focus({ preventScroll: true });
-      }
+      removeGalleryPhoto({ ownerId: portalId, cardId: card.id }, item.id, event.detail === 0);
     };
 }

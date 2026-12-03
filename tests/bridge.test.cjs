@@ -1975,3 +1975,120 @@ test('Gallery fallback uses current data without altering the saved workspace', 
     81,
   );
 });
+
+function openGalleryDialogFixture(kind = 'edit', id = 'sample-image-0') {
+  const { galleryFixture } = require('./helpers/fixtures.cjs');
+  const fixture = galleryFixture();
+  fixture.media = [
+    { id: 'dialog-media', title: 'Saved photo', image: 'data:image/jpeg;base64,AAAA' },
+  ];
+  fixture.areas[0].cards.find((c) => c.id === 'gallery').items[0].mediaId = 'dialog-media';
+  const hq = openHq(new Map([[stateKey, JSON.stringify(fixture)]]));
+  hq.run(
+    "let photoSession;const disposePhoto=window.hqBridge.attachGalleryDialogRenderer({mount(hosts,session){photoSession=session;return ()=>false;},unmount(){}});const photoSource={ownerId:'sandbox-example',cardId:'gallery'};",
+  );
+  hq.run(
+    `window.hqBridge.tryGalleryDialog({source:photoSource,kind:${JSON.stringify(kind)},itemId:${JSON.stringify(id)}});`,
+  );
+  return hq;
+}
+test('Gallery dialogs project immutable opening metadata and keep source objects mutable', () => {
+  const hq = openGalleryDialogFixture();
+  const opening = hq.run('photoSession.opening');
+  assert.ok(Object.isFrozen(opening.initial.crop));
+  assert.ok(Object.isFrozen(opening.media[0]));
+  assert.equal(opening.initial.crop.x, 22);
+  assert.equal(opening.media[0].value, 'dialog-media');
+  assert.equal(opening.media[0].image, undefined);
+  assert.equal(hq.run('Object.isFrozen(galleryEditorCard(photoSource).items[0])'), false);
+  hq.run(
+    "window.hqBridge.tryGalleryDialog({source:photoSource,kind:'edit',itemId:'sample-image-0',frame:{shape:'portrait',x:18,y:82}})",
+  );
+  assert.equal(hq.run('photoSession.opening.frame.shape'), 'portrait');
+  hq.run(
+    "window.hqBridge.tryGalleryDialog({source:photoSource,kind:'view',itemId:'sample-image-0'})",
+  );
+  assert.equal(hq.run('photoSession.opening.kind'), 'view');
+  assert.equal(hq.run('photoSession.commit({}).ok'), false);
+  assert.doesNotThrow(() =>
+    hq.run("viewGalleryPhoto(galleryEditorCard(photoSource),undefined,'sandbox-example')"),
+  );
+});
+test('Gallery validation rejects bad links, missing photos, invalid crops and media capacity before writes', () => {
+  const hq = openGalleryDialogFixture();
+  const before = JSON.stringify(hq.state());
+  assert.equal(
+    hq.run("photoSession.commit({...photoSession.opening.initial,url:'javascript:alert(1)'}).ok"),
+    false,
+  );
+  assert.equal(
+    hq.run("photoSession.commit({...photoSession.opening.initial,preview:'',url:''}).error"),
+    'Add a photo or a link to the original.',
+  );
+  assert.equal(
+    hq.run('photoSession.commit({...photoSession.opening.initial,crop:{x:-1,y:50}}).ok'),
+    false,
+  );
+  assert.equal(JSON.stringify(hq.state()), before);
+  hq.run("storeHqPreview=()=>{throw new Error('Synthetic media capacity');}");
+  assert.equal(
+    hq.run('photoSession.commit({...photoSession.opening.initial,mediaId:undefined}).error'),
+    'Synthetic media capacity',
+  );
+  assert.equal(JSON.stringify(hq.state()), before);
+});
+test('Gallery saves retain media identity, untouched single crops and copy the chosen tile crop', () => {
+  const hq = openGalleryDialogFixture();
+  hq.run(
+    "const cropDraft={x:31,y:62};const result=photoSession.commit({...photoSession.opening.initial,title:'  Caption  ',detail:'  Note  ',url:' https://example.org/photo ',crop:cropDraft});cropDraft.x=99;",
+  );
+  assert.equal(hq.run('result.ok'), true);
+  const item = hq.state().areas[0].cards.find((c) => c.id === 'gallery').items[0];
+  assert.equal(item.id, 'sample-image-0');
+  assert.equal(item.title, 'Caption');
+  assert.equal(item.mediaId, 'dialog-media');
+  assert.deepEqual(item.galleryCrop, { x: 31, y: 62 });
+  assert.deepEqual(item.singleCrop, { x: 81, y: 14 });
+  assert.equal(hq.state().media.length, 1);
+  assert.equal(hq.run('photoSession.commit(photoSession.opening.initial).ok'), false);
+});
+test('Gallery closed, replaced, restored and deleted-item sessions reject late saves and removal', () => {
+  for (const change of [
+    'dialog.close()',
+    "portalEditor('Replacement','',null)",
+    "window.hqBridge.tryGalleryDialog({source:{ownerId:'missing',cardId:'missing'},kind:'edit'});portalEditor('Replacement','',null)",
+    "state.restoreId='new-restore'",
+    'galleryEditorCard(photoSource).items=[]',
+    'state.areas=[]',
+  ]) {
+    const hq = openGalleryDialogFixture();
+    hq.run('const stalePhoto=photoSession');
+    hq.run(change);
+    const before = JSON.stringify(hq.state());
+    assert.equal(hq.run('stalePhoto.commit(stalePhoto.opening.initial).ok'), false);
+    assert.equal(hq.run('stalePhoto.remove(false)'), false);
+    assert.equal(JSON.stringify(hq.state()), before);
+  }
+});
+test('Gallery preparation rejects late completion after invalidation and renderer disposal restores native use', async () => {
+  const hq = openGalleryDialogFixture();
+  const media = hq.run("photoSession.media('dialog-media')");
+  assert.ok(Object.isFrozen(media));
+  hq.run(
+    "let resolvePhoto;headshotPreview=()=>new Promise(resolve=>resolvePhoto=resolve);const preparedPhoto=photoSession.prepare({});photoSession.invalidate();resolvePhoto('data:image/jpeg;base64,BBBB');",
+  );
+  assert.equal(await hq.run('preparedPhoto'), undefined);
+  hq.run("window.hqBridge.tryGalleryDialog({source:photoSource,kind:'edit'});disposePhoto();");
+  assert.equal(hq.select('#editor').open, false);
+  assert.equal(hq.run("window.hqBridge.tryGalleryDialog({source:photoSource,kind:'edit'})"), false);
+  hq.run("editProfileItem('sandbox-example',galleryEditorCard(photoSource))");
+  assert.match(hq.select('#fields').innerHTML, /name="previewFile"/);
+});
+test('Gallery deletion and undo retain the source, original order, crops and media reference', () => {
+  const hq = openGalleryDialogFixture();
+  const before = hq.state().areas[0].cards.find((c) => c.id === 'gallery').items;
+  assert.equal(hq.run('photoSession.remove(false)'), true);
+  assert.equal(hq.state().areas[0].cards.find((c) => c.id === 'gallery').items.length, 2);
+  hq.run("document.querySelector('#toast-undo').onclick()");
+  assert.deepEqual(hq.state().areas[0].cards.find((c) => c.id === 'gallery').items, before);
+});

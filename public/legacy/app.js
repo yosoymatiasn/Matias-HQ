@@ -975,6 +975,7 @@ dialog.addEventListener('close', () => {
     window.hqBridge?.closeCardCreationView();
     window.hqBridge?.closeLinkEditorView();
     window.hqBridge?.closeReadingDialogView();
+    window.hqBridge?.closeGalleryDialogView();
     window.hqBridge?.closeRoutineScheduleView();
     window.hqBridge?.closeUpcomingFilterView();
     finishLiveCardSettings?.();
@@ -1020,7 +1021,8 @@ function edit(type, id, cardId, pin, opener) {
     if (!source) return;
     const item = source.items.find((item) => item.id === id);
     if (id && !item) return;
-    if (type === 'view-gallery-photo') return viewGalleryPhoto(source, item);
+    if (type === 'view-gallery-photo')
+      return viewGalleryPhoto(source, item, card.sharedPhotoId ? owner.id : portalId);
     return editProfileItem(card.sharedPhotoId ? owner.id : portalId, source, item, card);
   }
 

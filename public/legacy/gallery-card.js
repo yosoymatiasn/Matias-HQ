@@ -61,7 +61,8 @@ function openGalleryItem(target, itemId, action) {
   const item = photoCard.items.find((entry) => entry.id === itemId);
   if (itemId !== undefined && !item) return;
   if (action === 'view') {
-    if (item) viewGalleryPhoto(photoCard, item);
+    if (item)
+      viewGalleryPhoto(photoCard, item, card.sharedPhotoId ? photoOwner.id : target.ownerId);
   } else if (action === 'edit') {
     editProfileItem(card.sharedPhotoId ? photoOwner.id : target.ownerId, photoCard, item, card);
   }

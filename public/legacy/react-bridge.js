@@ -80,6 +80,15 @@
     readingDialogSession = undefined;
     readingDialogRenderer?.unmount();
   }
+  /** @type {import('../../src/state/gallery-dialog').GalleryDialogRenderer | undefined} */
+  let galleryDialogRenderer;
+  /** @type {import('../../src/state/gallery-dialog').GalleryDialogSession | undefined} */
+  let galleryDialogSession;
+  function closeGalleryDialogView() {
+    galleryDialogSession?.invalidate();
+    galleryDialogSession = undefined;
+    galleryDialogRenderer?.unmount();
+  }
   /** @type {import('../../src/state/link-editor').LinkEditorRenderer | undefined} */
   let linkEditorRenderer;
   /** @type {import('../../src/state/link-editor').LinkEditorSession | undefined} */
@@ -228,6 +237,24 @@
         readingDialogSession?.close();
         closeReadingDialogView();
         readingDialogRenderer = undefined;
+      };
+    },
+    tryGalleryDialog(request) {
+      if (!galleryDialogRenderer) return false;
+      const session = createGalleryDialogSession(request, galleryDialogRenderer);
+      if (session) galleryDialogSession = session;
+      return Boolean(session);
+    },
+    closeGalleryDialogView,
+    attachGalleryDialogRenderer(next) {
+      galleryDialogSession?.close();
+      closeGalleryDialogView();
+      galleryDialogRenderer = next;
+      return () => {
+        if (galleryDialogRenderer !== next) return;
+        galleryDialogSession?.close();
+        closeGalleryDialogView();
+        galleryDialogRenderer = undefined;
       };
     },
     tryLinkEditor(source, id) {

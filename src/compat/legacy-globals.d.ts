@@ -21,6 +21,10 @@ declare global {
     request: import('../state/reading-dialog').ReadingDialogRequest,
     renderer: import('../state/reading-dialog').ReadingDialogRenderer,
   ): import('../state/reading-dialog').ReadingDialogSession | undefined;
+  function createGalleryDialogSession(
+    request: import('../state/gallery-dialog').GalleryDialogRequest,
+    renderer: import('../state/gallery-dialog').GalleryDialogRenderer,
+  ): import('../state/gallery-dialog').GalleryDialogSession | undefined;
   function createLinkEditorSession(
     source: CardSource,
     id: string | undefined,

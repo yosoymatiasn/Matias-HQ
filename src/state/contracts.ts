@@ -128,6 +128,11 @@ export interface HqBridge {
   attachReadingDialogRenderer(
     renderer: import('./reading-dialog').ReadingDialogRenderer,
   ): () => void;
+  tryGalleryDialog(request: import('./gallery-dialog').GalleryDialogRequest): boolean;
+  closeGalleryDialogView(): void;
+  attachGalleryDialogRenderer(
+    renderer: import('./gallery-dialog').GalleryDialogRenderer,
+  ): () => void;
   tryLinkEditor(source: CardSource, id?: string): boolean;
   closeLinkEditorView(): void;
   attachLinkEditorRenderer(renderer: import('./link-editor').LinkEditorRenderer): () => void;
