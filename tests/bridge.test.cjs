@@ -1905,3 +1905,73 @@ test('Reading renderer replacement/disposal invalidates sessions and leaves nati
     'Native reading',
   );
 });
+
+test('Gallery projections retain source media, independent crops and immutable snapshot identity', () => {
+  const { galleryFixture } = require('./helpers/fixtures.cjs');
+  const hq = openHq(new Map([[stateKey, JSON.stringify(galleryFixture())]]));
+  hq.run(
+    "const galleryTarget = {ownerId:'sandbox-example',cardId:'gallery',restoreId:state.restoreId};",
+  );
+  const first = hq.run('readGalleryCard(galleryTarget)');
+  assert.equal(hq.run('readGalleryCard(galleryTarget)'), first);
+  assert.ok(Object.isFrozen(first.items[0].frame));
+  assert.equal(first.strip, true);
+  assert.equal(first.items[0].frame.x, 22);
+  hq.run(
+    "state.media.push({id:'gallery-media',title:'Preview',image:'data:image/jpeg;base64,YWJj'}); state.areas[0].cards.find(c=>c.id==='gallery').items[0].mediaId='gallery-media';",
+  );
+  const next = hq.run('readGalleryCard(galleryTarget)');
+  assert.notEqual(first, next);
+  assert.equal(next.items[0].preview, 'data:image/jpeg;base64,YWJj');
+  hq.run("state.areas[0].cards.find(c=>c.id==='gallery').items.splice(1);");
+  const single = hq.run('readGalleryCard(galleryTarget)');
+  assert.equal(single.featured, true);
+  assert.equal(single.items[0].frame.x, 81);
+  assert.equal(single.strip, false);
+  hq.run(
+    "state.pinboard.cards.find(c=>c.id==='independent-gallery').items[1].url='javascript:alert(1)'",
+  );
+  assert.equal(
+    hq.run(
+      "readGalleryCard({ownerId:'#pinboard',cardId:'independent-gallery',restoreId:state.restoreId}).items[1].url",
+    ),
+    '',
+  );
+});
+test('Gallery commands guard restored, removed, relinked and unpinned sources', () => {
+  const { galleryFixture } = require('./helpers/fixtures.cjs');
+  const hq = openHq(new Map([[stateKey, JSON.stringify(galleryFixture())]]));
+  hq.run(
+    "let photoCalls=[];editProfileItem=(...args)=>photoCalls.push(args);viewGalleryPhoto=(...args)=>photoCalls.push(args); const target={ownerId:'sandbox-example',cardId:'linked-gallery',sharedPhotoId:'gallery',restoreId:state.restoreId};",
+  );
+  hq.run("openGalleryItem(target,'sample-image-0','edit')");
+  assert.equal(hq.run('photoCalls[0][1].id'), 'gallery');
+  assert.equal(hq.run('photoCalls[0][3].id'), 'linked-gallery');
+  hq.run(
+    "openGalleryItem(target,'missing','view');openGalleryItem({...target,restoreId:'stale'},undefined,'edit');openGalleryItem({...target,pinId:'missing'},undefined,'edit');state.areas[0].cards.find(c=>c.id==='linked-gallery').sharedPhotoId='photo';openGalleryItem(target,undefined,'edit');",
+  );
+  assert.equal(hq.run('photoCalls.length'), 1);
+  assert.equal(hq.run('readGalleryCard(target)'), null);
+  hq.run("delete state.areas[0].cards.find(c=>c.id==='linked-gallery').sharedPhotoId;");
+  assert.equal(hq.run('readGalleryCard(target)'), null);
+});
+test('Gallery fallback uses current data without altering the saved workspace', async () => {
+  const { galleryFixture } = require('./helpers/fixtures.cjs');
+  const hq = openHq(new Map([[stateKey, JSON.stringify(galleryFixture())]]));
+  hq.run(
+    "state.areas[0].cards.find(c=>c.id==='gallery').items[0].image='data:image/jpeg;base64,YWJj';",
+  );
+  const before = JSON.stringify(hq.state());
+  hq.run(
+    "const host={innerHTML:''};restoreGalleryCard(host,{ownerId:'sandbox-example',cardId:'gallery',restoreId:state.restoreId});",
+  );
+  assert.match(hq.run('host.innerHTML'), /data-gallery-strip/);
+  assert.match(hq.run('host.innerHTML'), /--photo-x:22%/);
+  assert.equal(JSON.stringify(hq.state()), before);
+  const backup = JSON.parse(await hq.export());
+  assert.equal(backup.version, 1);
+  assert.equal(
+    backup.data.areas[0].cards.find((c) => c.id === 'gallery').items[0].singleCrop.x,
+    81,
+  );
+});

@@ -1,3 +1,4 @@
+import { galleryCardsRenderer } from './mount-gallery-cards';
 import { taskCardsRenderer } from './mount-task-cards';
 import { upcomingRenderer } from './mount-upcoming';
 import { routineCardsRenderer } from './mount-routine-cards';
@@ -21,6 +22,7 @@ export function mountCards(bridge: HqBridge) {
   const roots = new Map<HTMLElement, Root>();
   const focus = focusPanelRenderer(bridge);
   const tasks = taskCardsRenderer(bridge);
+  const galleries = galleryCardsRenderer(bridge);
   const routines = routineCardsRenderer(bridge);
   const upcoming = upcomingRenderer(bridge);
   const rows = actionRowsRenderer(bridge);
@@ -34,6 +36,7 @@ export function mountCards(bridge: HqBridge) {
       focus.mount();
       tasks.mount();
       routines.mount();
+      galleries.mount();
       upcoming.mount();
       rows.mount();
       actions.mount();
@@ -94,6 +97,7 @@ export function mountCards(bridge: HqBridge) {
       focus.unmount();
       tasks.unmount();
       routines.unmount();
+      galleries.unmount();
       upcoming.unmount();
       roots.forEach((root, host) => {
         root.unmount();

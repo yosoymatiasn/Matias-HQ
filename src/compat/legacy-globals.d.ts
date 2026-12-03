@@ -84,6 +84,20 @@ declare global {
   ): void;
   function editUpcomingSettings(portalId: string, opener: HTMLElement): void;
   const upcomingViewSnapshots: Map<string, unknown>;
+  function galleryCardTarget(host: HTMLElement): import('../state/gallery-card').GalleryCardTarget;
+  function readGalleryCard(
+    target: import('../state/gallery-card').GalleryCardTarget,
+  ): import('../state/gallery-card').GalleryCardSnapshot | null;
+  function openGalleryItem(
+    target: import('../state/gallery-card').GalleryCardTarget,
+    itemId: string | undefined,
+    action: 'view' | 'edit',
+  ): void;
+  function restoreGalleryCard(
+    host: HTMLElement,
+    target: import('../state/gallery-card').GalleryCardTarget,
+  ): void;
+  const galleryCardSnapshots: Map<string, unknown>;
   function routineCardTarget(host: HTMLElement): import('../state/routine-card').RoutineCardTarget;
   function readRoutineCard(
     target: import('../state/routine-card').RoutineCardTarget,

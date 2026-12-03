@@ -412,25 +412,28 @@ function gallerySettingsPreview(card, items) {
   </div>`;
 }
 
-function renderGalleryCard(portalId, card, items, head) {
-  if (!items) {
-    return `${head()}<p class="empty">Gallery unavailable.</p>`;
-  }
-  const label = profileItemName(card);
-  if (!items.length) return head() + portalCardAddButton(card, 'profile-item', label);
+function galleryBodyContents(portalId, card, items) {
+  if (!items) return '<p class="empty">Gallery unavailable.</p>';
+  if (!items.length) return portalCardAddButton(card, 'profile-item', profileItemName(card));
   const featured = galleryHasSinglePreview(items);
   const strip = galleryUsesStrip(card, items);
   const layout = featured
     ? 'data-featured-photo'
     : galleryTileAttributes(card, items.length, strip);
-  const add = `<button type="button" class="portal-icon-button" data-edit="profile-item"
-    data-card="${esc(card.id)}" aria-label="Add ${label}" title="Add ${label}" aria-haspopup="dialog"><span aria-hidden="true">+</span></button>`;
-  return `${head(card.appearance === 'compact' && !featured ? '' : add)}
-    <div class="profile-gallery" ${layout}${strip ? ' data-reorder-scroll="horizontal"' : ''} data-reorder-group
-      data-reorder-list="card-item" data-reorder-area="${esc(portalId)}" data-reorder-card="${esc(card.id)}"
-      data-reorder-layout="grid">
-      ${items.map((item) => galleryPhotoMarkup(card, item, featured)).join('')}
-    </div>`;
+  return `<div class="profile-gallery" ${layout}${strip ? ' data-reorder-scroll="horizontal"' : ''} data-reorder-group
+    data-reorder-list="card-item" data-reorder-area="${esc(portalId)}" data-reorder-card="${esc(card.id)}"
+    data-reorder-layout="grid">${items.map((item) => galleryPhotoMarkup(card, item, featured)).join('')}</div>`;
+}
+
+function renderGalleryCard(portalId, card, items, head) {
+  const label = profileItemName(card);
+  const showAdd =
+    items?.length && (card.appearance !== 'compact' || galleryHasSinglePreview(items));
+  const add = showAdd
+    ? `<button type="button" class="portal-icon-button" data-edit="profile-item"
+    data-card="${esc(card.id)}" aria-label="Add ${label}" title="Add ${label}" aria-haspopup="dialog"><span aria-hidden="true">+</span></button>`
+    : '';
+  return `${head(add)}<div data-gallery-body data-owner="${esc(portalId)}" data-card="${esc(card.id)}" style="display: contents">${galleryBodyContents(portalId, card, items)}</div>`;
 }
 
 async function headshotPreview(file) {

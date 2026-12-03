@@ -69,6 +69,16 @@ export interface HqBridge {
   attachUpcomingFilterRenderer(
     renderer: import('./upcoming-filters').UpcomingFilterRenderer,
   ): () => void;
+  getGalleryCardTarget(host: HTMLElement): import('./gallery-card').GalleryCardTarget;
+  getGalleryCard(
+    target: import('./gallery-card').GalleryCardTarget,
+  ): import('./gallery-card').GalleryCardSnapshot | null;
+  openGalleryItem(
+    target: import('./gallery-card').GalleryCardTarget,
+    itemId: string | undefined,
+    action: 'view' | 'edit',
+  ): void;
+  restoreGalleryCard(host: HTMLElement, target: import('./gallery-card').GalleryCardTarget): void;
   getRoutineCardTarget(host: HTMLElement): import('./routine-card').RoutineCardTarget;
   getRoutineCard(
     target: import('./routine-card').RoutineCardTarget,

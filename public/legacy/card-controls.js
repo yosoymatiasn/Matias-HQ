@@ -72,7 +72,7 @@ function renameSourceCard(source, text, restoreId) {
     if (header.dataset.owner !== source.ownerId || header.dataset.card !== source.cardId) continue;
     const panel = header.closest('.panel');
     panel?.classList.toggle('untitled-note', card.type === 'notes' && !title);
-    // Gallery bodies are still vanilla; their empty-state Add control shares the source title.
+    // Keep the native Gallery fallback label current; React observes the source snapshot.
     const add = panel?.querySelector('[data-card-item-label]');
     if (add && !add.closest('[data-react-owned]'))
       add.setAttribute(

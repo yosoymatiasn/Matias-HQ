@@ -134,4 +134,66 @@ function historyFixture() {
   }
   return fixture;
 }
-module.exports = { migrationFixture, linksFixture, readingFixture, historyFixture };
+function galleryFixture() {
+  const fixture = migrationFixture();
+  const area = fixture.areas[0];
+  const gallery = area.cards.find((c) => c.id === 'gallery');
+  gallery.appearance = 'compact';
+  gallery.galleryFrame = 'landscape';
+  gallery.galleryThumbnailSize = 'large';
+  gallery.items[0].galleryCrop = { x: 22, y: 73 };
+  gallery.items[0].singleCrop = { x: 81, y: 14 };
+  gallery.items[0].detail = 'A literal <caption> & note';
+  const single = area.cards.find((c) => c.id === 'photo');
+  single.title = single.items[0].title;
+  single.galleryFrame = 'portrait';
+  single.items[0].singleCrop = { x: 81, y: 14 };
+  for (const id of ['gallery', 'photo'])
+    fixture.dashboard.cards.push({
+      id: `${id}-pin`,
+      type: 'pinned',
+      areaId: area.id,
+      cardId: id,
+    });
+  area.cards.push({
+    id: 'empty-gallery',
+    type: 'photos',
+    title: 'Empty Gallery',
+    photoUse: 'headshots',
+    items: [],
+    tabId: 'references',
+  });
+  area.cards.push({
+    id: 'linked-gallery',
+    type: 'photos',
+    title: 'Linked photos',
+    items: [],
+    sharedPhotoId: 'gallery',
+    tabId: 'references',
+  });
+  fixture.profile.areaId = area.id;
+  fixture.pinboard.cards.push({
+    id: 'independent-gallery',
+    type: 'photos',
+    title: 'Independent photos',
+    items: [
+      {
+        id: 'link-only',
+        title: 'Original only',
+        detail: 'Link detail',
+        url: 'https://example.org/photo',
+      },
+      { id: 'blank-photo', title: 'Blank', detail: '', url: '' },
+    ],
+  });
+  fixture.areas
+    .find((a) => a.id === 'relationships')
+    .people[0].cards.push({
+      id: 'person-gallery',
+      type: 'photos',
+      title: 'Person photos',
+      items: [],
+    });
+  return fixture;
+}
+module.exports = { migrationFixture, linksFixture, readingFixture, historyFixture, galleryFixture };

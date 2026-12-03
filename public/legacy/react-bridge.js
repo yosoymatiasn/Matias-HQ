@@ -178,6 +178,10 @@
     setTaskCardExpanded,
     addCardTask,
     restoreTaskCard,
+    getGalleryCardTarget: galleryCardTarget,
+    getGalleryCard: readGalleryCard,
+    openGalleryItem,
+    restoreGalleryCard,
     getRoutineCardTarget: routineCardTarget,
     getRoutineCard: readRoutineCard,
     updateRoutineNote,
@@ -607,6 +611,7 @@
       actionButtonsSnapshots.clear();
       focusPanelSnapshots.clear();
       routineCardSnapshots.clear();
+      galleryCardSnapshots.clear();
       taskCardSnapshots.clear();
       upcomingViewSnapshots.clear();
       focusRowSnapshots.clear();
@@ -638,6 +643,7 @@
         actionButtonsSnapshots.clear();
         focusPanelSnapshots.clear();
         routineCardSnapshots.clear();
+        galleryCardSnapshots.clear();
         taskCardSnapshots.clear();
         upcomingViewSnapshots.clear();
         focusRowSnapshots.clear();
