@@ -4,6 +4,8 @@ Status: local implementation and automated migration verification complete; publ
 
 Tracker: https://trello.com/c/xJuYg7vW
 
+Saved candidate: **Site version 49**, source `f2195c62d4ce3815bece0767b60b3f73d04c83c8`, version ID `appgprj_6b0c5e605d908191b4cbaaa10420c11a~appgver_b3df1756c1348191a5c32f8ca5c52b54`. The archive-backed version is saved without deployment; the existing owner-private v48 remains live. Both migration Trello cards are in Verify; milestones 1–6 are checked, release remains open. Subsequent documentation-only commits record this saved candidate without changing its application artifact.
+
 ## Decision
 Use React, TypeScript and Vite incrementally. Keep the existing experience, CSS, URLs, algorithms and storage contract. There is no justification for rewriting tested domain behavior or introducing a backend, state library, router, UI kit, drag library or storage migration. New code must have explicit inputs, readable formatting and small responsibility-focused modules. Merely wrapping the old application in React is not completion.
 
@@ -84,7 +86,7 @@ A real disposable-browser rollback rehearsal passed: candidate-written data → 
 ## Release sequence
 
 1. Local regression, documentation consolidation and rollback rehearsal are complete. Keep the original static artifact and hosted v48 available for rollback. The migration Trello card records the exact candidate source/version produced by packaging.
-2. Package and save the verified candidate to the existing Site without deploying. Obtain explicit approval for publication, preserving its owner-only audience and URL.
+2. Candidate v49 is packaged and saved. Its 11-file archive matches the tested static assets byte-for-byte and contains no source/test or macOS metadata files. Obtain explicit publication approval, preserving the existing owner-only audience and URL. Deploy the saved version above; do not rebuild or create another version solely to publish it.
 3. After approved publication, verify hosted assets/hash navigation/access and the user's existing data. Verify real Spotify sign-in/playback and physical-phone gestures; synthetic tests do not prove those. Mark the migration released only after these checks are resolved.
 
 ## Recovery and retained findings

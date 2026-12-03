@@ -1,6 +1,6 @@
 # Personal HQ
 
-A browser-local daily launchpad, migrating incrementally to React, TypeScript and Vite. The current interface and v1 data format are preserved. [MIGRATION.md](MIGRATION.md) records the approved approach and remaining stages.
+A browser-local daily launchpad built with React, TypeScript and Vite, retaining tested JavaScript domain and browser services. The current interface and v1 data format are preserved. [MIGRATION.md](MIGRATION.md) records the architecture, verified migration and pending release checks.
 
 Use Node 24.18.0 (`nvm use`), then:
 
