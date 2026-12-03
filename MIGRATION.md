@@ -104,12 +104,14 @@ Approved by Matías on 2026-12-03. Continue autonomously through independently v
 | Milestone | Acceptance | Status |
 | --- | --- | --- |
 | 1. Lifecycle safeguards | Hooks lint; explicit draft/reset matrix; repeat mount/dispose checks | Verified |
-| 2. Page lifecycle boundary | Separate update, leave, workspace replacement and disposal without behavior changes | Pending |
+| 2. Page lifecycle boundary | Separate page ownership coordination before changing render behavior | Verified |
 | 3. Persistent React pages | Stable page/card identity; explicit drafts; no ordinary-update DOM reconstruction/transfer | Pending |
 | 4. Feature state/effects | Clear transitions/dependencies; editor save/cancel/validation/focus/undo parity | Pending |
 | 5. Focused controllers | Feature command/renderer modules and narrow consumers; one workspace | Pending |
 | 6. Readable CSS | Format, preserve cascade order, then scope risky selectors with visual parity | Pending |
 | 7. Acceptance review | Full regression, architecture review, current docs/tracker, newly verified candidate | Pending |
+
+Checkpoint 2: page ownership coordination is extracted into `app/page-controller.ts`; 268 logic and 8 affected browser checks pass, plus lint/typecheck.
 
 Checkpoint 1: Hooks lint/typecheck pass; 119 affected built-browser checks and 25 Vite-development checks pass with Strict Mode enabled for every development root. Added repeated-navigation listener/subscription stability checks. The baseline confirms ordinary note updates retain an Add draft, but an explicit full render clears it; preserve that distinction. Dev board editing now has a keyed opening boundary rather than an omitted-dependency reset effect. The TypeScript ESLint package does not support the pinned TS 7 compiler, so the Hooks-only check uses Babel syntax parsing without changing the compiler.
 

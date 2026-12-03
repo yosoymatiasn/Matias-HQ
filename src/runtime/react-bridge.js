@@ -1,6 +1,6 @@
 // @ts-check
 import { projectNycPage } from './nyc-page.js';
-import { projectPageView, openPageEditor } from './page-view.js';
+import { createPageController } from '../app/page-controller';
 import { render } from './app.js';
 import { refreshPortalLayout } from './card-layout.js';
 import { readCardBoard, restoreCardBoard } from './card-board.js';
@@ -298,8 +298,10 @@ export function initializeReactBridgeModule() {
       readingDialogSession = undefined;
       readingDialogRenderer?.unmount();
     }
-    /** @type {import('../state/page-view').PageRenderer | undefined} */
-    let pageRenderer;
+    const page = createPageController(render, () => {
+      finishTitleEdit({ rendering: true });
+      finishTaskTextEdit({ rendering: true });
+    });
     /** @type {((view: import('../state/nyc-view').NycPageView) => void) | undefined} */
     let nycPageUpdate;
 
@@ -605,27 +607,7 @@ export function initializeReactBridgeModule() {
       getUpcomingView: readUpcomingView,
       restoreUpcomingView,
       openUpcomingFilters: (opener) => editUpcomingSettings(DASHBOARD_PORTAL_ID, opener),
-      tryPageView(context) {
-        if (!pageRenderer) return false;
-        const view = projectPageView(context);
-        if (!view) return false;
-        pageRenderer.render(view);
-        return true;
-      },
-      attachPageRenderer(next) {
-        pageRenderer?.unmount();
-        pageRenderer = next;
-        render();
-        return () => {
-          if (pageRenderer !== next) return;
-          finishTitleEdit({ rendering: true });
-          finishTaskTextEdit({ rendering: true });
-          next.unmount();
-          pageRenderer = undefined;
-          render();
-        };
-      },
-      openPageEditor,
+      ...page.commands,
       attachNycPage(update) {
         nycPageUpdate = update;
         return () => {
@@ -1476,7 +1458,7 @@ export function initializeReactBridgeModule() {
         finishTaskTextEdit({
           rendering: true,
         });
-        pageRenderer?.unmount();
+        page.prepareUpdate();
         renderer?.unmount();
         noteSnapshots.clear();
         linkSnapshots.clear();
