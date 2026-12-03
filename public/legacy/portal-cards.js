@@ -680,6 +680,7 @@ function portalEditor(
   finishLiveCardSettings?.();
   window.hqBridge?.closeCardSettingsView();
   window.hqBridge?.closeRoutineScheduleView();
+  window.hqBridge?.closeUpcomingFilterView();
   window.hqBridge?.closeActionDetailsView();
   window.hqBridge?.closeFocusEditorView();
   window.hqBridge?.closeFocusDialogView();
@@ -760,6 +761,7 @@ function liveCardEditor(title, markup, currentOwner, { opener, pinSource, ...act
     delete dialog.dataset.liveCardSettings;
     window.hqBridge?.closeCardSettingsView();
     window.hqBridge?.closeRoutineScheduleView();
+    window.hqBridge?.closeUpcomingFilterView();
     if (!dialog.open && opener) {
       (
         findCardSettingsOpener(opener) ??

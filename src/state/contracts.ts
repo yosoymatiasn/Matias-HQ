@@ -64,6 +64,11 @@ export interface HqBridge {
     open: import('./upcoming-view').UpcomingDisclosureState,
   ): void;
   openUpcomingFilters(opener: HTMLElement): void;
+  tryUpcomingFilters(portalId: string, opener?: HTMLElement): boolean;
+  closeUpcomingFilterView(): void;
+  attachUpcomingFilterRenderer(
+    renderer: import('./upcoming-filters').UpcomingFilterRenderer,
+  ): () => void;
   getRoutineCardTarget(host: HTMLElement): import('./routine-card').RoutineCardTarget;
   getRoutineCard(
     target: import('./routine-card').RoutineCardTarget,

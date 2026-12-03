@@ -1555,3 +1555,61 @@ test('History delete confirmation guards the opening workspace and Undo restores
   assert.equal(hq.run("dailyEntry(day()).inputs['voice-work']"), false);
   assert.equal(hq.run("dailyEntry(localDateOffset(day(),-1)).inputs['voice-work']"), true);
 });
+
+function upcomingFilterFixture() {
+  const hq = openFixture();
+  hq.run(`let filterSession;let filterUnmounts=0;
+    const disposeFilters=window.hqBridge.attachUpcomingFilterRenderer({mount(host,session){filterSession=session},unmount(){filterUnmounts++}});
+    window.hqBridge.tryUpcomingFilters(DASHBOARD_PORTAL_ID);`);
+  return hq;
+}
+test('Standalone Upcoming filters share immutable projections, validate before writes and copy caller input', () => {
+  const hq = upcomingFilterFixture();
+  assert.ok(Object.isFrozen(hq.run('filterSession.initial.upcoming.sources.tasks')));
+  assert.equal(hq.run('filterSession.changeUpcoming({tasks:null,nyc:null},7)'), false);
+  assert.equal(hq.run('filterSession.changeUpcoming({tasks:[],nyc:null},3)'), false);
+  assert.equal(hq.run('state.dashboard.upcoming'), undefined);
+  hq.run(
+    "const incomingFilters={tasks:[['missing-area']],nyc:['missing-category']};filterSession.changeUpcoming(incomingFilters,14);incomingFilters.tasks[0][0]='mutated';incomingFilters.nyc.push('changed');",
+  );
+  assert.deepEqual(hq.state().dashboard.upcoming, {
+    days: 14,
+    kinds: ['tasks', 'nyc'],
+    taskScopes: [['missing-area']],
+    nycCategories: ['missing-category'],
+  });
+  hq.run("state.areas[0].tasks[0].text='Later task';save();filterSession.close()");
+  hq.select('#toast-undo').onclick();
+  assert.equal(hq.state().dashboard.upcoming, undefined);
+  assert.equal(hq.state().areas[0].tasks[0].text, 'Later task');
+});
+test('Standalone Upcoming filter sessions reject close, replacement and restore and retain the native fallback', () => {
+  for (const invalidate of [
+    'filterSession.close()',
+    "portalEditor('Replacement','',null)",
+    "state.restoreId='replacement'",
+  ]) {
+    const hq = upcomingFilterFixture();
+    hq.run(invalidate);
+    const before = hq.storage.get(stateKey);
+    assert.equal(hq.run('filterSession.changeUpcoming({tasks:[],nyc:null},30)'), false);
+    assert.equal(hq.storage.get(stateKey), before);
+  }
+  const hq = upcomingFilterFixture();
+  hq.run('filterSession.changeUpcoming({tasks:[],nyc:null},14);disposeFilters();');
+  assert.equal(hq.select('#editor').open, false);
+  assert.equal(hq.run('window.hqBridge.tryUpcomingFilters(DASHBOARD_PORTAL_ID)'), false);
+  hq.run('editUpcomingSettings(DASHBOARD_PORTAL_ID)');
+  assert.match(hq.select('#fields').innerHTML, /name="upcomingDays" value="14"[^>]*checked/);
+});
+test('Replacing Upcoming filter renderers closes only their own active session', () => {
+  const hq = upcomingFilterFixture();
+  hq.run(
+    'const disposeNewFilters=window.hqBridge.attachUpcomingFilterRenderer({mount(){},unmount(){}})',
+  );
+  assert.equal(hq.select('#editor').open, false);
+  hq.run('window.hqBridge.tryUpcomingFilters(DASHBOARD_PORTAL_ID);disposeFilters()');
+  assert.equal(hq.select('#editor').open, true);
+  hq.run('disposeNewFilters()');
+  assert.equal(hq.select('#editor').open, false);
+});

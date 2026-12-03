@@ -1,11 +1,13 @@
+import type { UpcomingControls } from '../../state/upcoming-filters';
 import { Fragment, useLayoutEffect, useRef, useState } from 'react';
-import type { CardSettingsSession, UpcomingKind, UpcomingSources } from '../../state/card-settings';
+import type { UpcomingKind, UpcomingSources } from '../../state/card-settings';
 
-export function UpcomingSettings({ session }: { session: CardSettingsSession }) {
+export function UpcomingSettings({ session }: { session: UpcomingControls }) {
   const initial = session.initial.upcoming!;
   const [sources, setSources] = useState<UpcomingSources>(initial.sources);
   const [days, setDays] = useState(initial.days);
-  const [error, setError] = useState('');
+  const initiallyEmpty = initial.sources.tasks === null && initial.sources.nyc === null;
+  const [error, setError] = useState(initiallyEmpty ? 'Add a source to continue.' : '');
   const [open, setOpen] = useState<Partial<Record<UpcomingKind, boolean>>>({});
   const focus = useRef<{ kind: UpcomingKind; choice?: string } | null>(null);
   const controls = useRef<HTMLDivElement>(null);
@@ -45,16 +47,22 @@ export function UpcomingSettings({ session }: { session: CardSettingsSession }) 
     update({ ...sources, [kind]: checked || selected.length ? selected : null }, kind, value);
   };
   return (
-    <details className="editor-disclosure upcoming-view-settings" data-upcoming-source-picker>
+    <details
+      className="editor-disclosure upcoming-view-settings"
+      data-upcoming-source-picker
+      open={initiallyEmpty || undefined}
+    >
       <summary>
         <span className="upcoming-view-label">What’s shown</span>
         <span className="editor-disclosure-value" data-upcoming-summary>
-          {description.summary.map((part, index) => (
-            <Fragment key={index}>
-              {index > 0 && '\u00a0· '}
-              <span>{part}</span>
-            </Fragment>
-          ))}
+          {sources.tasks === null && sources.nyc === null
+            ? 'Add a source'
+            : description.summary.map((part, index) => (
+                <Fragment key={index}>
+                  {index > 0 && '\u00a0· '}
+                  <span>{part}</span>
+                </Fragment>
+              ))}
         </span>
       </summary>
       <div className="editor-disclosure-body">

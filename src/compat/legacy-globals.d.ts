@@ -17,6 +17,11 @@ import type {
 } from '../domain/cards';
 
 declare global {
+  function createUpcomingFilterSession(
+    portalId: string,
+    opener: HTMLElement | undefined,
+    renderer: import('../state/upcoming-filters').UpcomingFilterRenderer,
+  ): import('../state/upcoming-filters').UpcomingFilterSession;
   function historyLogAction(
     target: import('../state/history-view').HistoryTarget,
     action: import('../state/history-log').HistoryLogAction,

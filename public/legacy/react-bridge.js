@@ -91,7 +91,33 @@
   }
   /** @type {import('../../src/state/history-view').HistoryViewRenderer | undefined} */
   let historyViewRenderer;
+  /** @type {import('../../src/state/upcoming-filters').UpcomingFilterRenderer | undefined} */
+  let upcomingFilterRenderer;
+  /** @type {import('../../src/state/upcoming-filters').UpcomingFilterSession | undefined} */
+  let upcomingFilterSession;
+  function closeUpcomingFilterView() {
+    upcomingFilterSession?.invalidate();
+    upcomingFilterSession = undefined;
+    upcomingFilterRenderer?.unmount();
+  }
   window.hqBridge = {
+    tryUpcomingFilters(portalId, opener) {
+      if (!upcomingFilterRenderer) return false;
+      upcomingFilterSession = createUpcomingFilterSession(portalId, opener, upcomingFilterRenderer);
+      return true;
+    },
+    closeUpcomingFilterView,
+    attachUpcomingFilterRenderer(next) {
+      upcomingFilterSession?.close();
+      closeUpcomingFilterView();
+      upcomingFilterRenderer = next;
+      return () => {
+        if (upcomingFilterRenderer !== next) return;
+        upcomingFilterSession?.close();
+        closeUpcomingFilterView();
+        upcomingFilterRenderer = undefined;
+      };
+    },
     historyLogAction,
     removeHistoryLogInput,
     restoreHistoryLog,

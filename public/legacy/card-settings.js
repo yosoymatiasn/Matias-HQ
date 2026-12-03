@@ -56,22 +56,7 @@ function createCardSettingsSession(source, pinId, opener) {
           })
         : null,
     gallery: projectGallerySettings(owner, card),
-    upcoming: upcomingConfig
-      ? Object.freeze({
-          sources: Object.freeze({
-            tasks: upcomingConfig.kinds.includes('tasks')
-              ? Object.freeze(
-                  upcomingTaskScopes(upcomingConfig).map((scope) => Object.freeze([...scope])),
-                )
-              : null,
-            nyc: upcomingConfig.kinds.includes('nyc')
-              ? Object.freeze([...upcomingNycCategories(upcomingConfig)])
-              : null,
-          }),
-          days: upcomingConfig.days,
-          windows: Object.freeze([...upcomingWindows]),
-        })
-      : null,
+    upcoming: upcomingConfig ? projectUpcomingSettings(upcomingConfig) : null,
     widthOptions: Object.freeze(
       supportsCardWidth(card)
         ? Object.entries({ ...cardWidths, ...(canSpanColumns(card) ? { wide: 'Wide' } : {}) }).map(
@@ -177,19 +162,12 @@ function createCardSettingsSession(source, pinId, opener) {
     },
     changeUpcoming(sources, days) {
       if (activeCard()?.type !== 'upcoming') return false;
-      const config = {
+      return changeUpcomingSettings(
+        sources,
         days,
-        kinds: ['tasks', 'nyc'].filter((kind) => sources[kind] !== null),
-        taskScopes: sources.tasks ?? [],
-        nycCategories: sources.nyc ?? [],
-      };
-      if (!validUpcomingSettings(config)) return false;
-      applyUpcomingSettings(
-        structuredClone(config),
         activeCard().upcoming ?? defaultUpcomingSettings(ownerId),
         apply,
       );
-      return true;
     },
     describeUpcoming(sources, days) {
       return describeUpcomingSettings(sources, ownerId, days);

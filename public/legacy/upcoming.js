@@ -368,6 +368,64 @@ function applyUpcomingSettings(config, previous, apply) {
   apply({ upcoming: config });
 }
 
+function projectUpcomingSettings(config) {
+  return Object.freeze({
+    sources: Object.freeze({
+      tasks: config.kinds.includes('tasks')
+        ? Object.freeze(upcomingTaskScopes(config).map((scope) => Object.freeze([...scope])))
+        : null,
+      nyc: config.kinds.includes('nyc') ? Object.freeze([...upcomingNycCategories(config)]) : null,
+    }),
+    days: config.days,
+    windows: Object.freeze([...upcomingWindows]),
+  });
+}
+function changeUpcomingSettings(sources, days, previous, apply) {
+  const config = {
+    days,
+    kinds: ['tasks', 'nyc'].filter((kind) => sources[kind] !== null),
+    taskScopes: sources.tasks ?? [],
+    nycCategories: sources.nyc ?? [],
+  };
+  if (!validUpcomingSettings(config)) return false;
+  applyUpcomingSettings(structuredClone(config), previous, apply);
+  return true;
+}
+function createUpcomingFilterSession(portalId, opener, renderer) {
+  const restoreId = state.restoreId;
+  let active = true;
+  const current = () => (state.restoreId === restoreId ? state.dashboard : undefined);
+  const initial = Object.freeze({
+    upcoming: projectUpcomingSettings(current().upcoming ?? defaultUpcomingSettings(portalId)),
+  });
+  const { editor, apply, isCurrent } = liveCardEditor('Card settings', '', current, { opener });
+  const session = {
+    initial,
+    changeUpcoming(sources, days) {
+      if (!active || !dialog.open || !isCurrent() || !current()) return false;
+      return changeUpcomingSettings(
+        sources,
+        days,
+        current().upcoming ?? defaultUpcomingSettings(portalId),
+        apply,
+      );
+    },
+    describeUpcoming(sources, days) {
+      return describeUpcomingSettings(sources, portalId, days);
+    },
+    close() {
+      if (!active || !isCurrent()) return;
+      dialog.close();
+      finishLiveCardSettings?.();
+    },
+    invalidate() {
+      active = false;
+    },
+  };
+  renderer.mount(editor, session);
+  return session;
+}
+
 function bindLiveUpcomingFields(editor, portalId, current, apply) {
   bindUpcomingFields(editor, null, portalId, undefined, () => {
     const config = readUpcomingFields(editor.closest('form').elements);
@@ -377,6 +435,7 @@ function bindLiveUpcomingFields(editor, portalId, current, apply) {
 }
 
 function editUpcomingSettings(portalId, opener) {
+  if (window.hqBridge?.tryUpcomingFilters(portalId, opener)) return;
   const { editor, apply } = liveCardEditor(
     'Card settings',
     upcomingFields(state.dashboard.upcoming ?? defaultUpcomingSettings(portalId), portalId),
