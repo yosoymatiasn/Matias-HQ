@@ -1,3 +1,16 @@
+import { portalStarters, linkKey, addPortalStarters } from '../persistence/legacy-starters';
+import { emptyHqState } from '../persistence/workspace-defaults';
+import { initializeHqState } from '../persistence/workspace-migrations';
+import { validFocus, valid } from '../persistence/workspace-validation';
+export {
+  portalStarters,
+  linkKey,
+  addPortalStarters,
+  emptyHqState,
+  initializeHqState,
+  validFocus,
+  valid,
+};
 import {
   workspaceStorageKey as KEY,
   readStoredWorkspace,
@@ -29,44 +42,24 @@ import {
   setAreaOrganizer,
   sidebarAreaSections,
 } from './area-organizer.js';
-import {
-  defaultAreaGroups,
-  exportHqBackup,
-  importHqBackup,
-  materializeHqDefaults,
-  migrateAreaGroups,
-  readLegacyHqPreferences,
-  validAreaGroups,
-  validHqPreferences,
-} from './backup.js';
-import {
-  beginCardGridDrag,
-  moveCardGridItem,
-  refreshPortalLayout,
-  validCardGridSlots,
-} from './card-layout.js';
-import { dailyHistoryDialog, openDailyHistory, validDailyData } from './daily-history.js';
-import {
-  legacyRoutineDestination,
-  migrateRoutineArea,
-  validDailyRoutines,
-} from './daily-routines.js';
+import { exportHqBackup, importHqBackup, readLegacyHqPreferences } from './backup.js';
+import { beginCardGridDrag, moveCardGridItem, refreshPortalLayout } from './card-layout.js';
+import { dailyHistoryDialog, openDailyHistory } from './daily-history.js';
+import { legacyRoutineDestination } from './daily-routines.js';
 import {
   dashboardPinSource,
   editDashboardRoutine,
-  migrateDashboardRoutineSchedules,
   pruneDashboardPins,
   refreshDashboardGreeting,
   refreshDashboardRoutineVisibility,
   renderDashboard,
   routineDate,
   routineDaySignature,
-  validDashboardRoutine,
 } from './dashboard.js';
-import { devPanel, initializeDevNotes, renderDevNotes, validDevNotes } from './dev-notes.js';
+import { devPanel, initializeDevNotes, renderDevNotes } from './dev-notes.js';
 import { editPortalLink } from './link-editor.js';
-import { linkVisualMarkup, validLinkVisual } from './link-visuals.js';
-import { migrateHqMedia, openMediaLibrary, validHqMedia, validHqMediaReferences } from './media.js';
+import { linkVisualMarkup } from './link-visuals.js';
+import { openMediaLibrary } from './media.js';
 import {
   initializeMusic,
   loadVisibleMusicAlbumOrders,
@@ -75,35 +68,30 @@ import {
   syncMusicFavoriteButton,
   syncMusicTaskContext,
 } from './music.js';
-import { addNycSchedules, nycClock } from './nyc-schedules.js';
+import { nycClock } from './nyc-schedules.js';
 import { setNycRange, toggleNycCategory, toggleNycFilter, toggleNycStar } from './nyc-view.js';
 import {
   NYC_ROUTE,
-  addNycBookmarks,
-  addNycCategories,
   editNyc,
   editNycCategory,
   moveNycLink,
   renderNyc,
   restoreNycLink,
-  validNyc,
 } from './nyc.js';
-import { safePortalLink } from './obsidian-references.js';
+
 import {
   PERSON_TASK_TYPE,
   RELATIONSHIPS_ID,
   currentPerson,
   editPerson,
-  initializePeopleCards,
   peopleDirectoryURL,
   personEditButton,
   personReminderList,
   personURL,
   relationshipsArea,
   renderPersonProfile,
-  validPeople,
 } from './people.js';
-import { PINBOARD_ROUTE, initializePinboardCards, validPinboard } from './pinboard.js';
+import { PINBOARD_ROUTE } from './pinboard.js';
 import {
   DASHBOARD_PORTAL_ID,
   PROFILE_ROUTE,
@@ -112,15 +100,11 @@ import {
   findCardSettingsOpener,
   finishCardTitleEdit,
   finishLiveCardSettings,
-  initializePortalCards,
-  migrateLegacyNoteCards,
   optionalField,
   portalById,
   portalCardItems,
   portalEditor,
   renderPortal,
-  validDashboardPortal,
-  validPortalCards,
 } from './portal-cards.js';
 import {
   activePortalTab,
@@ -130,16 +114,12 @@ import {
   removePortalTab,
   renamePortalTab,
   requestedPortalTabId,
-  validPortalTabs,
 } from './portal-tabs.js';
 import {
   editProfileAvatar,
   editProfileItem,
-  migratePhotoCards,
-  migrateProfileCards,
   personalPhotoPortal,
   profileAvatarPhoto,
-  validProfileAvatar,
   viewGalleryPhoto,
 } from './profile.js';
 import { bindReordering, reorderEntries } from './reorder.js';
@@ -153,7 +133,7 @@ import {
 } from './sandbox.js';
 import { revealHqSearchResult, revealHqTarget } from './search.js';
 import { toggleSidebarGroup, toggleSidebarPin } from './sidebar-controls.js';
-import { initializeReadingRotations, routineReadingMarkup } from './spanish-reading.js';
+import { routineReadingMarkup } from './spanish-reading.js';
 import {
   appendTask,
   closeQuickTaskDate,
@@ -167,23 +147,15 @@ import {
   taskRowDetailsButton,
   taskRowText,
   usesInlineTaskEdit,
-  validTaskItem,
 } from './task-dates.js';
-import {
-  initializeMorningPages,
-  migrateTaskShortcuts,
-  validLegacyShortcuts,
-} from './task-links.js';
+
 import {
   chooseTodayTask,
-  migrateFocusTaskKeys,
-  migrateLegacyFocus,
   moveTodayPriority,
   removeTodayPriority,
   setTodayPriority,
   todayTaskAction,
   toggleTodayTask,
-  validTodaySource,
 } from './today-plan.js';
 import { editUpcomingSettings } from './upcoming.js';
 import { refreshDashboardWeather } from './weather.js';
@@ -205,333 +177,10 @@ export const makeArea = (id, name, icon, description, routine = [], links = []) 
   })),
   notes: '',
 });
-export const portalStarters = {
-  morning: {
-    routine: ['Open the daily note and look at today’s calendar'],
-    tasks: ['Pick a short reading or one puzzle for tomorrow morning'],
-    links: [
-      ['Google Calendar', 'https://calendar.google.com/'],
-      ['Obsidian Daily Notes', 'https://help.obsidian.md/plugins/daily-notes'],
-    ],
-    notes:
-      'On an early call or catering day: mate, check the calendar, pick one priority. Keep games for when there’s time.',
-  },
-  acting: {
-    routine: ['Read one page aloud with a clear intention'],
-    tasks: [
-      'Record a short baseline for “To be, or not to be”',
-      'Choose one headshot per casting profile and check that the résumé matches',
-      'Pick one scene to bring to the next coaching session',
-    ],
-    links: [
-      ['SAG-AFTRA Production Center', 'https://www.sagaftra.org/production-center'],
-      ['SAG-AFTRA Foundation', 'https://sagaftra.foundation/'],
-      [
-        'Hamlet · Folger Shakespeare',
-        'https://www.folger.edu/explore/shakespeares-works/hamlet/read/3/1/',
-      ],
-    ],
-    notes:
-      'Scene work: “guy on a bench enjoying the evening.” Give yourself something physical to do, let your attention go outward, and keep the voice alive.',
-  },
-  spanish: {
-    routine: ['Contá en voz alta algo que te pasó hoy, usando el voseo'],
-    tasks: [
-      'Grabá un audio de un minuto sin guion',
-      'Practicá “sonrisa” y “en realidad” en frases completas',
-      'Leé una página de Borges y contala con tus palabras',
-    ],
-    links: [
-      ['Cenital', 'https://cenital.com/'],
-      ['Radio Nacional Argentina', 'https://www.radionacional.com.ar/'],
-      ['Radio Ambulante', 'https://radioambulante.org/'],
-    ],
-    notes:
-      'Escuchá un minuto, cerrá el audio y contá qué entendiste. Si te trabás, buscá otra manera de decirlo y seguí.',
-  },
-  health: {
-    routine: ['Make time for a walk or a few minutes of mobility'],
-    tasks: [
-      'Pick the next Gowanus climbing session and one technique focus',
-      'Choose two easy meals to cook on work days',
-    ],
-    links: [
-      ['Movement Gowanus', 'https://movementgyms.com/gowanus/'],
-      ['Prospect Park', 'https://www.prospectpark.org/'],
-    ],
-    notes:
-      'For a climbing session, choose one focus: quiet feet, body position, or committing to the move. Write one useful cue in Obsidian afterward.',
-  },
-  finances: {
-    routine: ['Capture any catering shift or payment that needs a follow-up'],
-    tasks: [
-      'Review the next two weeks of bills alongside expected shift income',
-      'Reconcile the last week of spending in the budget sheet',
-      'Check for any outstanding catering or production payments',
-    ],
-    links: [
-      ['Google Sheets', 'https://sheets.google.com/'],
-      ['Google Calendar', 'https://calendar.google.com/'],
-      ['IRS Online Account', 'https://www.irs.gov/payments/online-account-for-individuals'],
-      ['NY Tax Online Services', 'https://www.tax.ny.gov/online/'],
-    ],
-    notes:
-      'Weekly review: confirmed shifts, money expected in, payments due, then what’s available to spend. Keep amounts in the budget sheet.',
-  },
-  learning: {
-    routine: ['Read a few pages and jot down one question if it sticks'],
-    tasks: [
-      'Put one book on hold through Brooklyn Public Library',
-      'Pick a history question and give it one focused reading session',
-    ],
-    links: [
-      ['Libby', 'https://libbyapp.com/'],
-      ['Brooklyn Public Library', 'https://www.bklynlibrary.org/'],
-      ['NYT Sudoku', 'https://www.nytimes.com/puzzles/sudoku'],
-    ],
-    notes:
-      'Possible threads: Borges, Shakespeare, or a stretch of history. Keep one book in progress and save the rest for later.',
-  },
-  relationships: {
-    routine: ['Make space for a quick check-in with someone on your mind'],
-    tasks: [
-      'Send a voice note to family in Argentina',
-      'Invite a friend to climb or take a Prospect Park walk',
-    ],
-    links: [
-      ['WhatsApp Web', 'https://web.whatsapp.com/'],
-      ['Brooklyn Botanic Garden', 'https://www.bbg.org/'],
-      ['Prospect Park events', 'https://www.prospectpark.org/events/'],
-    ],
-    notes:
-      'An easy invite: name the activity and offer a day. A climb, coffee, or a park loop is plenty.',
-  },
-  evening: {
-    routine: ['Write one win in Obsidian'],
-    tasks: ['Pick a wind-down cue that works after late catering shifts'],
-    links: [
-      ['Google Calendar', 'https://calendar.google.com/'],
-      ['Obsidian Daily Notes', 'https://help.obsidian.md/plugins/daily-notes'],
-    ],
-    notes:
-      'Late shift version: check tomorrow’s first commitment, write one win, and get ready for bed.',
-  },
-};
-export function linkKey(url) {
-  const normalized = new URL(url);
-  return (
-    normalized.hostname.replace(/^www\./, '') +
-    normalized.pathname.replace(/\/$/, '') +
-    normalized.search
-  );
-}
-export function addPortalStarters(data) {
-  for (const area of data.areas) {
-    const starter = Object.hasOwn(portalStarters, area.id) ? portalStarters[area.id] : null;
-    if (!starter) continue;
-    for (const text of starter.routine) {
-      if (!area.routine.some((item) => item.text.trim() === text))
-        area.routine.push({
-          id: uid(),
-          text,
-        });
-    }
-    for (const text of starter.tasks) {
-      if (!area.tasks.some((item) => item.text.trim() === text))
-        area.tasks.push({
-          id: uid(),
-          text,
-          done: false,
-        });
-    }
-    for (const [name, url] of starter.links) {
-      if (!area.links.some((link) => linkKey(link.url) === linkKey(url)))
-        area.links.push({
-          id: uid(),
-          name,
-          url,
-        });
-    }
-    if (!area.notes.trim()) area.notes = starter.notes;
-  }
-  data.portalStartersAdded = true;
-  return data;
-}
-export function emptyHqState(preferences) {
-  return {
-    version: 1,
-    areas: [],
-    areaGroups: defaultAreaGroups(),
-    priorities: [],
-    tasks: [],
-    completions: {},
-    dashboard: {
-      cards: [],
-    },
-    profile: {
-      cards: [],
-      cardsArranged: true,
-    },
-    pinboard: {
-      cards: [],
-    },
-    nyc: [],
-    nycCategories: [],
-    dailyInputs: [],
-    preferences: {
-      ...preferences,
-      obsidian: null,
-    },
-    // An empty workspace uses the current schema without running legacy content migrations.
-    portalStartersAdded: true,
-    nycBookmarksAdded: true,
-    nycSchedulesAdded: true,
-    photoGalleriesSeparated: true,
-    obsidianReferencesAdded: true,
-    morningPagesAdded: true,
-    routineCardSchedulesMigrated: true,
-    routineAreasMigrated: true,
-  };
-}
-export function initializeHqState(data, preferences) {
-  let changed = materializeHqDefaults(data, preferences);
-  if (data.portalStartersAdded !== true) {
-    addPortalStarters(data);
-    changed = true;
-  }
-  if (data.nycBookmarksAdded !== true) {
-    addNycBookmarks(data);
-    changed = true;
-  }
-  if (data.nycSchedulesAdded !== true) {
-    addNycSchedules(data);
-    changed = true;
-  }
-  if (data.nycCategories === undefined) {
-    addNycCategories(data);
-    changed = true;
-  }
-  if (
-    data.dashboard === undefined ||
-    data.photoGalleriesSeparated !== true ||
-    data.profile?.cardsArranged !== true ||
-    data.obsidianReferencesAdded !== true ||
-    data.areas.some(
-      (area) => area.cards === undefined || (area.id === 'acting' && area.tabs === undefined),
-    )
-  ) {
-    initializePortalCards(data);
-    changed = true;
-  }
-  if (initializePeopleCards(data)) changed = true;
-  if (initializePinboardCards(data)) changed = true;
-  if (initializeMorningPages(data)) changed = true;
-  if (migrateDashboardRoutineSchedules(data)) changed = true;
-  if (migrateRoutineArea(data)) changed = true;
-  if (migrateTaskShortcuts(data)) changed = true;
-  if (migrateLegacyFocus(data)) changed = true;
-  if (migrateFocusTaskKeys(data)) changed = true;
-  if (migrateHqMedia(data)) changed = true;
-  if (migrateProfileCards(data)) changed = true;
-  if (migratePhotoCards(data)) changed = true;
-  if (migrateLegacyNoteCards(data)) changed = true;
-  if (initializeReadingRotations(data)) changed = true;
-  if (migrateAreaGroups(data)) changed = true;
-  if (pruneDashboardPins(data)) changed = true;
-  if (data.profile.avatar && !profileAvatarPhoto(data.profile, data.profile.avatar, data)) {
-    delete data.profile.avatar;
-    changed = true;
-  }
-  return changed;
-}
 export let state;
 export let storageOK;
 export let saveStartupUpdates;
 export let startupPreferences;
-export function validFocus(focus) {
-  return (
-    focus == null ||
-    (typeof focus.date === 'string' &&
-      /^\d{4}-\d{2}-\d{2}$/.test(focus.date) &&
-      ['text', 'cue', 'short'].every((key) => typeof focus[key] === 'string') &&
-      ['pending', 'done', 'short'].includes(focus.status) &&
-      (focus.source == null || validTodaySource(focus.source)))
-  );
-}
-export function valid(data) {
-  if (
-    !data ||
-    data.version !== 1 ||
-    (data.restoreId !== undefined && typeof data.restoreId !== 'string') ||
-    (data.preferences !== undefined && !validHqPreferences(data.preferences)) ||
-    !validHqMedia(data.media) ||
-    !validDevNotes(data.dev) ||
-    (data.nycLayout !== undefined &&
-      (!data.nycLayout || !validCardGridSlots(data.nycLayout.slots))) ||
-    !validPinboard(data.pinboard) ||
-    !validDailyRoutines(data.daily)
-  )
-    return false;
-  const { spanishReadingOffset, profile, areas, priorities, tasks, completions } = data;
-  return (
-    (spanishReadingOffset === undefined ||
-      (Number.isSafeInteger(spanishReadingOffset) && spanishReadingOffset >= 0)) &&
-    validDashboardPortal(data.dashboard) &&
-    validLegacyShortcuts(data.shortcuts) &&
-    validDailyData(data.dayHistory, data.dailyInputs) &&
-    validFocus(data.focus) &&
-    validNyc(data.nyc, data.nycCategories) &&
-    validNyc(data.nycArchive, data.nycCategories) &&
-    !(data.nycArchive ?? []).some((entry) => data.nyc?.some((active) => active.id === entry.id)) &&
-    (profile === undefined ||
-      (profile &&
-        validProfileAvatar(profile.avatar) &&
-        validPortalCards(profile.cards, true) &&
-        (profile.areaId === undefined || typeof profile.areaId === 'string') &&
-        (profile.dashboardGallery === undefined ||
-          (typeof profile.dashboardGallery?.areaId === 'string' &&
-            typeof profile.dashboardGallery.cardId === 'string')))) &&
-    validAreaGroups(data.areaGroups) &&
-    Array.isArray(areas) &&
-    areas.every(
-      (area) =>
-        area &&
-        ['id', 'name', 'icon', 'description', 'notes'].every(
-          (key) => typeof area[key] === 'string',
-        ) &&
-        (area.groupId === undefined || typeof area.groupId === 'string') &&
-        validPortalCards(area.cards) &&
-        validCardGridSlots(area.slots) &&
-        validPortalTabs(area.tabs) &&
-        validPeople(area.people) &&
-        validDashboardRoutine(area.dashboardRoutine) &&
-        Array.isArray(area.routine) &&
-        area.routine.every(validTaskItem) &&
-        Array.isArray(area.tasks) &&
-        area.tasks.every(validTaskItem) &&
-        Array.isArray(area.links) &&
-        area.links.every(
-          (link) =>
-            link &&
-            typeof link.id === 'string' &&
-            typeof link.name === 'string' &&
-            safePortalLink(link.url) &&
-            validLinkVisual(link.visual),
-        ),
-    ) &&
-    validHqMediaReferences(data) &&
-    Array.isArray(priorities) &&
-    priorities.every(validTaskItem) &&
-    Array.isArray(tasks) &&
-    tasks.every(validTaskItem) &&
-    completions &&
-    typeof completions === 'object' &&
-    !Array.isArray(completions) &&
-    Object.values(completions).every(
-      (ids) => Array.isArray(ids) && ids.every((id) => typeof id === 'string'),
-    )
-  );
-}
 export function writeHqState(data) {
   if (sandboxPreview) return;
   writeStoredWorkspace(localStorage, data);
