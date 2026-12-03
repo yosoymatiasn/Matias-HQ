@@ -1,3 +1,4 @@
+// @ts-check
 import { createCardHeaderBridge } from './bridges/card-header.js';
 import { createReadingBridge } from './bridges/reading.js';
 import { createLinksBridge } from './bridges/links.js';
@@ -31,7 +32,6 @@ import { createRoutineEditorBridge } from './bridges/routine-editor.js';
 import { createUpcomingEditorBridge } from './bridges/upcoming-editor.js';
 import { createHistoryBridge } from './bridges/history.js';
 import { createDevBridge } from './bridges/dev.js';
-// @ts-check
 
 import { createPageController } from '../app/page-controller';
 import { render } from './page-render.js';
