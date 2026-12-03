@@ -1,10 +1,10 @@
 # Matias HQ migration
 
-Status: functional migration and approved architecture cleanup verified locally; new candidate packaging, publication approval and live release checks pending. On 2026-12-02 Matías delegated technical decisions and requested migration for human readability and maintainability. Deployment still requires explicit approval.
+Status: functional migration and approved architecture cleanup verified; Site version 50 saved without deployment; publication approval and live release checks pending. On 2026-12-02 Matías delegated technical decisions and requested migration for human readability and maintainability. Deployment still requires explicit approval.
 
 Tracker: https://trello.com/c/xJuYg7vW
 
-Pre-cleanup saved reference: **Site version 49**, source `f2195c62d4ce3815bece0767b60b3f73d04c83c8`, version ID `appgprj_6b0c5e605d908191b4cbaaa10420c11a~appgver_b3df1756c1348191a5c32f8ca5c52b54`. The archive-backed version is saved without deployment; the existing owner-private v48 remains live. Both migration Trello cards are in Verify; milestones 1–6 are checked, release remains open. Subsequent documentation-only commits record this saved candidate without changing its application artifact.
+Saved candidate: **Site version 50**, source `36d2a13a94d32b57e79cab7f0261165310cbd4b7`, version ID `appgprj_6b0c5e605d908191b4cbaaa10420c11a~appgver_a531d7bbfcc08191bd76a4626d701d6b`. This archive-backed version includes the approved architecture cleanup and is saved without deployment; owner-private v48 remains live. V49 is the pre-cleanup reference. Both migration Trello cards remain in Verify until publication/live checks are resolved. Subsequent documentation-only commits record this candidate without changing its tested application artifact. Archive: `../react-cleanup-candidate.tgz`, 11 files, all static assets byte-for-byte equal to the tested build; no source/tests/macOS metadata. Sites content hash: `sha256:e98aa677fd46471026bad7e9eeb8b815024bcbd032a76179c29cbf1eb39c24e8`.
 
 ## Decision
 Use React, TypeScript and Vite incrementally. Keep the existing experience, CSS, URLs, algorithms and storage contract. There is no justification for rewriting tested domain behavior or introducing a backend, state library, router, UI kit, drag library or storage migration. New code must have explicit inputs, readable formatting and small responsibility-focused modules. Merely wrapping the old application in React is not completion.
@@ -109,7 +109,7 @@ Approved by Matías on 2026-12-03. Continue autonomously through independently v
 | 4. Feature state/effects | Clear transitions/dependencies; editor save/cancel/validation/focus/undo parity | Verified |
 | 5. Focused controllers | Feature command/renderer modules and narrow consumers; one workspace | Verified |
 | 6. Readable CSS | Format, preserve cascade order, then scope risky selectors with visual parity | Verified |
-| 7. Acceptance review | Full regression, architecture review, current docs/tracker, newly verified candidate | Checks verified; candidate packaging pending |
+| 7. Acceptance review | Full regression, architecture review, current docs/tracker, newly verified candidate | Verified; v50 saved |
 
 Checkpoint 6a: all three stylesheets are formatted without reordering rules. Browser CSSOM comparison confirms 1,265 application, 14 theme and 27 Sandbox rules remain equivalent after insignificant whitespace/numeric normalization; quoted strings are preserved. A separate checkpoint scopes 32 shell/layout selectors with zero-specificity `:where` constraints. All 32 match exactly the same elements across 80 page/viewport/sidebar/theme states (Dashboard, Pinboard, NYC, People and History; 1440/1001/1000/390px; both sidebar states and light/dark). Declarations and cascade order are unchanged. Paired screenshots were also inspected; exact image comparison was not used as an acceptance gate because asynchronous board measurements and backdrop raster rounding made it nondeterministic. Global typography/form primitives remain intentional. Stylesheet query versions and formatting checks include all three CSS files.
 
@@ -140,7 +140,7 @@ Final acceptance passes: 268 logic checks, 448 built-browser checks, 43 Vite-dev
 ## Release sequence
 
 1. Local regression, documentation consolidation and rollback rehearsal are complete. Keep the original static artifact and hosted v48 available for rollback. The migration Trello card records the exact candidate source/version produced by packaging.
-2. Package and save the newly verified cleanup candidate, preserving the existing owner-only audience and URL. Verify its archive matches the tested static assets. Then obtain explicit publication approval and deploy that saved version; do not rebuild solely to publish it. V49 is the pre-cleanup reference, not the new release candidate.
+2. Candidate v50 is packaged, archive-verified and saved. Obtain explicit publication approval, preserving the existing owner-only audience and URL. Deploy the exact saved version above; do not rebuild or create another version solely to publish it. V49 remains the pre-cleanup reference.
 3. After approved publication, verify hosted assets/hash navigation/access and the user's existing data. Verify real Spotify sign-in/playback and physical-phone gestures; synthetic tests do not prove those. Mark the migration released only after these checks are resolved.
 
 ## Recovery and retained findings
