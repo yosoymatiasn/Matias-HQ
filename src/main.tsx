@@ -1,3 +1,4 @@
+import { mountConfirmation } from './compat/mount-confirmation';
 import { mountAreaOrganizer } from './compat/mount-area-organizer';
 import { mountAreaEditor } from './compat/mount-area-editor';
 import { mountAppearance } from './compat/mount-appearance';
@@ -42,6 +43,7 @@ if (!legacyOnly) {
   const disposeWeatherForecast = mountWeatherForecast(window.hqBridge);
   const disposeSearch = mountSearch(window.hqBridge);
   const disposeNycViews = mountNycViews(window.hqBridge);
+  const disposeConfirmation = mountConfirmation(window.hqBridge);
   const disposeAreaOrganizer = mountAreaOrganizer(window.hqBridge);
   const disposeAreaEditor = mountAreaEditor(window.hqBridge);
   const disposePersonEditor = mountPersonEditor(window.hqBridge);
@@ -73,6 +75,7 @@ if (!legacyOnly) {
     disposeAppearance();
     disposeMusicDock();
     disposeNycViews();
+    disposeConfirmation();
     disposeAreaOrganizer();
     disposeAreaEditor();
     disposePersonEditor();

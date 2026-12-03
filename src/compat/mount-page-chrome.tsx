@@ -35,9 +35,7 @@ export function pageChromeRenderer(bridge: HqBridge): LegacyRenderer {
       });
     },
     unmount() {
-      roots.forEach(({ root, original, dashboardDetails }, host) => {
-        const island = host.querySelector('[data-native-dashboard-details]');
-        if (island && dashboardDetails) dashboardDetails.replaceChildren(...island.childNodes);
+      roots.forEach(({ root, original }, host) => {
         root.unmount();
         host.replaceChildren(...original);
         delete host.dataset.reactTopBar;

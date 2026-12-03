@@ -198,9 +198,7 @@ test('Dashboard clock and weather controls survive React rendering and route ret
   await page.clock.install({ time: new Date('2026-12-02T15:00:00Z') });
   await page.goto('/#home');
   await ready(page);
-  await expect(page.locator('[data-native-dashboard-details] [data-dashboard-clock]')).toHaveCount(
-    1,
-  );
+  await expect(page.locator('[data-react-dashboard-header] [data-dashboard-clock]')).toHaveCount(1);
   const clock = page.locator('[data-dashboard-clock]');
   const before = await clock.textContent();
   await page.clock.runFor(61000);
@@ -211,9 +209,9 @@ test('Dashboard clock and weather controls survive React rendering and route ret
   await page.locator('#nav a[href="#pinboard"]').click();
   await expect(page.locator('[data-dashboard-clock]')).toHaveCount(0);
   await page.locator('#nav a[href="#home"]').click();
-  await expect(
-    page.locator('[data-native-dashboard-details] [data-dashboard-weather]'),
-  ).toHaveCount(1);
+  await expect(page.locator('[data-react-dashboard-header] [data-dashboard-weather]')).toHaveCount(
+    1,
+  );
 });
 
 for (const width of [1440, 1001, 1000, 390])

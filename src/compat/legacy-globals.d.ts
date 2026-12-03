@@ -17,6 +17,13 @@ import type {
 } from '../domain/cards';
 
 declare global {
+  function readDashboardHeader(
+    host: HTMLElement,
+  ): import('../state/dashboard-header').DashboardHeaderView;
+  function restoreDashboardHeader(
+    host: HTMLElement,
+    view: import('../state/dashboard-header').DashboardHeaderView,
+  ): void;
   function readAreaOrganizer(): import('../state/area-organizer').AreaOrganizerView | null;
   function adoptAreaOrganizerList(host: HTMLElement): void;
   function invalidateAreaOrganizerView(): void;

@@ -133,6 +133,13 @@ function openAppearance(opener) {
 function refreshDashboardClock(now) {
   const clock = document.querySelector('[data-dashboard-clock]');
   if (!clock) return;
+  if (
+    window.hqBridge?.updateDashboardHeader(clock, {
+      clock: dashboardClockLabel(now),
+      clockTime: now.toTimeString().slice(0, 5),
+    })
+  )
+    return;
   clock.dateTime = now.toTimeString().slice(0, 5);
   clock.textContent = dashboardClockLabel(now);
 }

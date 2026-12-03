@@ -1,16 +1,9 @@
+import { DashboardHeader } from './DashboardHeader';
 import { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import type { CSSProperties } from 'react';
 import type { HqBridge } from '../../state/contracts';
 import type { TopBarAction, TopBarSnapshot } from '../../state/page-chrome';
 
-/** This explicit island retains the clock/weather DOM and its existing update lifecycle. */
-function DashboardDetails({ original }: { original: HTMLElement }) {
-  const host = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    host.current?.replaceChildren(...original.childNodes);
-  }, [original]);
-  return <div className="app-day-meta" data-native-dashboard-details ref={host} />;
-}
 export function TopBar({
   bridge,
   data,
@@ -48,7 +41,7 @@ export function TopBar({
     <>
       <div className="app-top-content">
         {data.dashboard && dashboardDetails ? (
-          <DashboardDetails original={dashboardDetails} />
+          <DashboardHeader bridge={bridge} original={dashboardDetails} />
         ) : data.title ? (
           <div className="app-page-title">
             {data.parentHref && (

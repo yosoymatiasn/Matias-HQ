@@ -82,6 +82,19 @@
     readingDialogSession = undefined;
     readingDialogRenderer?.unmount();
   }
+  /** @type {WeakMap<HTMLElement,(patch:import('../../src/state/dashboard-header').DashboardHeaderPatch)=>void>} */
+  const dashboardHeaderListeners = new WeakMap();
+  /** @type {import('../../src/state/confirmation').ConfirmationRenderer | undefined} */
+  let confirmationRenderer;
+  function closeConfirmationView() {
+    confirmationRenderer?.unmount();
+  }
+  function cancelConfirmationView() {
+    const modal = /** @type {HTMLDialogElement} */ (document.querySelector('#hq-confirm'));
+    modal.returnValue = '';
+    modal.close();
+    closeConfirmationView();
+  }
   /** @type {import('../../src/state/area-organizer').AreaOrganizerRenderer | undefined} */
   let areaOrganizerRenderer;
   /** @type {HTMLElement | undefined} */
@@ -425,6 +438,39 @@
         nycCategorySession?.close();
         closeNycCategoryView();
         nycCategoryRenderer = undefined;
+      };
+    },
+    readDashboardHeader,
+    restoreDashboardHeader,
+    attachDashboardHeader(host, update) {
+      dashboardHeaderListeners.set(host, update);
+      return () => {
+        if (dashboardHeaderListeners.get(host) === update) dashboardHeaderListeners.delete(host);
+      };
+    },
+    updateDashboardHeader(element, patch) {
+      const host = /** @type {HTMLElement|null} */ (
+        element.closest('[data-react-dashboard-header]')
+      );
+      const update = host ? dashboardHeaderListeners.get(host) : undefined;
+      if (!update) return false;
+      update(patch);
+      return true;
+    },
+    tryConfirmation(host, view) {
+      if (!confirmationRenderer) return false;
+      closeConfirmationView();
+      confirmationRenderer.render(host, view);
+      return true;
+    },
+    closeConfirmationView,
+    attachConfirmationRenderer(next) {
+      cancelConfirmationView();
+      confirmationRenderer = next;
+      return () => {
+        if (confirmationRenderer !== next) return;
+        cancelConfirmationView();
+        confirmationRenderer = undefined;
       };
     },
     tryAreaOrganizer(host) {

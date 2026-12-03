@@ -471,8 +471,11 @@ function confirmHqAction(message, action = 'Remove') {
   const modal = document.querySelector('#hq-confirm');
   if (modal.open) return Promise.resolve(false);
   const previousState = state;
-  modal.querySelector('#hq-confirm-title').textContent = message;
-  modal.querySelector('[data-confirm-action]').textContent = action;
+  const react = window.hqBridge?.tryConfirmation(modal, { message, action });
+  if (!react) {
+    modal.querySelector('#hq-confirm-title').textContent = message;
+    modal.querySelector('[data-confirm-action]').textContent = action;
+  }
   modal.returnValue = '';
   return new Promise((resolve) => {
     modal.addEventListener(
@@ -481,11 +484,13 @@ function confirmHqAction(message, action = 'Remove') {
         const accepted = modal.returnValue === 'confirm';
         if (accepted && state !== previousState)
           toast('HQ changed in another tab. Please try again.');
+        if (!modal.open) window.hqBridge?.closeConfirmationView();
         resolve(accepted && state === previousState);
       },
       { once: true },
     );
     modal.showModal();
+    if (react) modal.querySelector('[value=cancel]').focus();
   });
 }
 let toastTimer;
@@ -886,7 +891,7 @@ document.addEventListener('click', (event) => {
     button.dataset.reactAreaButton !== undefined ||
     button.dataset.reactNycButton !== undefined ||
     button.closest('[data-react-sidebar], [data-react-tabs]') ||
-    (button.closest('[data-react-top-bar]') && !button.closest('[data-native-dashboard-details]'))
+    button.closest('[data-react-top-bar]')
   )
     return;
   if (button.dataset.toggleAreaGroup) {

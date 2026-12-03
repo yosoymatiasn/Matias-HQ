@@ -195,6 +195,25 @@ export interface HqBridge {
   attachReadingDialogRenderer(
     renderer: import('./reading-dialog').ReadingDialogRenderer,
   ): () => void;
+  readDashboardHeader(host: HTMLElement): import('./dashboard-header').DashboardHeaderView;
+  restoreDashboardHeader(
+    host: HTMLElement,
+    view: import('./dashboard-header').DashboardHeaderView,
+  ): void;
+  attachDashboardHeader(
+    host: HTMLElement,
+    update: (patch: import('./dashboard-header').DashboardHeaderPatch) => void,
+  ): () => void;
+  updateDashboardHeader(
+    element: HTMLElement,
+    patch: import('./dashboard-header').DashboardHeaderPatch,
+  ): boolean;
+  tryConfirmation(
+    host: HTMLDialogElement,
+    view: import('./confirmation').ConfirmationView,
+  ): boolean;
+  closeConfirmationView(): void;
+  attachConfirmationRenderer(renderer: import('./confirmation').ConfirmationRenderer): () => void;
   tryAreaOrganizer(host: HTMLElement): boolean;
   refreshAreaOrganizer(): boolean;
   closeAreaOrganizerView(): void;

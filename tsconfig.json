@@ -28,6 +28,6 @@
     "playwright.config.ts",
     "tests/browser",
     "public/legacy/react-bridge.js",
-    "tests/links.test.ts"
+    "tests/*.test.ts"
   ]
 }

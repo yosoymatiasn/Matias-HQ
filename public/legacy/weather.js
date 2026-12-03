@@ -211,13 +211,15 @@ function parseDashboardForecast({ current, daily, hourly }, received) {
 }
 
 function showDashboardWeather(row, forecast, updated = '') {
-  if (forecast) {
-    row.querySelector('[data-weather-icon]').textContent = forecast.symbol;
-    row.querySelector('[data-weather-temperature]').textContent = forecast.temperature;
+  if (!window.hqBridge?.updateDashboardHeader(row, dashboardWeatherPatch(forecast, updated))) {
+    if (forecast) {
+      row.querySelector('[data-weather-icon]').textContent = forecast.symbol;
+      row.querySelector('[data-weather-temperature]').textContent = forecast.temperature;
+    }
+    const summary = row.querySelector('[data-weather-summary]');
+    if (summary) summary.textContent = [forecast?.text, updated].filter(Boolean).join(' · ');
+    row.querySelector('[data-weather-current]').hidden = !forecast;
   }
-  const summary = row.querySelector('[data-weather-summary]');
-  if (summary) summary.textContent = [forecast?.text, updated].filter(Boolean).join(' · ');
-  row.querySelector('[data-weather-current]').hidden = !forecast;
   const note = document.querySelector('[data-weather-note]');
   if (!note) return;
   note.textContent = updated ? '' : (forecast?.note ?? '');
