@@ -38,7 +38,7 @@ export function actionRowsRenderer(bridge: HqBridge): LegacyRenderer {
           if (
             roots.has(host) ||
             host.closest(
-              '[data-react-focus-panel], [data-react-routine-body], [data-react-upcoming-body]',
+              '[data-react-focus-panel], [data-react-routine-body], [data-react-upcoming-body], [data-react-task-body]',
             )
           )
             return;

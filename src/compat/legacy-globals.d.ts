@@ -17,6 +17,20 @@ import type {
 } from '../domain/cards';
 
 declare global {
+  function taskCardTarget(host: HTMLElement): import('../state/task-card').TaskCardTarget;
+  function readTaskCard(
+    target: import('../state/task-card').TaskCardTarget,
+  ): import('../state/task-card').TaskCardSnapshot | null;
+  function setTaskCardExpanded(
+    target: import('../state/task-card').TaskCardTarget,
+    open: boolean,
+  ): void;
+  function addCardTask(target: import('../state/task-card').TaskCardTarget, text: string): boolean;
+  function restoreTaskCard(
+    host: HTMLElement,
+    target: import('../state/task-card').TaskCardTarget,
+  ): void;
+  const taskCardSnapshots: Map<string, unknown>;
   const DASHBOARD_PORTAL_ID: '#home';
   function upcomingViewTarget(
     host: HTMLElement,

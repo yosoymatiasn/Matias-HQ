@@ -1,3 +1,4 @@
+import { taskCardsRenderer } from './mount-task-cards';
 import { upcomingRenderer } from './mount-upcoming';
 import { routineCardsRenderer } from './mount-routine-cards';
 import { focusPanelRenderer } from './mount-focus-panel';
@@ -19,6 +20,7 @@ import type { CardSource, HqBridge } from '../state/contracts';
 export function mountCards(bridge: HqBridge) {
   const roots = new Map<HTMLElement, Root>();
   const focus = focusPanelRenderer(bridge);
+  const tasks = taskCardsRenderer(bridge);
   const routines = routineCardsRenderer(bridge);
   const upcoming = upcomingRenderer(bridge);
   const rows = actionRowsRenderer(bridge);
@@ -30,6 +32,7 @@ export function mountCards(bridge: HqBridge) {
     mount() {
       chrome.mount();
       focus.mount();
+      tasks.mount();
       routines.mount();
       upcoming.mount();
       rows.mount();
@@ -89,6 +92,7 @@ export function mountCards(bridge: HqBridge) {
       completion.unmount();
       rows.unmount();
       focus.unmount();
+      tasks.unmount();
       routines.unmount();
       upcoming.unmount();
       roots.forEach((root, host) => {

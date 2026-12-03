@@ -1349,3 +1349,59 @@ test('Upcoming view projections preserve birthdays, NYC presentation and missing
   hq.run("state.areas[0].cards=state.areas[0].cards.filter(c=>c.id!=='upcoming')");
   assert.equal(hq.run('readUpcomingView(upcomingTarget)'), null);
 });
+
+test('Task-card projections preserve source groups without freezing live tasks', () => {
+  const hq = openFixture();
+  hq.run(
+    "const taskTarget=taskCardTarget({dataset:{owner:'sandbox-example',card:'tasks',transferable:'true'}});",
+  );
+  const first = hq.run('readTaskCard(taskTarget)');
+  assert.equal(hq.run('readTaskCard(taskTarget)'), first);
+  assert.equal(first.type, 'area-task');
+  assert.equal(first.prompt, 'Add a next action…');
+  assert.equal(first.completed[0].source.itemId, 'print');
+  assert.ok(Object.isFrozen(first.active[0].source));
+  assert.equal(hq.run('Object.isFrozen(state.areas[0].tasks[0])'), false);
+  hq.run('state.areas[0].tasks[0].done=true;');
+  const next = hq.run('readTaskCard(taskTarget)');
+  assert.notEqual(first, next);
+  assert.equal(next.completed.length, 2);
+  hq.run("state.restoreId='replaced'");
+  assert.equal(hq.run('readTaskCard(taskTarget)'), null);
+});
+test('Task-card identity retains People legacy lists and independent owners', () => {
+  const hq = openFixture();
+  hq.run(
+    "const person=relationshipsArea().people[0];person.cards.find(c=>c.id==='reminders').legacyReminderId=person.id;const personTarget=taskCardTarget({dataset:{owner:personURL(person.id),card:'reminders'}});",
+  );
+  const person = hq.run('readTaskCard(personTarget)');
+  assert.equal(person.type, 'person-task');
+  assert.equal(person.areaId, 'relationships');
+  assert.equal(person.cardId, 'sample-person');
+  assert.equal(person.prompt, 'Add a reminder…');
+  assert.equal(hq.run("addCardTask(personTarget,'  New reminder  ')"), true);
+  assert.equal(hq.run("personReminderList('sample-person').items.at(-1).text"), 'New reminder');
+  hq.run(
+    "state.pinboard.cards.push({id:'independent-tasks',type:'tasks',title:'Reminders',items:[]});const boardTarget=taskCardTarget({dataset:{owner:'#pinboard',card:'independent-tasks'}});",
+  );
+  assert.equal(hq.run('readTaskCard(boardTarget).prompt'), 'Add a reminder…');
+  assert.equal(hq.run("addCardTask(boardTarget,'Board only')"), true);
+  assert.equal(hq.run('state.pinboard.cards.at(-1).items[0].text'), 'Board only');
+  assert.equal(hq.run('valid(state)'), true);
+});
+test('Task-card Add and disclosure commands reject stale or invalid sources', () => {
+  const hq = openFixture();
+  hq.run("const taskTarget=taskCardTarget({dataset:{owner:'sandbox-example',card:'tasks'}});");
+  assert.equal(hq.run("addCardTask(taskTarget,'   ')"), false);
+  assert.equal(hq.run("addCardTask(taskTarget,'x'.repeat(251))"), false);
+  hq.run('setTaskCardExpanded(taskTarget,true)');
+  assert.equal(hq.run('expandedTaskDetails.has(readTaskCard(taskTarget).disclosureKey)'), true);
+  hq.run('setTaskCardExpanded(taskTarget,false)');
+  assert.equal(hq.run('expandedTaskDetails.size'), 0);
+  hq.run(
+    "state.areas[0].cards=state.areas[0].cards.filter(c=>c.id!=='tasks');setTaskCardExpanded(taskTarget,true);",
+  );
+  assert.equal(hq.run('expandedTaskDetails.size'), 0);
+  assert.equal(hq.run("addCardTask(taskTarget,'Missing')"), false);
+  assert.equal(hq.run('readTaskCard(taskTarget)'), null);
+});

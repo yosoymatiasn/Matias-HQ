@@ -587,9 +587,14 @@ function draggableTaskRows(items, type, area, isDone, card = '', completed, tran
   </div>`;
 }
 
+function taskCardGroups(items, type, area, card) {
+  return {
+    active: items.filter((item) => !actionDone(item, type, area, card)),
+    completed: items.filter((item) => actionDone(item, type, area, card)),
+  };
+}
 function taskCardRows(items, type, area, card, transferable = false) {
-  const active = items.filter((item) => !actionDone(item, type, area, card));
-  const completed = items.filter((item) => actionDone(item, type, area, card));
+  const { active, completed } = taskCardGroups(items, type, area, card);
   const key = JSON.stringify(['completed', type, area, card]);
   return `${active.length ? draggableTaskRows(active, type, area, () => false, card, false, transferable) : ''}
     ${
@@ -1099,12 +1104,13 @@ document.querySelector('#edit-form').addEventListener('submit', (event) => {
   const taskRow = opener?.hasAttribute('data-inline-task-details')
     ? opener.closest('[data-inline-task-row]')
     : undefined;
+  const taskSurface = inlineTaskSurface(taskRow);
   render();
   if (cardOptions) findCardSettingsOpener(opener)?.focus({ preventScroll: true });
   if (location.hash !== previousHash && requestedPortalTabId())
     document.querySelector('.portal-tab-list [aria-current="page"]')?.focus();
   if (taskRow)
-    findInlineTaskRow(taskRow.dataset, taskRow)
+    findInlineTaskRow(taskRow.dataset, taskSurface)
       ?.querySelector('[data-inline-task-details]')
       ?.focus({ preventScroll: true });
   if (

@@ -71,14 +71,18 @@ function taskDetailsAttributes(key) {
   return `data-task-disclosure="${esc(key)}"${expandedTaskDetails.has(key) ? ' open' : ''}`;
 }
 
+function setTaskDetailsExpanded(key, open) {
+  if (open) expandedTaskDetails.add(key);
+  else expandedTaskDetails.delete(key);
+}
+
 document.addEventListener(
   'toggle',
   (event) => {
     const details = event.target;
     const key = details.dataset?.taskDisclosure;
-    if (!key || !details.isConnected) return;
-    if (details.open) expandedTaskDetails.add(key);
-    else expandedTaskDetails.delete(key);
+    if (!key || !details.isConnected || details.dataset.reactTaskDisclosure !== undefined) return;
+    setTaskDetailsExpanded(key, details.open);
   },
   true,
 );
@@ -161,11 +165,15 @@ function sameTaskRow(left, right) {
   );
 }
 
-function findInlineTaskRow(reference, origin) {
+function inlineTaskSurface(row) {
+  return row?.closest('section[data-reorder-item]')?.dataset.reorderItem;
+}
+
+// Capture the placement before React unmounts a row; detached nodes lose their ancestors.
+function findInlineTaskRow(reference, surface) {
   const rows = [...document.querySelectorAll('[data-inline-task-row]')].filter((row) =>
     sameTaskRow(row.dataset, reference),
   );
-  const surface = origin?.closest('section[data-reorder-item]')?.dataset.reorderItem;
   return (
     (surface &&
       rows.find(
@@ -325,6 +333,7 @@ function openQuickTaskDate(button, onOpenChange) {
   const row = button.closest('[data-inline-task-row]');
   const reference = row.dataset;
   const source = actionTextSource(row);
+  const surface = inlineTaskSurface(row);
   const item = taskAtRow(reference);
   if (!item?.dueDate || actionRepeat(item, reference.taskRow) !== 'once') return;
   const wasOpen = quickTaskDate?.button === button && quickTaskDate.form.matches(':popover-open');
@@ -359,7 +368,7 @@ function openQuickTaskDate(button, onOpenChange) {
       return false;
     closeQuickTaskDate();
     render();
-    findInlineTaskRow(reference, row)
+    findInlineTaskRow(reference, surface)
       ?.querySelector(value ? '[data-task-date-trigger]' : '[data-inline-task-details]')
       ?.focus({ preventScroll: true });
     return true;

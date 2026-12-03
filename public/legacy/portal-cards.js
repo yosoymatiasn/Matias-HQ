@@ -560,7 +560,6 @@ function portalCardMarkup(portal, portalId, card, pin, time, placement, context 
   const items = portalCardItems(portal, card);
   const cardId = esc(card.id);
   const person = isPersonPortal(portal);
-  const reminderList = person || portalId === PINBOARD_ROUTE;
   const compact = card.appearance === 'compact';
   const fill = compact && card.type === 'photos' && galleryHasSinglePreview(items);
   const halfWidth = halfCardAttributes(card);
@@ -578,20 +577,9 @@ function portalCardMarkup(portal, portalId, card, pin, time, placement, context 
     portalId !== DASHBOARD_PORTAL_ID;
   let body;
   if (card.type === 'tasks') {
-    const type = person ? PERSON_TASK_TYPE : 'area-task';
-    const area = person ? RELATIONSHIPS_ID : portalId;
-    const listId = person ? personReminderId(card) : card.id;
     const progressText = taskCardProgress(portal, portalId, card);
     const progress = progressText ? `<small>${esc(progressText)}</small>` : '';
-
-    const prompt = reminderList
-      ? 'Add a reminder…'
-      : portalId === DASHBOARD_PORTAL_ID
-        ? 'Add a task…'
-        : 'Add a next action…';
-    body = `${head('', progress)}
-      ${items.length ? taskCardRows(items, type, area, listId, taskDrop) : ''}
-      ${addForm(type, prompt, area, listId)}`;
+    body = head('', progress) + taskBodyMarkup(portalId, card, taskDrop);
   } else if (card.type === 'routine') {
     body = head() + routineBodyMarkup(portalId, card);
   } else if (card.type === 'links') {

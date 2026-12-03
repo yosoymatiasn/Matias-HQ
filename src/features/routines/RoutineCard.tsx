@@ -1,3 +1,4 @@
+import { InlineActionAdd } from '../actions/InlineActionAdd';
 import { useCallback, useState, useSyncExternalStore } from 'react';
 import type { HqBridge } from '../../state/contracts';
 import type { RoutineCardTarget } from '../../state/routine-card';
@@ -54,33 +55,15 @@ export function RoutineCard({
         target.scheduled && <p className="empty">Add a small step to make starting easier.</p>
       )}
       {!target.scheduled && (
-        <form
-          className="add"
-          autoComplete="off"
-          data-add="routine"
-          data-area={target.ownerId}
-          data-card={target.cardId}
-          data-react-add=""
-          onSubmit={(event) => {
-            event.preventDefault();
-            event.stopPropagation();
-            bridge.addRoutineStep(target, draft);
-          }}
-        >
-          <input
-            className="inline-text-edit"
-            name="text"
-            aria-label="Add a routine step…"
-            placeholder="Add a routine step…"
-            maxLength={250}
-            required
-            value={draft}
-            onChange={(event) => setDraft(event.currentTarget.value)}
-          />
-          <button type="submit" aria-label="Add item" hidden={!draft.trim()}>
-            +
-          </button>
-        </form>
+        <InlineActionAdd
+          type="routine"
+          areaId={target.ownerId}
+          cardId={target.cardId}
+          prompt="Add a routine step…"
+          draft={draft}
+          onDraft={setDraft}
+          onAdd={(text) => bridge.addRoutineStep(target, text)}
+        />
       )}
     </>
   );

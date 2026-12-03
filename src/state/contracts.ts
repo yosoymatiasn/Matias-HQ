@@ -47,6 +47,13 @@ export interface LegacyRenderer {
 
 /** One workspace, immutable projections, explicit feature commands. */
 export interface HqBridge {
+  getTaskCardTarget(host: HTMLElement): import('./task-card').TaskCardTarget;
+  getTaskCard(
+    target: import('./task-card').TaskCardTarget,
+  ): import('./task-card').TaskCardSnapshot | null;
+  setTaskCardExpanded(target: import('./task-card').TaskCardTarget, open: boolean): void;
+  addCardTask(target: import('./task-card').TaskCardTarget, text: string): boolean;
+  restoreTaskCard(host: HTMLElement, target: import('./task-card').TaskCardTarget): void;
   getUpcomingViewTarget(host: HTMLElement): import('./upcoming-view').UpcomingViewTarget;
   getUpcomingView(
     target: import('./upcoming-view').UpcomingViewTarget,

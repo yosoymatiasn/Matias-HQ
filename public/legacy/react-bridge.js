@@ -94,6 +94,11 @@
     getUpcomingView: readUpcomingView,
     restoreUpcomingView,
     openUpcomingFilters: (opener) => editUpcomingSettings(DASHBOARD_PORTAL_ID, opener),
+    getTaskCardTarget: taskCardTarget,
+    getTaskCard: readTaskCard,
+    setTaskCardExpanded,
+    addCardTask,
+    restoreTaskCard,
     getRoutineCardTarget: routineCardTarget,
     getRoutineCard: readRoutineCard,
     updateRoutineNote,
@@ -472,6 +477,7 @@
       actionButtonsSnapshots.clear();
       focusPanelSnapshots.clear();
       routineCardSnapshots.clear();
+      taskCardSnapshots.clear();
       upcomingViewSnapshots.clear();
       focusRowSnapshots.clear();
       actionRowSnapshots.clear();
@@ -502,6 +508,7 @@
         actionButtonsSnapshots.clear();
         focusPanelSnapshots.clear();
         routineCardSnapshots.clear();
+        taskCardSnapshots.clear();
         upcomingViewSnapshots.clear();
         focusRowSnapshots.clear();
         actionRowSnapshots.clear();
