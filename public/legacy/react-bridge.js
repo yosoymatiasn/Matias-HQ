@@ -71,6 +71,15 @@
     focusEditorSession = undefined;
     focusEditorRenderer?.unmount();
   }
+  /** @type {import('../../src/state/reading-dialog').ReadingDialogRenderer | undefined} */
+  let readingDialogRenderer;
+  /** @type {import('../../src/state/reading-dialog').ReadingDialogSession | undefined} */
+  let readingDialogSession;
+  function closeReadingDialogView() {
+    readingDialogSession?.invalidate();
+    readingDialogSession = undefined;
+    readingDialogRenderer?.unmount();
+  }
   /** @type {import('../../src/state/link-editor').LinkEditorRenderer | undefined} */
   let linkEditorRenderer;
   /** @type {import('../../src/state/link-editor').LinkEditorSession | undefined} */
@@ -200,6 +209,23 @@
     flushFocusIntention: () => saveInlineEdits(),
     restoreFocusPanel,
     openFocusPicker: () => chooseTodayTask(),
+    tryReadingDialog(request) {
+      if (!readingDialogRenderer) return false;
+      readingDialogSession = createReadingDialogSession(request, readingDialogRenderer);
+      return Boolean(readingDialogSession);
+    },
+    closeReadingDialogView,
+    attachReadingDialogRenderer(next) {
+      readingDialogSession?.close();
+      closeReadingDialogView();
+      readingDialogRenderer = next;
+      return () => {
+        if (readingDialogRenderer !== next) return;
+        readingDialogSession?.close();
+        closeReadingDialogView();
+        readingDialogRenderer = undefined;
+      };
+    },
     tryLinkEditor(source, id) {
       if (!linkEditorRenderer) return false;
       linkEditorSession = createLinkEditorSession(source, id, linkEditorRenderer);

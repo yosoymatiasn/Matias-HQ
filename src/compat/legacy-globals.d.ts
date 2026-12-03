@@ -17,6 +17,10 @@ import type {
 } from '../domain/cards';
 
 declare global {
+  function createReadingDialogSession(
+    request: import('../state/reading-dialog').ReadingDialogRequest,
+    renderer: import('../state/reading-dialog').ReadingDialogRenderer,
+  ): import('../state/reading-dialog').ReadingDialogSession | undefined;
   function createLinkEditorSession(
     source: CardSource,
     id: string | undefined,

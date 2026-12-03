@@ -973,6 +973,7 @@ dialog.addEventListener('close', () => {
     window.hqBridge?.closeFocusDialogView();
     window.hqBridge?.closeCardCreationView();
     window.hqBridge?.closeLinkEditorView();
+    window.hqBridge?.closeReadingDialogView();
     window.hqBridge?.closeRoutineScheduleView();
     window.hqBridge?.closeUpcomingFilterView();
     finishLiveCardSettings?.();

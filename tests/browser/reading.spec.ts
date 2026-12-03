@@ -68,7 +68,7 @@ test('Reading rotates once, preserves keyboard focus, and shares progress with i
   expect(errors).toEqual([]);
 });
 
-test('text reading opens the native document and cross-tab progress updates the React card', async ({
+test('text reading opens the shared document and cross-tab progress updates the React card', async ({
   page,
   context,
 }) => {
@@ -88,7 +88,7 @@ test('text reading opens the native document and cross-tab progress updates the 
   await expect(external).toHaveAttribute('rel', 'noopener noreferrer');
 });
 
-test('native reading management adds, validates, edits, deletes and undoes without losing source', async ({
+test('reading management adds, validates, edits, deletes and undoes without losing source', async ({
   page,
 }) => {
   await page.goto(route);

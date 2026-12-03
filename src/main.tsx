@@ -1,3 +1,4 @@
+import { mountReadingDialog } from './compat/mount-reading-dialog';
 import { mountLinkEditor } from './compat/mount-link-editor';
 import { mountCardCreation } from './compat/mount-card-creation';
 import { mountUpcomingFilters } from './compat/mount-upcoming-filters';
@@ -14,6 +15,7 @@ import { mountSettings } from './compat/mount-settings';
 // A temporary comparison/rollback path; this never changes saved preferences.
 const legacyOnly = new URLSearchParams(window.location.search).get('hq-legacy') === '1';
 if (!legacyOnly) {
+  const disposeReadingDialog = mountReadingDialog(window.hqBridge);
   const disposeLinkEditor = mountLinkEditor(window.hqBridge);
   const disposeCardCreation = mountCardCreation(window.hqBridge);
   const disposeUpcomingFilters = mountUpcomingFilters(window.hqBridge);
@@ -27,6 +29,7 @@ if (!legacyOnly) {
   const disposeCards = mountCards(window.hqBridge);
   const disposeSettings = mountSettings(window.hqBridge);
   import.meta.hot?.dispose(() => {
+    disposeReadingDialog();
     disposeLinkEditor();
     disposeCardCreation();
     disposeUpcomingFilters();

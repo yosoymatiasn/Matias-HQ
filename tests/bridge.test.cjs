@@ -1774,3 +1774,134 @@ test('Link editor deletion undo survives close and preserves later edits; dispos
   hq.submitEditor({ name: 'Native', url: 'https://example.org', linkIcon: '★' });
   assert.equal(hq.state().areas[0].links.at(-1).name, 'Native');
 });
+
+function readingDialogFixture(kind = 'edit', itemId = 'scene-note') {
+  const hq = openFixture();
+  hq.run(String.raw`let latestReadingSession;const readingSource={ownerId:'sandbox-example',cardId:'reading'};
+    const disposeReadingDialog=window.hqBridge.attachReadingDialogRenderer({mount(hosts,session){latestReadingSession=session;if(session.opening.kind==='pool')document.querySelector('#editor[open] .reading-pool').dataset={readingArea:'sandbox-example',readingCard:'reading'};return ()=>false},unmount(){}});
+    window.hqBridge.tryReadingDialog({source:readingSource,kind:${JSON.stringify(kind)},itemId:${JSON.stringify(itemId)}});
+    const readingSession=latestReadingSession;
+    const readingDraft={title:'  New title  ',url:'',text:'  First line\nSecond line  ',source:'  Source  ',kind:'  Essay  ',minutes:'  3–5  ',read:false};`);
+  return hq;
+}
+test('Reading dialog projections are immutable, detached and include full text only where needed', () => {
+  const hq = readingDialogFixture('pool', undefined);
+  assert.ok(Object.isFrozen(hq.run('readingSession.opening.items[0]')));
+  assert.ok(Object.isFrozen(hq.run('readingSession.opening.copy')));
+  assert.equal(hq.run('readingSession.opening.items[0].text'), undefined);
+  hq.run(
+    "readingSource.ownerId='changed';readingCardAt('sandbox-example','reading').items[0].title='Later title'",
+  );
+  assert.equal(hq.run('readingSession.opening.items[0].title'), 'The first read');
+  assert.equal(hq.run('readingSession.opening.source.ownerId'), 'sandbox-example');
+  assert.ok(readingDialogFixture('document').run('readingSession.opening.item.text').length > 0);
+});
+test('Reading editor validates before writes, trims fields, keeps IDs and returns to its own pool once', () => {
+  const hq = readingDialogFixture();
+  const before = hq.state();
+  for (const overrides of [
+    "{title:' '}",
+    "{text:' ',url:''}",
+    "{url:'javascript:alert(1)'}",
+    "{text:'x'.repeat(20001)}",
+  ]) {
+    assert.equal(hq.run(`readingSession.commit({...readingDraft,...${overrides}})`), false);
+    assert.deepEqual(hq.state(), before);
+  }
+  hq.run("location.hash='#home'");
+  assert.equal(hq.run('readingSession.commit(readingDraft)'), true);
+  const card = hq.state().areas[0].cards.find((c) => c.id === 'reading');
+  assert.deepEqual(card.items[0], {
+    id: 'scene-note',
+    title: 'New title',
+    url: '',
+    text: 'First line\nSecond line',
+    source: 'Source',
+    kind: 'Essay',
+    minutes: '3–5',
+  });
+  assert.equal(hq.run('latestReadingSession.opening.kind'), 'pool');
+  assert.equal(hq.run('readingSession.commit(readingDraft)'), false);
+  const added = readingDialogFixture('edit', null);
+  assert.equal(added.run('readingSession.commit({...readingDraft,read:true})'), true);
+  assert.equal(
+    added
+      .state()
+      .areas[0].cards.find((c) => c.id === 'reading')
+      .items.at(-1).read,
+    true,
+  );
+});
+test('Reading drafts preserve concurrent read changes and progress commands keep the existing unread pick', () => {
+  const hq = readingDialogFixture();
+  hq.run(
+    "const replacementReading=structuredClone(readingCardAt('sandbox-example','reading').items);replacementReading[0].read=true;readingCardAt('sandbox-example','reading').items=replacementReading",
+  );
+  assert.equal(hq.run('readingSession.commit(readingDraft)'), true);
+  assert.equal(hq.state().areas[0].cards.find((c) => c.id === 'reading').items[0].read, true);
+  const pool = readingDialogFixture('pool', null);
+  assert.equal(pool.run("readingSession.toggle('scene-note',true)"), true);
+  assert.equal(pool.run("readingCardAt('sandbox-example','reading').readingPickId"), 'script');
+  assert.equal(pool.run("readingSession.toggle('scene-note',false)"), true);
+  assert.equal(pool.run("readingCardAt('sandbox-example','reading').readingPickId"), 'script');
+});
+test('Reading dialogs reject stale edits/progress/deletion after close, replacement, restore or source removal', () => {
+  for (const kind of ['edit', 'pool', 'document'])
+    for (const action of [
+      'readingSession.close()',
+      "portalEditor('Replacement','',null)",
+      "state.restoreId='replacement'",
+      'state.areas=[]',
+      "readingCardAt('sandbox-example','reading').items=[]",
+    ]) {
+      const hq = readingDialogFixture(kind);
+      hq.run(action);
+      const before = hq.state();
+      assert.equal(hq.run('readingSession.commit(readingDraft)'), false);
+      assert.equal(hq.run("readingSession.toggle('scene-note',true)"), false);
+      assert.equal(hq.run('readingSession.remove(true)'), false);
+      assert.deepEqual(hq.state(), before);
+    }
+});
+test('Reading removal and undo retain selection, pool refresh and unrelated later edits', () => {
+  const hq = readingDialogFixture();
+  assert.equal(hq.run('readingSession.remove(true)'), true);
+  assert.equal(hq.run("readingCardAt('sandbox-example','reading').readingPickId"), 'script');
+  assert.equal(hq.run('latestReadingSession.opening.items.length'), 1);
+  hq.run("readingCardAt('sandbox-example','reading').items[0].title='Later title'");
+  hq.select('#toast-undo').onclick();
+  assert.equal(hq.run("readingCardAt('sandbox-example','reading').readingPickId"), 'scene-note');
+  assert.equal(hq.run('latestReadingSession.opening.items[1].title'), 'Later title');
+});
+test('Reading renderer replacement/disposal invalidates sessions and leaves native dialogs usable', () => {
+  const hq = readingDialogFixture();
+  hq.run(
+    'const disposeNewReading=window.hqBridge.attachReadingDialogRenderer({mount(){return ()=>false},unmount(){}})',
+  );
+  assert.equal(hq.select('#editor').open, false);
+  assert.equal(hq.run('readingSession.commit(readingDraft)'), false);
+  hq.run(
+    "window.hqBridge.tryReadingDialog({source:readingSource,kind:'pool'});disposeReadingDialog()",
+  );
+  assert.equal(hq.select('#editor').open, true);
+  hq.run('disposeNewReading()');
+  assert.equal(hq.select('#editor').open, false);
+  hq.run("editReading('sandbox-example',readingCardAt('sandbox-example','reading'))");
+  assert.match(hq.select('#fields').innerHTML, /name="readingTitle"/);
+  hq.submitEditor({
+    readingTitle: 'Native reading',
+    readingURL: 'https://example.org',
+    readingText: '',
+    readingSource: '',
+    readingKind: '',
+    readingMinutes: '',
+    readingRead: false,
+  });
+  assert.equal(
+    hq
+      .state()
+      .areas[0].cards.find((c) => c.id === 'reading')
+      .items.at(-1).title,
+    'Native reading',
+  );
+});

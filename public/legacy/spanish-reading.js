@@ -375,6 +375,15 @@ function renderReadingCard(areaId, card, head) {
 }
 
 function readingDocument(areaId, card, item, fromPool = false) {
+  if (
+    window.hqBridge?.tryReadingDialog({
+      source: { ownerId: areaId, cardId: card.id },
+      kind: 'document',
+      itemId: item.id,
+      fromPool,
+    })
+  )
+    return;
   const locale = readingLocale(areaId);
   const copy = readingCopy[locale];
   const meta = readingMeta(item, locale);
@@ -413,6 +422,14 @@ function readingDocument(areaId, card, item, fromPool = false) {
 }
 
 function editReadingPool(areaId, card, focusId) {
+  if (
+    window.hqBridge?.tryReadingDialog({
+      source: { ownerId: areaId, cardId: card.id },
+      kind: 'pool',
+      focusId,
+    })
+  )
+    return;
   const locale = readingLocale(areaId);
   const copy = readingCopy[locale];
   const restoreId = state.restoreId;
@@ -475,6 +492,14 @@ function editReadingPool(areaId, card, focusId) {
 }
 
 function editReading(areaId, card, item) {
+  if (
+    window.hqBridge?.tryReadingDialog({
+      source: { ownerId: areaId, cardId: card.id },
+      kind: 'edit',
+      itemId: item?.id,
+    })
+  )
+    return;
   const locale = readingLocale(areaId);
   const copy = readingCopy[locale];
   const restoreId = state.restoreId;
@@ -499,36 +524,26 @@ function editReading(areaId, card, item) {
     <label class="reading-read-control"><input type="checkbox" name="readingRead"${item?.read ? ' checked' : ''}> ${copy.mark}</label>
   </div>`,
     (fields) => {
-      const title = fields.readingTitle.value.trim();
-      const url = fields.readingURL.value.trim();
-      const text = fields.readingText.value.trim();
-      if (
-        !title ||
-        (!url && !text) ||
-        (url && !safePortalLink(url)) ||
-        text.length > readingTextLimit
-      ) {
-        toast(copy.invalid);
-        return false;
-      }
       const current = currentCard();
       if (!current) return false;
-      const entry = item ? current.items.find((entry) => entry.id === item.id) : { id: uid() };
-      if (!entry) return false;
-      Object.assign(entry, {
-        title,
-        url,
-        text,
-        source: fields.readingSource.value.trim(),
-        kind: fields.readingKind.value.trim(),
-        minutes: fields.readingMinutes.value.trim(),
-      });
-      if (!item) current.items.push(entry);
-      if (!item || Boolean(item.read) !== fields.readingRead.checked)
-        setReadingRead(current, entry, fields.readingRead.checked);
+      const id = commitReadingDraft(
+        { ownerId: areaId, cardId: card.id },
+        item?.id,
+        {
+          title: fields.readingTitle.value,
+          url: fields.readingURL.value,
+          text: fields.readingText.value,
+          source: fields.readingSource.value,
+          kind: fields.readingKind.value,
+          minutes: fields.readingMinutes.value,
+          read: fields.readingRead.checked,
+        },
+        item?.read,
+      );
+      if (!id) return false;
       save();
       render();
-      editReadingPool(areaId, current, entry.id);
+      editReadingPool(areaId, current, id);
       return false;
     },
     copy.save,

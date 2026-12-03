@@ -3,7 +3,7 @@ import type { ReadingAction } from '../../domain/cards';
 import type { CardFeatureProps } from '../../state/contracts';
 import { useReading } from '../../state/use-reading';
 
-/** Reading progress and native dialogs remain shared with routine steps. */
+/** Reading progress and dialog commands remain shared with routine steps. */
 export function ReadingCard({ bridge, source }: CardFeatureProps) {
   const card = useReading(bridge, source);
   if (!card) return null;
