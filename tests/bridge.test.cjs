@@ -2092,3 +2092,110 @@ test('Gallery deletion and undo retain the source, original order, crops and med
   hq.run("document.querySelector('#toast-undo').onclick()");
   assert.deepEqual(hq.state().areas[0].cards.find((c) => c.id === 'gallery').items, before);
 });
+
+function openMediaLibraryFixture() {
+  const { mediaLibraryFixture } = require('./helpers/fixtures.cjs');
+  const hq = openHq(new Map([[stateKey, JSON.stringify(mediaLibraryFixture())]]));
+  hq.run(
+    'let mediaSession;const disposeMedia=window.hqBridge.attachMediaLibraryRenderer({mount(host,session){mediaSession=session;},unmount(){}});openMediaLibrary();',
+  );
+  return hq;
+}
+test('Media Library opening projections preserve labels and all current reference protections', () => {
+  const hq = openMediaLibraryFixture();
+  const photos = hq.run('mediaSession.photos');
+  assert.equal(photos.length, 6);
+  assert.ok(Object.isFrozen(photos));
+  assert.ok(Object.isFrozen(photos[0]));
+  assert.deepEqual(
+    Array.from(photos, (p) => p.inUse),
+    [true, true, true, true, false, false],
+  );
+  assert.equal(photos[4].title, 'Unused <photo> & more');
+  assert.equal(photos[5].title, 'Photo 6');
+  assert.equal(hq.run('Object.isFrozen(state.media[0])'), false);
+});
+test('Media Library uploads deduplicate, retain filename-derived labels and refresh the session', async () => {
+  const hq = openMediaLibraryFixture();
+  hq.run('const previousMediaSession=mediaSession;headshotPreview=async()=>state.media[0].image;');
+  await hq.run("mediaSession.upload({name:'same.image.png'})");
+  assert.equal(hq.state().media.length, 6);
+  assert.notEqual(hq.run('mediaSession'), hq.run('previousMediaSession'));
+  hq.run("headshotPreview=async()=>'data:image/jpeg;base64,TkVX';");
+  await hq.run("mediaSession.upload({name:'A new.photo.png'})");
+  assert.equal(hq.state().media.at(-1).title, 'A new.photo');
+  assert.equal(hq.state().media.length, 7);
+  assert.equal(JSON.parse(hq.storage.get(stateKey)).media.length, 7);
+});
+test('Media Library pending uploads reject duplicates and late results after close, replacement or state changes', async () => {
+  for (const change of [
+    'dialog.close()',
+    "portalEditor('Other','',null)",
+    'state=structuredClone(state)',
+    "state.restoreId='restored'",
+    'disposeMedia()',
+  ]) {
+    const hq = openMediaLibraryFixture();
+    hq.run(
+      "let resolveUpload,previewCalls=0;headshotPreview=()=>{previewCalls++;return new Promise(resolve=>resolveUpload=resolve)};const pendingUpload=mediaSession.upload({name:'late.png'});",
+    );
+    await hq.run("mediaSession.upload({name:'duplicate.png'})");
+    assert.equal(hq.run('previewCalls'), 1);
+    hq.run(change);
+    hq.run("resolveUpload('data:image/jpeg;base64,TkVX')");
+    await hq.run('pendingUpload');
+    assert.equal(hq.state().media.length, 6);
+  }
+});
+test('Media Library preview/capacity errors leave data unchanged and allow a retry', async () => {
+  const hq = openMediaLibraryFixture();
+  const before = JSON.stringify(hq.state());
+  hq.run("headshotPreview=async()=>{throw new Error('Decode failure')};");
+  assert.equal((await hq.run("mediaSession.upload({name:'bad.png'})")).error, 'Decode failure');
+  hq.run(
+    "headshotPreview=async()=>'data:image/jpeg;base64,TkVX';const realStore=storeHqPreview;storeHqPreview=()=>{throw new Error('Storage cap')};",
+  );
+  assert.equal((await hq.run("mediaSession.upload({name:'large.png'})")).error, 'Storage cap');
+  assert.equal(JSON.stringify(hq.state()), before);
+  hq.run('storeHqPreview=realStore');
+  await hq.run("mediaSession.upload({name:'retry.png'})");
+  assert.equal(hq.state().media.length, 7);
+});
+test('Media Library removal rechecks references and rejects stale confirmations', async () => {
+  const hq = openMediaLibraryFixture();
+  hq.run(
+    "let confirmRemove;confirmHqAction=()=>new Promise(resolve=>confirmRemove=resolve);const pendingRemoval=mediaSession.remove('unused-media');state.profile.avatar.mediaId='unused-media';confirmRemove(true);",
+  );
+  await hq.run('pendingRemoval');
+  assert.equal(hq.state().media.length, 6);
+  assert.equal(hq.run("mediaSession.photos.find(p=>p.id==='unused-media').inUse"), true);
+  for (const change of [
+    'dialog.close()',
+    "portalEditor('Other','',null)",
+    "state.restoreId='replacement'",
+  ]) {
+    const next = openMediaLibraryFixture();
+    next.run(
+      "let acceptRemoval;confirmHqAction=()=>new Promise(resolve=>acceptRemoval=resolve);const lateRemoval=mediaSession.remove('unused-media');",
+    );
+    next.run(change);
+    next.run('acceptRemoval(true)');
+    await next.run('lateRemoval');
+    assert.equal(next.state().media.length, 6);
+  }
+  const removable = openMediaLibraryFixture();
+  removable.run('confirmHqAction=async()=>true');
+  await removable.run("mediaSession.remove('unused-media')");
+  assert.equal(removable.state().media.length, 5);
+  assert.equal(removable.state().profile.avatar.mediaId, 'avatar-media');
+});
+test('Media Library disposal invalidates its session and retains the native fallback', async () => {
+  const hq = openMediaLibraryFixture();
+  hq.run('const staleMedia=mediaSession;disposeMedia();');
+  assert.equal(hq.select('#editor').open, false);
+  await hq.run("staleMedia.upload({name:'late.png'})");
+  assert.equal(hq.state().media.length, 6);
+  hq.run('openMediaLibrary()');
+  assert.match(hq.select('#fields').innerHTML, /data-media-upload/);
+  assert.match(hq.select('#fields').innerHTML, /In use/);
+});

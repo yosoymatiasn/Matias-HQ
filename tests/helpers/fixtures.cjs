@@ -196,4 +196,31 @@ function galleryFixture() {
     });
   return fixture;
 }
-module.exports = { migrationFixture, linksFixture, readingFixture, historyFixture, galleryFixture };
+function mediaLibraryFixture() {
+  const fixture = galleryFixture();
+  fixture.media = [
+    'gallery-media',
+    'avatar-media',
+    'link-media',
+    'card-media',
+    'unused-media',
+    'unnamed-media',
+  ].map((id, index) => ({
+    id,
+    title: index === 5 ? '' : index === 4 ? 'Unused <photo> & more' : id,
+    image: 'data:image/jpeg;base64,' + Buffer.from(id).toString('base64'),
+  }));
+  fixture.areas[0].cards.find((c) => c.id === 'gallery').items[0].mediaId = 'gallery-media';
+  fixture.profile.avatar = { mediaId: 'avatar-media', x: 50, y: 50, zoom: 100 };
+  fixture.areas[0].links[0].visual = { mediaId: 'link-media' };
+  fixture.areas[0].cards.find((c) => c.id === 'tiles').visual = { mediaId: 'card-media' };
+  return fixture;
+}
+module.exports = {
+  migrationFixture,
+  linksFixture,
+  readingFixture,
+  historyFixture,
+  galleryFixture,
+  mediaLibraryFixture,
+};

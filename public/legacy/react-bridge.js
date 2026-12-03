@@ -80,6 +80,15 @@
     readingDialogSession = undefined;
     readingDialogRenderer?.unmount();
   }
+  /** @type {import('../../src/state/media-library').MediaLibraryRenderer | undefined} */
+  let mediaLibraryRenderer;
+  /** @type {import('../../src/state/media-library').MediaLibrarySession | undefined} */
+  let mediaLibrarySession;
+  function closeMediaLibraryView() {
+    mediaLibrarySession?.invalidate();
+    mediaLibrarySession = undefined;
+    mediaLibraryRenderer?.unmount();
+  }
   /** @type {import('../../src/state/gallery-dialog').GalleryDialogRenderer | undefined} */
   let galleryDialogRenderer;
   /** @type {import('../../src/state/gallery-dialog').GalleryDialogSession | undefined} */
@@ -237,6 +246,23 @@
         readingDialogSession?.close();
         closeReadingDialogView();
         readingDialogRenderer = undefined;
+      };
+    },
+    tryMediaLibrary() {
+      if (!mediaLibraryRenderer) return false;
+      mediaLibrarySession = createMediaLibrarySession(mediaLibraryRenderer);
+      return true;
+    },
+    closeMediaLibraryView,
+    attachMediaLibraryRenderer(next) {
+      mediaLibrarySession?.close();
+      closeMediaLibraryView();
+      mediaLibraryRenderer = next;
+      return () => {
+        if (mediaLibraryRenderer !== next) return;
+        mediaLibrarySession?.close();
+        closeMediaLibraryView();
+        mediaLibraryRenderer = undefined;
       };
     },
     tryGalleryDialog(request) {

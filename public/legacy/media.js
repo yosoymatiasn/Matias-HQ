@@ -128,7 +128,18 @@ function hqLinkVisuals(data) {
   ].map((entry) => entry.visual);
 }
 
+function commitMediaLibraryUpload(image, filename) {
+  storeHqPreview(image, filename.replace(/\.[^.]+$/, ''));
+  save();
+}
+function removeUnusedMedia(id) {
+  if (mediaInUse(id)) return false;
+  state.media = state.media.filter((photo) => photo.id !== id);
+  save();
+  return true;
+}
 function openMediaLibrary() {
+  if (window.hqBridge?.tryMediaLibrary()) return;
   const photos = state.media ?? [];
   const editor = portalEditor(
     'Media Library',
@@ -167,8 +178,7 @@ function openMediaLibrary() {
     try {
       const image = await headshotPreview(file);
       if (state !== originalState || !input.isConnected || !dialog.open) return;
-      storeHqPreview(image, file.name.replace(/\.[^.]+$/, ''));
-      save();
+      commitMediaLibraryUpload(image, file.name);
       openMediaLibrary();
     } catch (error) {
       status.textContent = error.message || 'Could not read this image.';
@@ -182,10 +192,7 @@ function openMediaLibrary() {
       const id = button.dataset.mediaRemove;
       if (!(await confirmHqAction('Remove this photo from the Media Library?', 'Remove photo')))
         return;
-      if (!mediaInUse(id)) {
-        state.media = state.media.filter((photo) => photo.id !== id);
-        save();
-      }
+      removeUnusedMedia(id);
       openMediaLibrary();
     });
   }

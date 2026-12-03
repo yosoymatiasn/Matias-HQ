@@ -21,6 +21,9 @@ declare global {
     request: import('../state/reading-dialog').ReadingDialogRequest,
     renderer: import('../state/reading-dialog').ReadingDialogRenderer,
   ): import('../state/reading-dialog').ReadingDialogSession | undefined;
+  function createMediaLibrarySession(
+    renderer: import('../state/media-library').MediaLibraryRenderer,
+  ): import('../state/media-library').MediaLibrarySession;
   function createGalleryDialogSession(
     request: import('../state/gallery-dialog').GalleryDialogRequest,
     renderer: import('../state/gallery-dialog').GalleryDialogRenderer,

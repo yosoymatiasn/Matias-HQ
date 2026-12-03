@@ -128,6 +128,9 @@ export interface HqBridge {
   attachReadingDialogRenderer(
     renderer: import('./reading-dialog').ReadingDialogRenderer,
   ): () => void;
+  tryMediaLibrary(): boolean;
+  closeMediaLibraryView(): void;
+  attachMediaLibraryRenderer(renderer: import('./media-library').MediaLibraryRenderer): () => void;
   tryGalleryDialog(request: import('./gallery-dialog').GalleryDialogRequest): boolean;
   closeGalleryDialogView(): void;
   attachGalleryDialogRenderer(

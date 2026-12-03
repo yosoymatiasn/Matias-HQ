@@ -976,6 +976,7 @@ dialog.addEventListener('close', () => {
     window.hqBridge?.closeLinkEditorView();
     window.hqBridge?.closeReadingDialogView();
     window.hqBridge?.closeGalleryDialogView();
+    window.hqBridge?.closeMediaLibraryView();
     window.hqBridge?.closeRoutineScheduleView();
     window.hqBridge?.closeUpcomingFilterView();
     finishLiveCardSettings?.();
