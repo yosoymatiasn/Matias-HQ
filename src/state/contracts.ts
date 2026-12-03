@@ -47,6 +47,13 @@ export interface LegacyRenderer {
 
 /** One workspace, immutable projections, explicit feature commands. */
 export interface HqBridge {
+  refreshMusicDock(): boolean;
+  attachMusicDockRenderer(renderer: import('./music-dock').MusicDockRenderer): () => void;
+  runMusicDockAction(action: import('./music-dock').MusicDockAction): boolean;
+  changeMusicAutoplay(checked: boolean): void;
+  previewMusicSeek(seconds: number): void;
+  cancelMusicSeek(): void;
+  commitMusicSeek(): Promise<void>;
   tryMusicSettings(): boolean;
   closeMusicSettingsView(): void;
   attachMusicSettingsRenderer(

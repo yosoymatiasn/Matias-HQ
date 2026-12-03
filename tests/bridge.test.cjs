@@ -3011,3 +3011,74 @@ test('Music settings send one sign-in attempt with the existing selection and ig
   hq.run("disposeMusicSettings();rejectSignIn(Error('Late error'))");
   assert.equal((await pending).error, undefined);
 });
+
+function openMusicDockFixture() {
+  const { musicFixture, setupPlayback } = require('./helpers/music.cjs');
+  const session = new Map();
+  const hq = openHq(
+    new Map([[stateKey, JSON.stringify(musicFixture())]]),
+    '#home',
+    'https://hq.example/',
+    {
+      performance: { now: () => 0 },
+      navigator: { onLine: true },
+      sessionStorage: {
+        getItem: (key) => session.get(key) ?? null,
+        setItem: (key, value) => session.set(key, value),
+        removeItem: (key) => session.delete(key),
+      },
+    },
+  );
+  hq.run(setupPlayback);
+  return hq;
+}
+test('Music dock projects stable immutable display values without freezing player data or exposing credentials', () => {
+  const hq = openMusicDockFixture();
+  const view = hq.run('musicDockView()');
+  assert.equal(hq.run('musicDockView()'), view);
+  assert.ok(Object.isFrozen(view.progress));
+  assert.equal(view.task.albumPosition, 'Track 1 of 3');
+  assert.equal(view.progress.value, 60);
+  assert.equal(JSON.stringify(view).includes('synthetic'), false);
+  assert.equal(hq.run('Object.isFrozen(musicPlayback.track_window.current_track)'), false);
+  hq.run("musicPlayback.track_window.current_track.name='Changed'");
+  assert.equal(view.title, 'Scene <soundtrack>');
+  assert.equal(hq.run('musicDockView().title'), 'Changed');
+});
+test('Music dock separates seek preview from commit and ignores completion from a replaced device', async () => {
+  const hq = openMusicDockFixture();
+  hq.run('previewMusicSeek(90)');
+  assert.equal(hq.run('musicDockView().progress.value'), 90);
+  assert.equal(hq.run('window.musicCalls.length'), 0);
+  await hq.run('commitMusicSeek()');
+  assert.equal(hq.run('musicPlayback.position'), 90000);
+  assert.equal(hq.state().areas[0].tasks[0].spotifyProgress.position, 90000);
+  hq.run('previewMusicSeek(120);cancelMusicSeek()');
+  assert.equal(hq.run('musicDockView().progress.value'), 90);
+  hq.run(
+    'let finishSeek;musicDevice.player.seek=()=>new Promise(resolve=>finishSeek=resolve);previewMusicSeek(150)',
+  );
+  const pending = hq.run('commitMusicSeek()');
+  hq.run('musicDevice=undefined;finishSeek()');
+  await pending;
+  assert.equal(hq.run('musicPlayback.position'), 90000);
+});
+test('Music dock renderer disposal preserves the player and current selection while cancelling only the seek preview', () => {
+  const hq = openMusicDockFixture();
+  hq.run(
+    'const playerBefore=musicDevice,selectionBefore=musicSelection;let dockRenders=0;const disposeDock=window.hqBridge.attachMusicDockRenderer({render(){dockRenders++},unmount(){}});previewMusicSeek(90)',
+  );
+  assert.equal(hq.run('dockRenders'), 2);
+  hq.run('disposeDock()');
+  assert.equal(hq.run('musicDevice===playerBefore && musicSelection===selectionBefore'), true);
+  assert.equal(hq.run('musicPreview'), undefined);
+  assert.equal(hq.run('musicDockExpanded'), true);
+  assert.equal(hq.run('window.musicCalls.length'), 0);
+});
+test('Native seek blur cannot refresh the dock while React takes DOM ownership', () => {
+  const hq = openMusicDockFixture();
+  hq.run("previewMusicSeek(90);musicDock.dataset.reactMusicDock='';musicSeek.dispatch('blur')");
+  assert.equal(hq.run('musicPreview'), 90000);
+  hq.run("delete musicDock.dataset.reactMusicDock;musicSeek.dispatch('blur')");
+  assert.equal(hq.run('musicPreview'), undefined);
+});

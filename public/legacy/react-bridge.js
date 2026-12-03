@@ -127,6 +127,13 @@
     galleryDialogSession = undefined;
     galleryDialogRenderer?.unmount();
   }
+  /** @type {import('../../src/state/music-dock').MusicDockRenderer | undefined} */
+  let musicDockRenderer;
+  function refreshMusicDock() {
+    if (!musicDockRenderer) return false;
+    musicDockRenderer.render(musicDock, musicDockView());
+    return true;
+  }
   /** @type {import('../../src/state/music-settings').MusicSettingsRenderer | undefined} */
   let musicSettingsRenderer;
   /** @type {import('../../src/state/music-settings').MusicSettingsSession | undefined} */
@@ -432,6 +439,27 @@
         galleryDialogSession?.close();
         closeGalleryDialogView();
         galleryDialogRenderer = undefined;
+      };
+    },
+    refreshMusicDock,
+    runMusicDockAction,
+    changeMusicAutoplay,
+    previewMusicSeek,
+    cancelMusicSeek,
+    commitMusicSeek,
+    attachMusicDockRenderer(next) {
+      const previous = musicDockRenderer;
+      musicDockRenderer = undefined;
+      previous?.unmount();
+      musicDockRenderer = next;
+      refreshMusicDock();
+      return () => {
+        if (musicDockRenderer !== next) return;
+        musicDockRenderer = undefined;
+        next.unmount();
+        cancelMusicSeek();
+        showMusicDock(musicDockExpanded);
+        syncMusicDock();
       };
     },
     tryMusicSettings() {

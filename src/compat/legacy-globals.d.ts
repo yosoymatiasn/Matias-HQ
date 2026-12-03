@@ -17,6 +17,16 @@ import type {
 } from '../domain/cards';
 
 declare global {
+  const musicDock: HTMLElement;
+  let musicDockExpanded: boolean;
+  function musicDockView(): import('../state/music-dock').MusicDockView;
+  function runMusicDockAction(action: import('../state/music-dock').MusicDockAction): boolean;
+  function changeMusicAutoplay(checked: boolean): void;
+  function previewMusicSeek(seconds: number): void;
+  function cancelMusicSeek(): void;
+  function commitMusicSeek(): Promise<void>;
+  function showMusicDock(open: boolean): void;
+  function syncMusicDock(): void;
   const musicSettings: HTMLDialogElement;
   function createMusicSettingsSession(
     renderer: import('../state/music-settings').MusicSettingsRenderer,

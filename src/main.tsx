@@ -1,3 +1,4 @@
+import { mountMusicDock } from './compat/mount-music-dock';
 import { mountMusicSettings } from './compat/mount-music-settings';
 import { mountWeatherLocations } from './compat/mount-weather-locations';
 import { mountWeatherForecast } from './compat/mount-weather-forecast';
@@ -28,6 +29,7 @@ const legacyOnly = new URLSearchParams(window.location.search).get('hq-legacy') 
 if (!legacyOnly) {
   const disposeNycCategory = mountNycCategory(window.hqBridge);
   const disposeNycEditor = mountNycEditor(window.hqBridge);
+  const disposeMusicDock = mountMusicDock(window.hqBridge);
   const disposeMusicSettings = mountMusicSettings(window.hqBridge);
   const disposeWeatherLocations = mountWeatherLocations(window.hqBridge);
   const disposeWeatherForecast = mountWeatherForecast(window.hqBridge);
@@ -57,6 +59,7 @@ if (!legacyOnly) {
     disposeWeatherForecast();
     disposeWeatherLocations();
     disposeMusicSettings();
+    disposeMusicDock();
     disposeNycViews();
     disposePersonEditor();
     disposeAvatarEditor();

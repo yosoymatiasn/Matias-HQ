@@ -28,6 +28,7 @@ let musicAutoplaySelection;
 let musicAlbumPause;
 let musicSkippedTrack;
 let musicSeeking;
+let musicDockExpanded = false;
 const musicAlbumOrder = new Map();
 
 function spotifyReference(value) {
@@ -140,6 +141,7 @@ function removeMusicFavorite(card, id, areaId) {
 }
 
 function syncMusicFavoriteButton() {
+  if (window.hqBridge?.refreshMusicDock()) return;
   const track = favoriteFromPlayback(musicPlayback);
   const button = musicDock.querySelector('[data-music-action="favorite"]');
   button.hidden = !track;
@@ -436,6 +438,7 @@ function musicNotesSelection() {
 }
 
 function syncMusicTaskContext() {
+  if (window.hqBridge?.refreshMusicDock()) return;
   const selection = musicNotesSelection();
   const source = selection && findMusicTaskSource(selection.taskId, selection.uri);
   musicDock.querySelector('[data-music-action="notes"]').hidden = !source;
@@ -800,13 +803,15 @@ function backgroundMusicLabel() {
 }
 
 function showMusicDock(open) {
+  musicDockExpanded = Boolean(open);
   musicDock.classList.toggle('music-open', open);
-  musicDetails.hidden = !open;
   if (!sandboxPreview) {
     try {
       sessionStorage.setItem(musicDockOpenKey, open ? '1' : '0');
     } catch {}
   }
+  if (window.hqBridge?.refreshMusicDock()) return;
+  musicDetails.hidden = !open;
   const toggle = musicDock.querySelector('[data-music-action="expand"]');
   toggle.setAttribute('aria-expanded', String(open));
   toggle.setAttribute('aria-label', open ? 'Hide music controls' : 'Show music controls');
@@ -822,13 +827,14 @@ function musicTime(milliseconds) {
 }
 
 function syncMusicProgress() {
+  if (window.hqBridge?.refreshMusicDock()) return;
   const saved = musicResume?.bookmark;
   const duration = musicPlayback?.duration ?? saved?.duration;
   const row = musicDock.querySelector('[data-music-progress]');
   row.hidden = Boolean(musicPending) || !(duration > 0);
   musicSeek.disabled =
     row.hidden || !musicPlayback || musicBusy || musicPlayback.disallows?.seeking === true;
-  if (row.hidden || musicDetails.hidden) return;
+  if (row.hidden || !musicDockExpanded) return;
   const position = musicPreview ?? (musicPlayback ? currentMusicPosition() : saved.position);
   musicSeek.max = String(Math.ceil(duration / 1000));
   if (musicPreview === undefined) musicSeek.value = String(Math.floor(position / 1000));
@@ -901,6 +907,10 @@ function musicArtworkUrl(track) {
 }
 
 function syncMusicDock() {
+  if (window.hqBridge?.refreshMusicDock()) {
+    syncPlayingTaskButtons();
+    return;
+  }
   const track = !musicPending && musicPlayback?.track_window?.current_track;
   const paused = Boolean(musicPending) || musicPlayback?.paused !== false;
   const resume = !musicPending && Boolean(musicResume || musicRestore?.failed);
@@ -979,7 +989,7 @@ function syncMusicDock() {
   syncPlayingTaskButtons();
   for (const control of musicDock.querySelectorAll('.music-skip')) {
     const direction = control.dataset.musicAction === 'next' ? 'next' : 'prev';
-    control.hidden = musicDetails.hidden || !track;
+    control.hidden = !musicDockExpanded || !track;
     control.disabled = musicBusy || musicPlayback?.disallows?.[`skipping_${direction}`] === true;
   }
   syncMusicProgress();
@@ -1299,45 +1309,15 @@ function initializeMusic() {
   musicDock.querySelector('[data-music-artwork]').addEventListener('error', (event) => {
     event.currentTarget.hidden = true;
   });
-  musicAutoplay.addEventListener('change', () => {
-    if (musicAutoplay.disabled) return;
-    musicAutoplaySelection = musicAutoplay.checked ? musicSelection : undefined;
-    if (musicResume) saveMusicSession(musicSelection, musicResume.bookmark, false);
-    else rememberMusicPosition();
-  });
-  musicSeek.addEventListener('input', () => {
-    musicPreview = Number(musicSeek.value) * 1000;
-    syncMusicProgress();
-  });
+  musicAutoplay.addEventListener('change', () => changeMusicAutoplay(musicAutoplay.checked));
+  musicSeek.addEventListener('input', () => previewMusicSeek(musicSeek.value));
   musicSeek.addEventListener('blur', () => {
-    musicPreview = undefined;
-    syncMusicProgress();
+    if (musicDock.dataset.reactMusicDock === undefined) cancelMusicSeek();
   });
-  musicSeek.addEventListener('change', async () => {
-    const device = musicDevice;
-    const playback = musicPlayback;
-    if (musicPreview === undefined || !device?.id || musicSeek.disabled) return;
-    const position = Math.min(musicPreview, playback.duration);
-    musicPreview = undefined;
-    musicSeeking = true;
-    try {
-      await device.player.seek(position);
-      if (musicDevice === device) {
-        clearMusicRestore();
-        if (musicPlayback === playback) updateMusicPlayback({ ...playback, position });
-        rememberMusicPosition(true);
-      }
-    } catch {
-      musicStatus('Spotify could not change the playback position.');
-    } finally {
-      musicSeeking = false;
-      watchMusicAlbumEnd();
-    }
-    syncMusicProgress();
-  });
+  musicSeek.addEventListener('change', commitMusicSeek);
   setInterval(() => {
     if (document.hidden || musicPlayback?.paused !== false) return;
-    if (!musicDetails.hidden) syncMusicProgress();
+    if (musicDockExpanded) syncMusicProgress();
     if (musicSelection?.taskId) syncPlayingTaskButtons();
   }, 1000);
   setInterval(() => {
@@ -1390,28 +1370,11 @@ function initializeMusic() {
       return;
     }
     const { musicAction: action } = event.target.closest('[data-music-action]')?.dataset ?? {};
-    if (action === 'expand') showMusicDock(musicDetails.hidden);
-    else if (action === 'settings') openMusicSettings();
-    else if (action === 'notes') {
-      const selection = musicNotesSelection();
-      if (selection) openTaskNotes(() => findMusicTask(selection.taskId, selection.uri));
-    } else if (action === 'task-source') {
-      const selection = musicNotesSelection();
-      const source = selection && findMusicTaskSource(selection.taskId, selection.uri);
-      if (!source) return;
-      event.preventDefault();
-      navigateToHqTarget({
-        href: source.list.href ?? DASHBOARD_PORTAL_ID,
-        cardId: source.list.cardId,
-        itemId: source.task.id,
-      });
-    } else if (action === 'favorite') toggleCurrentMusicFavorite();
-    else if (action === 'background')
-      void musicCommand('play', backgroundMusic(), backgroundMusicLabel());
-    else if (action) void musicCommand(action);
+    if (event.target.closest('[data-react-music-action]')) return;
+    if (runMusicDockAction(action)) event.preventDefault();
   });
   musicDock.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape' || musicDetails.hidden) return;
+    if (event.key !== 'Escape' || !musicDockExpanded) return;
     event.preventDefault();
     showMusicDock(false);
     musicDock.querySelector('[data-music-action="expand"]').focus();
