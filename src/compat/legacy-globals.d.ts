@@ -17,6 +17,15 @@ import type {
 } from '../domain/cards';
 
 declare global {
+  const dailyHistoryDialog: HTMLDialogElement;
+  let historyViewSnapshot: import('../state/history-view').HistoryViewSnapshot | undefined;
+  function historyViewAction(
+    target: import('../state/history-view').HistoryTarget,
+    action: import('../state/history-view').HistoryViewAction,
+  ): void;
+  function restoreHistoryViewMarkers(
+    data: import('../state/history-view').HistoryViewSnapshot,
+  ): void;
   function taskCardTarget(host: HTMLElement): import('../state/task-card').TaskCardTarget;
   function readTaskCard(
     target: import('../state/task-card').TaskCardTarget,

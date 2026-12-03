@@ -1405,3 +1405,55 @@ test('Task-card Add and disclosure commands reject stale or invalid sources', ()
   assert.equal(hq.run("addCardTask(taskTarget,'Missing')"), false);
   assert.equal(hq.run('readTaskCard(taskTarget)'), null);
 });
+
+test('History projections keep saved versus live Focus, groups and immutable detached records', () => {
+  const { historyFixture } = require('./helpers/fixtures.cjs');
+  const fixture = historyFixture();
+  const hq = openHq(new Map([[stateKey, JSON.stringify(fixture)]]));
+  assert.equal(hq.run('storageOK'), true);
+  hq.run("historyDate='2026-12-01'");
+  const past = hq.run("createHistoryViewSnapshot('2026-12-02')");
+  assert.equal(past.priorities[0].text, 'Original saved title');
+  assert.equal(past.intention, '  Saved intention  ');
+  assert.equal(past.logged, true);
+  assert.equal(past.calendar.days[0].date, '2026-11-30');
+  assert.ok(Object.isFrozen(past.priorities[0]));
+  assert.equal(past, hq.run("createHistoryViewSnapshot('2026-12-02')"));
+  assert.equal(hq.run("Object.isFrozen(state.dayHistory['2026-12-01'].plan.priorities[0])"), false);
+  hq.run("historyDate='2026-12-02'");
+  const current = hq.run("createHistoryViewSnapshot('2026-12-02')");
+  assert.equal(current.activity[0].groups[0].texts.length, 2);
+  assert.equal(current.review.length, 3);
+  assert.equal(current.review[0].active, true);
+  assert.equal(current.review.at(-1).available, false);
+});
+
+test('History marker updates publish only explicitly and commands reject closed, restored and old-date targets', () => {
+  const { historyFixture } = require('./helpers/fixtures.cjs');
+  const hq = openHq(new Map([[stateKey, JSON.stringify(historyFixture())]]));
+  hq.run(`historyDate='2026-12-02';historyViewSnapshot=createHistoryViewSnapshot(historyDate);
+    let historyMounts=0, historyUpdates=0, historyUnmounts=0;
+    const historyRenderer={mount(){historyMounts++},update(){historyUpdates++},unmount(){historyUnmounts++}};
+    const disposeHistory=window.hqBridge.attachHistoryViewRenderer(historyRenderer);`);
+  assert.equal(hq.run('historyMounts'), 0);
+  hq.run("window.hqBridge.historyViewAction(historyViewSnapshot,{historyDay:'2026-12-01'})");
+  assert.equal(hq.run('historyDate'), '2026-12-02');
+  hq.run(`dailyHistoryDialog.showModal(); const oldHistoryTarget=historyViewSnapshot;
+    window.hqBridge.mountHistoryView(historyViewSnapshot);save();`);
+  assert.equal(hq.run('historyMounts'), 1);
+  assert.equal(hq.run('historyUpdates'), 0);
+  hq.run("updateHistoryViewMarker('2026-12-02',false)");
+  assert.equal(hq.run('historyUpdates'), 1);
+  assert.equal(hq.run('historyViewSnapshot.logged'), false);
+  assert.equal(hq.run('oldHistoryTarget.logged'), true);
+  hq.run(
+    "window.hqBridge.historyViewAction({...oldHistoryTarget,restoreId:'stale'},{historyDay:'2026-12-01'})",
+  );
+  assert.equal(hq.run('historyDate'), '2026-12-02');
+  hq.run("window.hqBridge.historyViewAction(oldHistoryTarget,{historyDay:'2026-12-01'})");
+  assert.equal(hq.run('historyDate'), '2026-12-01');
+  hq.run("window.hqBridge.historyViewAction(oldHistoryTarget,{historyDay:'2026-11-30'})");
+  assert.equal(hq.run('historyDate'), '2026-12-01');
+  hq.run('disposeHistory()');
+  assert.ok(hq.run('historyUnmounts') >= 1);
+});

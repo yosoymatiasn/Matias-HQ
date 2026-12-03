@@ -531,24 +531,32 @@ document.addEventListener('keydown', (event) => {
   input.blur();
 });
 
-function renderTodayPlanHistory(plan, date) {
-  if (!plan?.priorities.length) return '';
+function todayPlanHistoryEntries(plan, date) {
   const isToday = date === day();
   const lists = taskLists(state);
+  return (plan?.priorities ?? []).map((priority) => {
+    const linked = resolveTodayTask(priority.source, lists);
+    return {
+      id: priority.id,
+      linked: Boolean(linked),
+      status: priorityStatus(priority, isToday && linked),
+      text: (isToday ? linked?.task.text : undefined) ?? priority.text,
+    };
+  });
+}
+function renderTodayPlanHistory(plan, date) {
+  const entries = todayPlanHistoryEntries(plan, date);
+  if (!entries.length) return '';
   return `<section class="history-plan"><h3>Focus priorities</h3>
-    <ul class="history-actions">${plan.priorities
-      .map((priority) => {
-        const linked = resolveTodayTask(priority.source, lists);
-        const status = priorityStatus(priority, isToday && linked);
-        const text = esc((isToday ? linked?.task.text : undefined) ?? priority.text);
-        return `<li>${
-          linked
-            ? `<button type="button" class="history-task-link" data-history-task="${esc(priority.id)}"
-        aria-label="Open task: ${text}">${text}</button>`
-            : `<span>${text}</span>`
-        }
-        ${renderHistoryStatus(status)}</li>`;
-      })
+    <ul class="history-actions">${entries
+      .map(
+        ({ id, linked, status, text }) =>
+          `<li>${
+            linked
+              ? `<button type="button" class="history-task-link" data-history-task="${esc(id)}" aria-label="Open task: ${esc(text)}">${esc(text)}</button>`
+              : `<span>${esc(text)}</span>`
+          }${renderHistoryStatus(status)}</li>`,
+      )
       .join('')}</ul>
   </section>`;
 }

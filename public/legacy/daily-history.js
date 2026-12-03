@@ -118,24 +118,28 @@ function routineHistory(date, saved) {
   return [...entries.values()];
 }
 
-function historyActionList(title, items) {
-  if (!items.length) return '';
+function historyActionGroups(items) {
   const bySource = new Map();
   for (const item of items) {
     if (!bySource.has(item.area)) bySource.set(item.area, []);
     bySource.get(item.area).push(item);
   }
+  return Array.from(bySource, ([source, entries]) => ({ source, entries }));
+}
+function historyActionList(title, items) {
+  if (!items.length) return '';
   return `<section class="history-section history-completions">
     <h4>${title} <span class="history-count">${items.length}</span></h4>
-    ${Array.from(
-      bySource,
-      ([source, entries]) => `<div class="history-source">
+    ${historyActionGroups(items)
+      .map(
+        ({ source, entries }) => `<div class="history-source">
       ${source ? `<h5>${esc(source)}</h5>` : ''}
       <ul class="history-completed-list">
         ${entries.map((item) => `<li><span aria-hidden="true">✓</span><span>${esc(item.text)}</span></li>`).join('')}
       </ul>
     </div>`,
-    ).join('')}
+      )
+      .join('')}
   </section>`;
 }
 
@@ -163,7 +167,7 @@ function historyHasEntry(date) {
   );
 }
 
-function renderHistoryCalendar(today) {
+function historyCalendarView(today) {
   const weekday = historyCalendarDate(historyDate).getUTCDay();
   const weekStart = localDateOffset(historyDate, -((weekday + 6) % 7));
   const weekEnd = localDateOffset(weekStart, 6);
@@ -175,27 +179,49 @@ function renderHistoryCalendar(today) {
     timeZone: 'UTC',
     ...(showYear ? { year: 'numeric' } : {}),
   }).formatRange(historyCalendarDate(weekStart), historyCalendarDate(weekEnd));
+  return {
+    weekRange,
+    nextDisabled: weekEnd >= today,
+    days: Array.from({ length: 7 }, (_, index) => {
+      const date = localDateOffset(weekStart, index);
+      return {
+        date,
+        logged: historyHasEntry(date),
+        weekday: formatHistoryDate(date, { weekday: 'short' }),
+        number: Number(date.slice(-2)),
+        label: formatHistoryDate(date, {
+          weekday: 'long',
+          month: 'long',
+          day: 'numeric',
+          year: 'numeric',
+        }),
+      };
+    }),
+  };
+}
+function renderHistoryCalendar(today) {
+  const calendar = historyCalendarView(today);
   return `<nav class="history-calendar" aria-label="History calendar">
     <div class="history-week-nav">
       <button type="button" class="portal-icon-button" data-history-week="-1" aria-label="Previous week" title="Previous week">‹</button>
-      <span class="history-week-range">${esc(weekRange)}</span>
-      <button type="button" class="portal-icon-button" data-history-week="1" aria-label="Next week" title="Next week"${weekEnd >= today ? ' disabled' : ''}>›</button>
+      <span class="history-week-range">${esc(calendar.weekRange)}</span>
+      <button type="button" class="portal-icon-button" data-history-week="1" aria-label="Next week" title="Next week"${calendar.nextDisabled ? ' disabled' : ''}>›</button>
     </div>
-    <div class="history-week">${Array.from({ length: 7 }, (_, index) => {
-      const date = localDateOffset(weekStart, index);
-      const logged = historyHasEntry(date);
-      const label = formatHistoryDate(date, {
-        weekday: 'long',
-        month: 'long',
-        day: 'numeric',
-        year: 'numeric',
-      });
-      return `<button type="button" class="history-day" data-history-day="${date}"
+    <div class="history-week">${calendar.days
+      .map(
+        ({
+          date,
+          logged,
+          label,
+          weekday,
+          number,
+        }) => `<button type="button" class="history-day" data-history-day="${date}"
           aria-label="${esc(label)}${date === today ? ', today' : ''}${logged ? ', has a saved entry' : ''}" aria-pressed="${date === historyDate}"${date === today ? ' aria-current="date"' : ''}${date > today ? ' disabled' : ''}>
-          <small>${formatHistoryDate(date, { weekday: 'short' })}</small><strong>${Number(date.slice(-2))}</strong>
+          <small>${weekday}</small><strong>${number}</strong>
           <span class="history-day-dot" aria-hidden="true"${logged ? '' : ' hidden'}></span>
-        </button>`;
-    }).join('')}</div>
+        </button>`,
+      )
+      .join('')}</div>
     <div class="history-calendar-links">
       <span class="history-calendar-key"><span aria-hidden="true"></span> Saved entry</span>
       ${historyDate !== today ? '<button type="button" class="text-button" data-history-today>Back to today</button>' : ''}
@@ -344,33 +370,47 @@ function weeklyFocusEntries(today) {
   return entries;
 }
 
+function weeklyFocusReviewRows(today) {
+  return weeklyFocusEntries(today).map(({ date, priority, linked, active, available }) => ({
+    date,
+    id: priority.id,
+    text: linked?.task.text ?? priority.text,
+    linked: Boolean(linked),
+    active,
+    available,
+    sourceLabel: [
+      formatHistoryDate(date, { weekday: 'short', month: 'short', day: 'numeric' }),
+      linked?.list.name ?? priority.area,
+    ]
+      .filter(Boolean)
+      .join(' · '),
+  }));
+}
 function renderWeeklyFocusReview(today, open) {
-  const entries = weeklyFocusEntries(today);
+  const entries = weeklyFocusReviewRows(today);
   return `<details class="history-week-review"${open ? ' open' : ''}>
     <summary>Unfinished priorities${entries.length ? ` <small>${entries.length}</small>` : ''}</summary>
     ${
       entries.length
         ? `<p class="history-review-range">From the previous seven days</p><ul class="history-actions">
       ${entries
-        .map(({ date, priority, linked, active, available }) => {
-          const text = linked?.task.text ?? priority.text;
-          const source = linked?.list.name ?? priority.area;
+        .map(({ date, id, text, sourceLabel, linked, active, available }) => {
           const record = `data-history-plan-date="${date}"`;
-          return `<li data-history-review-entry="${esc(priority.id)}" ${record} tabindex="-1">
+          return `<li data-history-review-entry="${esc(id)}" ${record} tabindex="-1">
           <div class="history-review-item">
             ${
               linked
-                ? `<button type="button" class="history-task-link" data-history-task="${esc(priority.id)}" ${record}
+                ? `<button type="button" class="history-task-link" data-history-task="${esc(id)}" ${record}
               aria-label="Open task: ${esc(text)}">${esc(text)}</button>`
                 : `<span>${esc(text)}</span>`
             }
-            <small>${esc([formatHistoryDate(date, { weekday: 'short', month: 'short', day: 'numeric' }), source].filter(Boolean).join(' · '))}</small>
+            <small>${esc(sourceLabel)}</small>
           </div>
           ${
             active
               ? '<small class="history-review-status" data-in-focus>In Today’s Focus</small>'
               : available
-                ? `<button type="button" class="text-button history-review-add" data-history-carry="${esc(priority.id)}" ${record}
+                ? `<button type="button" class="text-button history-review-add" data-history-carry="${esc(id)}" ${record}
               aria-label="Add to Today’s Focus: ${esc(text)}">Add to Focus</button>`
                 : `<small class="history-review-status">${linked ? 'Not scheduled today' : 'Source unavailable'}</small>`
           }
@@ -399,6 +439,7 @@ function carryWeeklyFocus(date, id) {
 }
 
 function renderDailyHistory({ editingNote = false } = {}) {
+  window.hqBridge?.unmountHistoryView();
   const today = day();
   const isToday = historyDate === today;
   const entry = state.dayHistory?.[historyDate];
@@ -436,16 +477,16 @@ function renderDailyHistory({ editingNote = false } = {}) {
     ? renderWeeklyFocusReview(today, dailyHistoryDialog.querySelector('.history-week-review')?.open)
     : '';
   dailyHistoryDialog.querySelector('[data-history-content]').innerHTML = `
-    ${renderHistoryCalendar(today)}
-    <div class="history-day-heading" aria-live="polite">
+    ${historyViewRegion('calendar', renderHistoryCalendar(today))}
+    <div data-history-region="heading" style="display: contents"><div class="history-day-heading" aria-live="polite">
       <h3>${relative || esc(date)}</h3>${relative ? `<p>${esc(date)}</p>` : ''}
     </div>
     ${intention ? `<p class="history-intention"><span>Intention</span>${esc(intention)}</p>` : ''}
-    <p class="history-empty" data-history-empty${historyHasEntry(historyDate) ? ' hidden' : ''}>Nothing logged in HQ for this day.</p>
+    <p class="history-empty" data-history-empty${historyHasEntry(historyDate) ? ' hidden' : ''}>Nothing logged in HQ for this day.</p></div>
     <div class="history-body${activities || priorities ? ' history-body-split' : ''}">
       ${
         activities || priorities
-          ? `<div class="history-work">
+          ? `<div class="history-work"><div data-history-region="work" style="display: contents">
       ${
         activities
           ? `<section class="history-activity" aria-labelledby="history-activity-title">
@@ -454,18 +495,22 @@ function renderDailyHistory({ editingNote = false } = {}) {
       </section>`
           : ''
       }
-      ${priorities}</div>`
+      ${priorities}</div></div>`
           : ''
       }
       ${renderHistoryLog(entry, state.dailyInputs, isToday, editingNote, noteURL)}
     </div>
-    ${review}`;
+    ${review ? historyViewRegion('review', review) : ''}`;
+  historyViewSnapshot = createHistoryViewSnapshot(today);
+  window.hqBridge?.mountHistoryView(historyViewSnapshot);
 }
 
 function updateHistoryDayMarker(date = historyDate) {
   const button = dailyHistoryDialog.querySelector(`[data-history-day="${date}"]`);
   if (!button) return;
   const logged = historyHasEntry(date);
+  updateHistoryViewMarker(date, logged);
+  if (button.closest?.('[data-react-history-region]')) return;
   button.querySelector('.history-day-dot').hidden = !logged;
   const label = button.getAttribute('aria-label').replace(/, has a saved entry$/, '');
   button.setAttribute('aria-label', label + (logged ? ', has a saved entry' : ''));
@@ -554,11 +599,16 @@ async function deleteHistoryInput(id) {
 dailyHistoryDialog.addEventListener('close', () => {
   releaseDialogToast(dailyHistoryDialog);
   saveInlineEdits();
+  window.hqBridge?.unmountHistoryView();
 });
 
 dailyHistoryDialog.addEventListener('click', (event) => {
   const button = event.target.closest('button');
-  if (!button) return;
+  if (!button || button.dataset.reactHistoryControl !== undefined) return;
+  runHistoryAction(button.dataset, button);
+});
+
+function runHistoryAction(action, button) {
   const {
     historyDay,
     historyWeek,
@@ -570,7 +620,7 @@ dailyHistoryDialog.addEventListener('click', (event) => {
     historyCarry,
     historyNoteMode,
     historyDeleteInput,
-  } = button.dataset;
+  } = action;
   if (historyDeleteInput !== undefined) {
     deleteHistoryInput(historyDeleteInput).then((deleted) => {
       if (deleted && dailyHistoryDialog.open)
@@ -647,7 +697,7 @@ dailyHistoryDialog.addEventListener('click', (event) => {
       option.setAttribute('aria-pressed', String(option === button));
     }
   }
-});
+}
 
 dailyHistoryDialog.addEventListener('input', (event) => {
   const input = event.target;
@@ -690,6 +740,7 @@ dailyHistoryDialog.addEventListener('change', (event) => {
 });
 
 dailyHistoryDialog.addEventListener('keydown', (event) => {
+  if (event.target.dataset?.reactHistoryControl !== undefined) return;
   const { historyDay } = event.target.dataset;
   if (historyDay && ['ArrowLeft', 'ArrowRight'].includes(event.key)) {
     event.preventDefault();
@@ -699,6 +750,7 @@ dailyHistoryDialog.addEventListener('keydown', (event) => {
 });
 
 dailyHistoryDialog.addEventListener('submit', (event) => {
+  if (event.target.dataset?.reactHistoryControl !== undefined) return;
   if (event.target.matches('[data-history-jump]')) {
     event.preventDefault();
     selectHistoryDate(event.target.elements.selectedDate.value);

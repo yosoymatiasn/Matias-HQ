@@ -89,7 +89,30 @@
     routineScheduleSession = undefined;
     routineScheduleRenderer?.unmount();
   }
+  /** @type {import('../../src/state/history-view').HistoryViewRenderer | undefined} */
+  let historyViewRenderer;
   window.hqBridge = {
+    historyViewAction,
+    restoreHistoryViewMarkers,
+    mountHistoryView(data) {
+      historyViewRenderer?.mount(data);
+    },
+    updateHistoryView(data) {
+      historyViewRenderer?.update(data);
+    },
+    unmountHistoryView() {
+      historyViewRenderer?.unmount();
+    },
+    attachHistoryViewRenderer(next) {
+      historyViewRenderer?.unmount();
+      historyViewRenderer = next;
+      if (dailyHistoryDialog.open && historyViewSnapshot) next.mount(historyViewSnapshot);
+      return () => {
+        if (historyViewRenderer !== next) return;
+        next.unmount();
+        historyViewRenderer = undefined;
+      };
+    },
     getUpcomingViewTarget: upcomingViewTarget,
     getUpcomingView: readUpcomingView,
     restoreUpcomingView,

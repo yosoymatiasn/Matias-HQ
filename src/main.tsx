@@ -1,3 +1,4 @@
+import { mountHistoryView } from './compat/mount-history-view';
 import { mountRoutineSchedule } from './compat/mount-routine-schedule';
 import { mountFocusDialog } from './compat/mount-focus-dialog';
 import { mountFocusEditor } from './compat/mount-focus-editor';
@@ -10,6 +11,7 @@ import { mountSettings } from './compat/mount-settings';
 // A temporary comparison/rollback path; this never changes saved preferences.
 const legacyOnly = new URLSearchParams(window.location.search).get('hq-legacy') === '1';
 if (!legacyOnly) {
+  const disposeHistoryView = mountHistoryView(window.hqBridge);
   const disposeRoutineSchedule = mountRoutineSchedule(window.hqBridge);
   const disposeFocusDialog = mountFocusDialog(window.hqBridge);
   const disposeFocusEditor = mountFocusEditor(window.hqBridge);
@@ -19,6 +21,7 @@ if (!legacyOnly) {
   const disposeCards = mountCards(window.hqBridge);
   const disposeSettings = mountSettings(window.hqBridge);
   import.meta.hot?.dispose(() => {
+    disposeHistoryView();
     disposeRoutineSchedule();
     disposeFocusDialog();
     disposeFocusEditor();

@@ -85,6 +85,15 @@ export interface HqBridge {
   flushFocusIntention(): void;
   restoreFocusPanel(host: HTMLElement): void;
   openFocusPicker(): void;
+  mountHistoryView(data: import('./history-view').HistoryViewSnapshot): void;
+  updateHistoryView(data: import('./history-view').HistoryViewSnapshot): void;
+  unmountHistoryView(): void;
+  attachHistoryViewRenderer(renderer: import('./history-view').HistoryViewRenderer): () => void;
+  historyViewAction(
+    target: import('./history-view').HistoryTarget,
+    action: import('./history-view').HistoryViewAction,
+  ): void;
+  restoreHistoryViewMarkers(data: import('./history-view').HistoryViewSnapshot): void;
   tryRoutineSchedule(source: { areaId: string; cardId: string }, opener?: HTMLElement): boolean;
   closeRoutineScheduleView(): void;
   attachRoutineScheduleRenderer(

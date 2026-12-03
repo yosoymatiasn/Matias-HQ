@@ -1,0 +1,62 @@
+export interface HistoryTarget {
+  readonly date: string;
+  readonly restoreId?: string;
+}
+export type HistoryStatus = 'pending' | 'done' | 'short';
+export type HistoryViewAction =
+  | { historyDay: string }
+  | { historyWeek: '-1' | '1' }
+  | { historyToday: '' }
+  | { historyTask: string; historyPlanDate?: string }
+  | { historyCarry: string; historyPlanDate: string };
+export interface HistoryViewSnapshot extends HistoryTarget {
+  readonly today: string;
+  readonly logged: boolean;
+  readonly dateLabel: string;
+  readonly relative: string;
+  readonly intention: string;
+  readonly calendar: Readonly<{
+    weekRange: string;
+    nextDisabled: boolean;
+    days: readonly Readonly<{
+      date: string;
+      logged: boolean;
+      weekday: string;
+      number: number;
+      label: string;
+    }>[];
+  }>;
+  readonly activity: readonly Readonly<{
+    title: string;
+    count: number;
+    groups: readonly Readonly<{ source: string; texts: readonly string[] }>[];
+  }>[];
+  readonly priorities: readonly Readonly<{
+    id: string;
+    linked: boolean;
+    status: HistoryStatus;
+    text: string;
+  }>[];
+  readonly legacyFocus: Readonly<{ text: string; status: HistoryStatus }> | null;
+  readonly review:
+    | readonly Readonly<{
+        date: string;
+        id: string;
+        text: string;
+        linked: boolean;
+        active: boolean;
+        available: boolean;
+        sourceLabel: string;
+      }>[]
+    | null;
+}
+export interface HistoryViewRenderer {
+  mount(data: HistoryViewSnapshot): void;
+  update(data: HistoryViewSnapshot): void;
+  unmount(): void;
+}
+
+export interface HistoryProps {
+  bridge: import('./contracts').HqBridge;
+  data: HistoryViewSnapshot;
+}
