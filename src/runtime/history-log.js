@@ -1,6 +1,7 @@
 import { comparisonRenderers } from '../compat/rendering-mode';
 import { cacheActionRowProjection } from './action-row.js';
-import { day, queueInlineEdit, save, state, uid } from './app.js';
+import { day, queueInlineEdit, save, state } from './app.js';
+import { uid } from '../domain/id';
 import {
   dailyEntry,
   dailyHistoryDialog,

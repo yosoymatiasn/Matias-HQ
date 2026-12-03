@@ -1,5 +1,6 @@
 import { comparisonRenderers } from '../compat/rendering-mode';
-import { dialog, esc, makeArea, safeURL, state, uid } from './app.js';
+import { dialog, esc, makeArea, safeURL, state } from './app.js';
+import { uid } from '../domain/id';
 import { commitProfileAvatar } from './avatar-editor.js';
 import { taskLogId } from './daily-history.js';
 import { commitGalleryPhoto, removeGalleryPhoto } from './gallery-dialog.js';

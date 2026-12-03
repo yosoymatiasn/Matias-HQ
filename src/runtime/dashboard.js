@@ -1,6 +1,7 @@
 import { comparisonRenderers } from '../compat/rendering-mode';
 import { dashboardGreetingView } from '../domain/dashboard-greeting';
-import { day, dialog, esc, state, uid } from './app.js';
+import { day, dialog, esc, state } from './app.js';
+import { uid } from '../domain/id';
 import { toast } from './browser-feedback.js';
 import {
   cardGridAttributes,

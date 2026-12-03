@@ -1,4 +1,5 @@
-import { linkKey, safeURL, uid } from './app.js';
+import { linkKey, safeURL } from './app.js';
+import { uid } from '../domain/id';
 import { makePortalCard, portalCardItems } from './portal-cards.js';
 export const defaultObsidianSettings = {
   vault: 'Notes',

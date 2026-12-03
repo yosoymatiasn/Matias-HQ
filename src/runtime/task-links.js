@@ -1,4 +1,5 @@
-import { esc, safeURL, uid } from './app.js';
+import { esc, safeURL } from './app.js';
+import { uid } from '../domain/id';
 import { safePortalLink } from './obsidian-references.js';
 import { makePortalCard, portalCardItems } from './portal-cards.js';
 import { taskLists } from './task-dates.js';

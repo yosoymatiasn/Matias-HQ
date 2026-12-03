@@ -1,4 +1,5 @@
-import { day, esc, queueInlineEdit, save, saveInlineEdits, state, storageOK, uid } from './app.js';
+import { day, esc, queueInlineEdit, save, saveInlineEdits, state, storageOK } from './app.js';
+import { uid } from '../domain/id';
 import { dailyRoutineURL } from './daily-routines.js';
 import { nycValidDate } from './nyc-schedules.js';
 import { NYC_ROUTE } from './nyc.js';

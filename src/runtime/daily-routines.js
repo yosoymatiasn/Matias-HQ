@@ -1,4 +1,5 @@
-import { esc, makeArea, state, uid } from './app.js';
+import { esc, makeArea, state } from './app.js';
+import { uid } from '../domain/id';
 import { taskLogId } from './daily-history.js';
 import { dashboardRoutineGridId } from './dashboard.js';
 import { hqCardOwners } from './media.js';

@@ -17,8 +17,8 @@ import {
   saveInlineEdits,
   state,
   storageOK,
-  uid,
 } from './app.js';
+import { uid } from '../domain/id';
 import { field } from './editor-routing.js';
 import { render } from './page-render.js';
 import { toast } from './browser-feedback.js';

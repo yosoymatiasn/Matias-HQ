@@ -10,8 +10,8 @@ import {
   setEditorSubmit,
   state,
   storageOK,
-  uid,
 } from './app.js';
+import { uid } from '../domain/id';
 import { edit } from './editor-routing.js';
 import { quickLaunchRows } from './task-view.js';
 import { render } from './page-render.js';

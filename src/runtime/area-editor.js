@@ -1,6 +1,7 @@
 import { cacheActionRowProjection } from './action-row.js';
 import { confirmHqAction } from './browser-feedback.js';
-import { dialog, makeArea, onEdit, save, state, uid } from './app.js';
+import { dialog, makeArea, onEdit, save, state } from './app.js';
+import { uid } from '../domain/id';
 import { render } from './page-render.js';
 import { RELATIONSHIPS_ID, relationshipsArea } from './people.js';
 import { basePortalCards, portalEditor } from './portal-cards.js';

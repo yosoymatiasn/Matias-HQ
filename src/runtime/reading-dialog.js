@@ -1,5 +1,6 @@
 import { cacheActionRowProjection } from './action-row.js';
-import { dialog, save, state, uid } from './app.js';
+import { dialog, save, state } from './app.js';
+import { uid } from '../domain/id';
 import { render } from './page-render.js';
 import { toast } from './browser-feedback.js';
 import { safePortalLink } from './obsidian-references.js';

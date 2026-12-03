@@ -1,5 +1,5 @@
 import type { WorkspaceV1 } from './workspace-v1';
-import { uid } from '../runtime/app.js';
+import { uid } from '../domain/id';
 
 // Historical content migrations only; new workspaces deliberately start empty.
 export const portalStarters: Record<

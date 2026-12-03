@@ -1,5 +1,6 @@
 import { comparisonRenderers } from '../compat/rendering-mode';
-import { dismissSidebarDrawer, esc, state, uid } from './app.js';
+import { dismissSidebarDrawer, esc, state } from './app.js';
+import { uid } from '../domain/id';
 import { showAreaOrganizerError } from './area-organizer-view.js';
 import { portalEditor } from './portal-cards.js';
 import { bindReordering } from './reorder.js';

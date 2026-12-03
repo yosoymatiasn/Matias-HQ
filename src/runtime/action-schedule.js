@@ -1,7 +1,8 @@
 import { validActionSchedule, actionRepeat, actionOccurs } from '../domain/recurrence';
 export { validActionSchedule, actionRepeat, actionOccurs };
 import { checked } from './task-view.js';
-import { day, esc, state, uid } from './app.js';
+import { day, esc, state } from './app.js';
+import { uid } from '../domain/id';
 import { taskLogId } from './daily-history.js';
 import { routineDate } from './dashboard.js';
 import { editorDisclosure } from './portal-cards.js';

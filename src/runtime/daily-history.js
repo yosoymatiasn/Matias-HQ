@@ -7,7 +7,8 @@ import {
   actionRepeat,
 } from './action-schedule.js';
 import { confirmHqAction, releaseDialogToast } from './browser-feedback.js';
-import { day, dialog, esc, removeListItem, save, saveInlineEdits, state, uid } from './app.js';
+import { day, dialog, esc, removeListItem, save, saveInlineEdits, state } from './app.js';
+import { uid } from '../domain/id';
 import { render } from './page-render.js';
 import {
   addHistoryInput,

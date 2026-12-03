@@ -1,6 +1,7 @@
 import { comparisonRenderers } from '../compat/rendering-mode';
 import { cacheActionRowProjection } from './action-row.js';
-import { dialog, removeListItem, state, uid } from './app.js';
+import { dialog, removeListItem, state } from './app.js';
+import { uid } from '../domain/id';
 import { field } from './editor-routing.js';
 import { toast } from './browser-feedback.js';
 import { linkVisualFields, linkVisualFromDraft } from './link-visuals.js';

@@ -1,5 +1,6 @@
 import { cacheActionRowProjection } from './action-row.js';
-import { dialog, state, uid } from './app.js';
+import { dialog, state } from './app.js';
+import { uid } from '../domain/id';
 import {
   areaOrganizer,
   moveAreaOrganizerItem,

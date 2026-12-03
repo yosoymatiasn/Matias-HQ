@@ -86,7 +86,8 @@ import {
 } from './today-plan.js';
 
 import { refreshDashboardWeather } from './weather.js';
-export const uid = () => crypto.randomUUID();
+import { uid } from '../domain/id';
+export { uid };
 export const makeArea = (id, name, icon, description, routine = [], links = []) => ({
   id,
   name,

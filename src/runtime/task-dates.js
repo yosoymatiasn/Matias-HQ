@@ -26,8 +26,8 @@ import {
   save,
   saveInlineEdits,
   state,
-  uid,
 } from './app.js';
+import { uid } from '../domain/id';
 import { field } from './editor-routing.js';
 import { render } from './page-render.js';
 import { row } from './task-view.js';

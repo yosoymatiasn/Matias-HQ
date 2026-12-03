@@ -28,9 +28,9 @@ import {
   replaceWorkspace,
   setStorageAvailable,
   state,
-  uid,
   writeHqState,
 } from './app.js';
+import { uid } from '../domain/id';
 import { confirmHqAction, toast } from './browser-feedback.js';
 import { render } from './page-render.js';
 
