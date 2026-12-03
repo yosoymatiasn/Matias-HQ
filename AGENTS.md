@@ -10,6 +10,12 @@ Read the current status at the top and release acceptance at the end of MIGRATIO
 
 Keep changes cohesive and verify the affected behavior during iteration. Use the proportional checks below; broaden for shared state, persistence, startup, layout or release work. Do not repeat unchanged passing suites without a new change or unresolved concern. Update the existing canonical document when behavior, commands, boundaries or release status change; do not create parallel plans or copy test totals into every document. Historical counts are checkpoint evidence, not permanent targets.
 
+## Incremental architectural improvement
+
+During feature and bug-fix work, assess the design of the affected area and its immediate dependencies. Consider higher-level changes when concrete evidence shows that existing boundaries cause duplication, recurring defects, unnecessary coordination or difficulty testing logic independently. Make small, relevant, behavior-preserving improvements within the task; keep refactors separately reviewable where practical. For broader changes, document the problem, simplest viable approach and verification criteria before expanding scope.
+
+Record worthwhile deferred improvements on the existing Trello board with the concrete problem, expected benefit and acceptance criteria; reuse an existing card when appropriate. Preserve intentional native boundaries. File size, retained JavaScript or an unfamiliar pattern alone do not justify a rewrite. Avoid speculative abstractions, unrelated cleanup and repeated whole-project audits without new evidence. Apply the verification rules below and update canonical documentation when a boundary changes.
+
 ## Architecture
 
 HQ is a static, hash-routed React + TypeScript + Vite application. React and React DOM are the only runtime dependencies. There is no backend, router library, state library, service worker, IndexedDB or background scheduler.
