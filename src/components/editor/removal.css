@@ -1,0 +1,9 @@
+.dialog-actions .card-settings-remove {
+  padding-inline: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.card-settings-remove:is(:hover, :focus-visible) {
+  color: var(--danger);
+  background: var(--danger-bg);
+}

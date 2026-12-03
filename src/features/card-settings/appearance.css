@@ -201,6 +201,7 @@
   border: 1px solid var(--line);
   border-radius: 50%;
 }
+/* stylelint-disable-next-line selector-disallowed-list -- The theme ancestor scopes this swatch; it does not change global defaults. */
 :root[data-theme='dark'] .card-color-swatch {
   --card-wash-strength: 34%;
 }
