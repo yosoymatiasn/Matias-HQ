@@ -47,6 +47,9 @@ export interface LegacyRenderer {
 
 /** One workspace, immutable projections, explicit feature commands. */
 export interface HqBridge {
+  tryNycCategory(id?: string, opener?: HTMLElement): boolean;
+  closeNycCategoryView(): void;
+  attachNycCategoryRenderer(renderer: import('./nyc-category').NycCategoryRenderer): () => void;
   getTaskCardTarget(host: HTMLElement): import('./task-card').TaskCardTarget;
   getTaskCard(
     target: import('./task-card').TaskCardTarget,

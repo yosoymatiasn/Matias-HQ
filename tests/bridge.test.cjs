@@ -2581,3 +2581,115 @@ test('NYC partial refresh unmounts before replacement and remounts before layout
   assert.equal(hq.state().nyc[0].starred, false);
   assert.equal(hq.run('nycMounts'), 2);
 });
+
+function openNycCategoryFixture(id = 'live') {
+  const hq = openNycViewFixture();
+  hq.run(
+    'let categorySession; const disposeCategory=window.hqBridge.attachNycCategoryRenderer({mount(hosts,next){categorySession=next;return()=>next.commit(window.categoryDraft)},unmount(){}})',
+  );
+  hq.run(`editNycCategory(${JSON.stringify(id)})`);
+  return hq;
+}
+test('NYC category opening is immutable and detached, with original defaults and media choices', () => {
+  const hq = openNycCategoryFixture();
+  const initial = hq.run('categorySession.opening');
+  assert.equal(initial.initial.name, 'Live <arts>');
+  assert.equal(initial.initial.layout, 'list');
+  assert.equal(initial.customVisual, true);
+  assert.ok(Object.isFrozen(initial.initial));
+  assert.ok(Object.isFrozen(initial.media));
+  assert.equal(hq.run('Object.isFrozen(state.nycCategories[0])'), false);
+  hq.run("state.nycCategories[0].name='Later'");
+  assert.equal(initial.initial.name, 'Live <arts>');
+});
+test('NYC category creation validates before writes, trims fields, clears filters and rejects repeat commits', () => {
+  const hq = openNycCategoryFixture(undefined);
+  hq.run(
+    "editNycCategory(); nycFilters.add('starred'); window.categoryDraft={name:' ',layout:'grid',icon:' A ',mediaId:''}",
+  );
+  const before = JSON.stringify(hq.state());
+  assert.equal(hq.run('categorySession.commit(window.categoryDraft)'), false);
+  assert.equal(JSON.stringify(hq.state()), before);
+  hq.run("window.categoryDraft.name=' New ';window.categoryDraft.layout='invalid'");
+  assert.equal(hq.run('categorySession.commit(window.categoryDraft)'), false);
+  hq.run("window.categoryDraft.layout='grid'");
+  assert.equal(hq.run('categorySession.commit(window.categoryDraft)'), true);
+  assert.equal(hq.run('categorySession.commit(window.categoryDraft)'), false);
+  assert.equal(hq.run('state.nycCategories.at(-1).name'), 'New');
+  assert.equal(hq.run('state.nycCategories.at(-1).visual.icon'), 'A');
+  assert.equal(hq.run('nycFilters.size'), 0);
+});
+test('NYC live category changes use one grouped Undo and preserve later link edits', () => {
+  const hq = openNycCategoryFixture();
+  hq.run(
+    "categorySession.changeName(' New name ');categorySession.changeName(' ');categorySession.changeLayout('grid');categorySession.changeVisual(' B ','missing');state.nyc[0].note='Later note'",
+  );
+  assert.equal(hq.run('categorySession.resetName()'), 'New name');
+  assert.equal(hq.state().nycCategories[0].visual.icon, 'B');
+  hq.run('dialog.close();finishLiveCardSettings?.()');
+  hq.select('#toast-undo').onclick();
+  assert.equal(hq.state().nycCategories[0].name, 'Live <arts>');
+  assert.equal(hq.state().nycCategories[0].linkLayout, undefined);
+  assert.equal(hq.state().nyc[0].note, 'Later note');
+});
+test('NYC category commands resolve current media and reject replaced, restored, removed and disposed sessions', () => {
+  for (const invalidate of [
+    "state.restoreId='replacement'",
+    'state.nycCategories=[]',
+    'editNycCategory()',
+    'disposeCategory()',
+  ]) {
+    const hq = openNycCategoryFixture();
+    hq.run(
+      "state.media=[{id:'photo',image:'data:image/jpeg;base64,AAAA'}];categorySession.changeVisual('','photo');const oldCategorySession=categorySession",
+    );
+    assert.equal(hq.state().nycCategories[0].visual.mediaId, 'photo');
+    hq.run("state.media=[];categorySession.changeVisual('','photo')");
+    assert.equal(hq.state().nycCategories[0].visual, undefined);
+    hq.run(invalidate);
+    const before = JSON.stringify(hq.state());
+    hq.run(
+      "oldCategorySession.changeName('Late');oldCategorySession.changeLayout('grid');oldCategorySession.changeVisual('X','')",
+    );
+    assert.equal(JSON.stringify(hq.state()), before);
+  }
+});
+test('NYC category removal moves active/archive links and clears layout without losing schedules', async () => {
+  const hq = openNycCategoryFixture();
+  hq.run(
+    "state.nycArchive[0].section='live';state.nycLayout={slots:{4:[{id:'live',row:1,start:0},{id:'learn',row:1,start:2}]}};confirmHqAction=async()=>true",
+  );
+  const schedules = JSON.stringify(hq.state().nyc[0].schedules);
+  assert.equal(await hq.run('categorySession.remove()'), true);
+  assert.equal(hq.run("state.nycCategories.some(c=>c.id==='live')"), false);
+  assert.equal(hq.state().nyc[0].section, 'unsorted');
+  assert.equal(hq.state().nycArchive[0].section, 'unsorted');
+  assert.equal(JSON.stringify(hq.state().nyc[0].schedules), schedules);
+  assert.equal(hq.run("state.nycLayout.slots[4].some(s=>s.id==='live')"), false);
+});
+test('NYC category removal rejects duplicate and stale confirmations in React and native paths', async () => {
+  for (const change of [
+    'dialog.close()',
+    'editNycCategory()',
+    "state.restoreId='restored'",
+    'state={...state}',
+    'disposeCategory()',
+  ]) {
+    const hq = openNycCategoryFixture();
+    hq.run('let acceptCategory;confirmHqAction=()=>new Promise(resolve=>acceptCategory=resolve)');
+    const pending = hq.run('categorySession.remove()');
+    assert.equal(await hq.run('categorySession.remove()'), false);
+    hq.run(change);
+    const before = JSON.stringify(hq.state());
+    hq.run('acceptCategory(true)');
+    assert.equal(await pending, false);
+    assert.equal(JSON.stringify(hq.state()), before);
+  }
+  const hq = openNycCategoryFixture();
+  hq.run(
+    "disposeCategory();editNycCategory('live');let acceptNative;confirmHqAction=()=>new Promise(resolve=>acceptNative=resolve)",
+  );
+  const pending = hq.run("removeNycCategory('live')");
+  hq.run("editNycCategory('learn');acceptNative(true)");
+  assert.equal(await pending, false);
+});

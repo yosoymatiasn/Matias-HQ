@@ -696,6 +696,7 @@ function renderNyc() {
 }
 
 function editNycCategory(id, opener) {
+  if (window.hqBridge?.tryNycCategory(id, opener)) return;
   const currentCategory = () => state.nycCategories.find((item) => item.id === id);
   const category = currentCategory();
   if (id && !category) return;
@@ -708,11 +709,12 @@ function editNycCategory(id, opener) {
       'Add category',
       markup,
       (fields) => {
-        const name = fields.name.value.trim();
-        const linkLayout = fields.linkLayout?.value;
-        if (!name || !validLinkLayout(linkLayout)) return false;
-        state.nycCategories.push({ id: uid(), name, linkLayout, visual: readLinkVisual(fields) });
-        nycFilters.clear();
+        return commitNycCategory({
+          name: fields.name.value,
+          layout: fields.linkLayout?.value,
+          icon: fields.linkIcon.value,
+          mediaId: fields.linkMedia?.value,
+        });
       },
       'Add category',
     );
@@ -740,17 +742,9 @@ function editNycCategory(id, opener) {
   };
   editor.querySelector('[name="linkIcon"]').addEventListener('input', updateVisual);
   editor.querySelector('[name="linkMedia"]')?.addEventListener('change', updateVisual);
-  editor.querySelector('[data-delete-nyc-category]')?.addEventListener('click', async () => {
-    if (!(await confirmHqAction('Remove this category and move its links to Unsorted?'))) return;
-    for (const entry of [...nycEntries(), ...(state.nycArchive ?? [])]) {
-      if (entry.section === id) entry.section = nycUnsorted.id;
-    }
-    state.nycCategories = state.nycCategories.filter((item) => item.id !== id);
-    removeCardGridSlot(state.nycLayout, id);
-    save();
-    dialog.close();
-    render();
-  });
+  dialog
+    .querySelector('[data-delete-nyc-category]')
+    ?.addEventListener('click', () => removeNycCategory(id));
 }
 
 function moveNycLink(sourceId, targetId) {

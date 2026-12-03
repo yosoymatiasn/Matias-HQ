@@ -1,3 +1,4 @@
+import { mountNycCategory } from './compat/mount-nyc-category';
 import { mountNycViews } from './compat/mount-nyc-views';
 import { mountPersonEditor } from './compat/mount-person-editor';
 import { mountAvatarEditor } from './compat/mount-avatar-editor';
@@ -20,6 +21,7 @@ import { mountSettings } from './compat/mount-settings';
 // A temporary comparison/rollback path; this never changes saved preferences.
 const legacyOnly = new URLSearchParams(window.location.search).get('hq-legacy') === '1';
 if (!legacyOnly) {
+  const disposeNycCategory = mountNycCategory(window.hqBridge);
   const disposeNycViews = mountNycViews(window.hqBridge);
   const disposePersonEditor = mountPersonEditor(window.hqBridge);
   const disposeAvatarEditor = mountAvatarEditor(window.hqBridge);
@@ -39,6 +41,7 @@ if (!legacyOnly) {
   const disposeCards = mountCards(window.hqBridge);
   const disposeSettings = mountSettings(window.hqBridge);
   import.meta.hot?.dispose(() => {
+    disposeNycCategory();
     disposeNycViews();
     disposePersonEditor();
     disposeAvatarEditor();

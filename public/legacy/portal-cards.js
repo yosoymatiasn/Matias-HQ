@@ -691,6 +691,7 @@ function portalEditor(
   window.hqBridge?.closeMediaLibraryView();
   window.hqBridge?.closeAvatarEditorView();
   window.hqBridge?.closePersonEditorView();
+  window.hqBridge?.closeNycCategoryView();
   if (liveSettings) dialog.dataset.liveCardSettings = 'true';
   else delete dialog.dataset.liveCardSettings;
   document.querySelector('#edit-title').textContent = title;
