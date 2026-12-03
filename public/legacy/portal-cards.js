@@ -609,14 +609,15 @@ ${esc(note)}</textarea></div>`;
     body = renderReadingCard(portalId, card, head);
   } else if (card.type === 'upcoming') {
     const viewKey = JSON.stringify([portalId, placement?.id ?? card.id]);
-    const config = card.upcoming ?? defaultUpcomingSettings(portalId);
-    const sections = renderUpcomingSections(config, {
-      now: context.now,
-      hideFocused: context.hideFocused,
-      currentDailyOnly: context.currentDailyOnly,
-      viewKey,
-    });
-    body = `${context.head ?? head()}${sections || `<p class="empty">Nothing in the next ${config.days} days.</p>`}`;
+    body =
+      (context.fixedUpcoming ? '' : head()) +
+      upcomingBodyMarkup(portalId, card, {
+        now: context.now,
+        hideFocused: Boolean(context.hideFocused),
+        currentDailyOnly: Boolean(context.currentDailyOnly),
+        viewKey,
+        fixed: Boolean(context.fixedUpcoming),
+      });
   } else {
     body = renderGalleryCard(portalId, card, items, head);
   }

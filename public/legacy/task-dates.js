@@ -622,7 +622,7 @@ function taskLists(data) {
   return lists;
 }
 
-function renderUpcomingTaskRows(
+function upcomingTaskEntries(
   taskScopes,
   today,
   days,
@@ -674,7 +674,11 @@ function renderUpcomingTaskRows(
     }),
   );
   upcoming.sort((a, b) => a.date.localeCompare(b.date));
-  return upcoming.map(({ item, list, date }) => {
+  return upcoming;
+}
+function renderUpcomingTaskRows(taskScopes, today, days, options) {
+  const { now } = options;
+  return upcomingTaskEntries(taskScopes, today, days, options).map(({ item, list, date }) => {
     const { type, areaId, cardId, name, href } = list;
     return row(item, false, type, areaId, cardId, { date, today, now, name, href });
   });

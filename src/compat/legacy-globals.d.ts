@@ -17,6 +17,20 @@ import type {
 } from '../domain/cards';
 
 declare global {
+  const DASHBOARD_PORTAL_ID: '#home';
+  function upcomingViewTarget(
+    host: HTMLElement,
+  ): import('../state/upcoming-view').UpcomingViewTarget;
+  function readUpcomingView(
+    target: import('../state/upcoming-view').UpcomingViewTarget,
+  ): import('../state/upcoming-view').UpcomingViewSnapshot | null;
+  function restoreUpcomingView(
+    host: HTMLElement,
+    target: import('../state/upcoming-view').UpcomingViewTarget,
+    open: import('../state/upcoming-view').UpcomingDisclosureState,
+  ): void;
+  function editUpcomingSettings(portalId: string, opener: HTMLElement): void;
+  const upcomingViewSnapshots: Map<string, unknown>;
   function routineCardTarget(host: HTMLElement): import('../state/routine-card').RoutineCardTarget;
   function readRoutineCard(
     target: import('../state/routine-card').RoutineCardTarget,

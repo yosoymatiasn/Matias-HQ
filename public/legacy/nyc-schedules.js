@@ -201,43 +201,52 @@ function renderNycUpcoming(entries) {
   </section>`;
 }
 
-function renderNycUpcomingList(
-  events,
+function nycUpcomingView(
+  event,
   { showEndTime = false, showDate = false, quietCalendar = false } = {},
 ) {
-  return `<ul class="nyc-upcoming-list">
-      ${events
-        .map((event) => {
-          const { date, offset, entry, schedule } = event;
-          const when =
-            offset === 0
-              ? 'Today'
-              : offset === 1
-                ? 'Tomorrow'
-                : (showDate ? nycUpcomingDate : nycShortWeekday).format(date);
-          const time = schedule.time ? nycTimeText(schedule.time) : '';
-          const hours =
-            showEndTime && schedule.endTime ? `${time}–${nycTimeText(schedule.endTime)}` : time;
-          const draft = nycCalendarDraft(event);
-          const calendarLabel = quietCalendar ? '+ Calendar' : 'Add to calendar';
-          const calendarName = quietCalendar ? 'Add to Google Calendar' : calendarLabel;
-          return `<li class="nyc-upcoming-row"${offset === 0 && schedule.endTime ? ` data-nyc-ends="${esc(schedule.endTime)}"` : ''}>
-          <a class="nyc-upcoming-link" href="${esc(schedule.url || entry.url)}" target="_blank" rel="noopener noreferrer">
-            <span class="nyc-upcoming-when">${when}${hours ? ` · ${hours}` : ''}</span>
-            <span class="nyc-upcoming-name">${esc(schedule.label || entry.name)}
-              ${schedule.label && schedule.label !== entry.name ? `<small>${esc(entry.name)}</small>` : ''}
-            </span>
-          </a>
-          ${
-            draft
-              ? `<a class="nyc-calendar-link" href="${esc(draft)}" target="_blank" rel="noopener noreferrer"
-            aria-label="${calendarName} for ${esc(schedule.label || entry.name)}">${calendarLabel}</a>`
-              : ''
-          }
-        </li>`;
-        })
-        .join('')}
-    </ul>`;
+  const { date, offset, entry, schedule } = event;
+  const when =
+    offset === 0
+      ? 'Today'
+      : offset === 1
+        ? 'Tomorrow'
+        : (showDate ? nycUpcomingDate : nycShortWeekday).format(date);
+  const time = schedule.time ? nycTimeText(schedule.time) : '';
+  const hours = showEndTime && schedule.endTime ? `${time}–${nycTimeText(schedule.endTime)}` : time;
+  const calendarLabel = quietCalendar ? '+ Calendar' : 'Add to calendar';
+  const name = schedule.label || entry.name;
+  return {
+    when: when + (hours ? ` · ${hours}` : ''),
+    name,
+    subtitle: schedule.label && schedule.label !== entry.name ? entry.name : '',
+    href: schedule.url || entry.url,
+    ends: offset === 0 && schedule.endTime ? schedule.endTime : undefined,
+    calendar: nycCalendarDraft(event),
+    calendarLabel,
+    calendarName: `${quietCalendar ? 'Add to Google Calendar' : calendarLabel} for ${name}`,
+  };
+}
+function renderNycUpcomingList(events, options = {}) {
+  return `<ul class="nyc-upcoming-list">${events
+    .map((event) => {
+      const view = nycUpcomingView(event, options);
+      return `<li class="nyc-upcoming-row"${view.ends ? ` data-nyc-ends="${esc(view.ends)}"` : ''}>
+      <a class="nyc-upcoming-link" href="${esc(view.href)}" target="_blank" rel="noopener noreferrer">
+        <span class="nyc-upcoming-when">${view.when}</span>
+        <span class="nyc-upcoming-name">${esc(view.name)}
+          ${view.subtitle ? `<small>${esc(view.subtitle)}</small>` : ''}
+        </span>
+      </a>
+      ${
+        view.calendar
+          ? `<a class="nyc-calendar-link" href="${esc(view.calendar)}" target="_blank" rel="noopener noreferrer"
+        aria-label="${esc(view.calendarName)}">${view.calendarLabel}</a>`
+          : ''
+      }
+    </li>`;
+    })
+    .join('')}</ul>`;
 }
 
 function nycScheduleFields(schedule = {}) {

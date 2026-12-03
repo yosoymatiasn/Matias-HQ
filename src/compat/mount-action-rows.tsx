@@ -37,7 +37,9 @@ export function actionRowsRenderer(bridge: HqBridge): LegacyRenderer {
         .forEach((host) => {
           if (
             roots.has(host) ||
-            host.closest('[data-react-focus-panel], [data-react-routine-body]')
+            host.closest(
+              '[data-react-focus-panel], [data-react-routine-body], [data-react-upcoming-body]',
+            )
           )
             return;
           const target = host.dataset.focusRow

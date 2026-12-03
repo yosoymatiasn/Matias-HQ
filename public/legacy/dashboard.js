@@ -1,3 +1,10 @@
+function dashboardUpcomingHead() {
+  return `<div class="panel-head portal-card-head"><h2>Coming up</h2>
+    <button type="button" class="portal-icon-button card-options" id="dashboard-upcoming-settings"
+      data-edit="dashboard-upcoming" aria-label="Coming up filters" aria-haspopup="dialog" title="Coming up filters">⋯</button>
+  </div>`;
+}
+
 function renderDashboardRoundup(now, hideFocused = false) {
   const card = {
     id: 'dashboard:upcoming',
@@ -6,10 +13,6 @@ function renderDashboardRoundup(now, hideFocused = false) {
     items: [],
     upcoming: state.dashboard.upcoming,
   };
-  const head = `<div class="panel-head portal-card-head"><h2>Coming up</h2>
-    <button type="button" class="portal-icon-button card-options" id="dashboard-upcoming-settings"
-      data-edit="dashboard-upcoming" aria-label="Coming up filters" aria-haspopup="dialog" title="Coming up filters">⋯</button>
-  </div>`;
   return portalCardMarkup(
     state.dashboard,
     DASHBOARD_PORTAL_ID,
@@ -17,7 +20,7 @@ function renderDashboardRoundup(now, hideFocused = false) {
     undefined,
     undefined,
     { id: card.id, column: 'left' },
-    { now, hideFocused, head, currentDailyOnly: true },
+    { now, hideFocused, fixedUpcoming: true, currentDailyOnly: true },
   );
 }
 

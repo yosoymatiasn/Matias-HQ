@@ -90,6 +90,10 @@
     routineScheduleRenderer?.unmount();
   }
   window.hqBridge = {
+    getUpcomingViewTarget: upcomingViewTarget,
+    getUpcomingView: readUpcomingView,
+    restoreUpcomingView,
+    openUpcomingFilters: (opener) => editUpcomingSettings(DASHBOARD_PORTAL_ID, opener),
     getRoutineCardTarget: routineCardTarget,
     getRoutineCard: readRoutineCard,
     updateRoutineNote,
@@ -468,6 +472,7 @@
       actionButtonsSnapshots.clear();
       focusPanelSnapshots.clear();
       routineCardSnapshots.clear();
+      upcomingViewSnapshots.clear();
       focusRowSnapshots.clear();
       actionRowSnapshots.clear();
       actionMusicSnapshots.clear();
@@ -497,6 +502,7 @@
         actionButtonsSnapshots.clear();
         focusPanelSnapshots.clear();
         routineCardSnapshots.clear();
+        upcomingViewSnapshots.clear();
         focusRowSnapshots.clear();
         actionRowSnapshots.clear();
         actionMusicSnapshots.clear();

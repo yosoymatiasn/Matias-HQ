@@ -52,7 +52,13 @@ function upcomingTaskScopes(config) {
 
 function renderUpcomingSections(
   config,
-  { now = new Date(), hideFocused = false, currentDailyOnly = false, viewKey = '' } = {},
+  {
+    now = new Date(),
+    hideFocused = false,
+    currentDailyOnly = false,
+    viewKey = '',
+    openSections,
+  } = {},
 ) {
   const today = day(now);
   const sections = [];
@@ -60,7 +66,10 @@ function renderUpcomingSections(
     (view) => view.dataset.upcomingView === viewKey,
   );
   const disclosure = (kind, count, list) => {
-    const open = previous?.querySelector(`[data-roundup-kind="${kind}"]`)?.open ?? kind !== 'nyc';
+    const open =
+      openSections?.[kind] ??
+      previous?.querySelector(`[data-roundup-kind="${kind}"]`)?.open ??
+      kind !== 'nyc';
     return `<section class="roundup-section"><details class="roundup-disclosure" data-roundup-kind="${kind}"${open ? ' open' : ''}>
       <summary><strong>${upcomingKinds[kind]}</strong><small>· ${count}</small></summary>
       ${list}

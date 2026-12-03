@@ -47,6 +47,16 @@ export interface LegacyRenderer {
 
 /** One workspace, immutable projections, explicit feature commands. */
 export interface HqBridge {
+  getUpcomingViewTarget(host: HTMLElement): import('./upcoming-view').UpcomingViewTarget;
+  getUpcomingView(
+    target: import('./upcoming-view').UpcomingViewTarget,
+  ): import('./upcoming-view').UpcomingViewSnapshot | null;
+  restoreUpcomingView(
+    host: HTMLElement,
+    target: import('./upcoming-view').UpcomingViewTarget,
+    open: import('./upcoming-view').UpcomingDisclosureState,
+  ): void;
+  openUpcomingFilters(opener: HTMLElement): void;
   getRoutineCardTarget(host: HTMLElement): import('./routine-card').RoutineCardTarget;
   getRoutineCard(
     target: import('./routine-card').RoutineCardTarget,

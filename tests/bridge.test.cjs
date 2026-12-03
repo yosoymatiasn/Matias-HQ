@@ -1304,3 +1304,48 @@ test('Routine blank-note removal waits for pointer release and ignores detached 
   timers.at(-1)();
   assert.equal(hq.run('collapsed'), 1);
 });
+
+test('Upcoming view snapshots share occurrence selection and freeze only projected data', () => {
+  const hq = openFixture();
+  hq.run(`const upcomingTarget=upcomingViewTarget({dataset:{owner:'sandbox-example',card:'upcoming',
+    upcomingContext:JSON.stringify({now:new Date().toISOString(),viewKey:'test',fixed:false,hideFocused:false,currentDailyOnly:false})}});`);
+  const first = hq.run('readUpcomingView(upcomingTarget)');
+  assert.equal(hq.run('readUpcomingView(upcomingTarget)'), first);
+  assert.ok(Object.isFrozen(first));
+  assert.ok(Object.isFrozen(first.sections[0].rows[0].source));
+  assert.equal(hq.run('Object.isFrozen(state.areas[0].tasks[0])'), false);
+  const selected =
+    hq.run(`upcomingTaskEntries(upcomingTaskScopes(currentUpcomingConfig(upcomingTarget)),
+    day(new Date(upcomingTarget.now)),7,{now:new Date(upcomingTarget.now),routines:false}).map(e=>e.item.id).join(',')`);
+  assert.equal(first.sections[0].rows.map((r) => r.source.itemId).join(','), selected);
+  hq.run("state.restoreId='restored'");
+  assert.equal(hq.run('readUpcomingView(upcomingTarget)'), null);
+});
+test('Upcoming view projections preserve birthdays, NYC presentation and missing-calendar rules', () => {
+  const hq = openFixture();
+  hq.run(`relationshipsArea().people[0].birthday={month:12,day:2};
+    const config=state.areas[0].cards.find(c=>c.id==='upcoming');
+    config.upcoming={kinds:['birthdays','nyc'],days:7,taskScopes:[],nycCategories:[]};
+    state.nyc=[{id:'event',name:'Saved event',url:'https://example.org/',section:'events',note:'',neighborhood:'',tags:'',flags:[],schedules:[{repeat:'daily',since:'2026-12-02',until:'2026-12-02',time:'13:00',endTime:'14:00',label:'Matinee'}]}];
+    const upcomingTarget=upcomingViewTarget({dataset:{owner:'sandbox-example',card:'upcoming',upcomingContext:JSON.stringify({now:'2026-12-02T17:00:00Z',viewKey:'test',fixed:false})}});
+  `);
+  const data = hq.run('readUpcomingView(upcomingTarget)');
+  assert.equal(data.sections[0].kind, 'birthdays');
+  assert.equal(data.sections[0].rows[0].label, 'Today');
+  const event = data.sections[1].rows[0];
+  assert.ok(Object.isFrozen(event));
+  assert.equal(event.name, 'Matinee');
+  assert.equal(event.ends, '14:00');
+  assert.equal(
+    new URL(event.calendar).searchParams.get('dates'),
+    '20261202T180000Z/20261202T190000Z',
+  );
+  assert.equal(
+    hq.run(
+      `nycUpcomingView({date:new Date('2026-03-08T00:00:00Z'),offset:0,entry:state.nyc[0],schedule:{time:'02:30'}}).calendar`,
+    ),
+    undefined,
+  );
+  hq.run("state.areas[0].cards=state.areas[0].cards.filter(c=>c.id!=='upcoming')");
+  assert.equal(hq.run('readUpcomingView(upcomingTarget)'), null);
+});

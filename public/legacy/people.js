@@ -137,13 +137,17 @@ function nextBirthday(birthday, today) {
   return date < today ? inYear(year + 1) : date;
 }
 
-function renderUpcomingBirthdays(today, days) {
+function upcomingBirthdayEntries(today, days) {
   const end = localDateOffset(today, days);
   const birthdays = (relationshipsArea()?.people ?? [])
     .filter((person) => person.birthday)
     .map((person) => ({ person, date: nextBirthday(person.birthday, today) }))
     .filter((item) => item.date >= today && item.date <= end)
     .sort((a, b) => a.date.localeCompare(b.date) || a.person.name.localeCompare(b.person.name));
+  return birthdays;
+}
+function renderUpcomingBirthdays(today, days) {
+  const birthdays = upcomingBirthdayEntries(today, days);
   if (!birthdays.length) return '';
   return `<ul class="birthday-list">${birthdays
     .map(
