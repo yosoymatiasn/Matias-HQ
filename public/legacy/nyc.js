@@ -712,7 +712,7 @@ function editNycCategory(id, opener) {
         return commitNycCategory({
           name: fields.name.value,
           layout: fields.linkLayout?.value,
-          icon: fields.linkIcon.value,
+          icon: fields.linkIcon?.value,
           mediaId: fields.linkMedia?.value,
         });
       },
@@ -794,6 +794,7 @@ function storeNycLink(next) {
 }
 
 function editNyc(id, categoryId) {
+  if (window.hqBridge?.tryNycEditor(id, categoryId)) return;
   const entry = nycEntries().find((item) => item.id === id);
   if (id && !entry) return;
   const section = entry?.section ?? categoryId ?? nycUnsorted.id;
@@ -832,41 +833,28 @@ function editNyc(id, categoryId) {
     ${linkVisualFields(entry?.visual, true)}
   `,
     (fields) => {
-      const items = nycEntries();
-      const current = entry && items.find((item) => item.id === entry.id);
-      const destination = fields.section.value;
-      if (
-        (entry && !current) ||
-        (destination !== nycUnsorted.id &&
-          !state.nycCategories.some((item) => item.id === destination))
-      )
-        return false;
-      const url = nycURL(fields.url.value);
-      if (!url) {
-        fields.url.setCustomValidity('Enter a valid web address.');
-        fields.url.reportValidity();
-        return false;
-      }
-      const { schedules, error } = readNycSchedules(editor);
-      editor.querySelector('[data-schedule-error]').textContent = error ?? '';
-      if (error) {
-        editor.querySelector('details:has([data-schedule-rules])').open = true;
-        return false;
-      }
-      const next = {
-        ...current,
-        id: entry?.id ?? uid(),
-        schedules,
-        visual: readLinkVisual(fields, current?.visual),
-        url: url.href,
-        name: fields.title.value.trim() || url.hostname.replace(/^www\./, ''),
-        section: destination,
-        note: fields.note.value.trim(),
-        neighborhood: fields.neighborhood.value.trim(),
-        tags: fields.tags.value.trim(),
+      const result = commitNycLink(id, {
+        url: fields.url.value,
+        name: fields.title.value,
+        section: fields.section.value,
+        note: fields.note.value,
+        neighborhood: fields.neighborhood.value,
+        tags: fields.tags.value,
         flags: Object.keys(nycFlagLabels).filter((flag) => fields[flag].checked),
-      };
-      storeNycLink(next);
+        schedules: readNycScheduleDrafts(editor),
+        icon: fields.linkIcon?.value,
+        mediaId: fields.linkMedia?.value,
+        hideFavicon: fields.hideLinkFavicon?.checked,
+      });
+      if (!result.ok && result.field === 'url') {
+        fields.url.setCustomValidity(result.error);
+        fields.url.reportValidity();
+      }
+      if (result.ok || result.field === 'schedule')
+        editor.querySelector('[data-schedule-error]').textContent = result.ok ? '' : result.error;
+      if (!result.ok && result.field === 'schedule')
+        editor.querySelector('details:has([data-schedule-rules])').open = true;
+      return result.ok;
     },
     entry ? 'Save changes' : 'Save link',
     {
@@ -880,9 +868,6 @@ function editNyc(id, categoryId) {
   linkInput.addEventListener('input', () => linkInput.setCustomValidity(''));
 
   dialog.querySelector('#archive-nyc')?.addEventListener('click', (event) => {
-    dialog.close();
-    if (archiveNycLink(entry.id) && event.detail === 0) {
-      document.querySelector('#toast-undo').focus({ preventScroll: true });
-    }
+    archiveNycFromEditor(entry.id, event.detail === 0);
   });
 }

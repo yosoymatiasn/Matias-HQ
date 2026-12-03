@@ -47,6 +47,9 @@ export interface LegacyRenderer {
 
 /** One workspace, immutable projections, explicit feature commands. */
 export interface HqBridge {
+  tryNycEditor(id?: string, categoryId?: string): boolean;
+  closeNycEditorView(): void;
+  attachNycEditorRenderer(renderer: import('./nyc-editor').NycEditorRenderer): () => void;
   tryNycCategory(id?: string, opener?: HTMLElement): boolean;
   closeNycCategoryView(): void;
   attachNycCategoryRenderer(renderer: import('./nyc-category').NycCategoryRenderer): () => void;

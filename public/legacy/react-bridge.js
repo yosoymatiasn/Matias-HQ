@@ -127,6 +127,15 @@
     galleryDialogSession = undefined;
     galleryDialogRenderer?.unmount();
   }
+  /** @type {import('../../src/state/nyc-editor').NycEditorRenderer | undefined} */
+  let nycEditorRenderer;
+  /** @type {import('../../src/state/nyc-editor').NycEditorSession | undefined} */
+  let nycEditorSession;
+  function closeNycEditorView() {
+    nycEditorSession?.invalidate();
+    nycEditorSession = undefined;
+    nycEditorRenderer?.unmount();
+  }
   /** @type {import('../../src/state/link-editor').LinkEditorRenderer | undefined} */
   let linkEditorRenderer;
   /** @type {import('../../src/state/link-editor').LinkEditorSession | undefined} */
@@ -391,6 +400,23 @@
         galleryDialogSession?.close();
         closeGalleryDialogView();
         galleryDialogRenderer = undefined;
+      };
+    },
+    tryNycEditor(id, categoryId) {
+      if (!nycEditorRenderer) return false;
+      nycEditorSession = createNycEditorSession(id, categoryId, nycEditorRenderer);
+      return Boolean(nycEditorSession);
+    },
+    closeNycEditorView,
+    attachNycEditorRenderer(next) {
+      nycEditorSession?.close();
+      closeNycEditorView();
+      nycEditorRenderer = next;
+      return () => {
+        if (nycEditorRenderer !== next) return;
+        nycEditorSession?.close();
+        closeNycEditorView();
+        nycEditorRenderer = undefined;
       };
     },
     tryLinkEditor(source, id) {

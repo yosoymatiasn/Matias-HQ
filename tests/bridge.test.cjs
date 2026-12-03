@@ -2693,3 +2693,106 @@ test('NYC category removal rejects duplicate and stale confirmations in React an
   hq.run("editNycCategory('learn');acceptNative(true)");
   assert.equal(await pending, false);
 });
+
+function openNycEditorFixture(id = 'show') {
+  const hq = openNycViewFixture();
+  hq.run(
+    'let nycSession;const disposeNycEditor=window.hqBridge.attachNycEditorRenderer({mount(hosts,next){nycSession=next;return()=>next.commit(window.nycDraft).ok},unmount(){}})',
+  );
+  hq.run(
+    `editNyc(${JSON.stringify(id)},'live');window.nycDraft=JSON.parse(JSON.stringify(nycSession.opening.initial))`,
+  );
+  return hq;
+}
+test('NYC link opening copies schedules, categories and flags without freezing the workspace', () => {
+  const hq = openNycEditorFixture();
+  assert.ok(hq.run('Object.isFrozen(nycSession.opening.initial.schedules[0])'));
+  assert.ok(hq.run('Object.isFrozen(nycSession.opening.initial.flags)'));
+  assert.equal(hq.run('Object.isFrozen(state.nyc[0].schedules[0])'), false);
+  hq.run("state.nycCategories[0].name='Changed';state.nyc[0].name='Later'");
+  assert.equal(hq.run('nycSession.opening.initial.name'), 'Show <one> & more');
+  assert.equal(hq.run('nycSession.opening.categories[1].label'), 'Live <arts>');
+});
+test('NYC commit validates before writes and preserves current favorites and unrelated entry fields', () => {
+  const hq = openNycEditorFixture();
+  const before = JSON.stringify(hq.state());
+  hq.run("window.nycDraft.url='javascript:alert(1)'");
+  assert.equal(hq.run('nycSession.commit(window.nycDraft).field'), 'url');
+  assert.equal(JSON.stringify(hq.state()), before);
+  hq.run("window.nycDraft.url='example.org';window.nycDraft.schedules=[{repeat:'weekly',days:[]}]");
+  assert.equal(
+    hq.run('nycSession.commit(window.nycDraft).error'),
+    'Choose at least one day for each schedule.',
+  );
+  assert.equal(JSON.stringify(hq.state()), before);
+  hq.run(
+    "window.nycDraft.schedules=[];state.nyc[0].starred=false;state.nyc[0].extra='Keep';window.nycDraft.name=' Edited '",
+  );
+  assert.equal(hq.run('nycSession.commit(window.nycDraft).ok'), true);
+  assert.equal(hq.state().nyc[0].name, 'Edited');
+  assert.equal(hq.state().nyc[0].starred, false);
+  assert.equal(hq.state().nyc[0].extra, 'Keep');
+  assert.equal(hq.run('nycSession.commit(window.nycDraft).ok'), false);
+});
+test('NYC creation retains URL fallback names, copied schedules, filter clearing and destination expansion', () => {
+  const hq = openNycEditorFixture();
+  hq.run(
+    "editNyc(undefined,'live');nycFilters.add('free');state.nycCategories[0].collapsed=true;window.nycDraft={...nycSession.opening.initial,url:' www.example.org/visit ',name:' ',note:' Note ',schedules:[{repeat:'monthly',monthDay:'last',url:'example.org/event',label:' Event '}],icon:' N ',flags:[]}",
+  );
+  assert.equal(hq.run('nycSession.commit(window.nycDraft).ok'), true);
+  const entry = hq.state().nyc.at(-1);
+  assert.equal(entry.name, 'example.org');
+  assert.equal(entry.note, 'Note');
+  assert.equal(entry.schedules[0].url, 'https://example.org/event');
+  assert.equal(entry.schedules[0].label, 'Event');
+  assert.equal(hq.run('nycFilters.size'), 0);
+  assert.equal(hq.state().nycCategories[0].collapsed, false);
+  hq.run("window.nycDraft.schedules[0].label='Mutated'");
+  assert.equal(hq.state().nyc.at(-1).schedules[0].label, 'Event');
+});
+test('NYC link sessions reject restored/replaced/closed/deleted sources and destinations', () => {
+  for (const invalidate of [
+    "state.restoreId='new'",
+    'dialog.close()',
+    'editNyc()',
+    'state.nyc=[]',
+    'state.nycCategories=[]',
+    'disposeNycEditor()',
+  ]) {
+    const hq = openNycEditorFixture();
+    hq.run('const oldNycSession=nycSession');
+    hq.run(invalidate);
+    const before = JSON.stringify(hq.state());
+    assert.equal(hq.run('oldNycSession.commit(window.nycDraft).ok'), false);
+    assert.equal(JSON.stringify(hq.state()), before);
+  }
+});
+test('NYC schedules share exact validation messages and resolve current media at commit', () => {
+  const hq = openNycEditorFixture();
+  for (const [schedule, error] of [
+    [{ repeat: 'daily', url: 'javascript:1' }, 'Enter a valid event link.'],
+    [
+      { repeat: 'daily', time: '20:00', endTime: '19:00' },
+      'Check the schedule. End times and dates must follow their start.',
+    ],
+    [
+      { repeat: 'daily', since: '2026-12-05', until: '2026-12-02' },
+      'Check the schedule. End times and dates must follow their start.',
+    ],
+  ])
+    assert.equal(hq.run(`normalizeNycSchedules([${JSON.stringify(schedule)}]).error`), error);
+  hq.run(
+    "state.media=[];window.nycDraft.mediaId='missing';window.nycDraft.icon='';window.nycDraft.hideFavicon=true",
+  );
+  assert.equal(hq.run('nycSession.commit(window.nycDraft).ok'), true);
+  assert.deepEqual(hq.state().nyc[0].visual, { hideFavicon: true });
+});
+test('NYC editor archive and Undo retain source identity and reject stale repeated archive commands', () => {
+  const hq = openNycEditorFixture();
+  assert.equal(hq.run('nycSession.archive(true)'), true);
+  assert.equal(hq.run('nycSession.archive(true)'), false);
+  assert.equal(hq.run("state.nyc.some(e=>e.id==='show')"), false);
+  hq.run("state.nycArchive.find(e=>e.id==='show').section='unsorted'");
+  hq.select('#toast-undo').onclick();
+  assert.equal(hq.run("state.nyc.find(e=>e.id==='show').section"), 'unsorted');
+});

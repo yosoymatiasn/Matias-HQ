@@ -17,6 +17,11 @@ import type {
 } from '../domain/cards';
 
 declare global {
+  function createNycEditorSession(
+    id: string | undefined,
+    categoryId: string | undefined,
+    renderer: import('../state/nyc-editor').NycEditorRenderer,
+  ): import('../state/nyc-editor').NycEditorSession | undefined;
   function createNycCategorySession(
     id: string | undefined,
     opener: HTMLElement | undefined,

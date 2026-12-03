@@ -274,16 +274,31 @@ function nycScheduleFields(schedule = {}) {
   </fieldset>`;
 }
 
-function readNycSchedules(editor) {
-  const schedules = [];
-  for (const rule of editor.querySelectorAll('.nyc-schedule-rule')) {
-    const value = (key) => rule.querySelector(`[name="schedule-${key}"]`).value.trim() || undefined;
-    const rawUrl = value('url');
-    const schedule = {
+function readNycScheduleDrafts(editor) {
+  return [...editor.querySelectorAll('.nyc-schedule-rule')].map((rule) => {
+    const value = (key) => rule.querySelector(`[name="schedule-${key}"]`).value;
+    return {
       ...readRecurrenceFields(rule.elements),
       label: value('label'),
       time: value('time'),
       endTime: value('end-time'),
+      url: value('url'),
+    };
+  });
+}
+function readNycSchedules(editor) {
+  return normalizeNycSchedules(readNycScheduleDrafts(editor));
+}
+function normalizeNycSchedules(drafts) {
+  const schedules = [];
+  for (const draft of drafts) {
+    const rawUrl = draft.url?.trim();
+    const schedule = {
+      ...draft,
+      ...(draft.days ? { days: [...draft.days] } : {}),
+      label: draft.label?.trim() || undefined,
+      time: draft.time?.trim() || undefined,
+      endTime: draft.endTime?.trim() || undefined,
       url: rawUrl ? nycURL(rawUrl)?.href : undefined,
     };
     if (rawUrl && !schedule.url) return { error: 'Enter a valid event link.' };

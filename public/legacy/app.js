@@ -944,6 +944,7 @@ dialog.addEventListener('close', () => {
     window.hqBridge?.closeFocusDialogView();
     window.hqBridge?.closeCardCreationView();
     window.hqBridge?.closeLinkEditorView();
+    window.hqBridge?.closeNycEditorView();
     window.hqBridge?.closeReadingDialogView();
     window.hqBridge?.closeGalleryDialogView();
     window.hqBridge?.closeMediaLibraryView();
