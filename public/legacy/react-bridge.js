@@ -127,6 +127,20 @@
     galleryDialogSession = undefined;
     galleryDialogRenderer?.unmount();
   }
+  /** @type {import('../../src/state/weather-locations').WeatherLocationsRenderer | undefined} */
+  let weatherLocationsRenderer;
+  /** @type {import('../../src/state/weather-locations').WeatherLocationsSession | undefined} */
+  let weatherLocationsSession;
+  function closeWeatherLocationsView() {
+    weatherLocationsSession?.invalidate();
+    weatherLocationsSession = undefined;
+    weatherLocationsRenderer?.unmount();
+  }
+  /** @type {import('../../src/state/weather-forecast').WeatherForecastRenderer | undefined} */
+  let weatherForecastRenderer;
+  function closeWeatherForecastView() {
+    weatherForecastRenderer?.unmount();
+  }
   /** @type {import('../../src/state/search').SearchRenderer | undefined} */
   let searchRenderer;
   /** @type {import('../../src/state/search').SearchSession | undefined} */
@@ -409,6 +423,49 @@
         galleryDialogSession?.close();
         closeGalleryDialogView();
         galleryDialogRenderer = undefined;
+      };
+    },
+    tryWeatherLocations() {
+      if (!weatherLocationsRenderer) return false;
+      closeWeatherLocationsView();
+      weatherLocationsSession = createWeatherLocationsSession(weatherLocationsRenderer);
+      return true;
+    },
+    refreshWeatherLocations() {
+      return weatherLocationsSession?.refresh() ?? false;
+    },
+    tryMoveWeatherLocation(source, target) {
+      if (!weatherLocationsSession) return false;
+      weatherLocationsSession.move(source, target);
+      return true;
+    },
+    closeWeatherLocationsView,
+    attachWeatherLocationsRenderer(next) {
+      weatherLocationDialog.close();
+      closeWeatherLocationsView();
+      weatherLocationsRenderer = next;
+      return () => {
+        if (weatherLocationsRenderer !== next) return;
+        weatherLocationDialog.close();
+        closeWeatherLocationsView();
+        weatherLocationsRenderer = undefined;
+      };
+    },
+    tryWeatherForecast(view) {
+      if (!weatherForecastRenderer) return false;
+      weatherForecastRenderer.render(weatherForecastDialog, view);
+      return true;
+    },
+    closeWeatherForecastView,
+    attachWeatherForecastRenderer(next) {
+      weatherForecastDialog.close();
+      closeWeatherForecastView();
+      weatherForecastRenderer = next;
+      return () => {
+        if (weatherForecastRenderer !== next) return;
+        weatherForecastDialog.close();
+        closeWeatherForecastView();
+        weatherForecastRenderer = undefined;
       };
     },
     trySearch(current) {

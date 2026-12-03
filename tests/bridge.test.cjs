@@ -2852,3 +2852,67 @@ test('Search commands reject invalid indices and sessions after close, restore, 
     assert.equal(hq.run('openedSearch'), 0);
   }
 });
+
+function openWeatherFixture() {
+  const { weatherFixture } = require('./helpers/weather.cjs');
+  const hq = openHq(new Map([[stateKey, JSON.stringify(weatherFixture())]]), '#home', undefined, {
+    navigator: { onLine: false },
+    URLSearchParams,
+  });
+  hq.run(
+    `weatherLocationForm.reset=()=>{};let locationsSession,locationsView;const disposeLocations=window.hqBridge.attachWeatherLocationsRenderer({render(host,session,view){locationsSession=session;locationsView=view},unmount(){}});window.hqBridge.tryWeatherLocations();weatherLocationDialog.showModal();`,
+  );
+  return hq;
+}
+test('Weather display projections are immutable scalar copies and retain missing-value and date rules', () => {
+  const hq = openWeatherFixture();
+  const { forecastFixture } = require('./helpers/weather.cjs');
+  hq.run(
+    `const forecastRaw=${JSON.stringify(forecastFixture())};forecastRaw.hourly.time[2]='invalid';const forecastParsed=parseDashboardForecast(forecastRaw,0);const forecastView=weatherForecastDisplay(forecastParsed)`,
+  );
+  assert.equal(hq.run('forecastView.hours.length'), 5);
+  assert.equal(hq.run('forecastView.hours.at(-1).precipitation'), '—');
+  assert.equal(hq.run('forecastView.days[0].label'), 'Tomorrow');
+  assert.ok(hq.run('Object.isFrozen(forecastView.hours[0])'));
+  assert.ok(hq.run('Object.isFrozen(locationsView.saved[0])'));
+  assert.equal(hq.run('Object.isFrozen(state.preferences.savedWeatherLocations[0])'), false);
+  hq.run(
+    "forecastRaw.hourly.temperature_2m[1]=999;state.preferences.savedWeatherLocations[0].name='Changed'",
+  );
+  assert.equal(hq.run('forecastView.hours[0].temperature'), '45°');
+  assert.equal(hq.run('locationsView.saved[0].name'), 'New York <home>');
+});
+test('Weather commands copy new places, reject duplicates and resolve current saved places for removal/reorder', () => {
+  const hq = openWeatherFixture();
+  hq.run(
+    "const candidate={name:'Madrid',latitude:40.4,longitude:-3.7,timeZone:'Europe/Madrid'};weatherLocationMatches=[candidate]",
+  );
+  assert.equal(hq.run('locationsSession.save(0)'), true);
+  hq.run("candidate.name='Mutated';weatherLocationMatches=[{...candidate,name:'Madrid'}]");
+  assert.equal(hq.run('locationsSession.save(0)'), false);
+  assert.equal(hq.state().preferences.savedWeatherLocations[1].name, 'Madrid');
+  hq.run(
+    'locationsSession.move(weatherPlaceKey(candidate),weatherPlaceKey(savedWeatherLocations()[0]))',
+  );
+  assert.equal(hq.state().preferences.savedWeatherLocations[0].name, 'Madrid');
+  hq.run('locationsSession.remove(weatherPlaceKey(candidate))');
+  assert.equal(hq.state().preferences.savedWeatherLocations.length, 1);
+});
+test('Weather sessions reject commands after restore, close, replacement and disposal', () => {
+  for (const invalidation of [
+    "state.restoreId='new'",
+    'weatherLocationDialog.close()',
+    'disposeLocations()',
+    'window.hqBridge.tryWeatherLocations()',
+  ]) {
+    const hq = openWeatherFixture();
+    hq.run(
+      "const previousLocations=locationsSession;weatherLocationMatches=[{name:'Madrid',latitude:40.4,longitude:-3.7,timeZone:'Europe/Madrid'}]",
+    );
+    hq.run(invalidation);
+    const before = JSON.stringify(hq.state());
+    assert.equal(hq.run('previousLocations.save(0)'), false);
+    hq.run('previousLocations.remove(weatherPlaceKey(savedWeatherLocations()[0]))');
+    assert.equal(JSON.stringify(hq.state()), before);
+  }
+});

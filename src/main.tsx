@@ -1,3 +1,5 @@
+import { mountWeatherLocations } from './compat/mount-weather-locations';
+import { mountWeatherForecast } from './compat/mount-weather-forecast';
 import { mountSearch } from './compat/mount-search';
 import { mountNycEditor } from './compat/mount-nyc-editor';
 import { mountNycCategory } from './compat/mount-nyc-category';
@@ -25,6 +27,8 @@ const legacyOnly = new URLSearchParams(window.location.search).get('hq-legacy') 
 if (!legacyOnly) {
   const disposeNycCategory = mountNycCategory(window.hqBridge);
   const disposeNycEditor = mountNycEditor(window.hqBridge);
+  const disposeWeatherLocations = mountWeatherLocations(window.hqBridge);
+  const disposeWeatherForecast = mountWeatherForecast(window.hqBridge);
   const disposeSearch = mountSearch(window.hqBridge);
   const disposeNycViews = mountNycViews(window.hqBridge);
   const disposePersonEditor = mountPersonEditor(window.hqBridge);
@@ -48,6 +52,8 @@ if (!legacyOnly) {
     disposeNycCategory();
     disposeNycEditor();
     disposeSearch();
+    disposeWeatherForecast();
+    disposeWeatherLocations();
     disposeNycViews();
     disposePersonEditor();
     disposeAvatarEditor();

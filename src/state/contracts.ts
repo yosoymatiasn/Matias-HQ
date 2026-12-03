@@ -47,6 +47,18 @@ export interface LegacyRenderer {
 
 /** One workspace, immutable projections, explicit feature commands. */
 export interface HqBridge {
+  tryWeatherLocations(): boolean;
+  refreshWeatherLocations(): boolean;
+  tryMoveWeatherLocation(source: string, target: string): boolean;
+  closeWeatherLocationsView(): void;
+  attachWeatherLocationsRenderer(
+    renderer: import('./weather-locations').WeatherLocationsRenderer,
+  ): () => void;
+  tryWeatherForecast(view: import('./weather-forecast').WeatherForecastView): boolean;
+  closeWeatherForecastView(): void;
+  attachWeatherForecastRenderer(
+    renderer: import('./weather-forecast').WeatherForecastRenderer,
+  ): () => void;
   trySearch(current?: { id: string; name: string }): boolean;
   closeSearchView(): void;
   attachSearchRenderer(renderer: import('./search').SearchRenderer): () => void;

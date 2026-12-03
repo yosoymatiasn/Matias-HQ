@@ -100,7 +100,10 @@ test('Search expands NYC destinations, clears incompatible filters and persists 
   await input(page).press('Enter');
   await expect(page.locator('[data-nyc-category=live] [data-reorder-item=walk]')).toBeFocused();
   expect(await page.evaluate('nycFilters.size')).toBe(0);
-  const after = await page.evaluate("JSON.parse(localStorage.getItem('personal-hq-v1'))");
+  const after = await page.evaluate<{ nycCategories: { collapsed: boolean }[]; nyc: unknown[] }>(
+    () => JSON.parse(localStorage.getItem('personal-hq-v1')!),
+  );
+
   expect(after.nycCategories[0].collapsed).toBe(false);
   expect(after.nyc).toEqual(JSON.parse(before as string).nyc);
   await page.reload();
@@ -110,7 +113,9 @@ test('Search opens reading documents and People through the existing navigation'
   page,
 }) => {
   await page.goto('/#sandbox-example');
-  const reading = await page.evaluate("collectHqSearchResults().find(e=>e.type==='Reading')");
+  const reading = await page.evaluate<{ title: string }>(
+    "collectHqSearchResults().find(e=>e.type==='Reading')",
+  );
   await open(page);
   await input(page).fill(reading.title);
   await results(page)

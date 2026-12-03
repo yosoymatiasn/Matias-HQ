@@ -17,6 +17,11 @@ import type {
 } from '../domain/cards';
 
 declare global {
+  const weatherLocationDialog: HTMLDialogElement;
+  function createWeatherLocationsSession(
+    renderer: import('../state/weather-locations').WeatherLocationsRenderer,
+  ): import('../state/weather-locations').WeatherLocationsSession;
+  const weatherForecastDialog: HTMLDialogElement;
   function createSearchSession(
     current: { id: string; name: string } | undefined,
     renderer: import('../state/search').SearchRenderer,

@@ -26,6 +26,7 @@ const weatherRegionNames =
     : undefined;
 let weatherLocationSearch;
 let weatherLocationMatches = [];
+let weatherLocationMessage = '';
 let openWeatherForecastPlace;
 
 function validWeatherLocation(place) {
@@ -231,67 +232,79 @@ function weatherPercent(value) {
   return Number.isFinite(value) ? `${Math.round(value)}%` : '—';
 }
 
-function renderWeatherForecast(forecast) {
+// Shared display projection: the network cache remains private to the weather service.
+function weatherForecastDisplay(forecast) {
   const { hourly, daily } = forecast;
-  const hours = (hourly?.time ?? [])
-    .map((time, index) => {
-      if (
-        index === 0 ||
-        typeof time !== 'string' ||
-        !/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):00$/.test(time)
-      )
-        return '';
-      const hour = Number(time.slice(11, 13));
-      const condition = weatherCondition(hourly.weather_code?.[index]);
-      return `<li>
-      <time datetime="${time}">${hour % 12 || 12} ${hour < 12 ? 'AM' : 'PM'}</time>
-      ${condition ? `<span class="weather-hour-symbol" role="img" aria-label="${esc(condition)}">${weatherSymbols[condition]}</span>` : ''}
-      <strong>${weatherDegrees(hourly.temperature_2m?.[index])}</strong>
-      <span class="weather-hour-precip">${weatherPercent(hourly.precipitation_probability?.[index])}</span>
-    </li>`;
-    })
-    .filter(Boolean)
+  const hours = (hourly?.time ?? []).flatMap((time, index) => {
+    if (
+      index === 0 ||
+      typeof time !== 'string' ||
+      !/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):00$/.test(time)
+    )
+      return [];
+    const hour = Number(time.slice(11, 13)),
+      condition = weatherCondition(hourly.weather_code?.[index]);
+    return [
+      Object.freeze({
+        time,
+        label: `${hour % 12 || 12} ${hour < 12 ? 'AM' : 'PM'}`,
+        condition,
+        symbol: weatherSymbols[condition] ?? '',
+        temperature: weatherDegrees(hourly.temperature_2m?.[index]),
+        precipitation: weatherPercent(hourly.precipitation_probability?.[index]),
+      }),
+    ];
+  });
+  const days = daily.time.flatMap((date, index) => {
+    if (index === 0 || !nycValidDate(date)) return [];
+    const label =
+      index === 1
+        ? 'Tomorrow'
+        : new Date(`${date}T12:00:00Z`).toLocaleDateString('en-US', {
+            weekday: 'long',
+            timeZone: 'UTC',
+          });
+    return [
+      Object.freeze({
+        date,
+        label,
+        condition: weatherCondition(daily.weather_code?.[index]) || '—',
+        high: weatherDegrees(daily.temperature_2m_max?.[index]),
+        low: weatherDegrees(daily.temperature_2m_min?.[index]),
+        precipitation: weatherPercent(daily.precipitation_probability_max?.[index]),
+      }),
+    ];
+  });
+  return Object.freeze({
+    symbol: forecast.symbol,
+    temperature: forecast.temperature,
+    condition: forecast.condition,
+    feelsLike: Number.isFinite(forecast.feelsLike) ? weatherDegrees(forecast.feelsLike) : null,
+    high: weatherDegrees(daily.temperature_2m_max[0]),
+    low: weatherDegrees(daily.temperature_2m_min[0]),
+    hours: Object.freeze(hours),
+    days: Object.freeze(days),
+  });
+}
+function renderWeatherForecast(forecast) {
+  const f = weatherForecastDisplay(forecast);
+  const hours = f.hours
+    .map(
+      (h) => `<li><time datetime="${h.time}">${h.label}</time>
+    ${h.condition ? `<span class="weather-hour-symbol" role="img" aria-label="${esc(h.condition)}">${h.symbol}</span>` : ''}
+    <strong>${h.temperature}</strong><span class="weather-hour-precip">${h.precipitation}</span></li>`,
+    )
     .join('');
-  const days = daily.time
-    .map((date, index) => {
-      if (index === 0 || !nycValidDate(date)) return '';
-      const label =
-        index === 1
-          ? 'Tomorrow'
-          : new Date(`${date}T12:00:00Z`).toLocaleDateString('en-US', {
-              weekday: 'long',
-              timeZone: 'UTC',
-            });
-      return `<tr><th scope="row">${label}</th><td>${esc(weatherCondition(daily.weather_code?.[index])) || '—'}</td>
-      <td>${weatherDegrees(daily.temperature_2m_max?.[index])} / ${weatherDegrees(daily.temperature_2m_min?.[index])}</td>
-      <td>${weatherPercent(daily.precipitation_probability_max?.[index])}</td></tr>`;
-    })
+  const days = f.days
+    .map(
+      (d) =>
+        `<tr><th scope="row">${d.label}</th><td>${esc(d.condition)}</td><td>${d.high} / ${d.low}</td><td>${d.precipitation}</td></tr>`,
+    )
     .join('');
-  return `<div class="weather-forecast-current">
-    <span class="weather-forecast-symbol" aria-hidden="true">${forecast.symbol}</span>
-    <strong>${esc(forecast.temperature)}</strong>
-    <div class="weather-current-conditions">
-      <span>${esc(forecast.condition)}</span>
-      ${Number.isFinite(forecast.feelsLike) ? `<small>Feels like ${weatherDegrees(forecast.feelsLike)}</small>` : ''}
-      <small>Today · H ${weatherDegrees(daily.temperature_2m_max[0])} / L ${weatherDegrees(daily.temperature_2m_min[0])}</small>
-    </div>
-  </div>
-  ${
-    hours
-      ? `<section class="weather-forecast-section" aria-labelledby="weather-hours-title">
-    <h3 id="weather-hours-title">Next six hours</h3>
-    <p>Local time · Chance of precipitation</p>
-    <ul class="weather-hour-list">${hours}</ul>
-  </section>`
-      : ''
-  }
-  <section class="weather-forecast-section" aria-labelledby="weather-days-title">
-    <h3 id="weather-days-title">Next three days</h3>
-    <table class="weather-day-table" aria-labelledby="weather-days-title">
-      <thead><tr><th scope="col">Day</th><th scope="col">Conditions</th><th scope="col">High / low</th><th scope="col" title="Highest hourly chance of precipitation">Peak precip.</th></tr></thead>
-      <tbody>${days}</tbody>
-    </table>
-  </section>`;
+  return `<div class="weather-forecast-current"><span class="weather-forecast-symbol" aria-hidden="true">${f.symbol}</span><strong>${esc(f.temperature)}</strong>
+    <div class="weather-current-conditions"><span>${esc(f.condition)}</span>${f.feelsLike !== null ? `<small>Feels like ${f.feelsLike}</small>` : ''}<small>Today · H ${f.high} / L ${f.low}</small></div></div>
+    ${hours ? `<section class="weather-forecast-section" aria-labelledby="weather-hours-title"><h3 id="weather-hours-title">Next six hours</h3><p>Local time · Chance of precipitation</p><ul class="weather-hour-list">${hours}</ul></section>` : ''}
+    <section class="weather-forecast-section" aria-labelledby="weather-days-title"><h3 id="weather-days-title">Next three days</h3><table class="weather-day-table" aria-labelledby="weather-days-title"><thead><tr><th scope="col">Day</th><th scope="col">Conditions</th><th scope="col">High / low</th><th scope="col" title="Highest hourly chance of precipitation">Peak precip.</th></tr></thead><tbody>${days}</tbody></table></section>`;
 }
 
 function nwsForecastLink(place) {
@@ -323,23 +336,34 @@ function nwsForecastLink(place) {
 async function openWeatherForecast(place = currentWeatherLocation()) {
   if (!place || weatherForecastDialog.open) return;
   openWeatherForecastPlace = place;
-  weatherForecastTitle.textContent = `${place.name} forecast`;
-  weatherDetailedForecast.hidden = true;
-  const detailedLink = weatherDetailedForecast.querySelector('a');
-  detailedLink.removeAttribute('href');
+  let detailedUrl = '',
+    fallbackStatus = '';
   const pending = requestWeatherForecast(place);
-  const show = (fallback) => {
+  const show = (fallback = fallbackStatus) => {
+    fallbackStatus = fallback;
     const forecast = cachedWeatherForecast(place, new Date());
-    weatherForecastStatus.textContent = forecast ? '' : fallback;
+    const view = Object.freeze({
+      title: `${place.name} forecast`,
+      status: forecast ? '' : fallback,
+      detailedUrl,
+      forecast: forecast ? weatherForecastDisplay(forecast) : null,
+    });
+    if (window.hqBridge?.tryWeatherForecast(view)) return;
+    weatherForecastTitle.textContent = view.title;
+    weatherForecastStatus.textContent = view.status;
     weatherForecastContent.innerHTML = forecast ? renderWeatherForecast(forecast) : '';
+    weatherDetailedForecast.hidden = !detailedUrl;
+    const link = weatherDetailedForecast.querySelector('a');
+    if (detailedUrl) link.href = detailedUrl;
+    else link.removeAttribute('href');
   };
   show(pending ? 'Loading forecast…' : 'Forecast unavailable right now.');
   weatherForecastDialog.showModal();
   if (navigator.onLine !== false) {
     void nwsForecastLink(place).then((link) => {
       if (!link || !weatherForecastDialog.open || openWeatherForecastPlace !== place) return;
-      detailedLink.href = link;
-      weatherDetailedForecast.hidden = false;
+      detailedUrl = link;
+      show();
     });
   }
   if (pending) {
@@ -352,6 +376,7 @@ async function openWeatherForecast(place = currentWeatherLocation()) {
 weatherForecastDialog.addEventListener('close', () => {
   if (weatherForecastDialog.open) return;
   openWeatherForecastPlace = undefined;
+  window.hqBridge?.closeWeatherForecastView();
   document.querySelector('[data-open-weather-forecast]')?.focus({ preventScroll: true });
 });
 
@@ -473,6 +498,7 @@ function weatherPlaceName(place) {
 }
 
 function renderWeatherMatches() {
+  if (window.hqBridge?.refreshWeatherLocations()) return;
   weatherLocationResults.innerHTML = weatherLocationMatches
     .map((place, index) => {
       const saved = savedWeatherLocations().some(
@@ -489,6 +515,16 @@ function renderWeatherMatches() {
 
 function renderSavedWeather() {
   const places = savedWeatherLocations();
+  if (window.hqBridge?.refreshWeatherLocations()) {
+    for (const place of places) {
+      const pending = requestWeatherForecast(place, new Date());
+      if (pending)
+        void pending.then(() => {
+          if (weatherLocationDialog.open) window.hqBridge?.refreshWeatherLocations();
+        });
+    }
+    return;
+  }
   weatherSavedSection.hidden = !places.length;
   const home = places[0];
   const now = new Date();
@@ -534,48 +570,64 @@ function renderSavedWeather() {
   });
 }
 
-weatherLocationResults.addEventListener('click', (event) => {
-  const action = event.target.closest('button');
-  if (!action) return;
-  const place = weatherLocationMatches[Number(action.dataset.weatherSave)];
-  if (!place) return;
-  if (savedWeatherLocations().some((item) => weatherPlaceKey(place) === weatherPlaceKey(item)))
-    return;
-  state.preferences.savedWeatherLocations = [...savedWeatherLocations(), place];
+function setWeatherLocationStatus(message) {
+  weatherLocationMessage = message;
+  if (!window.hqBridge?.refreshWeatherLocations()) weatherLocationStatus.textContent = message;
+}
+function currentWeatherSavedList() {
+  return weatherLocationDialog.querySelector('[data-weather-saved-list]');
+}
+function saveWeatherMatch(index) {
+  const place = weatherLocationMatches[index];
+  if (
+    !place ||
+    savedWeatherLocations().some((item) => weatherPlaceKey(place) === weatherPlaceKey(item))
+  )
+    return false;
+  state.preferences.savedWeatherLocations = [...savedWeatherLocations(), { ...place }];
   save();
   weatherLocationForm.reset();
   weatherLocationSearch = undefined;
   weatherLocationMatches = [];
-  weatherLocationStatus.textContent = '';
+  setWeatherLocationStatus('');
   renderWeatherMatches();
   renderSavedWeather();
   render();
-  weatherSavedList
+  currentWeatherSavedList()
     .querySelector('li:last-child [data-weather-saved-pick]')
     ?.focus({ preventScroll: true });
-});
-
-weatherSavedList.addEventListener('click', (event) => {
-  const action = event.target.closest('button');
-  if (!action) return;
-  if (!action.matches('[data-weather-saved-pick], [data-weather-remove]')) return;
-  const key = action.closest('[data-reorder-item]').dataset.reorderItem;
-  const places = savedWeatherLocations();
-  const index = places.findIndex((place) => weatherPlaceKey(place) === key);
+  return true;
+}
+function openSavedWeather(key) {
+  const place = savedWeatherLocations().find((place) => weatherPlaceKey(place) === key);
+  if (!place) return;
+  weatherLocationDialog.close();
+  void openWeatherForecast(place);
+}
+function removeSavedWeather(key) {
+  const places = savedWeatherLocations(),
+    index = places.findIndex((place) => weatherPlaceKey(place) === key);
   if (index < 0) return;
-  if (action.hasAttribute('data-weather-saved-pick')) {
-    weatherLocationDialog.close();
-    void openWeatherForecast(places[index]);
-    return;
-  }
   state.preferences.savedWeatherLocations = places.filter((_, i) => i !== index);
   save();
   renderWeatherMatches();
   renderSavedWeather();
   render();
   (
-    weatherSavedList.querySelector('[data-weather-saved-pick]') ?? weatherLocationForm.elements.city
+    currentWeatherSavedList().querySelector('[data-weather-saved-pick]') ??
+    weatherLocationDialog.querySelector('[name=city]')
   ).focus({ preventScroll: true });
+}
+weatherLocationResults.addEventListener('click', (event) => {
+  const action = event.target.closest('button');
+  if (action) saveWeatherMatch(Number(action.dataset.weatherSave));
+});
+weatherSavedList.addEventListener('click', (event) => {
+  const action = event.target.closest('button');
+  if (!action || !action.matches('[data-weather-saved-pick], [data-weather-remove]')) return;
+  const key = action.closest('[data-reorder-item]').dataset.reorderItem;
+  if (action.hasAttribute('data-weather-saved-pick')) openSavedWeather(key);
+  else removeSavedWeather(key);
 });
 
 function moveSavedWeather(sourceId, targetId, focus = false) {
@@ -589,12 +641,17 @@ function moveSavedWeather(sourceId, targetId, focus = false) {
   render();
   const position = ordered.findIndex((entry) => entry.id === sourceId);
   const name = ordered[position].place.name;
-  weatherLocationStatus.textContent =
-    position === 0 ? `${name} is now the default.` : `${name} moved to position ${position + 1}.`;
-  if (focus) weatherSavedList.children[position]?.querySelector('[data-reorder-handle]')?.focus();
+  setWeatherLocationStatus(
+    position === 0 ? `${name} is now the default.` : `${name} moved to position ${position + 1}.`,
+  );
+  if (focus)
+    currentWeatherSavedList().children[position]?.querySelector('[data-reorder-handle]')?.focus();
 }
 
-bindReordering(weatherLocationDialog, (sourceId, targetId) => moveSavedWeather(sourceId, targetId));
+bindReordering(weatherLocationDialog, (sourceId, targetId) => {
+  if (!window.hqBridge?.tryMoveWeatherLocation(sourceId, targetId))
+    moveSavedWeather(sourceId, targetId);
+});
 weatherSavedList.addEventListener('keydown', (event) => {
   if (
     !event.target.matches('[data-reorder-handle]') ||
@@ -616,31 +673,39 @@ document.addEventListener('click', (event) => {
   weatherLocationForm.reset();
   weatherLocationMatches = [];
   weatherLocationResults.replaceChildren();
-  weatherLocationStatus.textContent = '';
+  setWeatherLocationStatus('');
+  window.hqBridge?.tryWeatherLocations();
   weatherLocationDialog.showModal();
+  weatherLocationDialog.querySelector('[name=city]').focus();
   renderSavedWeather();
 });
 
 weatherLocationDialog.addEventListener('close', () => {
+  if (weatherLocationDialog.open) return;
   weatherLocationSearch = undefined;
+  window.hqBridge?.closeWeatherLocationsView();
   if (!weatherLocationDialog.open && !weatherForecastDialog.open)
     document.querySelector('[data-open-weather-location]')?.focus({ preventScroll: true });
 });
-weatherLocationForm.addEventListener('input', () => {
+function clearWeatherLocationSearch() {
   weatherLocationSearch = undefined;
   weatherLocationMatches = [];
-  weatherLocationResults.replaceChildren();
-  weatherLocationStatus.textContent = '';
-});
-weatherLocationForm.addEventListener('submit', async (event) => {
+  renderWeatherMatches();
+  setWeatherLocationStatus('');
+}
+weatherLocationForm.addEventListener('input', clearWeatherLocationSearch);
+weatherLocationForm.addEventListener('submit', (event) => {
   event.preventDefault();
-  const city = weatherLocationForm.elements.city.value.trim();
+  void searchWeatherLocations(weatherLocationForm.elements.city.value);
+});
+async function searchWeatherLocations(query, valid = () => weatherLocationDialog.open) {
+  const city = query.trim();
   if (city.length < 2) return;
   const request = {};
   weatherLocationSearch = request;
   weatherLocationMatches = [];
-  weatherLocationResults.replaceChildren();
-  weatherLocationStatus.textContent = 'Searching…';
+  renderWeatherMatches();
+  setWeatherLocationStatus('Searching…');
   try {
     const params = new URLSearchParams({ name: city, count: '20', language: 'en' });
     const response = await fetch('https://geocoding-api.open-meteo.com/v1/search?' + params, {
@@ -649,7 +714,7 @@ weatherLocationForm.addEventListener('submit', async (event) => {
     });
     if (!response.ok) throw Error('City search failed');
     const { results } = await response.json();
-    if (weatherLocationSearch !== request || !weatherLocationDialog.open) return;
+    if (weatherLocationSearch !== request || !valid()) return;
     weatherLocationMatches = (results ?? [])
       .map(
         ({
@@ -677,12 +742,14 @@ weatherLocationForm.addEventListener('submit', async (event) => {
       .filter(validWeatherLocation);
     renderWeatherMatches();
     const count = weatherLocationMatches.length;
-    weatherLocationStatus.textContent = count
-      ? `${count} ${count === 1 ? 'match' : 'matches'}`
-      : 'No matching cities. Try a nearby city or add the country.';
+    setWeatherLocationStatus(
+      count
+        ? `${count} ${count === 1 ? 'match' : 'matches'}`
+        : 'No matching cities. Try a nearby city or add the country.',
+    );
   } catch {
-    if (weatherLocationSearch === request && weatherLocationDialog.open) {
-      weatherLocationStatus.textContent = 'City search is unavailable. Try again in a moment.';
+    if (weatherLocationSearch === request && valid()) {
+      setWeatherLocationStatus('City search is unavailable. Try again in a moment.');
     }
   }
-});
+}
