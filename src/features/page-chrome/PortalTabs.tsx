@@ -1,9 +1,16 @@
+import type { PageChromeServices } from './services';
 import { usePageMenu } from '../../components/use-page-menu';
 import { usePageRefreshState } from '../../state/page-refresh';
 import { useLayoutEffect, useRef } from 'react';
-import type { HqBridge } from '../../state/contracts';
+
 import type { PortalTabsSnapshot } from '../../state/page-chrome';
-export function PortalTabs({ bridge, data }: { bridge: HqBridge; data: PortalTabsSnapshot }) {
+export function PortalTabs({
+  bridge,
+  data,
+}: {
+  bridge: PageChromeServices;
+  data: PortalTabsSnapshot;
+}) {
   const [editing, setEditing] = usePageRefreshState(false);
   const [title, setTitle] = usePageRefreshState(data.activeTitle);
   const input = useRef<HTMLInputElement>(null);

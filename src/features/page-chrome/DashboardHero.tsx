@@ -1,13 +1,14 @@
+import type { PageChromeServices } from './services';
 import { usePageRefreshState } from '../../state/page-refresh';
 import { useLayoutEffect, useRef } from 'react';
-import type { HqBridge } from '../../state/contracts';
+
 import type { DashboardHeroView, PageTarget } from '../../state/page-view';
 export function DashboardHero({
   bridge,
   initial,
   target,
 }: {
-  bridge: HqBridge;
+  bridge: PageChromeServices;
   initial: DashboardHeroView;
   target: PageTarget;
 }) {

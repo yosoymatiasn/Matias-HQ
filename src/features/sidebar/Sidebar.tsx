@@ -1,5 +1,6 @@
+import type { SidebarServices } from './services';
 import { useRef, useSyncExternalStore } from 'react';
-import type { HqBridge } from '../../state/contracts';
+
 import type { SidebarLink } from '../../state/sidebar';
 
 const primary: readonly SidebarLink[] = [
@@ -9,7 +10,13 @@ const primary: readonly SidebarLink[] = [
 ];
 
 /** Keep this root mounted across route and board renders so focus and disclosures survive. */
-export function Sidebar({ bridge, backupsOpen }: { bridge: HqBridge; backupsOpen: boolean }) {
+export function Sidebar({
+  bridge,
+  backupsOpen,
+}: {
+  bridge: SidebarServices;
+  backupsOpen: boolean;
+}) {
   const snapshot = useSyncExternalStore(bridge.subscribe, bridge.getSidebar);
   const file = useRef<HTMLInputElement>(null);
   const link = (item: SidebarLink) => (

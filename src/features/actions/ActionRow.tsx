@@ -1,6 +1,7 @@
+import type { ActionsServices } from './services';
 import { ActionLinks } from './ActionLinks';
 import { useCallback, useSyncExternalStore } from 'react';
-import type { HqBridge } from '../../state/contracts';
+
 import type { ActionRowTarget } from '../../state/action-row';
 import { ActionText } from './ActionText';
 import { ActionCompletion } from './ActionCompletion';
@@ -15,7 +16,7 @@ export function ActionRow({
   target,
   withHost = false,
 }: {
-  bridge: HqBridge;
+  bridge: ActionsServices;
   target: ActionRowTarget;
   withHost?: boolean;
 }) {

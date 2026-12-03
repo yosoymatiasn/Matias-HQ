@@ -381,8 +381,8 @@ export interface HqBridge {
   afterRender(): void;
 }
 
-export interface CardFeatureProps {
-  bridge: HqBridge;
+export interface CardFeatureProps<Services> {
+  bridge: Services;
   source: CardSource;
 }
 

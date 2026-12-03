@@ -1,10 +1,11 @@
+import type { ReadingServices } from './services';
 import type { MouseEvent } from 'react';
 import type { ReadingAction } from '../../domain/cards';
 import type { CardFeatureProps } from '../../state/contracts';
 import { useReading } from '../../state/use-reading';
 
 /** Reading progress and dialog commands remain shared with routine steps. */
-export function ReadingCard({ bridge, source }: CardFeatureProps) {
+export function ReadingCard({ bridge, source }: CardFeatureProps<ReadingServices>) {
   const card = useReading(bridge, source);
   if (!card) return null;
   const { item, copy } = card;

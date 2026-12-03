@@ -1,5 +1,6 @@
 import { comparisonRenderers } from '../compat/rendering-mode';
-import { currentPortalId, esc, render, save, state } from './app.js';
+import { currentPortalId, esc, save, state } from './app.js';
+import { render } from './page-render.js';
 import { NYC_ROUTE, nycEntries, nycFilters, nycMatches, nycUnsorted } from './nyc.js';
 import { RELATIONSHIPS_ID, currentPerson, personURL, relationshipsArea } from './people.js';
 import { PINBOARD_ROUTE } from './pinboard.js';

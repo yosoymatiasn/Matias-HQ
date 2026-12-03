@@ -54,7 +54,7 @@ Open **Dev → Sandbox** to compare cards, modules, dialogs, and pages side by s
 
 ### Smoke checks
 
-Use `npm test` for the original smoke assertions, shared-state bridge checks and extracted TypeScript domain, persistence and presentation rules. The harness builds the real ES-module runtime into an isolated VM artifact with test-only binding access; it uses synthetic workspaces and storage. It covers startup, onboarding, legacy migration, task creation and completion through Focus, search, pins, backup restore and failure handling. `npm run typecheck` checks TypeScript and the runtime bridge. `npm run test:browser` builds its instrumented browser artifact in `.build/browser`; those hooks never enter the normal `dist` build. `npm run test:production` verifies the clean production artifact on desktop/mobile without application globals.
+Use `npm test` for the original smoke assertions, shared-state bridge checks and extracted TypeScript domain, persistence and presentation rules. The harness builds the real ES-module runtime into an isolated VM artifact with test-only binding access; it uses synthetic workspaces and storage. It covers startup, onboarding, legacy migration, task creation and completion through Focus, search, pins, backup restore and failure handling. `npm run typecheck` checks TypeScript and the typed runtime adapters. `npm run lint` checks React Hooks and effect dependencies; development roots use Strict Mode to exercise cleanup. `npm run test:browser` builds its instrumented browser artifact in `.build/browser`; those hooks never enter the normal `dist` build. `npm run test:production` verifies the clean production artifact on desktop/mobile without application globals.
 
 Use `npm run build && npm run test:browser` for the real React app in installed Chrome with disposable browser contexts. These tests never access your regular browser profile. They exercise editing, reload, cross-tab updates, backups, quota failure, React settings/grouped undo, Sidebar focus, Sandbox isolation, and desktop/mobile geometry. For targeted dev/static checks, set `HQ_TEST_SERVER=dev` or `HQ_TEST_SERVER=static` when running the browser suite. `npm run format:check` verifies the readable source formatting.
 
@@ -62,7 +62,7 @@ For layout changes, use the Sandbox Pinboard page to compare wide, compact, and 
 
 ### Where things live
 
-React UI lives in `src/features/`, grouped by feature, with reusable cards/actions in `src/components/`. Each feature's typed contract is in `src/state/`; commands resolve the current workspace through explicit runtime modules. [AGENTS.md](AGENTS.md) contains the source map and behavioral invariants.
+React UI lives in `src/features/`, grouped by feature, with reusable cards/actions in `src/components/`. Each feature's data contract is in `src/state/`, and its `services.ts` describes the commands that its UI consumes; commands resolve the current workspace through explicit runtime modules. [AGENTS.md](AGENTS.md) contains the source map and behavioral invariants.
 
 | Concern | Start here |
 | --- | --- |
@@ -71,13 +71,13 @@ React UI lives in `src/features/`, grouped by feature, with reusable cards/actio
 | Feature UI and editors | `src/features/notes/`, `links/`, `reading/`, `tasks/`, `routines/`, `focus/`, `upcoming/`, `card-settings/` |
 | History, People and NYC | `src/features/history/HistoryView.tsx`, `src/features/people/`, `src/features/nyc/` |
 | Images and preferences | `src/features/gallery/`, `profile/`, `page-chrome/`, `sidebar/` |
-| State and service boundary | `src/state/`, `src/runtime/react-bridge.js`, `src/compat/runtime-contracts.d.ts`, `src/compat/` |
+| State and service boundary | `src/state/`, feature `services.ts`, `src/runtime/bridges/`, `src/runtime/react-bridge.js`, `src/compat/runtime-contracts.d.ts`, `src/compat/` |
 | Dates and recurrence | `src/domain/calendar.ts`, `recurrence.ts`; `src/runtime/action-schedule.js`, `nyc-schedules.js` |
 | Storage, legacy imports and backups | `src/persistence/`; active save/restore transactions in `src/runtime/app.js` and `backup.js` |
 | Spotify and weather | `src/runtime/music.js`, `spotify-auth.js`, `weather.js`; respective React feature directories |
 | Sandbox | `src/runtime/sandbox.js`, `tools/isolated-preview.ts` |
 
-The workspace has one owner. React reads cached immutable projections and sends typed commands; local form drafts remain in components. Existing domain algorithms, browser dialogs, routing, layout/drag and integration services remain explicit JavaScript modules. Comparison renderer source is retained for dev/tests and isolated Sandbox hosts; normal production excludes comparison editors. History and regular pages compose directly in React without first creating native content.
+The workspace has one owner. React reads cached immutable projections and sends typed commands; local form drafts remain in components. Existing domain algorithms, browser dialogs, routing, layout/drag and integration services remain explicit JavaScript modules. Comparison renderer source is retained for dev/tests and isolated Sandbox hosts; normal production excludes comparison editors. History and regular pages compose directly in React without first creating native content. Normal page updates keep the React root and reconcile existing elements. Full-refresh draft resets are explicit; workspace replacement resets stale UI. `page-render.js` coordinates page transactions, while `editor-routing.js`, `task-view.js` and `browser-feedback.js` keep their responsibilities separate from workspace ownership.
 
 ### Spotify
 

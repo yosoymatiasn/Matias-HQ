@@ -1,11 +1,18 @@
+import type { AreasServices } from './services';
 import { createPortal } from 'react-dom';
-import type { HqBridge } from '../../state/contracts';
+
 import type {
   AreaOrganizerView,
   AreaOrganizerAction,
   OrganizerItem,
 } from '../../state/area-organizer';
-export function AreaOrganizer({ bridge, view }: { bridge: HqBridge; view: AreaOrganizerView }) {
+export function AreaOrganizer({
+  bridge,
+  view,
+}: {
+  bridge: AreasServices;
+  view: AreaOrganizerView;
+}) {
   const groups = view.sections.slice(0, -1);
   const run = (action: AreaOrganizerAction, id?: string, value?: string) =>
     bridge.areaOrganizerAction(view.token, action, id, value);

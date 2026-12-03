@@ -1,5 +1,7 @@
 import { cacheActionRowProjection } from './action-row.js';
-import { confirmHqAction, dialog, render, save, state, uid } from './app.js';
+import { confirmHqAction } from './browser-feedback.js';
+import { dialog, save, state, uid } from './app.js';
+import { render } from './page-render.js';
 import { removeCardGridSlot } from './card-layout.js';
 import { linkVisualFromDraft, validLinkLayout } from './link-visuals.js';
 import { hqMediaAsset } from './media.js';

@@ -1,6 +1,7 @@
+import type { GalleryServices } from './services';
 import { useCallback, useSyncExternalStore } from 'react';
 import type { CSSProperties } from 'react';
-import type { HqBridge } from '../../state/contracts';
+
 import type { GalleryCardTarget, GalleryPhoto } from '../../state/gallery-card';
 
 function PhotoTile({
@@ -84,7 +85,13 @@ function PhotoTile({
     </article>
   );
 }
-export function GalleryCard({ bridge, target }: { bridge: HqBridge; target: GalleryCardTarget }) {
+export function GalleryCard({
+  bridge,
+  target,
+}: {
+  bridge: GalleryServices;
+  target: GalleryCardTarget;
+}) {
   const read = useCallback(() => bridge.getGalleryCard(target), [bridge, target]);
   const data = useSyncExternalStore(bridge.subscribe, read);
   if (!data) return null;

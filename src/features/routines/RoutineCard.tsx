@@ -1,7 +1,8 @@
+import type { RoutinesServices } from './services';
 import { usePageRefreshState } from '../../state/page-refresh';
 import { InlineActionAdd } from '../actions/InlineActionAdd';
 import { useCallback, useSyncExternalStore } from 'react';
-import type { HqBridge } from '../../state/contracts';
+
 import type { RoutineCardTarget } from '../../state/routine-card';
 import { ActionRow } from '../actions/ActionRow';
 
@@ -11,7 +12,7 @@ export function RoutineCard({
   initialDraft,
   noteOpen,
 }: {
-  bridge: HqBridge;
+  bridge: RoutinesServices;
   target: RoutineCardTarget;
   initialDraft: string;
   noteOpen: boolean;

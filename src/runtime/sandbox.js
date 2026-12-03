@@ -8,7 +8,9 @@ import {
   setAppearance,
   themePalettes,
 } from './account.js';
-import { day, edit, emptyHqState, esc, makeArea, state, toast } from './app.js';
+import { day, emptyHqState, esc, makeArea, state } from './app.js';
+import { edit } from './editor-routing.js';
+import { toast } from './browser-feedback.js';
 import { defaultSidebar } from './backup.js';
 import { defaultDailyInputs, openDailyHistory } from './daily-history.js';
 import { renderDashboardRoundup } from './dashboard.js';

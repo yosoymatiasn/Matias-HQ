@@ -1,6 +1,7 @@
 import { comparisonRenderers } from '../compat/rendering-mode';
 import { cacheActionRowProjection } from './action-row.js';
-import { addForm, addTaskFromInlineForm, esc, state, taskCardGroups, taskCardRows } from './app.js';
+import { addForm, taskCardGroups, taskCardRows } from './task-view.js';
+import { addTaskFromInlineForm, esc, state } from './app.js';
 import { PERSON_TASK_TYPE, RELATIONSHIPS_ID, isPersonPortal, personReminderId } from './people.js';
 import { PINBOARD_ROUTE } from './pinboard.js';
 import { DASHBOARD_PORTAL_ID, portalById, portalCardItems } from './portal-cards.js';

@@ -1,5 +1,6 @@
 import { appearance, openAppearance, saveAppearance } from './account.js';
-import { currentPortalId, edit, state, storageOK } from './app.js';
+import { currentPortalId, state, storageOK } from './app.js';
+import { edit } from './editor-routing.js';
 import { openDailyHistory } from './daily-history.js';
 import { openMediaLibrary } from './media.js';
 import {

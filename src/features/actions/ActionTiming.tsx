@@ -1,6 +1,7 @@
+import type { ActionsServices } from './services';
 import { useState } from 'react';
 import type { ActionTiming as Timing } from '../../state/action-row';
-import type { HqBridge } from '../../state/contracts';
+
 function TimingLabel({ data }: { data: Timing }) {
   if (data.kind === 'repeat') return <small className="action-repeat-label">{data.label}</small>;
   return (
@@ -22,7 +23,7 @@ export function ActionTiming({
   data,
   editable,
 }: {
-  bridge: HqBridge;
+  bridge: ActionsServices;
   data: Timing;
   editable: boolean;
 }) {

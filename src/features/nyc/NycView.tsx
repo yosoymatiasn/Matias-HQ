@@ -1,12 +1,13 @@
+import type { NycServices } from './services';
 import { useCallback, useSyncExternalStore } from 'react';
-import type { HqBridge } from '../../state/contracts';
+
 import type { NycViewTarget } from '../../state/nyc-view';
 import { LinkVisual } from '../../components/links/LinkVisual';
 import { describeLink } from '../../domain/links';
 import { NycUpcomingList } from '../upcoming/NycUpcomingList';
 import { NycCategory } from './NycCategory';
 import type { NycAction } from './NycCategory';
-export function NycView({ bridge, target }: { bridge: HqBridge; target: NycViewTarget }) {
+export function NycView({ bridge, target }: { bridge: NycServices; target: NycViewTarget }) {
   const read = useCallback(() => bridge.getNycView(target), [bridge, target]);
   const data = useSyncExternalStore(bridge.subscribe, read);
   const act: NycAction = (action, id, opener) => bridge.nycViewAction(target, action, id, opener);

@@ -11,17 +11,17 @@ import {
   day,
   dialog,
   esc,
-  field,
   queueInlineEdit,
   removeListItem,
-  render,
   save,
   saveInlineEdits,
   state,
   storageOK,
-  toast,
   uid,
 } from './app.js';
+import { field } from './editor-routing.js';
+import { render } from './page-render.js';
+import { toast } from './browser-feedback.js';
 import { cardGridGripMarkup, cardGridItemAttributes } from './card-layout.js';
 import { dailyEntry, renderHistoryStatus, setTaskDone } from './daily-history.js';
 import { commitFocusEditor, focusEditorOpening } from './focus-controls.js';

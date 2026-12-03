@@ -1,14 +1,7 @@
 import { comparisonRenderers } from '../compat/rendering-mode';
-import {
-  currentPortalId,
-  esc,
-  removeListItem,
-  render,
-  save,
-  state,
-  storageOK,
-  toast,
-} from './app.js';
+import { currentPortalId, esc, removeListItem, save, state, storageOK } from './app.js';
+import { render } from './page-render.js';
+import { toast } from './browser-feedback.js';
 import {
   cancelMusicSeek,
   changeMusicAutoplay,

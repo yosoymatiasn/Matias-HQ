@@ -1,11 +1,12 @@
+import type { MusicServices } from './services';
 import { useCallback, useSyncExternalStore } from 'react';
-import type { HqBridge } from '../../state/contracts';
+
 import type { MusicFavoritesTarget } from '../../state/music-favorites';
 export function MusicFavorites({
   bridge,
   target,
 }: {
-  bridge: HqBridge;
+  bridge: MusicServices;
   target: MusicFavoritesTarget;
 }) {
   const read = useCallback(() => bridge.getMusicFavorites(target), [bridge, target]);

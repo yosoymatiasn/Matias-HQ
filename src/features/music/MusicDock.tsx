@@ -1,6 +1,7 @@
+import type { MusicServices } from './services';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
-import type { HqBridge } from '../../state/contracts';
+
 import type { MusicDockAction, MusicDockView } from '../../state/music-dock';
 function Artwork({ src }: { src: string }) {
   const [failed, setFailed] = useState(false);
@@ -15,7 +16,7 @@ function Artwork({ src }: { src: string }) {
     />
   );
 }
-function Progress({ bridge, view }: { bridge: HqBridge; view: MusicDockView['progress'] }) {
+function Progress({ bridge, view }: { bridge: MusicServices; view: MusicDockView['progress'] }) {
   const input = useRef<HTMLInputElement>(null);
   // React's onChange follows input events; the player commits only the native change event.
   useLayoutEffect(() => {
@@ -46,7 +47,7 @@ function Progress({ bridge, view }: { bridge: HqBridge; view: MusicDockView['pro
     </div>
   );
 }
-export function MusicDock({ bridge, view: v }: { bridge: HqBridge; view: MusicDockView }) {
+export function MusicDock({ bridge, view: v }: { bridge: MusicServices; view: MusicDockView }) {
   const action = (name: MusicDockAction) => ({
     'data-music-action': name,
     'data-react-music-action': true,

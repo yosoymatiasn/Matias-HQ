@@ -24,16 +24,15 @@ import { appearance } from './account.js';
 import {
   applyHqPreferences,
   cancelInlineEditSave,
-  confirmHqAction,
   day,
-  render,
   replaceWorkspace,
   setStorageAvailable,
   state,
-  toast,
   uid,
   writeHqState,
 } from './app.js';
+import { confirmHqAction, toast } from './browser-feedback.js';
+import { render } from './page-render.js';
 
 import { defaultBackgroundMusic } from './music.js';
 import { defaultObsidianSettings } from './obsidian-references.js';

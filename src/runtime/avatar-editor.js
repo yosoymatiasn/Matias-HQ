@@ -1,5 +1,6 @@
 import { cacheActionRowProjection } from './action-row.js';
-import { dialog, state, toast } from './app.js';
+import { dialog, state } from './app.js';
+import { toast } from './browser-feedback.js';
 import { portalEditor } from './portal-cards.js';
 import { defaultAvatarCrop, profileAvatarPhoto, validProfileAvatar } from './profile.js';
 export // The native and React editors share the avatar write and current-media validation.

@@ -1,7 +1,7 @@
 import type { CardDraft } from '../features/boards/CardBoard';
 import { focusedControl } from './mount-action-rows';
 
-function controlSelector(panel: HTMLElement, active: HTMLElement) {
+function controlSelector(active: HTMLElement) {
   for (const selector of [
     '.add input',
     '.portal-note',
@@ -64,7 +64,7 @@ export function captureBoardDrafts(host: HTMLElement) {
     scroll.set(id, panel.querySelector('.profile-gallery')?.scrollLeft ?? 0);
     const active = document.activeElement;
     if (!(active instanceof HTMLElement) || !panel.contains(active)) continue;
-    const selector = controlSelector(panel, active);
+    const selector = controlSelector(active);
     if (selector)
       focus = {
         placement: id,

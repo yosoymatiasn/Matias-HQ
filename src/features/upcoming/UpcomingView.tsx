@@ -1,5 +1,6 @@
+import type { UpcomingServices } from './services';
 import { useCallback, useState, useSyncExternalStore } from 'react';
-import type { HqBridge } from '../../state/contracts';
+
 import type { UpcomingViewTarget, UpcomingDisclosureState } from '../../state/upcoming-view';
 import { ActionRow } from '../actions/ActionRow';
 import { NycUpcomingList } from './NycUpcomingList';
@@ -8,7 +9,7 @@ export function UpcomingView({
   target,
   initialOpen,
 }: {
-  bridge: HqBridge;
+  bridge: UpcomingServices;
   target: UpcomingViewTarget;
   initialOpen: UpcomingDisclosureState;
 }) {

@@ -1,6 +1,7 @@
 import { comparisonRenderers } from '../compat/rendering-mode';
 import { cacheActionRowProjection } from './action-row.js';
-import { render, save, state } from './app.js';
+import { render } from './page-render.js';
+import { save, state } from './app.js';
 import { hqMediaAsset } from './media.js';
 import { nycRangeEvents, nycUpcomingContents, nycUpcomingView } from './nyc-schedules.js';
 import {

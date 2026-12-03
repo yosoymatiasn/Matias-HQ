@@ -1,13 +1,14 @@
+import type { PageChromeServices } from './services';
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createDashboardHeaderStore } from '../../state/dashboard-header';
 import type { DashboardHeaderView } from '../../state/dashboard-header';
-import type { HqBridge } from '../../state/contracts';
+
 export function DashboardHeader({
   bridge,
   original,
   initial,
 }: {
-  bridge: HqBridge;
+  bridge: PageChromeServices;
   original?: HTMLElement;
   initial?: DashboardHeaderView;
 }) {

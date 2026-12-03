@@ -1,8 +1,15 @@
+import type { FocusServices } from './services';
 import { useCallback, useSyncExternalStore } from 'react';
-import type { HqBridge } from '../../state/contracts';
+
 import type { FocusPanelTarget } from '../../state/focus-panel';
 import { FocusRow } from './FocusRow';
-export function FocusPanel({ bridge, target }: { bridge: HqBridge; target: FocusPanelTarget }) {
+export function FocusPanel({
+  bridge,
+  target,
+}: {
+  bridge: FocusServices;
+  target: FocusPanelTarget;
+}) {
   const read = useCallback(() => bridge.getFocusPanel(target), [bridge, target]);
   const data = useSyncExternalStore(bridge.subscribe, read);
   if (!data) return null;

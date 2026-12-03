@@ -1,6 +1,7 @@
+import type { FocusServices } from './services';
 import { usePageRefreshState } from '../../state/page-refresh';
 import { useCallback, useSyncExternalStore } from 'react';
-import type { HqBridge } from '../../state/contracts';
+
 import type { FocusTarget } from '../../state/focus';
 import { ActionCompletion } from '../actions/ActionCompletion';
 import { ActionButtons } from '../actions/ActionButtons';
@@ -14,7 +15,7 @@ export function FocusRow({
   target,
   withHost = false,
 }: {
-  bridge: HqBridge;
+  bridge: FocusServices;
   target: FocusTarget;
   withHost?: boolean;
 }) {

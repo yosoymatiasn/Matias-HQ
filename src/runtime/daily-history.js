@@ -6,19 +6,9 @@ import {
   actionOccurs,
   actionRepeat,
 } from './action-schedule.js';
-import {
-  confirmHqAction,
-  day,
-  dialog,
-  esc,
-  releaseDialogToast,
-  removeListItem,
-  render,
-  save,
-  saveInlineEdits,
-  state,
-  uid,
-} from './app.js';
+import { confirmHqAction, releaseDialogToast } from './browser-feedback.js';
+import { day, dialog, esc, removeListItem, save, saveInlineEdits, state, uid } from './app.js';
+import { render } from './page-render.js';
 import {
   addHistoryInput,
   chooseHistoryInput,

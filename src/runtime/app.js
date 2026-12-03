@@ -1,4 +1,8 @@
-import { comparisonRenderers, nativePreviewMarkup } from '../compat/rendering-mode';
+import { edit } from './editor-routing.js';
+import { setSidebarMarkup, render } from './page-render.js';
+
+import { releaseDialogToast, toast } from './browser-feedback.js';
+
 import { portalStarters, linkKey, addPortalStarters } from '../persistence/legacy-starters';
 import { emptyHqState } from '../persistence/workspace-defaults';
 import { initializeHqState } from '../persistence/workspace-migrations';
@@ -21,144 +25,66 @@ import { createInlineEditQueue } from '../state/inline-edit-queue';
 export { KEY };
 import { day } from '../domain/calendar';
 export { day };
-import {
-  appearance,
-  applyAppearance,
-  refreshDashboardClock,
-  renderTopBar,
-  setAppearance,
-} from './account.js';
+import { appearance, applyAppearance, refreshDashboardClock, setAppearance } from './account.js';
 import { applyFocusCompletion, applyTaskCompletion } from './action-completion.js';
-import {
-  actionDate,
-  actionDone,
-  actionOccurs,
-  actionRepeat,
-  actionTiming,
-} from './action-schedule.js';
-import { commitAreaEditor, removeAreaEditor } from './area-editor.js';
-import {
-  areaGroupOptions,
-  editAreaOrganizer,
-  setAreaOrganizer,
-  sidebarAreaSections,
-} from './area-organizer.js';
+import { actionDone } from './action-schedule.js';
+
+import { setAreaOrganizer } from './area-organizer.js';
 import { exportHqBackup, importHqBackup, readLegacyHqPreferences } from './backup.js';
-import { beginCardGridDrag, moveCardGridItem, refreshPortalLayout } from './card-layout.js';
-import { dailyHistoryDialog, openDailyHistory } from './daily-history.js';
-import { legacyRoutineDestination } from './daily-routines.js';
+import { beginCardGridDrag, moveCardGridItem } from './card-layout.js';
+import { openDailyHistory } from './daily-history.js';
+
 import {
-  dashboardPinSource,
-  editDashboardRoutine,
   pruneDashboardPins,
   refreshDashboardGreeting,
   refreshDashboardRoutineVisibility,
-  renderDashboard,
-  routineDate,
   routineDaySignature,
 } from './dashboard.js';
 import { devPanel, initializeDevNotes, renderDevNotes } from './dev-notes.js';
-import { editPortalLink } from './link-editor.js';
-import { linkVisualMarkup } from './link-visuals.js';
-import { openMediaLibrary } from './media.js';
-import {
-  initializeMusic,
-  loadVisibleMusicAlbumOrders,
-  musicTaskButton,
-  syncMusicDock,
-  syncMusicFavoriteButton,
-  syncMusicTaskContext,
-} from './music.js';
+
+import { initializeMusic, syncMusicDock } from './music.js';
 import { nycClock } from './nyc-schedules.js';
 import { setNycRange, toggleNycCategory, toggleNycFilter, toggleNycStar } from './nyc-view.js';
-import {
-  NYC_ROUTE,
-  editNyc,
-  editNycCategory,
-  moveNycLink,
-  renderNyc,
-  restoreNycLink,
-} from './nyc.js';
+import { NYC_ROUTE, moveNycLink, restoreNycLink } from './nyc.js';
 
 import {
   PERSON_TASK_TYPE,
   RELATIONSHIPS_ID,
   currentPerson,
-  editPerson,
   peopleDirectoryURL,
-  personEditButton,
   personReminderList,
-  personURL,
-  relationshipsArea,
-  renderPersonProfile,
 } from './people.js';
 import { PINBOARD_ROUTE } from './pinboard.js';
 import {
-  DASHBOARD_PORTAL_ID,
   PROFILE_ROUTE,
-  areaPageActions,
-  editPortalCard,
   findCardSettingsOpener,
   finishCardTitleEdit,
   finishLiveCardSettings,
-  optionalField,
   portalById,
   portalCardItems,
-  portalEditor,
-  renderPortal,
 } from './portal-cards.js';
-import {
-  activePortalTab,
-  addPortalTab,
-  movePortalTab,
-  portalCardTabs,
-  removePortalTab,
-  renamePortalTab,
-  requestedPortalTabId,
-} from './portal-tabs.js';
-import {
-  editProfileAvatar,
-  editProfileItem,
-  personalPhotoPortal,
-  profileAvatarPhoto,
-  viewGalleryPhoto,
-} from './profile.js';
+import { movePortalTab, requestedPortalTabId } from './portal-tabs.js';
+import { personalPhotoPortal, profileAvatarPhoto } from './profile.js';
 import { bindReordering, reorderEntries } from './reorder.js';
-import {
-  SANDBOX_ROUTE,
-  bindSandboxColumns,
-  initializeSandbox,
-  renderSandbox,
-  sandboxFixture,
-  sandboxPreview,
-} from './sandbox.js';
-import { revealHqSearchResult, revealHqTarget } from './search.js';
+import { initializeSandbox, sandboxFixture, sandboxPreview } from './sandbox.js';
+import { revealHqSearchResult } from './search.js';
 import { toggleSidebarGroup, toggleSidebarPin } from './sidebar-controls.js';
-import { routineReadingMarkup } from './spanish-reading.js';
+
 import {
   appendTask,
-  closeQuickTaskDate,
   findInlineTaskRow,
   finishTaskTextEdit,
   inlineTaskSurface,
   moveAreaTask,
-  taskDetailsAttributes,
-  taskDueDate,
-  taskRowAttributes,
-  taskRowDetailsButton,
-  taskRowText,
-  usesInlineTaskEdit,
 } from './task-dates.js';
 
 import {
-  chooseTodayTask,
   moveTodayPriority,
   removeTodayPriority,
   setTodayPriority,
-  todayTaskAction,
   toggleTodayTask,
 } from './today-plan.js';
-import { editUpcomingSettings } from './upcoming.js';
+
 import { refreshDashboardWeather } from './weather.js';
 export const uid = () => crypto.randomUUID();
 export const makeArea = (id, name, icon, description, routine = [], links = []) => ({
@@ -257,75 +183,7 @@ export function safeURL(s) {
     return false;
   }
 }
-export function confirmHqAction(message, action = 'Remove') {
-  const modal = document.querySelector('#hq-confirm');
-  if (modal.open) return Promise.resolve(false);
-  const previousState = state;
-  const react = window.hqBridge?.tryConfirmation(modal, {
-    message,
-    action,
-  });
-  if (!react && comparisonRenderers) {
-    modal.querySelector('#hq-confirm-title').textContent = message;
-    modal.querySelector('[data-confirm-action]').textContent = action;
-  }
-  modal.returnValue = '';
-  return new Promise((resolve) => {
-    modal.addEventListener(
-      'close',
-      () => {
-        const accepted = modal.returnValue === 'confirm';
-        if (accepted && state !== previousState)
-          toast('HQ changed in another tab. Please try again.');
-        if (!modal.open) window.hqBridge?.closeConfirmationView();
-        resolve(accepted && state === previousState);
-      },
-      {
-        once: true,
-      },
-    );
-    modal.showModal();
-    if (react) modal.querySelector('[value=cancel]').focus();
-  });
-}
-export let toastTimer;
-export const pendingUndo = [];
-export function releaseDialogToast(closedDialog) {
-  const container = document.querySelector('#toast');
-  if (!closedDialog.open && container.parentElement === closedDialog)
-    document.body.append(container);
-}
-export function toast(message, undo) {
-  const now = Date.now();
-  while (pendingUndo.length && pendingUndo[0].expires <= now) pendingUndo.shift();
-  if (undo)
-    pendingUndo.push({
-      message,
-      undo,
-      expires: now + 10_000,
-    });
-  const notice = pendingUndo.at(-1);
-  const container = document.querySelector('#toast');
-  const action = document.querySelector('#toast-undo');
-  const toastParent =
-    document.querySelector('#editor[open]') ??
-    (dailyHistoryDialog.open ? dailyHistoryDialog : document.body);
-  if (container.parentElement && container.parentElement !== toastParent)
-    toastParent.append(container);
-  document.querySelector('#toast-message').textContent = notice?.message ?? message ?? '';
-  action.hidden = !notice;
-  action.onclick = notice
-    ? () => {
-        pendingUndo.pop();
-        if (Date.now() < notice.expires) notice.undo();
-        else toast();
-      }
-    : null;
-  const show = Boolean(notice || message);
-  container.classList.toggle('show', show);
-  clearTimeout(toastTimer);
-  if (show) toastTimer = setTimeout(() => toast(), notice ? notice.expires - now : 4500);
-}
+
 export function restoreListPosition(items, item, index, previousId, nextId) {
   const before = items.findIndex((entry) => entry.id === nextId);
   const after = items.findIndex((entry) => entry.id === previousId);
@@ -379,277 +237,7 @@ export function currentPortalId() {
 export function current() {
   return currentPerson() ?? portalById(currentPortalId());
 }
-export function checked(id, date) {
-  return (state.completions[date] ?? []).includes(id);
-}
-export function draggableTaskRows(
-  items,
-  type,
-  area,
-  isDone,
-  card = '',
-  completed,
-  transferable = false,
-) {
-  return `<div class="action-rows" data-reorder-group data-reorder-list="${type}" data-reorder-area="${esc(area)}" data-reorder-card="${esc(card)}"${completed === undefined ? '' : ` data-task-done-group="${completed}"`}${transferable ? ' data-reorder-task-transfer' : ''}>
-    ${items.map((item) => row(item, isDone(item), type, area, card)).join('')}
-  </div>`;
-}
-export function taskCardGroups(items, type, area, card) {
-  return {
-    active: items.filter((item) => !actionDone(item, type, area, card)),
-    completed: items.filter((item) => actionDone(item, type, area, card)),
-  };
-}
-export function taskCardRows(items, type, area, card, transferable = false) {
-  const { active, completed } = taskCardGroups(items, type, area, card);
-  const key = JSON.stringify(['completed', type, area, card]);
-  return `${active.length ? draggableTaskRows(active, type, area, () => false, card, false, transferable) : ''}
-    ${
-      completed.length
-        ? `<details class="completed-tasks" ${taskDetailsAttributes(key)}>
-      <summary>Completed (${completed.length})</summary>
-      ${draggableTaskRows(completed, type, area, () => true, card, true, transferable)}
-    </details>`
-        : ''
-    }`;
-}
-export function routineRows(portalId, cardId, steps, emptyMessage = '') {
-  if (!steps.length) return emptyMessage ? `<p class="empty">${esc(emptyMessage)}</p>` : '';
-  const date = routineDate(portalId, cardId);
-  return draggableTaskRows(
-    steps,
-    'routine',
-    portalId,
-    (item) => actionDone(item, 'routine', portalId, cardId, date),
-    cardId,
-  );
-}
-export function row(item, done, type, area = '', card = '', upcoming) {
-  const attributes = `data-area="${esc(area)}" data-card="${esc(card)}" data-id="${esc(item.id)}"`;
-  const actionToday = actionDate(type, area, card, upcoming?.now);
-  const occurrence = upcoming?.date ?? actionToday;
-  const repeats = actionRepeat(item, type) !== 'once';
-  const available =
-    upcoming && repeats ? occurrence === actionToday : actionOccurs(item, type, occurrence);
-  const inline = upcoming || usesInlineTaskEdit(type);
-  const displayToday =
-    type === 'routine' && repeats && occurrence === actionToday ? actionToday : upcoming?.today;
-  const timing = upcoming
-    ? taskDueDate(
-        {
-          dueDate: occurrence,
-        },
-        displayToday,
-      )
-    : actionTiming(item, type);
-  const dateButton = !upcoming && inline && item.dueDate && !repeats;
-  const music = musicTaskButton(item);
-  const source = upcoming
-    ? upcoming.href
-      ? `<a href="${esc(upcoming.href)}">${esc(upcoming.name)}</a>`
-      : `<span>${esc(upcoming.name)}</span>`
-    : '';
-  const tag = upcoming ? 'li' : 'div';
-  return `<${tag} data-action-row-view="${esc(JSON.stringify(upcoming ?? null))}" class="row ${done ? 'done' : ''}"${upcoming ? '' : ` data-reorder-item="${esc(item.id)}"`} ${taskRowAttributes(type, area, card, item.id)}${inline ? ' data-inline-task-row' : ''}>
-    ${
-      upcoming && !available
-        ? ''
-        : `<input aria-label="Complete ${esc(item.text)}"${upcoming ? '' : ` id="c-${esc(item.id)}"`} type="checkbox"
-      data-toggle="${type}" ${attributes}${repeats ? ` data-action-date="${occurrence}"` : ''}${done ? ' checked' : ''}${available ? '' : ' disabled title="Scheduled for another day"'}>`
-    }
-    <div class="task-row-copy">${taskRowText(item, inline, type, Boolean(upcoming))}
-      ${type === 'routine' && (!upcoming || available) ? routineReadingMarkup(item, area, card, occurrence) : ''}
-      ${
-        source || timing || music
-          ? `<div class="task-row-meta">${source}${
-              dateButton
-                ? `<button type="button" class="task-date-trigger"
-        data-task-date-trigger aria-haspopup="dialog" aria-expanded="false" title="Change due date">${timing}</button>`
-                : timing
-            }${music}</div>`
-          : ''
-      }</div>
-    <div class="task-row-actions">
-      ${available || !upcoming ? todayTaskAction(item, type, area, card) : ''}
-      ${taskRowDetailsButton(item.text, type)}
-    </div>
-  </${tag}>`;
-}
-export function addForm(type, placeholder, area = '', card = '') {
-  return `<form class="add" autocomplete="off" data-add="${type}" data-area="${esc(area)}" data-card="${esc(card)}">
-    <input class="inline-text-edit" name="text" aria-label="${esc(placeholder)}" placeholder="${esc(placeholder)}" maxlength="250" required>
-    <button type="submit" aria-label="Add item" hidden>+</button>
-  </form>`;
-}
-export let sidebarMarkup;
-export function renderSidebar(area, nyc, sandbox = false) {
-  const pinboard = location.hash === PINBOARD_ROUTE;
-  const areaHref = (id) => `#${encodeURIComponent(id)}`;
-  const activeHref = sandbox
-    ? ''
-    : nyc
-      ? NYC_ROUTE
-      : pinboard
-        ? PINBOARD_ROUTE
-        : area
-          ? areaHref(area.id)
-          : '#home';
-  if (window.hqBridge?.renderSidebar(activeHref)) return;
-  if (!comparisonRenderers) return;
-  const link = (href, icon, label) => `<a href="${href}">
-    <span class="nav-icon" aria-hidden="true">${esc(icon)}</span><span>${esc(label)}</span>
-  </a>`;
-  const areaLink = (item) => link(areaHref(item.id), item.icon, item.name);
-  const sections = sidebarAreaSections();
-  const grouped = sections.slice(0, -1).filter((group) => group.areas.length);
-  const ungrouped = sections.at(-1).areas;
-  const groupMarkup = grouped
-    .map(
-      (group) => `<div class="nav-area-group">
-    <button class="nav-area-group-toggle" type="button" data-toggle-area-group="${esc(group.id)}"
-      aria-controls="sidebar-group-${esc(group.id)}"><span aria-hidden="true">▸</span><span>${esc(group.name)}</span></button>
-    <div id="sidebar-group-${esc(group.id)}">${group.areas.map(areaLink).join('')}</div>
-  </div>`,
-    )
-    .join('');
-  const markup = `<div class="nav-primary">
-    ${link('#home', '⌂', 'Dashboard')}
-    ${link(PINBOARD_ROUTE, '✧', 'Pinboard')}
-    ${link(NYC_ROUTE, '◇', 'Around NYC')}
-  </div><div class="nav-group" role="group" aria-label="Areas">
-    <div class="nav-group-heading"><div class="nav-label" aria-hidden="true">Areas</div>
-      <div class="nav-group-actions">
-        <button class="sidebar-add" id="sidebar-area-groups" type="button"
-          data-edit="area-groups" aria-label="Manage Areas" title="Manage Areas" aria-haspopup="dialog">⋯</button>
-        <button class="sidebar-add" type="button" data-edit="new-area" aria-label="Add area" title="Add area">+</button>
-      </div>
-    </div>
-    ${groupMarkup}
-    ${ungrouped.length ? `<div class="nav-loose-areas">${ungrouped.map(areaLink).join('')}</div>` : ''}
-  </div>`;
-  const nav = document.querySelector('#nav');
-  if (sidebarMarkup !== markup) {
-    nav.innerHTML = markup;
-    sidebarMarkup = markup;
-  }
-  syncSidebarAreaGroups(nav);
-  const currentLink = nav.querySelector('[aria-current="page"]');
-  const activeLink = activeHref ? nav.querySelector(`a[href="${activeHref}"]`) : null;
-  if (currentLink === activeLink) return;
-  currentLink?.removeAttribute('aria-current');
-  activeLink?.setAttribute('aria-current', 'page');
-}
-export function syncSidebarAreaGroups(nav) {
-  for (const button of nav.querySelectorAll('[data-toggle-area-group]')) {
-    const group = state.areaGroups.find((item) => item.id === button.dataset.toggleAreaGroup);
-    if (!group) continue;
-    button.setAttribute('aria-expanded', String(!group.collapsed));
-    button.nextElementSibling.hidden = group.collapsed;
-  }
-}
-export function quickLaunchRows(area, items, card, layout) {
-  if (!items.length) return '';
-  const links = items
-    .map((link) => {
-      const url = new URL(link.url);
-      const obsidian = url.protocol === 'obsidian:';
-      return `<div class="resource link-row" data-reorder-item="${esc(link.id)}">
-      <a class="link-row-target" draggable="false" href="${esc(link.url)}"${obsidian ? '' : ' target="_blank" rel="noopener noreferrer"'}>
-        ${linkVisualMarkup(link.visual, link.url, link.name)}
-        <span class="link-visual-text">${esc(link.name)}<small>${obsidian ? 'Obsidian' : esc(url.hostname)}</small></span>
-      </a>
-      <button type="button" class="portal-icon-button item-edit-button" aria-label="Edit ${esc(link.name)}" data-edit="link"
-        data-card="${esc(card)}" data-id="${esc(link.id)}" aria-haspopup="dialog"><span aria-hidden="true">✎</span></button>
-    </div>`;
-    })
-    .join('');
-  return `<div class="links link-visual-list${layout === 'grid' ? ' link-visual-grid' : ''}" data-reorder-group${layout === 'grid' ? ' data-reorder-layout="grid"' : ''} data-reorder-list="link" data-reorder-area="${esc(area)}" data-reorder-card="${esc(card)}">
-    ${links}
-  </div>`;
-}
-export function render() {
-  window.hqBridge?.beforeRender();
-  finishCardTitleEdit({
-    rendering: true,
-  });
-  finishTaskTextEdit({
-    rendering: true,
-  });
-  closeQuickTaskDate();
-  const main = document.querySelector('#main');
-  if (nativePreviewMarkup && sandboxPreview && sandboxPreview.group !== 'Pages') {
-    window.hqBridge?.releasePage();
-    document.title = sandboxPreview.label + ' · Sandbox';
-    main.innerHTML =
-      sandboxPreview.render?.() ??
-      (sandboxPreview.group === 'Dialogs'
-        ? '<div class="sandbox-dialog-launch"><button type="button" class="text-button" data-sandbox-reopen>Open dialog</button></div>'
-        : '');
-    window.hqBridge?.afterRender();
-    refreshPortalLayout();
-    return;
-  }
-  if (!sandboxPreview && location.hash === SANDBOX_ROUTE) {
-    window.hqBridge?.releasePage();
-    document.title = 'Sandbox · Matias HQ';
-    renderSidebar(undefined, false, true);
-    main.innerHTML =
-      renderTopBar({
-        title: 'Sandbox',
-      }) + renderSandbox();
-    bindSandboxColumns();
-    window.hqBridge?.afterRender();
-    return;
-  }
-  const legacyRoutine = legacyRoutineDestination(location.hash);
-  if (legacyRoutine) window.history.replaceState(null, '', legacyRoutine.href);
-  const nyc = location.hash === NYC_ROUTE;
-  const id = currentPortalId();
-  const portal = nyc ? undefined : portalById(id);
-  const person = id === RELATIONSHIPS_ID ? currentPerson() : undefined;
-  const home = !portal && !nyc;
-  const pinboard = id === PINBOARD_ROUTE;
-  const areaPage = !home && !nyc && !person && !pinboard;
-  const title = person?.name ?? (nyc ? 'Around NYC' : pinboard ? 'Pinboard' : portal?.name);
-  document.title = title ? title + ' · Matias HQ' : 'Matias HQ';
-  renderSidebar(portal, nyc);
-  syncMusicTaskContext();
-  syncMusicFavoriteButton();
-  if (
-    !window.hqBridge?.tryPageView({ home, nyc, id, personId: person?.id, title, areaPage }) &&
-    comparisonRenderers
-  ) {
-    const beforeTitle = person
-      ? `<a class="portal-icon-button app-parent-link" href="${peopleDirectoryURL}" aria-label="Back to People" title="Back to People">←</a>`
-      : '';
-    const pageActions = person ? personEditButton(person) : areaPage ? areaPageActions() : '';
-    const content = home
-      ? renderDashboard()
-      : nyc
-        ? renderNyc()
-        : person
-          ? renderPersonProfile(person)
-          : renderPortal(portal, id);
-    main.innerHTML =
-      renderTopBar({
-        dashboard: home,
-        areaPage,
-        title,
-        beforeTitle,
-        pageActions,
-        personId: person?.id,
-      }) + content;
-  }
-  window.hqBridge?.afterRender();
-  loadVisibleMusicAlbumOrders();
-  refreshPortalLayout();
-  if (home && !sandboxPreview) refreshDashboardWeather();
-  if (legacyRoutine)
-    return revealHqTarget({
-      cardId: legacyRoutine.card.id,
-    });
-}
+
 export function collection(type, area, cardId) {
   if (type === PERSON_TASK_TYPE)
     return area === RELATIONSHIPS_ID ? personReminderList(cardId)?.items : undefined;
@@ -685,109 +273,7 @@ export function addTaskFromInlineForm(add, area, card, raw) {
 export let onEdit;
 /** @type {typeof import('../compat/runtime-contracts').dialog} */
 export let dialog;
-export function field(label, name, value = '', textarea = false) {
-  return `<label>${label}${textarea ? `<textarea name="${name}">${esc(value)}</textarea>` : `<input name="${name}" value="${esc(value)}" required maxlength="250">`}</label>`;
-}
-export function edit(type, id, cardId, pin, opener) {
-  if (type === 'area-groups') return editAreaOrganizer();
-  if (type === 'dashboard-routine') return editDashboardRoutine(id, cardId, opener);
-  if (type === 'dashboard-upcoming') return editUpcomingSettings(DASHBOARD_PORTAL_ID, opener);
-  if (type === 'new-person' || type === 'person') return editPerson(id);
-  if (type === 'nyc') return editNyc(id, cardId);
-  if (type === 'nyc-category' || type === 'new-nyc-category') return editNycCategory(id, opener);
-  if (type === 'today-task') return chooseTodayTask();
-  const currentView = current();
-  const source = pin && dashboardPinSource(pin);
-  if (pin && !source) return;
-  const portalId =
-    source?.areaId ??
-    (!currentView && location.hash !== NYC_ROUTE
-      ? DASHBOARD_PORTAL_ID
-      : currentPerson()
-        ? personURL(currentView.id)
-        : currentPortalId());
-  const portal = source?.area ?? currentView ?? portalById(portalId);
-  const card = portal?.cards.find((item) => item.id === cardId);
-  if (type === 'profile-avatar') return editProfileAvatar(state.profile);
-  if (type === 'media-library') return openMediaLibrary();
-  if (type === 'new-card' && portal) return editPortalCard(portal, undefined, portalId);
-  if (type === 'card-settings' && card) return editPortalCard(portal, card, portalId, pin, opener);
-  if (type === 'new-tab' && state.areas.includes(portal)) return addPortalTab(portal);
-  if (type === 'rename-tab' || type === 'remove-tab') {
-    const tab = activePortalTab(portal);
-    if (portal?.tabs?.includes(tab))
-      return type === 'rename-tab' ? renamePortalTab(tab) : removePortalTab(portal, tab);
-    return;
-  }
-  if ((type === 'profile-item' || type === 'view-gallery-photo') && card?.type === 'photos') {
-    const owner = card.sharedPhotoId ? personalPhotoPortal() : portal;
-    const source = card.sharedPhotoId
-      ? owner?.cards.find((item) => item.id === card.sharedPhotoId && item.type === 'photos')
-      : card;
-    if (!source) return;
-    const item = source.items.find((item) => item.id === id);
-    if (id && !item) return;
-    if (type === 'view-gallery-photo')
-      return viewGalleryPhoto(source, item, card.sharedPhotoId ? owner.id : portalId);
-    return editProfileItem(card.sharedPhotoId ? owner.id : portalId, source, item, card);
-  }
-  if (type === 'area' || type === 'new-area') {
-    if (type === 'new-area') dismissSidebarDrawer();
-    const area = type === 'area' ? portal : null;
-    if (
-      window.hqBridge?.tryAreaEditor({
-        kind: 'area',
-        id: area?.id,
-      })
-    )
-      return;
-    if (!comparisonRenderers) return;
-    const details =
-      optionalField('Description', 'description', area?.description) +
-      optionalField('Symbol', 'icon', area?.icon ?? '○');
-    const groupPicker =
-      !area && state.areaGroups.length
-        ? `<label>Group<select class="area-group-picker" name="areaGroup">${areaGroupOptions(state.areaGroups)}</select></label>`
-        : '';
-    const fields =
-      field('Name', 'name', area?.name) +
-      (area
-        ? details
-        : groupPicker +
-          `<details class="area-create-options"><summary>More options</summary>${details}</details>`);
-    const options = area
-      ? '<button type="button" class="text-button nyc-delete" data-delete-area>Delete this area</button>'
-      : relationshipsArea()
-        ? ''
-        : `<div class="portal-detail-options"><label><input type="checkbox" name="includePeople">
-          <span>Include a People directory</span></label></div>`;
-    const editor = portalEditor(
-      area ? 'Portal details' : 'New life area',
-      fields + options,
-      (form) =>
-        commitAreaEditor(area?.id, {
-          name: form.name.value,
-          description: form.description.value,
-          icon: form.icon.value,
-          includePeople: form.includePeople?.checked,
-          groupId: form.areaGroup?.value,
-        }),
-      area ? 'Save changes' : 'Create area',
-      {
-        secondaryAction:
-          area && !portalCardTabs(area).length
-            ? '<button type="button" class="text-button" data-edit="new-tab">Add tab…</button>'
-            : '',
-      },
-    );
-    if (!area) editor.querySelector('[name="name"]')?.focus();
-    editor
-      .querySelector('[data-delete-area]')
-      ?.addEventListener('click', () => void removeAreaEditor(area.id));
-    return;
-  }
-  if (type === 'link' && card) return editPortalLink(portalId, card.id, id);
-}
+
 export let backupFile;
 export let lastDay;
 export let lastNycDate;
@@ -890,9 +376,7 @@ export function setStorageAvailable(next) {
 export function setEditorSubmit(next) {
   return (onEdit = next);
 }
-export function setSidebarMarkup(next) {
-  return (sidebarMarkup = next);
-}
+
 let initialized = false;
 export function initializeAppModule({ deferRender = false } = {}) {
   if (initialized) return;
@@ -974,7 +458,7 @@ export function initializeAppModule({ deferRender = false } = {}) {
     finishTaskTextEdit();
     saveInlineEdits();
   });
-  sidebarMarkup = '';
+  setSidebarMarkup('');
   document.addEventListener('submit', (event) => {
     const form = event.target;
     const { add, area, card } = form.dataset;

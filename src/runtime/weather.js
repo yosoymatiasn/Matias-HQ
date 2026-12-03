@@ -1,5 +1,6 @@
 import { comparisonRenderers } from '../compat/rendering-mode';
-import { esc, render, save, state } from './app.js';
+import { esc, save, state } from './app.js';
+import { render } from './page-render.js';
 import { dashboardWeatherPatch } from './dashboard-header.js';
 import { nycValidDate } from './nyc-schedules.js';
 import { bindReordering, reorderEntries } from './reorder.js';

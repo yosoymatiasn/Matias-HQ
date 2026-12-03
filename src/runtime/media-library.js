@@ -1,5 +1,6 @@
 import { cacheActionRowProjection } from './action-row.js';
-import { confirmHqAction, dialog, state } from './app.js';
+import { confirmHqAction } from './browser-feedback.js';
+import { dialog, state } from './app.js';
 import {
   commitMediaLibraryUpload,
   mediaInUse,

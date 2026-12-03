@@ -1,6 +1,7 @@
+import type { TasksServices } from './services';
 import { usePageRefreshState } from '../../state/page-refresh';
 import { useCallback, useSyncExternalStore } from 'react';
-import type { HqBridge } from '../../state/contracts';
+
 import type { TaskCardTarget, TaskCardSnapshot } from '../../state/task-card';
 import type { ActionRowTarget } from '../../state/action-row';
 import { ActionRow } from '../actions/ActionRow';
@@ -12,7 +13,7 @@ function TaskRows({
   completed,
   transferable,
 }: {
-  bridge: HqBridge;
+  bridge: TasksServices;
   data: TaskCardSnapshot;
   rows: readonly ActionRowTarget[];
   completed: boolean;
@@ -40,7 +41,7 @@ export function TaskCard({
   initialDraft,
   initialExpanded,
 }: {
-  bridge: HqBridge;
+  bridge: TasksServices;
   target: TaskCardTarget;
   initialDraft: string;
   initialExpanded: boolean;

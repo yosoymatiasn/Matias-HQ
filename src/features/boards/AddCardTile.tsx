@@ -1,4 +1,5 @@
-import type { HqBridge } from '../../state/contracts';
+import type { BoardsServices } from './services';
+
 import type { PageTarget } from '../../state/page-view';
 export function AddCardTile({
   bridge,
@@ -7,7 +8,7 @@ export function AddCardTile({
   action = 'new-card',
   label = 'Add card',
 }: {
-  bridge: HqBridge;
+  bridge: BoardsServices;
   target: PageTarget;
   dashboard?: boolean;
   action?: 'new-card' | 'new-nyc-category';

@@ -1,8 +1,9 @@
+import type { NotesServices } from './services';
 import type { CardFeatureProps } from '../../state/contracts';
 import { useNote } from '../../state/use-note';
 
-/** The legacy CardFrame still owns its title, settings, position and grip. */
-export function NotesCard({ bridge, source }: CardFeatureProps) {
+/** The card body owns note editing; its frame owns the title, settings and grip. */
+export function NotesCard({ bridge, source }: CardFeatureProps<NotesServices>) {
   const note = useNote(bridge, source.ownerId, source.cardId);
   if (!note) return null;
   return (

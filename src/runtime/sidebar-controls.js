@@ -1,15 +1,7 @@
 import { comparisonRenderers } from '../compat/rendering-mode';
-import {
-  currentPortalId,
-  edit,
-  persistSidebar,
-  renderSidebar,
-  save,
-  setSidebarMarkup,
-  state,
-  syncSidebarAreaGroups,
-  updateSidebar,
-} from './app.js';
+import { currentPortalId, persistSidebar, save, state, updateSidebar } from './app.js';
+import { edit } from './editor-routing.js';
+import { renderSidebar, setSidebarMarkup, syncSidebarAreaGroups } from './page-render.js';
 import { editAreaOrganizer, sidebarAreaSections } from './area-organizer.js';
 import { importHqBackup } from './backup.js';
 import { NYC_ROUTE } from './nyc.js';

@@ -1,5 +1,7 @@
 import { comparisonRenderers } from '../compat/rendering-mode';
-import { confirmHqAction, esc, render, save } from './app.js';
+import { confirmHqAction } from './browser-feedback.js';
+import { esc, save } from './app.js';
+import { render } from './page-render.js';
 import { commitAreaTab } from './area-editor.js';
 import { RELATIONSHIPS_ID, isPeopleDirectoryRoute, peopleDirectoryURL } from './people.js';
 import { PROFILE_ROUTE, portalById, portalEditor } from './portal-cards.js';

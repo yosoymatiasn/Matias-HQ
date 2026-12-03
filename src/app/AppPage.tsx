@@ -1,5 +1,6 @@
+import type { AppServices } from './services';
 import { NycPage } from '../features/nyc/NycPage';
-import type { HqBridge } from '../state/contracts';
+
 import type { PageView } from '../state/page-view';
 import type { CardDraft } from '../features/boards/CardBoard';
 import { TopBar } from '../features/page-chrome/TopBar';
@@ -15,7 +16,7 @@ export function AppPage({
   drafts,
   archiveOpen,
 }: {
-  bridge: HqBridge;
+  bridge: AppServices;
   view: PageView;
   drafts: ReadonlyMap<string, CardDraft>;
   archiveOpen: boolean;

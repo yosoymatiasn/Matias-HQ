@@ -107,9 +107,11 @@ Approved by Matías on 2026-12-03. Continue autonomously through independently v
 | 2. Page lifecycle boundary | Separate page ownership coordination before changing render behavior | Verified |
 | 3. Persistent React pages | Stable page/card identity; explicit drafts; no ordinary-update DOM reconstruction/transfer | Verified |
 | 4. Feature state/effects | Clear transitions/dependencies; editor save/cancel/validation/focus/undo parity | Verified |
-| 5. Focused controllers | Feature command/renderer modules and narrow consumers; one workspace | Pending |
+| 5. Focused controllers | Feature command/renderer modules and narrow consumers; one workspace | Verified |
 | 6. Readable CSS | Format, preserve cascade order, then scope risky selectors with visual parity | Pending |
 | 7. Acceptance review | Full regression, architecture review, current docs/tracker, newly verified candidate | Pending |
+
+Checkpoint 5: 33 focused `runtime/bridges/` adapters own feature sessions, cleanup and card projection caches. The bridge assembly is 470 lines (previously 1,545); the workspace/app module is 801 lines (previously 1,315), with page rendering, task views, editor routing and browser feedback separated. Feature service types compose only consumed commands/child contracts. All 268 logic and 448 browser checks pass; Hooks lint/typecheck pass. TypeScript now rejects unused bindings/parameters. Data schema and service ownership are unchanged.
 
 Checkpoint 4: Dev capture/notes/Done disclosure are controlled React state; DevNote and DevBoardForm have separate responsibilities. Page menus share a cleaned-up listener hook with declarative open state. Strict Mode affected run passed 28 checks and exposed Dev blank-note recovery against a deliberately frozen controller snapshot; corrected to read committed text on blur, then all 8 Dev checks passed. Hooks lint/typecheck pass. Native form submission, validation, focus and measurement remain explicit browser boundaries.
 

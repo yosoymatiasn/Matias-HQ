@@ -1,3 +1,4 @@
+import type { LinksServices } from './services';
 import { CardAddButton } from '../../components/cards/CardAddButton';
 import { LinkVisual } from '../../components/links/LinkVisual';
 import { describeLink } from '../../domain/links';
@@ -5,7 +6,7 @@ import type { CardFeatureProps } from '../../state/contracts';
 import { useLinks } from '../../state/use-links';
 
 /** Legacy owns the card wrapper/drag controller; React owns the keyed link rows. */
-export function LinksCard({ bridge, source }: CardFeatureProps) {
+export function LinksCard({ bridge, source }: CardFeatureProps<LinksServices>) {
   const card = useLinks(bridge, source);
   if (!card) return null;
   return (

@@ -1,5 +1,6 @@
 import { cacheActionRowProjection } from './action-row.js';
-import { dialog, removeListItem, safeURL, state, toast, uid } from './app.js';
+import { dialog, removeListItem, safeURL, state, uid } from './app.js';
+import { toast } from './browser-feedback.js';
 import { hqMediaAsset, photoPreview, storeHqPreview } from './media.js';
 import { portalById, portalEditor } from './portal-cards.js';
 import {

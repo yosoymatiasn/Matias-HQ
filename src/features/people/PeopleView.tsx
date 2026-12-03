@@ -1,9 +1,16 @@
+import type { PeopleServices } from './services';
 import { useCallback, useSyncExternalStore } from 'react';
-import type { HqBridge } from '../../state/contracts';
+
 import type { PeopleViewTarget } from '../../state/people-view';
 
 /** Owns only directory contents or metadata; person card grids keep their own roots. */
-export function PeopleView({ bridge, target }: { bridge: HqBridge; target: PeopleViewTarget }) {
+export function PeopleView({
+  bridge,
+  target,
+}: {
+  bridge: PeopleServices;
+  target: PeopleViewTarget;
+}) {
   const read = useCallback(() => bridge.getPeopleView(target), [bridge, target]);
   const data = useSyncExternalStore(bridge.subscribe, read);
   if (!data) return null;

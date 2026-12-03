@@ -1,12 +1,13 @@
+import type { ActionsServices } from './services';
 import { useCallback, useSyncExternalStore } from 'react';
-import type { HqBridge } from '../../state/contracts';
+
 import type { CompletionTarget } from '../../state/action-completion';
 
 export function ActionCompletion({
   bridge,
   target,
 }: {
-  bridge: HqBridge;
+  bridge: ActionsServices;
   target: CompletionTarget;
 }) {
   const read = useCallback(() => bridge.getCompletion(target), [bridge, target]);

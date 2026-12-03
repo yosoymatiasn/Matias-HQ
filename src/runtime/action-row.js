@@ -2,7 +2,7 @@ import { comparisonRenderers } from '../compat/rendering-mode';
 import { completionPriority } from './action-completion.js';
 import { actionDate, actionDone, actionOccurs, actionRepeat } from './action-schedule.js';
 import { actionTextItem, actionTextSource } from './action-text.js';
-import { row } from './app.js';
+import { row } from './task-view.js';
 import {
   musicTaskBookmark,
   musicTaskButtonState,

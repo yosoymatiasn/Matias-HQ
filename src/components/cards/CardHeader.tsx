@@ -1,3 +1,4 @@
+import type { CardsServices } from './services';
 import {
   useCallback,
   useEffect,
@@ -10,12 +11,16 @@ import type { CardFeatureProps } from '../../state/contracts';
 import type { CardHeaderSnapshot, CardHeaderVariant } from '../../domain/cards';
 import { LinkVisual } from '../links/LinkVisual';
 
-interface HeaderProps extends CardFeatureProps {
+interface HeaderProps extends CardFeatureProps<CardsServices> {
   pinId?: string;
   variant?: CardHeaderVariant;
 }
 
-function CardTitle({ bridge, source, card }: CardFeatureProps & { card: CardHeaderSnapshot }) {
+function CardTitle({
+  bridge,
+  source,
+  card,
+}: CardFeatureProps<CardsServices> & { card: CardHeaderSnapshot }) {
   const [editing, setEditing] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -32,7 +37,7 @@ function CardTitle({ bridge, source, card }: CardFeatureProps & { card: CardHead
     }
   }, [editing]);
   const begin = () => {
-    detach.current = bridge.attachTitleEdit(({ cancel, restoreFocus, rendering }) => {
+    detach.current = bridge.attachTitleEdit(({ cancel, restoreFocus }) => {
       if (!cancel && input.current) bridge.renameCard(source, input.current.value, card.restoreId);
       focusAfterEdit.current = Boolean(restoreFocus);
       setEditing(false);

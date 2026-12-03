@@ -1,5 +1,7 @@
 import { cacheActionRowProjection } from './action-row.js';
-import { confirmHqAction, dialog, onEdit, render, save, state, toast, uid } from './app.js';
+import { confirmHqAction, toast } from './browser-feedback.js';
+import { dialog, onEdit, save, state, uid } from './app.js';
+import { render } from './page-render.js';
 import {
   birthdayMonths,
   isObsidianPersonLink,

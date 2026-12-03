@@ -1,5 +1,6 @@
 import { cacheActionRowProjection } from './action-row.js';
-import { dialog, state, toast } from './app.js';
+import { dialog, state } from './app.js';
+import { toast } from './browser-feedback.js';
 import { currentFocusPanel, focusPanelTarget } from './focus-panel.js';
 import {
   DASHBOARD_PORTAL_ID,

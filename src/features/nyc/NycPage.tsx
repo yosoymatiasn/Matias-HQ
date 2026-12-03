@@ -1,7 +1,8 @@
+import type { NycServices } from './services';
 import { usePageRefreshState } from '../../state/page-refresh';
 import { useLayoutEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
-import type { HqBridge } from '../../state/contracts';
+
 import type { NycPageView } from '../../state/nyc-view';
 import { NycView } from './NycView';
 import { AddCardTile } from '../boards/AddCardTile';
@@ -11,13 +12,16 @@ export function NycPage({
   initial,
   initialArchiveOpen,
 }: {
-  bridge: HqBridge;
+  bridge: NycServices;
   initial: NycPageView;
   initialArchiveOpen: boolean;
 }) {
   const [view, setView] = usePageRefreshState(initial);
   const [archiveOpen, setArchiveOpen] = useState(initialArchiveOpen);
-  useLayoutEffect(() => bridge.attachNycPage((next) => flushSync(() => setView(next))), [bridge, setView]);
+  useLayoutEffect(
+    () => bridge.attachNycPage((next) => flushSync(() => setView(next))),
+    [bridge, setView],
+  );
   return (
     <>
       <div

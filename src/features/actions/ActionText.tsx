@@ -1,3 +1,4 @@
+import type { ActionsServices } from './services';
 import {
   useCallback,
   useEffect,
@@ -6,7 +7,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import type { HqBridge } from '../../state/contracts';
+
 import type { ActionSource, ActionTextField, ActionTextSnapshot } from '../../state/action-text';
 
 function TextField({
@@ -15,7 +16,7 @@ function TextField({
   data,
   field,
 }: {
-  bridge: HqBridge;
+  bridge: ActionsServices;
   source: ActionSource;
   data: ActionTextSnapshot;
   field: ActionTextField;
@@ -105,7 +106,7 @@ function TextField({
 }
 
 /** Text only: checkbox, dates, links, music, Reading and details retain their own owners. */
-export function ActionText({ bridge, source }: { bridge: HqBridge; source: ActionSource }) {
+export function ActionText({ bridge, source }: { bridge: ActionsServices; source: ActionSource }) {
   const read = useCallback(() => bridge.getActionText(source), [bridge, source]);
   const data = useSyncExternalStore(bridge.subscribe, read);
   if (!data) return null;

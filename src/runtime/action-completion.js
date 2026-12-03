@@ -1,6 +1,7 @@
 import { actionDate, actionDone, actionOccurs } from './action-schedule.js';
 import { actionTextItem, actionTextSource } from './action-text.js';
-import { collection, day, render, save, state } from './app.js';
+import { collection, day, save, state } from './app.js';
+import { render } from './page-render.js';
 import { setTaskDone } from './daily-history.js';
 import { priorityStatus, resolveTodayTask, setTodayPriority, todayPlan } from './today-plan.js';
 export // Shared completion transactions: both renderers keep the same save/render/focus behavior.

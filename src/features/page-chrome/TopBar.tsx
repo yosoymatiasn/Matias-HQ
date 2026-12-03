@@ -1,8 +1,9 @@
+import type { PageChromeServices } from './services';
 import { usePageMenu } from '../../components/use-page-menu';
 import { DashboardHeader } from './DashboardHeader';
 import { useSyncExternalStore } from 'react';
 import type { CSSProperties } from 'react';
-import type { HqBridge } from '../../state/contracts';
+
 import type { TopBarAction, TopBarSnapshot } from '../../state/page-chrome';
 
 export function TopBar({
@@ -11,7 +12,7 @@ export function TopBar({
   dashboardDetails,
   dashboardView,
 }: {
-  bridge: HqBridge;
+  bridge: PageChromeServices;
   data: TopBarSnapshot;
   dashboardDetails?: HTMLElement | null;
   dashboardView?: import('../../state/dashboard-header').DashboardHeaderView;

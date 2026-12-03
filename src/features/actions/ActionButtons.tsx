@@ -1,12 +1,13 @@
+import type { ActionsServices } from './services';
 import { useCallback, useSyncExternalStore } from 'react';
-import type { HqBridge } from '../../state/contracts';
+
 import type { ActionButtonsTarget, ActionButtonCommand } from '../../state/action-buttons';
 
 export function ActionButtons({
   bridge,
   target,
 }: {
-  bridge: HqBridge;
+  bridge: ActionsServices;
   target: ActionButtonsTarget;
 }) {
   const read = useCallback(() => bridge.getActionButtons(target), [bridge, target]);

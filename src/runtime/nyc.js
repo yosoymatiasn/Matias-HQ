@@ -1,16 +1,7 @@
 import { comparisonRenderers } from '../compat/rendering-mode';
-import {
-  dialog,
-  esc,
-  linkKey,
-  removeListItem,
-  render,
-  safeURL,
-  save,
-  state,
-  storageOK,
-  toast,
-} from './app.js';
+import { dialog, esc, linkKey, removeListItem, safeURL, save, state, storageOK } from './app.js';
+import { render } from './page-render.js';
+import { toast } from './browser-feedback.js';
 import {
   cardGridAttributes,
   cardGridGripMarkup,

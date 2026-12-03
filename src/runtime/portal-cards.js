@@ -1,21 +1,20 @@
 import { comparisonRenderers } from '../compat/rendering-mode';
 import { actionDate, actionDone, actionOccurs } from './action-schedule.js';
+import { confirmHqAction, toast } from './browser-feedback.js';
 import {
-  confirmHqAction,
   dialog,
-  edit,
   esc,
-  quickLaunchRows,
-  render,
   restoreListPosition,
   safeURL,
   save,
   setEditorSubmit,
   state,
   storageOK,
-  toast,
   uid,
 } from './app.js';
+import { edit } from './editor-routing.js';
+import { quickLaunchRows } from './task-view.js';
+import { render } from './page-render.js';
 import {
   findReactCardSettingsOpener,
   reactCardSettingsOpeners,

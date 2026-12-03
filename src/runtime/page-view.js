@@ -1,7 +1,8 @@
 import { projectNycPage } from './nyc-page.js';
 import { NYC_ROUTE } from './nyc.js';
 import { dashboardClockLabel, dashboardDateLabel } from './account.js';
-import { day, edit, state } from './app.js';
+import { day, state } from './app.js';
+import { edit } from './editor-routing.js';
 import { projectCardBoard } from './card-board.js';
 import { gridSpacingFor } from './card-layout.js';
 import { createTopBarSnapshot, readPortalTabsSnapshot } from './page-chrome.js';

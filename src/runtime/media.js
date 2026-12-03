@@ -1,5 +1,6 @@
 import { comparisonRenderers } from '../compat/rendering-mode';
-import { confirmHqAction, dialog, esc, save, state, uid } from './app.js';
+import { confirmHqAction } from './browser-feedback.js';
+import { dialog, esc, save, state, uid } from './app.js';
 import { portalEditor } from './portal-cards.js';
 import { headshotPreview } from './profile.js';
 export const maxHqPreviewChars = 2_500_000;

@@ -1,4 +1,5 @@
-import type { HqBridge } from '../../state/contracts';
+import type { BoardsServices } from './services';
+
 import type { BoardCardView, CardBoardView } from '../../state/card-board';
 import type { UpcomingDisclosureState } from '../../state/upcoming-view';
 import { CardHeader } from '../../components/cards/CardHeader';
@@ -25,7 +26,7 @@ function CardBody({
   card,
   draft,
 }: {
-  bridge: HqBridge;
+  bridge: BoardsServices;
   card: BoardCardView;
   draft: CardDraft;
 }) {
@@ -118,7 +119,7 @@ export function CardBoard({
   view,
   drafts,
 }: {
-  bridge: HqBridge;
+  bridge: BoardsServices;
   view: CardBoardView;
   drafts: ReadonlyMap<string, CardDraft>;
 }) {

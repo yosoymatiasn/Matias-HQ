@@ -1,6 +1,7 @@
 import { comparisonRenderers } from '../compat/rendering-mode';
 import { cacheActionRowProjection } from './action-row.js';
-import { addForm, addTaskFromInlineForm, esc, queueInlineEdit, routineRows, state } from './app.js';
+import { addForm, routineRows } from './task-view.js';
+import { addTaskFromInlineForm, esc, queueInlineEdit, state } from './app.js';
 import { routineNoteMarkup } from './daily-routines.js';
 import { portalById, portalCardItems } from './portal-cards.js';
 /** @type {typeof import('../compat/runtime-contracts').routineCardSnapshots} */

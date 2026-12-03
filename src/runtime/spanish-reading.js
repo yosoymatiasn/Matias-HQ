@@ -1,6 +1,8 @@
 import { comparisonRenderers } from '../compat/rendering-mode';
 import { actionOccurs } from './action-schedule.js';
-import { collection, day, dialog, esc, field, removeListItem, render, save, state } from './app.js';
+import { collection, day, dialog, esc, removeListItem, save, state } from './app.js';
+import { field } from './editor-routing.js';
+import { render } from './page-render.js';
 import { nycValidDate } from './nyc-schedules.js';
 import { safePortalLink } from './obsidian-references.js';
 import { optionalField, portalById, portalCardLabel, portalEditor } from './portal-cards.js';

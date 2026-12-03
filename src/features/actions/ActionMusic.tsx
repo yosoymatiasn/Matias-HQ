@@ -1,7 +1,11 @@
+import type { ActionsServices } from './services';
 import { useCallback, useSyncExternalStore } from 'react';
-import type { HqBridge } from '../../state/contracts';
+
 import type { ActionSource } from '../../domain/actions';
-type Props = { bridge: HqBridge; source: ActionSource | import('../../state/focus').FocusTarget };
+type Props = {
+  bridge: ActionsServices;
+  source: ActionSource | import('../../state/focus').FocusTarget;
+};
 function useActionMusic({ bridge, source }: Props) {
   const read = useCallback(() => bridge.getActionMusic(source), [bridge, source]);
   return useSyncExternalStore(bridge.subscribeActionMusic, read);
