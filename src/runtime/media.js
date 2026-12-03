@@ -1,61 +1,37 @@
+import {
+  maxHqPreviewChars,
+  hqPreviewPattern,
+  hqCardOwners,
+  validHqMedia,
+  validHqMediaReferences,
+  hqPhotoPreviewChars,
+  hqLinkVisuals,
+} from '../persistence/media-validation';
+export {
+  maxHqPreviewChars,
+  hqPreviewPattern,
+  hqCardOwners,
+  validHqMedia,
+  validHqMediaReferences,
+  hqPhotoPreviewChars,
+  hqLinkVisuals,
+};
 import { comparisonRenderers } from '../compat/rendering-mode';
 import { confirmHqAction } from './browser-feedback.js';
 import { dialog, esc, save, state } from './app.js';
 import { uid } from '../domain/id';
 import { portalEditor } from './portal-cards.js';
 import { headshotPreview } from './profile.js';
-export const maxHqPreviewChars = 2_500_000;
-export const hqPreviewPattern = /^data:image\/jpeg;base64,[a-z0-9+/]+=*$/i;
-export function hqCardOwners(data) {
-  return [
-    data.profile,
-    data.pinboard,
-    data.dashboard,
-    data.daily,
-    ...data.areas,
-    ...data.areas.flatMap((area) => area.people ?? []),
-  ].filter(Boolean);
-}
-export function validHqMedia(media) {
-  return (
-    media === undefined ||
-    (Array.isArray(media) &&
-      media.every(
-        (photo) =>
-          photo &&
-          typeof photo.id === 'string' &&
-          photo.id &&
-          typeof photo.title === 'string' &&
-          typeof photo.image === 'string' &&
-          hqPreviewPattern.test(photo.image),
-      ) &&
-      new Set(media.map((photo) => photo.id)).size === media.length)
-  );
-}
+
 /** @type {typeof import('../compat/runtime-contracts').hqMediaAsset} */
 export function hqMediaAsset(id, data = state) {
   return id ? data.media?.find((photo) => photo.id === id) : undefined;
 }
-export function validHqMediaReferences(data) {
-  const ids = new Set((data.media ?? []).map((photo) => photo.id));
-  if (data.profile?.avatar?.mediaId && !ids.has(data.profile.avatar.mediaId)) return false;
-  if (!hqLinkVisuals(data).every((visual) => !visual?.mediaId || ids.has(visual.mediaId)))
-    return false;
-  return hqCardOwners(data).every(
-    (owner) =>
-      owner.cards?.every(
-        (card) =>
-          card.type !== 'photos' ||
-          card.items.every((item) => item.mediaId === undefined || ids.has(item.mediaId)),
-      ) ?? true,
-  );
-}
+
 export function photoPreview(item, data = state) {
   return hqMediaAsset(item?.mediaId, data)?.image ?? item?.image ?? '';
 }
-export function hqPhotoPreviewChars(data) {
-  return (data.media ?? []).reduce((total, photo) => total + photo.image.length, 0);
-}
+
 export function migrateHqMedia(data) {
   let changed = false;
   const byImage = new Map((data.media ?? []).map((photo) => [photo.image, photo]));
@@ -125,18 +101,7 @@ export function mediaInUse(id) {
     )
   );
 }
-export function hqLinkVisuals(data) {
-  const cards = hqCardOwners(data)
-    .flatMap((owner) => owner.cards ?? [])
-    .filter((card) => card.type === 'links');
-  return [
-    ...(data.nyc ?? []),
-    ...(data.nycArchive ?? []),
-    ...(data.nycCategories ?? []),
-    ...data.areas.flatMap((area) => area.links),
-    ...cards.flatMap((card) => [card, ...(card.items ?? [])]),
-  ].map((entry) => entry.visual);
-}
+
 export function commitMediaLibraryUpload(image, filename) {
   storeHqPreview(image, filename.replace(/\.[^.]+$/, ''));
   save();

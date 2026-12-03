@@ -1,8 +1,9 @@
+import { validHqMedia, validHqMediaReferences } from './media-validation';
 import type { FocusV1, WorkspaceV1 } from './workspace-v1';
 import { validTodaySource } from '../runtime/today-plan.js';
 import { validHqPreferences } from './workspace-preferences';
 import { validAreaGroups } from '../domain/area-groups';
-import { validHqMedia, validHqMediaReferences } from '../runtime/media.js';
+
 import { validDevNotes } from '../runtime/dev-notes.js';
 import { validCardGridSlots } from '../runtime/card-layout.js';
 import { validPinboard } from '../runtime/pinboard.js';

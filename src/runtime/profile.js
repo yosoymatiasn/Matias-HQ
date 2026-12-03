@@ -1,10 +1,11 @@
+import { hqCardOwners } from '../persistence/media-validation';
 import { comparisonRenderers } from '../compat/rendering-mode';
 import { dialog, esc, makeArea, safeURL, state } from './app.js';
 import { uid } from '../domain/id';
 import { commitProfileAvatar } from './avatar-editor.js';
 import { taskLogId } from './daily-history.js';
 import { commitGalleryPhoto, removeGalleryPhoto } from './gallery-dialog.js';
-import { hqCardOwners, hqMediaAsset, photoPreview } from './media.js';
+import { hqMediaAsset, photoPreview } from './media.js';
 import {
   PROFILE_ROUTE,
   makePortalCard,

@@ -1,3 +1,4 @@
+import { hqCardOwners, hqPreviewPattern } from '../persistence/media-validation';
 import { comparisonRenderers } from '../compat/rendering-mode';
 import { actionDate, actionDone, actionOccurs } from './action-schedule.js';
 import { confirmHqAction, toast } from './browser-feedback.js';
@@ -51,7 +52,7 @@ import {
   validLinkLayout,
   validLinkVisual,
 } from './link-visuals.js';
-import { hqCardOwners, hqPreviewPattern, migrateHqMedia } from './media.js';
+import { migrateHqMedia } from './media.js';
 import { renderMusicFavorites, validMusicFavorite } from './music.js';
 import { nycValidDate } from './nyc-schedules.js';
 import { addObsidianReferences, safePortalLink } from './obsidian-references.js';

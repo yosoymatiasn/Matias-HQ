@@ -1,8 +1,9 @@
+import { hqCardOwners } from '../persistence/media-validation';
 import { esc, makeArea, state } from './app.js';
 import { uid } from '../domain/id';
 import { taskLogId } from './daily-history.js';
 import { dashboardRoutineGridId } from './dashboard.js';
-import { hqCardOwners } from './media.js';
+
 import { RELATIONSHIPS_ID } from './people.js';
 import { portalCardItems, validPortalCards } from './portal-cards.js';
 import { portalTabURL, tabForCard } from './portal-tabs.js';
