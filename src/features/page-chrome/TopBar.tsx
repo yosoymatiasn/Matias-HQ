@@ -153,9 +153,7 @@ export function TopBar({
               href="https://calendar.google.com/"
               target="_blank"
               rel="noopener noreferrer"
-              onClick={() => {
-                if (menu.current) menu.current.open = false;
-              }}
+              onClick={close}
             >
               Open calendar <span aria-hidden="true">↗</span>
             </a>
