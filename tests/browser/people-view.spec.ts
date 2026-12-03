@@ -159,10 +159,7 @@ for (const width of [1440, 1001, 1000, 390])
       const focus: any[] = [];
       for (const legacy of [true, false]) {
         await page.goto(`/${legacy ? '?hq-legacy=1' : ''}#relationships/people`);
-        await page.evaluate((pinned) => {
-          state.preferences.sidebar = { pinned, open: pinned };
-          render();
-        }, pinned);
+        await page.evaluate(`state.preferences.sidebar={pinned:${pinned},open:${pinned}};render()`);
         const states: any[] = [];
         const focused: any[] = [];
         for (const mode of ['directory', 'empty', 'profile', 'birthday', 'link', 'neither']) {

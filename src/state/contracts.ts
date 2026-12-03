@@ -134,6 +134,9 @@ export interface HqBridge {
   attachReadingDialogRenderer(
     renderer: import('./reading-dialog').ReadingDialogRenderer,
   ): () => void;
+  tryPersonEditor(id?: string): boolean;
+  closePersonEditorView(): void;
+  attachPersonEditorRenderer(renderer: import('./person-editor').PersonEditorRenderer): () => void;
   tryAvatarEditor(): boolean;
   closeAvatarEditorView(): void;
   attachAvatarEditorRenderer(renderer: import('./avatar-editor').AvatarEditorRenderer): () => void;

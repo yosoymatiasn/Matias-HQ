@@ -245,6 +245,7 @@ function renderPersonProfile(person) {
 }
 
 function editPerson(id) {
+  if (window.hqBridge?.tryPersonEditor(id)) return;
   const area = relationshipsArea();
   const person = id ? personById(id) : null;
   if (!area || (id && !person)) return;
@@ -268,38 +269,18 @@ function editPerson(id) {
       birthday ? personBirthdayLabel(birthday) : person?.obsidian ? 'Obsidian note linked' : '',
     )}`,
     (fields) => {
-      const currentArea = relationshipsArea();
-      const current = id ? personById(id) : null;
-      const name = fields.personName.value.trim();
-      if (!currentArea || (id && !current) || !name) return false;
-      const obsidian = fields.personObsidian.value.trim();
-      if (obsidian && !isObsidianPersonLink(obsidian)) {
+      const result = commitPerson(id, {
+        name: fields.personName.value,
+        obsidian: fields.personObsidian.value,
+        month: fields.birthMonth.value,
+        day: fields.birthDay.value,
+        year: fields.birthYear.value,
+      });
+      if (result.error) {
         editor.querySelector('.editor-disclosure').open = true;
-        toast('Paste the note’s Obsidian URL.');
-        return false;
+        toast(result.error);
       }
-      const { birthMonth, birthDay, birthYear } = fields;
-      const nextBirthday =
-        birthMonth.value || birthDay.value || birthYear.value
-          ? {
-              month: Number(birthMonth.value),
-              day: Number(birthDay.value),
-              ...(birthYear.value ? { year: Number(birthYear.value) } : {}),
-            }
-          : undefined;
-      if (nextBirthday && !validBirthday(nextBirthday)) {
-        editor.querySelector('.editor-disclosure').open = true;
-        toast('Enter a valid birthday month and day.');
-        return false;
-      }
-      const next = current ?? { id: uid(), cards: makePersonCards() };
-      Object.assign(next, { name, obsidian });
-      if (nextBirthday) next.birthday = nextBirthday;
-      else delete next.birthday;
-      if (!current) {
-        (currentArea.people ??= []).push(next);
-        location.hash = personURL(next.id);
-      }
+      return result.ok;
     },
     person ? 'Save changes' : 'Add person',
     {
@@ -308,15 +289,7 @@ function editPerson(id) {
         : '',
     },
   );
-  dialog.querySelector('[data-delete-person]')?.addEventListener('click', async () => {
-    const current = personById(id);
-    if (!current || !(await confirmHqAction(`Delete ${current.name} and their cards?`, 'Delete')))
-      return;
-    const area = relationshipsArea();
-    area.people = area.people.filter((item) => item.id !== id);
-    save();
-    dialog.close();
-    location.hash = peopleDirectoryURL;
-    render();
+  dialog.querySelector('[data-delete-person]')?.addEventListener('click', () => {
+    void removePerson(id);
   });
 }

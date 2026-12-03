@@ -2373,3 +2373,139 @@ test('People targets reject restored/deleted sources and native restoration read
   );
   assert.equal(hq.run('readPeopleView(currentTarget)'), null);
 });
+
+function openPersonEditorFixture(editing = true) {
+  const { peopleFixture } = require('./helpers/fixtures.cjs');
+  const hq = openHq(new Map([[stateKey, JSON.stringify(peopleFixture())]]));
+  hq.run(
+    'let personSession;const disposePerson=window.hqBridge.attachPersonEditorRenderer({mount(hosts,session){personSession=session;return()=>personSession.commit(personSession.opening.initial).ok},unmount(){}});',
+  );
+  hq.run(editing ? "editPerson('sample-person')" : 'editPerson()');
+  return hq;
+}
+test('Person editor freezes only opening fields and preserves birthday/Obsidian summaries', () => {
+  const hq = openPersonEditorFixture();
+  const opening = hq.run('personSession.opening');
+  assert.ok(Object.isFrozen(opening.initial));
+  assert.ok(Object.isFrozen(opening.months));
+  assert.equal(opening.summary, 'February 29, 2000');
+  assert.equal(opening.initial.month, '2');
+  assert.equal(hq.run("Object.isFrozen(personById('sample-person').birthday)"), false);
+  hq.run("delete personById('sample-person').birthday;editPerson('sample-person')");
+  assert.equal(hq.run('personSession.opening.summary'), 'Obsidian note linked');
+  assert.equal(openPersonEditorFixture(false).run('personSession.opening.editing'), false);
+});
+test('Person validation rejects blanks, non-Obsidian URLs and incomplete/impossible birthdays before writes', () => {
+  const hq = openPersonEditorFixture();
+  const before = JSON.stringify(hq.state());
+  for (const change of [
+    { name: '  ' },
+    { obsidian: 'https://example.com' },
+    { month: '2', day: '30' },
+    { month: '', day: '2' },
+    { month: '2', day: '29', year: '2001' },
+    { month: '1.5' },
+  ]) {
+    assert.equal(
+      hq.run(
+        `personSession.commit({...personSession.opening.initial,...${JSON.stringify(change)}}).ok`,
+      ),
+      false,
+    );
+    assert.equal(JSON.stringify(hq.state()), before);
+  }
+  assert.equal(hq.run("personSession.commit({...personSession.opening.initial,year:''}).ok"), true);
+  assert.deepEqual(
+    hq
+      .state()
+      .areas.find((a) => a.id === 'relationships')
+      .people.find((p) => p.id === 'sample-person').birthday,
+    { month: 2, day: 29 },
+  );
+});
+test('Person edits copy birthday fields and preserve cards/slots and another tab reminder changes', () => {
+  const hq = openPersonEditorFixture();
+  hq.run(
+    "state=structuredClone(state);personById('sample-person').cards[1].items[0].done=true;const draft={...personSession.opening.initial,name:'  Renamed  ',obsidian:'  obsidian://open?vault=Example&file=Changed  ',day:'28'};const saved=personSession.commit(draft);draft.day='1';",
+  );
+  assert.equal(hq.run('saved.ok'), true);
+  const person = hq
+    .state()
+    .areas.find((a) => a.id === 'relationships')
+    .people.find((p) => p.id === 'sample-person');
+  assert.equal(person.name, 'Renamed');
+  assert.equal(person.birthday.day, 28);
+  assert.equal(person.cards[1].items[0].done, true);
+  assert.equal(person.obsidian, 'obsidian://open?vault=Example&file=Changed');
+  assert.equal(hq.run('personSession.commit(personSession.opening.initial).ok'), false);
+});
+test('Person creation gets independent default cards and later clearing optional metadata preserves them', () => {
+  const hq = openPersonEditorFixture(false);
+  assert.equal(
+    hq.run("personSession.commit({name:' New friend ',obsidian:'',month:'',day:'',year:''}).ok"),
+    true,
+  );
+  const person = hq
+    .state()
+    .areas.find((a) => a.id === 'relationships')
+    .people.at(-1);
+  assert.deepEqual(
+    person.cards.map((c) => c.type),
+    ['notes', 'tasks'],
+  );
+  assert.equal(hq.location.hash, '#relationships/person/' + person.id);
+  hq.run(
+    "editPerson('sample-person');personSession.commit({...personSession.opening.initial,month:'',day:'',year:'',obsidian:''})",
+  );
+  assert.equal(hq.run("personById('sample-person').birthday"), undefined);
+  assert.equal(hq.run("personById('sample-person').cards.length"), 3);
+});
+test('Person stale/closed/replaced/deleted sessions reject saves and invalid opens retain cleanup ownership', () => {
+  for (const change of [
+    'dialog.close()',
+    "portalEditor('Replacement','',null)",
+    "state.restoreId='new'",
+    'relationshipsArea().people=[]',
+    'disposePerson()',
+  ]) {
+    const hq = openPersonEditorFixture();
+    hq.run('const stalePerson=personSession');
+    hq.run(change);
+    const before = JSON.stringify(hq.state());
+    assert.equal(hq.run('stalePerson.commit(stalePerson.opening.initial).ok'), false);
+    assert.equal(JSON.stringify(hq.state()), before);
+  }
+  const hq = openPersonEditorFixture();
+  hq.run("editPerson('missing');disposePerson()");
+  assert.equal(hq.select('#editor').open, false);
+  hq.run("editPerson('sample-person')");
+  assert.match(hq.select('#fields').innerHTML, /name="personName"/);
+});
+test('Person deletion cancels or rejects late confirmations after restore, replacement, close and disposal', async () => {
+  for (const change of [
+    "state.restoreId='new'",
+    "portalEditor('Replacement','',null)",
+    'dialog.close()',
+    'disposePerson()',
+    'relationshipsArea().people=[]',
+  ]) {
+    const hq = openPersonEditorFixture();
+    hq.run(
+      'let confirmPerson;confirmHqAction=()=>new Promise(resolve=>confirmPerson=resolve);const pendingPerson=personSession.remove()',
+    );
+    assert.equal(await hq.run('personSession.remove()'), false);
+    hq.run(change);
+    const before = JSON.stringify(hq.state());
+    hq.run('confirmPerson(true)');
+    assert.equal(await hq.run('pendingPerson'), false);
+    assert.equal(JSON.stringify(hq.state()), before);
+  }
+  const hq = openPersonEditorFixture();
+  hq.run('confirmHqAction=async()=>false');
+  assert.equal(await hq.run('personSession.remove()'), false);
+  assert.equal(hq.select('#editor').open, true);
+  hq.run('confirmHqAction=async()=>true');
+  assert.equal(await hq.run('personSession.remove()'), true);
+  assert.equal(hq.location.hash, '#relationships/people');
+  assert.equal(hq.run("personById('sample-person')"), undefined);
+});

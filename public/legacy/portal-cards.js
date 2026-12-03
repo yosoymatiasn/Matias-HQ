@@ -690,6 +690,7 @@ function portalEditor(
   window.hqBridge?.closeGalleryDialogView();
   window.hqBridge?.closeMediaLibraryView();
   window.hqBridge?.closeAvatarEditorView();
+  window.hqBridge?.closePersonEditorView();
   if (liveSettings) dialog.dataset.liveCardSettings = 'true';
   else delete dialog.dataset.liveCardSettings;
   document.querySelector('#edit-title').textContent = title;

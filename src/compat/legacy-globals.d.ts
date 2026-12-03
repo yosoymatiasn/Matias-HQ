@@ -17,6 +17,10 @@ import type {
 } from '../domain/cards';
 
 declare global {
+  function createPersonEditorSession(
+    id: string | undefined,
+    renderer: import('../state/person-editor').PersonEditorRenderer,
+  ): import('../state/person-editor').PersonEditorSession | undefined;
   function peopleViewTarget(host: HTMLElement): import('../state/people-view').PeopleViewTarget;
   function readPeopleView(
     target: import('../state/people-view').PeopleViewTarget,
