@@ -10,6 +10,8 @@
   const linkSnapshots = new Map();
   /** @type {import('../../src/state/contracts').LegacyRenderer | undefined} */
   let renderer;
+  /** @type {import('../../src/state/contracts').LegacyRenderer | undefined} */
+  let nycRenderer;
   /** @type {import('../../src/state/card-settings').SettingsRenderer | undefined} */
   let settingsRenderer;
   /** @type {import('../../src/state/card-settings').CardSettingsSession | undefined} */
@@ -214,6 +216,28 @@
     setTaskCardExpanded,
     addCardTask,
     restoreTaskCard,
+    getNycViewTarget: nycViewTarget,
+    getNycView: readNycView,
+    nycViewAction,
+    restoreNycView,
+    beforeNycRender() {
+      nycRenderer?.unmount();
+      nycViewSnapshots.clear();
+    },
+    afterNycRender() {
+      nycRenderer?.mount();
+    },
+    attachNycRenderer(next) {
+      nycRenderer?.unmount();
+      nycRenderer = next;
+      next.mount();
+      return () => {
+        if (nycRenderer !== next) return;
+        next.unmount();
+        nycRenderer = undefined;
+        nycViewSnapshots.clear();
+      };
+    },
     getPeopleViewTarget: peopleViewTarget,
     getPeopleView: readPeopleView,
     addPersonFromDirectory,
@@ -710,6 +734,8 @@
     finishTitleEdit,
     notify,
     beforeRender() {
+      nycRenderer?.unmount();
+      nycViewSnapshots.clear();
       finishTitleEdit({ rendering: true });
       finishTaskTextEdit({ rendering: true });
       renderer?.unmount();
@@ -731,6 +757,7 @@
       actionMusicSnapshots.clear();
     },
     afterRender() {
+      nycRenderer?.mount();
       renderer?.mount();
       notify();
     },

@@ -69,6 +69,20 @@ export interface HqBridge {
   attachUpcomingFilterRenderer(
     renderer: import('./upcoming-filters').UpcomingFilterRenderer,
   ): () => void;
+  getNycViewTarget(host: HTMLElement): import('./nyc-view').NycViewTarget;
+  getNycView(
+    target: import('./nyc-view').NycViewTarget,
+  ): import('./nyc-view').NycViewSnapshot | null;
+  nycViewAction(
+    target: import('./nyc-view').NycViewTarget,
+    action: import('./nyc-view').NycViewAction,
+    id?: string,
+    opener?: HTMLElement,
+  ): void;
+  restoreNycView(host: HTMLElement, target: import('./nyc-view').NycViewTarget): void;
+  attachNycRenderer(renderer: LegacyRenderer): () => void;
+  beforeNycRender(): void;
+  afterNycRender(): void;
   getPeopleViewTarget(host: HTMLElement): import('./people-view').PeopleViewTarget;
   getPeopleView(
     target: import('./people-view').PeopleViewTarget,

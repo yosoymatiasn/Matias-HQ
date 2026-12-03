@@ -239,7 +239,69 @@ function peopleFixture() {
   ];
   return fixture;
 }
+function nycFixture() {
+  const fixture = migrationFixture();
+  fixture.nycCategories = [
+    { id: 'live', name: 'Live <arts>', visual: { icon: 'A' } },
+    { id: 'learn', name: 'Learn', linkLayout: 'grid' },
+    { id: 'empty', name: 'Empty category' },
+  ];
+  const entry = (id, section, extra = {}) => ({
+    id,
+    section,
+    name: id,
+    url: 'https://example.org/' + id,
+    note: '',
+    neighborhood: '',
+    tags: '',
+    flags: [],
+    ...extra,
+  });
+  fixture.nyc = [
+    entry('show', 'live', {
+      name: 'Show <one> & more',
+      note: 'Bring a friend <today>',
+      neighborhood: 'Midtown',
+      tags: 'Theatre',
+      flags: ['nearby', 'free'],
+      starred: true,
+      visual: { icon: 'S' },
+      schedules: [
+        {
+          repeat: 'daily',
+          since: '2026-12-02',
+          until: '2026-12-02',
+          time: '13:00',
+          endTime: '14:00',
+          label: 'Matinee',
+        },
+        {
+          repeat: 'daily',
+          since: '2026-12-02',
+          until: '2026-12-02',
+          time: '18:00',
+          endTime: '20:00',
+          label: 'Evening show',
+        },
+        { repeat: 'daily', since: '2026-12-05', until: '2026-12-05', label: 'Weekend visit' },
+      ],
+    }),
+    entry('walk', 'live', { name: 'Walk', flags: ['dropIn'], visual: { hideFavicon: true } }),
+    entry('library', 'learn', { name: 'Library', flags: ['free'] }),
+    entry('loose', 'unsorted', { name: 'Unsorted link', visual: { icon: 'U' } }),
+  ];
+  fixture.nycArchive = [
+    entry('archived', 'learn', {
+      name: 'Archived <link>',
+      flags: ['nearby'],
+      visual: { hideFavicon: true },
+    }),
+  ];
+  fixture.nycLayout = {};
+  return fixture;
+}
 module.exports = {
+  nycFixture,
   peopleFixture,
   migrationFixture,
   linksFixture,

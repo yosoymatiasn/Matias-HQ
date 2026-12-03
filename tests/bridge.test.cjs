@@ -2509,3 +2509,75 @@ test('Person deletion cancels or rejects late confirmations after restore, repla
   assert.equal(hq.location.hash, '#relationships/people');
   assert.equal(hq.run("personById('sample-person')"), undefined);
 });
+
+function openNycViewFixture() {
+  const { nycFixture } = require('./helpers/fixtures.cjs');
+  const hq = openHq(new Map([[stateKey, JSON.stringify(nycFixture())]]), '#around-nyc');
+  hq.run(
+    "const nycTarget=nycViewTarget({dataset:{nycView:'category',nycCategory:'live',nycFiltered:'false',nycNow:'2026-12-02T17:00:00Z'}})",
+  );
+  return hq;
+}
+test('NYC view projections are stable immutable copies with literal details and current media', () => {
+  const hq = openNycViewFixture();
+  const data = hq.run('readNycView(nycTarget)');
+  assert.equal(hq.run('readNycView(nycTarget)'), data);
+  assert.ok(Object.isFrozen(data.entries[0].visual));
+  assert.equal(data.entries[0].name, 'Show <one> & more');
+  assert.equal(data.entries[0].detail, 'Midtown · Theatre · Free');
+  assert.equal(hq.run('Object.isFrozen(state.nyc[0].visual)'), false);
+  hq.run(
+    "state.media=[{id:'nyc-image',image:'data:image/jpeg;base64,AAAA'}];state.nyc[0].visual.mediaId='nyc-image'",
+  );
+  assert.equal(hq.run('readNycView(nycTarget).entries[0].image'), 'data:image/jpeg;base64,AAAA');
+});
+test('NYC filters intersect, retain collapsed preference and protect Unsorted controls', () => {
+  const hq = openNycViewFixture();
+  hq.run("state.nycCategories[0].collapsed=true;nycFilters.add('free');nycFilters.add('nearby')");
+  assert.equal(hq.run('readNycView({...nycTarget,filtered:true}).entries.length'), 1);
+  assert.equal(hq.run('readNycView({...nycTarget,filtered:true}).collapsed'), false);
+  assert.equal(hq.run('readNycView(nycTarget).collapsed'), true);
+  const before = JSON.stringify(hq.state());
+  hq.run(
+    "nycViewAction({...nycTarget,filtered:true},'collapse');nycViewAction({...nycTarget,categoryId:'unsorted'},'collapse')",
+  );
+  assert.equal(JSON.stringify(hq.state()), before);
+});
+test('NYC date projections retain Tonight/weekend selection and calendar presentation with stable time', () => {
+  const hq = openNycViewFixture();
+  hq.run("const eventsTarget={...nycTarget,kind:'upcoming'}");
+  assert.equal(hq.run('readNycView(eventsTarget).rows.length'), 2);
+  assert.equal(hq.run('readNycView(eventsTarget).rows[0].ends'), '14:00');
+  assert.match(hq.run('readNycView(eventsTarget).rows[0].calendar'), /calendar.google.com/);
+  hq.run("nycEventRange='tonight'");
+  assert.equal(hq.run('readNycView(eventsTarget).rows[0].name'), 'Evening show');
+  hq.run("nycEventRange='weekend'");
+  assert.equal(hq.run('readNycView(eventsTarget).rows[0].name'), 'Weekend visit');
+});
+test('NYC stale targets and removed entries reject commands while fallback uses current labels', () => {
+  const hq = openNycViewFixture();
+  hq.run(
+    "state.nyc[0].name='Changed';restoreNycView(document.querySelector('#nyc-test'),nycTarget)",
+  );
+  assert.match(hq.select('#nyc-test').innerHTML, /Changed/);
+  hq.run("state.nyc=[];nycViewAction(nycTarget,'edit','show')");
+  assert.equal(hq.select('#editor').open, undefined);
+  hq.run("state.restoreId='restored'");
+  const before = JSON.stringify(hq.state());
+  hq.run("nycViewAction(nycTarget,'collapse');nycViewAction(nycTarget,'add')");
+  assert.equal(hq.run('readNycView(nycTarget)'), null);
+  assert.equal(JSON.stringify(hq.state()), before);
+});
+test('NYC partial refresh unmounts before replacement and remounts before layout, disposal restores native operation', () => {
+  const hq = openNycViewFixture();
+  hq.run(
+    "let nycMounts=0,nycUnmounts=0;const disposeNyc=window.hqBridge.attachNycRenderer({mount(){nycMounts++},unmount(){nycUnmounts++}});setNycRange('tonight')",
+  );
+  assert.equal(hq.run('nycMounts'), 2);
+  assert.equal(hq.run('nycUnmounts'), 1);
+  hq.run('disposeNyc()');
+  assert.equal(hq.run('nycUnmounts'), 2);
+  hq.run("toggleNycStar('show')");
+  assert.equal(hq.state().nyc[0].starred, false);
+  assert.equal(hq.run('nycMounts'), 2);
+});

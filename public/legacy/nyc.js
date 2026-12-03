@@ -555,11 +555,8 @@ function restoreNycLink(id) {
   if (storageOK) toast('Link restored.');
 }
 
-function renderNycArchive() {
-  const entries = state.nycArchive ?? [];
-  const open = document.querySelector('[data-nyc-archive]')?.open;
-  return `<details class="nyc-archive" data-nyc-archive${open ? ' open' : ''}>
-    <summary>Archive <small>${entries.length}</small></summary>
+function nycArchiveContents(entries = state.nycArchive ?? []) {
+  return `<summary>Archive <small>${entries.length}</small></summary>
     ${
       entries.length
         ? `<ul>${entries
@@ -568,14 +565,16 @@ function renderNycArchive() {
       <a class="nyc-entry-link" href="${esc(entry.url)}" target="_blank" rel="noopener noreferrer">
         ${linkVisualMarkup(entry.visual, entry.url, entry.name)}<span class="link-visual-text">${esc(entry.name)}</span>
       </a>
-      <button type="button" class="text-button" data-restore-nyc="${esc(entry.id)}"
-        aria-label="Restore ${esc(entry.name)}">Restore</button>
+      <button type="button" class="text-button" data-restore-nyc="${esc(entry.id)}" aria-label="Restore ${esc(entry.name)}">Restore</button>
     </li>`,
             )
             .join('')}</ul>`
         : '<p class="empty">No archived links.</p>'
-    }
-  </details>`;
+    }`;
+}
+function renderNycArchive() {
+  const open = document.querySelector('[data-nyc-archive]')?.open;
+  return `<details class="nyc-archive" data-nyc-archive data-nyc-view="archive"${open ? ' open' : ''}>${nycArchiveContents()}</details>`;
 }
 
 function nycMatches(entry) {
@@ -584,12 +583,17 @@ function nycMatches(entry) {
   );
 }
 
-function nycEntryRow(entry) {
-  const detail = [
+function nycEntryDetail(entry) {
+  return [
     entry.neighborhood,
     entry.tags,
     ...entry.flags.filter((flag) => flag !== 'nearby').map((flag) => nycFlagLabels[flag]),
-  ].filter(Boolean);
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+function nycEntryRow(entry) {
+  const detail = nycEntryDetail(entry);
   return `<li class="nyc-entry link-row" data-reorder-item="${esc(entry.id)}">
     <div class="nyc-entry-copy">
       <div class="nyc-entry-heading">
@@ -604,17 +608,16 @@ function nycEntryRow(entry) {
         </div>
       </div>
       ${entry.note ? `<p class="nyc-note">${esc(entry.note)}</p>` : ''}
-      ${detail.length ? `<p class="nyc-meta">${esc(detail.join(' · '))}</p>` : ''}
+      ${detail.length ? `<p class="nyc-meta">${esc(detail)}</p>` : ''}
     </div>
   </li>`;
 }
 
-function nycSection(category, entries, filtered) {
+function nycSectionContents(category, entries, filtered) {
   const id = esc(category.id);
   const editable = category.id !== nycUnsorted.id;
   const collapsed = category.collapsed && !filtered;
-  return `<section class="panel nyc-section" data-nyc-category="${id}" ${cardGridItemAttributes(category.id)}>
-    ${cardGridGripMarkup()}
+  return `${cardGridGripMarkup()}
     <div class="panel-head portal-card-head">
       <h2>${linkVisualMarkup(category.visual)}${esc(category.name)}</h2>
       <div class="portal-card-actions">
@@ -630,8 +633,10 @@ function nycSection(category, entries, filtered) {
     <div id="nyc-card-${id}"${collapsed ? ' hidden' : ''}>
       ${entries.length ? `<ul class="nyc-list link-visual-list${category.linkLayout === 'grid' ? ' link-visual-grid' : ''}" data-reorder-group${category.linkLayout === 'grid' ? ' data-reorder-layout="grid"' : ''}>${entries.map(nycEntryRow).join('')}</ul>` : ''}
       ${portalCardAddButton({ id: category.id, title: category.name }, 'nyc', 'link')}
-    </div>
-  </section>`;
+    </div>`;
+}
+function nycSection(category, entries, filtered) {
+  return `<section class="panel nyc-section" data-nyc-category="${esc(category.id)}" ${cardGridItemAttributes(category.id)} data-nyc-view="category" data-nyc-filtered="${Boolean(filtered)}">${nycSectionContents(category, entries, filtered)}</section>`;
 }
 
 function renderNycResults() {
@@ -664,14 +669,17 @@ function renderNycResults() {
 
 function refreshNycResults() {
   if (sandboxPreview?.group === 'Modules') return render();
+  window.hqBridge?.beforeNycRender();
   document.querySelector('#nyc-results').innerHTML = renderNycResults();
-  document.querySelector('#nyc-list-status').textContent =
-    `${nycEntries().filter(nycMatches).length} links shown`;
+  window.hqBridge?.afterNycRender();
+  const status = document.querySelector('#nyc-list-status');
+  if (!status.closest('[data-react-nyc-view]'))
+    status.textContent = `${nycEntries().filter(nycMatches).length} links shown`;
   refreshPortalLayout();
 }
 
-function renderNyc() {
-  return `<div class="nyc-toolbar">
+function nycToolbarContents() {
+  return `
     <div class="nyc-filter-group" role="group" aria-label="Filter saved links">
       ${Object.entries(nycFilterLabels)
         .map(
@@ -681,8 +689,10 @@ function renderNyc() {
         .join('')}
     </div>
     <span class="visually-hidden" id="nyc-list-status" role="status">${nycEntries().filter(nycMatches).length} links shown</span>
-  </div>
-  <div id="nyc-results">${renderNycResults()}</div>`;
+  `;
+}
+function renderNyc() {
+  return `<div class="nyc-toolbar" data-nyc-view="filters">${nycToolbarContents()}</div><div id="nyc-results">${renderNycResults()}</div>`;
 }
 
 function editNycCategory(id, opener) {

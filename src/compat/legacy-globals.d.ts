@@ -17,6 +17,21 @@ import type {
 } from '../domain/cards';
 
 declare global {
+  function nycViewTarget(host: HTMLElement): import('../state/nyc-view').NycViewTarget;
+  function readNycView(
+    target: import('../state/nyc-view').NycViewTarget,
+  ): import('../state/nyc-view').NycViewSnapshot | null;
+  function nycViewAction(
+    target: import('../state/nyc-view').NycViewTarget,
+    action: import('../state/nyc-view').NycViewAction,
+    id?: string,
+    opener?: HTMLElement,
+  ): void;
+  function restoreNycView(
+    host: HTMLElement,
+    target: import('../state/nyc-view').NycViewTarget,
+  ): void;
+  const nycViewSnapshots: Map<string, unknown>;
   function createPersonEditorSession(
     id: string | undefined,
     renderer: import('../state/person-editor').PersonEditorRenderer,

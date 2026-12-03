@@ -883,6 +883,7 @@ document.addEventListener('click', (event) => {
     button.dataset.reactActionButton !== undefined ||
     button.dataset.reactGalleryButton !== undefined ||
     button.dataset.reactPeopleButton !== undefined ||
+    button.dataset.reactNycButton !== undefined ||
     button.closest('[data-react-sidebar], [data-react-tabs]') ||
     (button.closest('[data-react-top-bar]') && !button.closest('[data-native-dashboard-details]'))
   )
@@ -923,42 +924,10 @@ document.addEventListener('click', (event) => {
     }
     return;
   }
-  if (nycFilter) {
-    if (nycFilters.has(nycFilter)) nycFilters.delete(nycFilter);
-    else nycFilters.add(nycFilter);
-    render();
-    document.querySelector(`[data-nyc-filter="${nycFilter}"]`)?.focus();
-    return;
-  }
-  if (button.dataset.nycRange) {
-    const range = button.dataset.nycRange;
-    nycEventRange = range;
-    refreshNycResults();
-    document.querySelector(`[data-nyc-range="${range}"]`)?.focus();
-    return;
-  }
-  if (button.dataset.nycStar) {
-    const entry = nycEntries().find((item) => item.id === button.dataset.nycStar);
-    if (!entry) return;
-    entry.starred = !entry.starred;
-    save();
-    refreshNycResults();
-    const next = [...document.querySelectorAll('[data-nyc-star]')].find(
-      (item) => item.dataset.nycStar === entry.id,
-    );
-    (next ?? document.querySelector('[data-nyc-filter="starred"]'))?.focus({ preventScroll: true });
-    return;
-  }
-  if (button.dataset.nycCollapse) {
-    const category = state.nycCategories.find((item) => item.id === button.dataset.nycCollapse);
-    if (!category) return;
-    category.collapsed = !category.collapsed;
-    button.setAttribute('aria-expanded', String(!category.collapsed));
-    button.textContent = category.collapsed ? '▸' : '▾';
-    document.getElementById(`nyc-card-${category.id}`).hidden = category.collapsed;
-    save();
-    return;
-  }
+  if (nycFilter) return toggleNycFilter(nycFilter);
+  if (button.dataset.nycRange) return setNycRange(button.dataset.nycRange);
+  if (button.dataset.nycStar) return toggleNycStar(button.dataset.nycStar);
+  if (button.dataset.nycCollapse) return toggleNycCategory(button.dataset.nycCollapse);
   if (button.dataset.restoreNyc) return restoreNycLink(button.dataset.restoreNyc);
   if (editType) edit(editType, id, card, pin, button);
 });

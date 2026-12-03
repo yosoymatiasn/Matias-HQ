@@ -165,8 +165,7 @@ function nycCalendarDraft({ date, entry, schedule }) {
   return url.href;
 }
 
-function renderNycUpcoming(entries) {
-  const now = new Date();
+function nycRangeEvents(entries, now = new Date()) {
   const clock = nycClock(now);
   const weekday = new Date(`${clock.date}T00:00:00Z`).getUTCDay();
   const weekendStart = weekday === 0 ? 0 : 6 - weekday;
@@ -181,7 +180,11 @@ function renderNycUpcoming(entries) {
         (schedule.endTime || schedule.time) >= '17:00' &&
         (schedule.endTime ? schedule.endTime > clock.time : schedule.time >= clock.time),
     );
-  return `<section class="panel nyc-upcoming" aria-labelledby="nyc-upcoming-title">
+  return events;
+}
+function nycUpcomingContents(entries, now = new Date()) {
+  const events = nycRangeEvents(entries, now);
+  return `
     <div class="panel-head"><h2 id="nyc-upcoming-title">Coming up</h2>
       <div class="nyc-filter-group" role="group" aria-label="Event dates">
         ${[
@@ -198,7 +201,11 @@ function renderNycUpcoming(entries) {
     </div>
     ${events.length ? renderNycUpcomingList(events, { showEndTime: true }) : '<p class="empty">No saved events in this range.</p>'}
     ${events.length ? '<p class="nyc-upcoming-note">Check the listing before heading out.</p>' : ''}
-  </section>`;
+  `;
+}
+function renderNycUpcoming(entries) {
+  const now = new Date();
+  return `<section class="panel nyc-upcoming" aria-labelledby="nyc-upcoming-title" data-nyc-view="upcoming" data-nyc-now="${now.toISOString()}">${nycUpcomingContents(entries, now)}</section>`;
 }
 
 function nycUpcomingView(
