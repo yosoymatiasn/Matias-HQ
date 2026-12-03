@@ -18,7 +18,7 @@ export {
 };
 import {
   workspaceStorageKey as KEY,
-  readStoredWorkspace,
+  parseStoredWorkspace,
   writeStoredWorkspace,
 } from '../persistence/workspace-storage';
 import { createInlineEditQueue } from '../state/inline-edit-queue';
@@ -30,9 +30,15 @@ import { applyFocusCompletion, applyTaskCompletion } from './action-completion.j
 import { actionDone } from './action-schedule.js';
 
 import { setAreaOrganizer } from './area-organizer.js';
-import { exportHqBackup, importHqBackup, readLegacyHqPreferences } from './backup.js';
+import {
+  closeWorkspaceRecovery,
+  exportHqBackup,
+  importHqBackup,
+  openWorkspaceRecovery,
+  readLegacyHqPreferences,
+} from './backup.js';
 import { beginCardGridDrag, moveCardGridItem } from './card-layout.js';
-import { openDailyHistory } from './daily-history.js';
+import { openDailyHistory, updateOpenHistoryPlanning } from './daily-history.js';
 
 import {
   pruneDashboardPins,
@@ -109,11 +115,15 @@ export let state;
 export let storageOK;
 export let saveStartupUpdates;
 export let startupPreferences;
-export function writeHqState(data) {
+let workspaceRecovery;
+export function writeHqState(data, { recover = false } = {}) {
   if (sandboxPreview) return;
+  if (workspaceRecovery && (!recover || localStorage.getItem(KEY) !== workspaceRecovery.raw))
+    throw new Error('The saved workspace is protected until recovery completes.');
   writeStoredWorkspace(localStorage, data);
 }
 export function save() {
+  if (workspaceRecovery) return;
   pruneDashboardPins(state);
   if (state.profile.avatar && !profileAvatarPhoto(state.profile)) delete state.profile.avatar;
   try {
@@ -287,11 +297,13 @@ export function refreshTimeSensitiveContent() {
   const ended = [...document.querySelectorAll('[data-nyc-ends]')].some(
     (row) => nycNow.time >= row.dataset.nycEnds,
   );
-  if (today !== lastDay || nycNow.date !== lastNycDate || routineDay !== lastRoutineDay || ended) {
+  const dayChanged = today !== lastDay;
+  if (dayChanged || nycNow.date !== lastNycDate || routineDay !== lastRoutineDay || ended) {
     lastDay = today;
     lastNycDate = nycNow.date;
     lastRoutineDay = routineDay;
     render();
+    if (dayChanged) updateOpenHistoryPlanning(today);
   } else {
     refreshDashboardClock(now);
     refreshDashboardGreeting(now);
@@ -369,7 +381,12 @@ export function moveListRow(sourceId, targetId, type, area, card, taskDoneGroup)
     `${label} moved to position ${index + 1} of ${visible.length}`;
 }
 export function replaceWorkspace(next) {
-  return (state = next);
+  state = next;
+  if (workspaceRecovery) {
+    workspaceRecovery = undefined;
+    closeWorkspaceRecovery();
+  }
+  return state;
 }
 export function setStorageAvailable(next) {
   return (storageOK = next);
@@ -385,8 +402,10 @@ export function initializeAppModule({ deferRender = false } = {}) {
   storageOK = true;
   saveStartupUpdates = false;
   startupPreferences = readLegacyHqPreferences();
+  let raw;
   try {
-    const saved = sandboxPreview ? undefined : readStoredWorkspace(localStorage);
+    if (!sandboxPreview) raw = localStorage.getItem(KEY);
+    const saved = raw === undefined ? undefined : parseStoredWorkspace(raw);
     state = sandboxPreview
       ? sandboxFixture(startupPreferences)
       : saved === undefined
@@ -397,7 +416,7 @@ export function initializeAppModule({ deferRender = false } = {}) {
   } catch {
     state = emptyHqState(startupPreferences);
     storageOK = false;
-    setTimeout(() => toast('Saved data could not be loaded. Import a backup if available.'), 200);
+    workspaceRecovery = { raw };
   }
   setAppearance(state.preferences.appearance);
   applyAppearance(appearance);
@@ -499,7 +518,14 @@ export function initializeAppModule({ deferRender = false } = {}) {
     const pin =
       pinId && state.dashboard.cards.find((entry) => entry.id === pinId && entry.type === 'pinned');
     if (Object.hasOwn(button.dataset, 'openDailyHistory')) {
-      openDailyHistory();
+      const destination = button.dataset.openDailyHistory;
+      openDailyHistory({
+        yesterday: destination === 'yesterday',
+        checkInSetup: destination === 'check-in-setup',
+        date: destination === 'check-in' ? button.dataset.checkInDate : undefined,
+        checkInId: destination === 'check-in' ? button.dataset.checkInId : undefined,
+        opener: button,
+      });
       return;
     }
     const {
@@ -681,17 +707,19 @@ export function initializeAppModule({ deferRender = false } = {}) {
   window.addEventListener('storage', (event) => {
     if (sandboxPreview || event.key !== KEY || !event.newValue) return;
     try {
+      if (workspaceRecovery && localStorage.getItem(KEY) !== event.newValue) return;
       const incoming = JSON.parse(event.newValue);
       if (!valid(incoming)) return;
       initializeHqState(incoming, state.preferences);
-      const replaced = incoming.restoreId !== state.restoreId;
-      state = incoming;
+      const replaced = Boolean(workspaceRecovery) || incoming.restoreId !== state.restoreId;
+      replaceWorkspace(incoming);
       if (dialog.open && dialog.dataset.liveCardSettings) dialog.close();
       if (replaced) cancelInlineEditSave();
       else restorePendingInlineEdits();
       storageOK = true;
       applyHqPreferences();
       render();
+      updateOpenHistoryPlanning();
     } catch {}
   });
   if (!deferRender) render();
@@ -796,6 +824,7 @@ export function initializeAppModule({ deferRender = false } = {}) {
     beginCardGridDrag,
   );
   if (saveStartupUpdates) save();
+  if (workspaceRecovery) openWorkspaceRecovery(workspaceRecovery.raw);
   initializeMusic();
   initializeDevNotes();
   if (!deferRender) initializeSandbox();

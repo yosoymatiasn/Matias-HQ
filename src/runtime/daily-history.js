@@ -22,6 +22,7 @@ import {
   createHistoryViewSnapshot,
   historyViewRegion,
   historyViewSnapshot,
+  refreshHistoryFocus,
   setHistoryViewSnapshot,
   updateHistoryViewMarker,
 } from './history-view.js';
@@ -244,8 +245,12 @@ export function historyHasEntry(date) {
 }
 export function historyCalendarView(today) {
   const weekday = historyCalendarDate(historyDate).getUTCDay();
-  const weekStart = localDateOffset(historyDate, -((weekday + 6) % 7));
-  const weekEnd = localDateOffset(weekStart, 6);
+  const offset = -((weekday + 6) % 7);
+  const dates = Array.from({ length: 7 }, (_, index) =>
+    localDateOffset(historyDate, offset + index),
+  ).filter(nycValidDate);
+  const weekStart = dates[0];
+  const weekEnd = dates.at(-1);
   const showYear =
     weekStart.slice(0, 4) !== today.slice(0, 4) || weekEnd.slice(0, 4) !== today.slice(0, 4);
   const weekRange = new Intl.DateTimeFormat('en-US', {
@@ -260,29 +265,20 @@ export function historyCalendarView(today) {
   }).formatRange(historyCalendarDate(weekStart), historyCalendarDate(weekEnd));
   return {
     weekRange,
-    nextDisabled: weekEnd >= today,
-    days: Array.from(
-      {
-        length: 7,
-      },
-      (_, index) => {
-        const date = localDateOffset(weekStart, index);
-        return {
-          date,
-          logged: historyHasEntry(date),
-          weekday: formatHistoryDate(date, {
-            weekday: 'short',
-          }),
-          number: Number(date.slice(-2)),
-          label: formatHistoryDate(date, {
-            weekday: 'long',
-            month: 'long',
-            day: 'numeric',
-            year: 'numeric',
-          }),
-        };
-      },
-    ),
+    previousDisabled: !nycValidDate(localDateOffset(historyDate, -7)),
+    nextDisabled: !nycValidDate(localDateOffset(historyDate, 7)),
+    days: dates.map((date) => ({
+      date,
+      logged: historyHasEntry(date),
+      weekday: formatHistoryDate(date, { weekday: 'short' }),
+      number: Number(date.slice(-2)),
+      label: formatHistoryDate(date, {
+        weekday: 'long',
+        month: 'long',
+        day: 'numeric',
+        year: 'numeric',
+      }),
+    })),
   };
 }
 export function renderHistoryCalendar(today) {
@@ -291,7 +287,7 @@ export function renderHistoryCalendar(today) {
     <div class="history-week-nav">
       <button type="button" class="portal-icon-button" data-history-week="-1" aria-label="Previous week" title="Previous week">‹</button>
       <span class="history-week-range">${esc(calendar.weekRange)}</span>
-      <button type="button" class="portal-icon-button" data-history-week="1" aria-label="Next week" title="Next week"${calendar.nextDisabled ? ' disabled' : ''}>›</button>
+      <button type="button" class="portal-icon-button" data-history-week="1" aria-label="Next week" title="Next week"${calendar.days.at(-1).date >= today ? ' disabled' : ''}>›</button>
     </div>
     <div class="history-week">${calendar.days
       .map(
@@ -335,7 +331,7 @@ export function renderHistoryInputs(entry, inputs) {
         return `<label class="history-input">${name}<input type="number" step="any" data-history-input="${id}"
         value="${esc(value)}" placeholder="—"></label>`;
       }
-      return `<div class="history-input history-check-in">${name}<div class="history-options" role="group" aria-label="${esc(metric.name)}">
+      return `<div class="history-input history-check-in">${name}<div class="history-options" role="group" aria-label="${esc(metric.name)}" data-history-check-in="${esc(metric.id)}" tabindex="-1">
       ${[
         ['yes', 'Yes'],
         ['no', 'No'],
@@ -350,7 +346,9 @@ export function renderHistoryInputs(entry, inputs) {
     </div></div>`;
     })
     .join('');
-  return rows ? `<div class="history-check-ins"><h4>Check-ins</h4>${rows}</div>` : '';
+  return rows
+    ? `<div class="history-check-ins"><h4 id="history-check-ins-title" tabindex="-1">Check-ins</h4>${rows}</div>`
+    : '';
 }
 export function renderHistoryInputSettings(inputs) {
   if (!inputs.length)
@@ -369,7 +367,14 @@ export function renderHistoryInputSettings(inputs) {
       .join('')}
   </fieldset>`;
 }
-export function renderHistoryLog(entry, inputs, isToday, editingNote, noteURL) {
+export function renderHistoryLog(
+  entry,
+  inputs,
+  isToday,
+  editingNote,
+  noteURL,
+  checkInSetup = false,
+) {
   const note = entry?.note ?? '';
   const noteAction =
     isToday || editingNote
@@ -385,7 +390,7 @@ ${esc(note)}</textarea>`
         ? `<p class="history-note-copy">${esc(note)}</p>`
         : '';
   return `<section class="history-log" aria-labelledby="history-log-title">
-    <div class="history-log-heading"><h3 id="history-log-title">Daily log</h3>
+    <div class="history-log-heading"><h3 id="history-log-title" tabindex="-1">Daily log</h3>
       ${noteURL ? `<a class="history-obsidian-link" href="${esc(noteURL)}">Open in Obsidian <span aria-hidden="true">↗</span></a>` : ''}
     </div>
     ${noteContent}
@@ -393,13 +398,13 @@ ${esc(note)}</textarea>`
     <div data-history-inputs>${renderHistoryInputs(entry, inputs)}</div>
     ${
       isToday
-        ? `<details class="history-manage">
+        ? `<details class="history-manage"${checkInSetup ? ' open' : ''}>
       <summary>${inputs.length ? 'Manage inputs' : 'Add an input'}</summary>
       <div data-history-input-settings>${renderHistoryInputSettings(inputs)}</div>
       <form class="history-input-form" data-add-history-input>
         <label>Input name<input name="metricName" required maxlength="250" placeholder="e.g. Spanish speaking"></label>
-        <label>Answer type<select name="metricType"><option value="number">Number</option><option value="check">Yes or No</option></select></label>
-        <label data-history-unit>Unit (optional)<input name="metricUnit" maxlength="500" placeholder="e.g. minutes"></label>
+        <label>Answer type<select name="metricType"><option value="number">Number</option><option value="check"${checkInSetup ? ' selected' : ''}>Yes or No</option></select></label>
+        <label data-history-unit${checkInSetup ? ' hidden' : ''}>Unit (optional)<input name="metricUnit" maxlength="500" placeholder="e.g. minutes"></label>
         <button type="submit" class="primary">Add input</button>
       </form>
     </details>`
@@ -524,7 +529,7 @@ export function carryWeeklyFocus(date, id) {
   });
   return true;
 }
-export function renderDailyHistory({ editingNote = false } = {}) {
+export function renderDailyHistory({ editingNote = false, checkInSetup = false } = {}) {
   const reviewOpen = dailyHistoryDialog.querySelector('.history-week-review')?.open;
   window.hqBridge?.unmountHistoryView();
   const today = day();
@@ -535,7 +540,7 @@ export function renderDailyHistory({ editingNote = false } = {}) {
       [obsidian.dailyFolder, historyDate + '.md'].filter(Boolean).join('/'),
       obsidian.vault,
     );
-  setHistoryViewSnapshot(createHistoryViewSnapshot(today, { editingNote, noteURL }));
+  setHistoryViewSnapshot(createHistoryViewSnapshot(today, { editingNote, noteURL, checkInSetup }));
   if (window.hqBridge?.mountHistoryView(historyViewSnapshot, reviewOpen)) return;
   if (!comparisonRenderers) return;
   const isToday = historyDate === today;
@@ -586,7 +591,7 @@ export function renderDailyHistory({ editingNote = false } = {}) {
       ${priorities}</div></div>`
           : ''
       }
-      ${historyViewRegion('log', renderHistoryLog(entry, state.dailyInputs, isToday, editingNote, noteURL))}
+      ${historyViewRegion('log', renderHistoryLog(entry, state.dailyInputs, isToday, editingNote, noteURL, checkInSetup))}
     </div>
     ${review ? historyViewRegion('review', review) : ''}`;
 }
@@ -602,8 +607,13 @@ export function updateHistoryDayMarker(date = historyDate) {
   if (date === historyDate)
     dailyHistoryDialog.querySelector('[data-history-empty]').hidden = logged;
 }
-export function selectHistoryDate(date, focusSelector) {
-  if (!nycValidDate(date) || date > day()) return;
+export function updateOpenHistoryPlanning(today = day()) {
+  if (!dailyHistoryDialog?.open || !historyViewSnapshot?.planning) return;
+  if (historyDate <= today) renderDailyHistory();
+  else refreshHistoryFocus(today);
+}
+export function selectHistoryDate(date, focusSelector, allowFuture = false) {
+  if (!nycValidDate(date) || (!allowFuture && date > day())) return;
   historyDate = date;
   renderDailyHistory();
   const next = focusSelector && dailyHistoryDialog.querySelector(focusSelector);
@@ -611,9 +621,9 @@ export function selectHistoryDate(date, focusSelector) {
     preventScroll: true,
   });
 }
-export function showDailyHistory(date, source) {
+export function showDailyHistory(date, source, checkInSetup = false) {
   historyDate = date;
-  renderDailyHistory();
+  renderDailyHistory({ checkInSetup });
   if (!dailyHistoryDialog.open) dailyHistoryDialog.showModal();
   const opener =
     source &&
@@ -627,8 +637,42 @@ export function showDailyHistory(date, source) {
     preventScroll: !opener,
   });
 }
-export function openDailyHistory() {
-  showDailyHistory(day());
+export function openDailyHistory({
+  yesterday = false,
+  date,
+  checkInId,
+  checkInSetup = false,
+  opener,
+} = {}) {
+  const today = day();
+  const selected = date ?? (yesterday ? localDateOffset(today, -1) : today);
+  if (!nycValidDate(selected) || selected > today) return;
+  showDailyHistory(selected, undefined, checkInSetup);
+  if (!checkInSetup && !yesterday && !date) return;
+
+  const row = checkInId
+    ? [...dailyHistoryDialog.querySelectorAll('[data-history-check-in]')].find(
+        (group) => group.dataset.historyCheckIn === checkInId,
+      )
+    : undefined;
+  const target = checkInSetup
+    ? dailyHistoryDialog.querySelector('[name="metricName"]')
+    : (row ??
+      dailyHistoryDialog.querySelector('#history-check-ins-title') ??
+      dailyHistoryDialog.querySelector('#history-log-title'));
+  target?.focus({ preventScroll: true });
+  target?.scrollIntoView({ block: 'center' });
+  if (opener)
+    dailyHistoryDialog.addEventListener(
+      'close',
+      () => {
+        if (!opener.isConnected && document.activeElement === document.body)
+          document
+            .querySelector('.app-top-bar [data-open-daily-history]')
+            ?.focus({ preventScroll: true });
+      },
+      { once: true },
+    );
 }
 export function writeHistoryInput(date, id, value) {
   if (value === undefined) delete state.dayHistory?.[date]?.inputs[id];
@@ -680,7 +724,7 @@ export async function deleteHistoryInput(id, current = () => true) {
     },
   });
 }
-export function runHistoryAction(action, button) {
+export function runHistoryAction(action, button, allowFuture = false) {
   const {
     historyDay,
     historyWeek,
@@ -755,13 +799,14 @@ export function runHistoryAction(action, button) {
     } else renderDailyHistory();
     return;
   }
-  if (historyDay) selectHistoryDate(historyDay);
+  if (historyDay) selectHistoryDate(historyDay, undefined, allowFuture);
   if (historyToday !== undefined) selectHistoryDate(day());
   if (historyWeek) {
     const next = localDateOffset(historyDate, Number(historyWeek) * 7);
     selectHistoryDate(
-      next > day() ? day() : next,
+      !allowFuture && next > day() ? day() : next,
       `[data-history-week="${historyWeek}"]:not(:disabled)`,
+      allowFuture,
     );
   }
   if (historyChoice !== undefined) {

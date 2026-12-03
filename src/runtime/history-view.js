@@ -1,6 +1,6 @@
 import { comparisonRenderers } from '../compat/rendering-mode';
 import { cacheActionRowProjection } from './action-row.js';
-import { state } from './app.js';
+import { day, queueInlineEdit, save, state } from './app.js';
 import {
   dailyHistoryDialog,
   formatHistoryDate,
@@ -10,18 +10,30 @@ import {
   historyHasEntry,
   routineHistory,
   runHistoryAction,
+  updateHistoryDayMarker,
   weeklyFocusReviewRows,
 } from './daily-history.js';
 import { historyLogProjection } from './history-log.js';
 import { localDateOffset } from './task-dates.js';
-import { todayPlanHistoryEntries } from './today-plan.js';
+import { reorderEntries } from './reorder.js';
+import {
+  addTodayTask,
+  focusTaskChoices,
+  getTodayPlan,
+  todayPlan,
+  todayPlanHistoryEntries,
+} from './today-plan.js';
 export let historyViewSnapshot;
 export let historyViewProjections;
 export function historyViewRegion(kind, markup) {
   return `<div data-history-region="${kind}" style="display: contents">${markup}</div>`;
 }
-export function createHistoryViewSnapshot(today, { editingNote = false, noteURL = '' } = {}) {
+export function createHistoryViewSnapshot(
+  today,
+  { editingNote = false, noteURL = '', checkInSetup = false } = {},
+) {
   const entry = state.dayHistory?.[historyDate];
+  const planning = historyDate > today;
   const activity = [
     ['Routine steps', routineHistory(historyDate, entry?.routines ?? [])],
     ['Completed tasks', entry?.tasks ?? []],
@@ -36,7 +48,7 @@ export function createHistoryViewSnapshot(today, { editingNote = false, noteURL 
       })),
     }));
   return cacheActionRowProjection(historyViewProjections, 'view', {
-    log: historyLogProjection(editingNote, noteURL),
+    log: historyLogProjection(editingNote, noteURL, checkInSetup),
     date: historyDate,
     today,
     restoreId: state.restoreId,
@@ -56,6 +68,16 @@ export function createHistoryViewSnapshot(today, { editingNote = false, noteURL 
           : '',
     intention: entry?.plan?.intention.trim() ? entry.plan.intention : '',
     activity,
+    planning: planning
+      ? {
+          intention: entry?.plan?.intention ?? '',
+          choices: focusTaskChoices(historyDate).map(({ source, text, area }) => ({
+            key: JSON.stringify(source),
+            text,
+            area,
+          })),
+        }
+      : null,
     priorities: todayPlanHistoryEntries(entry?.plan, historyDate),
     legacyFocus:
       !entry?.plan && entry?.focus
@@ -71,7 +93,11 @@ export function updateHistoryViewMarker(date, logged) {
   if (!historyViewSnapshot || historyViewSnapshot.date !== historyDate) return;
   historyViewSnapshot = cacheActionRowProjection(historyViewProjections, 'view', {
     ...historyViewSnapshot,
-    logged: date === historyDate ? logged : historyViewSnapshot.logged,
+    logged: logged,
+    planning: historyViewSnapshot.planning && {
+      ...historyViewSnapshot.planning,
+      intention: todayPlan(date)?.intention ?? '',
+    },
     calendar: {
       ...historyViewSnapshot.calendar,
       days: historyViewSnapshot.calendar.days.map((item) =>
@@ -111,7 +137,52 @@ export function historyViewAction(target, action) {
     target.restoreId !== state.restoreId
   )
     return;
-  runHistoryAction(action);
+  if ('kind' in action) {
+    const today = day();
+    if (target.date <= today) return;
+    if (action.kind === 'intention') {
+      if (action.value.length > 1000) return;
+      queueInlineEdit(`intention:${target.date}`, () => {
+        if (target.restoreId !== state.restoreId) return false;
+        if (action.value || todayPlan(target.date))
+          getTodayPlan(target.date).intention = action.value;
+        return true;
+      });
+      updateHistoryDayMarker(target.date);
+    } else {
+      if (editFuturePriorities(target.date, action)) save();
+      refreshHistoryFocus(today);
+    }
+    return;
+  }
+  runHistoryAction(action, undefined, true);
+}
+/**
+ * @param {string} date
+ * @param {Exclude<import('../state/history-view').HistoryFocusAction, {kind: 'intention'}>} action
+ */
+function editFuturePriorities(date, action) {
+  if (action.kind === 'addPriority') {
+    const choice = focusTaskChoices(date).find(
+      ({ source }) => JSON.stringify(source) === action.key,
+    );
+    return choice ? addTodayTask(choice.source, date) : false;
+  }
+  const plan = todayPlan(date);
+  const index = plan?.priorities.findIndex((item) => item.id === action.id) ?? -1;
+  if (index < 0) return false;
+  if (action.kind === 'removePriority') {
+    plan.priorities.splice(index, 1);
+    return true;
+  }
+  const adjacent = plan.priorities[index + action.offset];
+  if (!adjacent) return false;
+  plan.priorities = reorderEntries(plan.priorities, action.id, adjacent.id);
+  return true;
+}
+export function refreshHistoryFocus(today) {
+  setHistoryViewSnapshot(createHistoryViewSnapshot(today));
+  window.hqBridge?.updateHistoryView(historyViewSnapshot);
 }
 export function setHistoryViewSnapshot(next) {
   return (historyViewSnapshot = next);

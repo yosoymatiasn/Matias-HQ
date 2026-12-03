@@ -36,7 +36,12 @@ import { createDevBridge } from './bridges/dev.js';
 import { createPageController } from '../app/page-controller';
 import { render } from './page-render.js';
 import { refreshPortalLayout } from './card-layout.js';
-import { readCardBoard, restoreCardBoard } from './card-board.js';
+import {
+  readCardBoard,
+  readCheckInCard,
+  readMissingYesterdayCheckIns,
+  restoreCardBoard,
+} from './card-board.js';
 import {
   actionButtonsSnapshots,
   readActionButtons,
@@ -223,6 +228,8 @@ export function initializeReactBridgeModule() {
 
     refreshCardLayout: refreshPortalLayout,
     getCardBoard: readCardBoard,
+    getCheckInCard: readCheckInCard,
+    getMissingYesterdayCheckIns: readMissingYesterdayCheckIns,
     restoreCardBoard,
     getTaskCardTarget: taskCardTarget,
     getTaskCard: readTaskCard,

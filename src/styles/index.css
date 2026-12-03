@@ -13,6 +13,7 @@
 @import '../features/card-settings/actions.css';
 @import './actions-upcoming-people.css';
 @import '../features/history/history.css';
+@import '../features/check-ins/check-ins.css';
 @import './action-links.css';
 @import './nyc.css';
 @import './reading.css';

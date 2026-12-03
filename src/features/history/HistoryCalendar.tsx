@@ -18,6 +18,7 @@ export function HistoryCalendar({
           data-react-history-control=""
           aria-label="Previous week"
           title="Previous week"
+          disabled={data.calendar.previousDisabled}
           onClick={(e) => {
             e.stopPropagation();
             act({ historyWeek: '-1' });
@@ -57,7 +58,6 @@ export function HistoryCalendar({
             }
             aria-pressed={item.date === data.date}
             aria-current={item.date === data.today ? 'date' : undefined}
-            disabled={item.date > data.today}
             onClick={(e) => {
               e.stopPropagation();
               act({ historyDay: item.date });
@@ -113,7 +113,7 @@ export function HistoryCalendar({
               name="selectedDate"
               data-history-date=""
               defaultValue={initialDate}
-              max={data.today}
+              max="9999-12-31"
               required
             />
             <button type="submit" className="primary">

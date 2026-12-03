@@ -20,10 +20,11 @@ import {
   setHistoryViewSnapshot,
 } from './history-view.js';
 export // Dated log commands share the retained inline queue, v1 records and undo transaction.
-function historyLogProjection(editingNote = false, noteURL = '') {
+function historyLogProjection(editingNote = false, noteURL = '', checkInSetup = false) {
   const entry = state.dayHistory?.[historyDate];
   return {
     editingNote,
+    checkInSetup,
     noteURL: noteURL || '',
     note: entry?.note ?? '',
     inputsVersion: 0,
@@ -218,5 +219,6 @@ export function restoreHistoryLog(host, data) {
     data.date === data.today,
     data.log.editingNote,
     data.log.noteURL,
+    data.log.checkInSetup,
   );
 }

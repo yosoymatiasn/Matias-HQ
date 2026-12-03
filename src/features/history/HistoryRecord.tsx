@@ -6,15 +6,17 @@ export function HistoryHeading({ data }: Pick<HistoryProps, 'data'>) {
         <h3>{data.relative || data.dateLabel}</h3>
         {data.relative && <p>{data.dateLabel}</p>}
       </div>
-      {data.intention && (
+      {!data.planning && data.intention && (
         <p className="history-intention">
           <span>Intention</span>
           {data.intention}
         </p>
       )}
-      <p className="history-empty" data-history-empty="" hidden={data.logged}>
-        Nothing logged in HQ for this day.
-      </p>
+      {!data.planning && (
+        <p className="history-empty" data-history-empty="" hidden={data.logged}>
+          Nothing logged in HQ for this day.
+        </p>
+      )}
     </>
   );
 }

@@ -2,9 +2,8 @@ export const workspaceStorageKey = 'personal-hq-v1';
 export const hqBackupFormat = 'matias-hq-backup';
 export const hqBackupVersion = 1;
 
-/** Parsing and writes deliberately throw: startup, ordinary saves and restore have different recovery rules. */
-export function readStoredWorkspace(storage: Pick<Storage, 'getItem'>): unknown {
-  const saved = storage.getItem(workspaceStorageKey);
+/** The startup caller retains the original text until parsing and validation succeed. */
+export function parseStoredWorkspace(saved: string | null): unknown {
   return saved ? JSON.parse(saved) : undefined;
 }
 export function writeStoredWorkspace(storage: Pick<Storage, 'setItem'>, data: unknown): void {

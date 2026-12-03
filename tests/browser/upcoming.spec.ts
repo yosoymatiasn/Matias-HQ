@@ -116,6 +116,72 @@ test('Upcoming composes source rows and preserves Dashboard daily/Focus rules an
     row(page, 'daily-upcoming', 'dashboard:upcoming').getByRole('checkbox'),
   ).not.toBeChecked();
 });
+test('Coming up shows neutral row space while keeping actions and the card grip usable', async ({
+  page,
+}) => {
+  await page.goto('/#home');
+  const coming = row(page, 'daily-upcoming', 'dashboard:upcoming');
+  const date = coming.locator('time');
+  const title = coming.getByRole('button', { name: 'Edit title of Daily practice' });
+  const details = coming.getByRole('button', { name: 'Task details for Daily practice' });
+  await date.hover();
+  await expect(date).toHaveCSS('cursor', 'auto', { timeout: 1000 });
+  await expect(coming).not.toHaveAttribute('data-reorder-item');
+  await expect(row(page, 'future-upcoming').locator('time')).toHaveCSS('cursor', 'auto');
+  await expect(title).toHaveCSS('cursor', 'text');
+  await expect(coming.getByRole('checkbox')).toHaveCSS('cursor', 'pointer');
+  await expect(details).toHaveCSS('cursor', 'pointer');
+  await expect(details).toHaveCSS('pointer-events', 'auto');
+  await expect(
+    page.locator('[data-reorder-item="dashboard:upcoming"] > [data-card-grid-grip]'),
+  ).toHaveCSS('cursor', 'grab');
+
+  const box = (await date.boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  const before = await stored(page);
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.waitForTimeout(350);
+  await page.mouse.move(x + 18, y + 28, { steps: 4 });
+  await expect(page.locator('.reorder-dragging, [data-grid-drag-source]')).toHaveCount(0);
+  await page.mouse.up();
+  expect(await stored(page)).toEqual(before);
+
+  await title.press('Enter');
+  await expect(coming.getByRole('textbox', { name: 'Task title' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await details.click();
+  await expect(page.locator('#editor')).toBeVisible();
+
+  await page.goto('/#sandbox-example');
+  const source = page.locator('[data-reorder-item="daily-upcoming"]');
+  await expect(source).toHaveCSS('cursor', 'grab');
+  await expect(source.getByRole('button', { name: 'Edit title of Daily practice' })).toHaveCSS(
+    'cursor',
+    'text',
+  );
+});
+
+test.describe('touch cursors and hit targets', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+  test('Coming up date and inline title keep distinct touch actions', async ({ page }) => {
+    await page.goto('/#home');
+    const coming = row(page, 'daily-upcoming', 'dashboard:upcoming');
+    const title = coming.getByRole('button', { name: 'Edit title of Daily practice' });
+    const input = coming.getByRole('textbox', { name: 'Task title' });
+    await coming.locator('time').tap();
+    await expect(input).toBeHidden();
+    await title.tap();
+    await expect(input).toBeFocused();
+    await input.fill('Revised from Coming up');
+    await coming.locator('time').tap();
+    await expect(
+      coming.getByRole('button', { name: 'Edit title of Revised from Coming up' }),
+    ).toBeVisible();
+  });
+});
+
 test('Upcoming disclosures remain independent for each view and survive source changes', async ({
   page,
 }) => {

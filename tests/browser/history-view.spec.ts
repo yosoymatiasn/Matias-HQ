@@ -22,7 +22,7 @@ test.beforeEach(async ({ context, page }) => {
     { fixture: historyFixture(), key },
   );
 });
-test('History calendar preserves Monday weeks, arrows, submit-only jumps and future limits', async ({
+test('History calendar navigates Monday weeks, keyboard dates and explicit jumps', async ({
   page,
 }) => {
   await open(page);
@@ -31,8 +31,13 @@ test('History calendar preserves Monday weeks, arrows, submit-only jumps and fut
     'data-history-day',
     '2026-11-30',
   );
-  await expect(d.locator('[data-history-day="2026-12-03"]')).toBeDisabled();
-  await expect(d.locator('[data-history-week="1"]')).toBeDisabled();
+  await d.locator('[data-history-week="1"]').click();
+  await expect(d.locator('[data-history-day][aria-pressed="true"]')).toHaveAttribute(
+    'data-history-day',
+    '2026-12-09',
+  );
+  await expect(d.locator('[data-history-week="1"]')).toBeFocused();
+  await d.locator('[data-history-today]').click();
   await d.locator('[data-history-day="2026-12-02"]').press('ArrowLeft');
   await expect(d.locator('[data-history-day="2026-12-01"]')).toBeFocused();
   await expect(d.locator('.history-day-heading h3')).toHaveText('Yesterday');
@@ -54,9 +59,101 @@ test('History calendar preserves Monday weeks, arrows, submit-only jumps and fut
   await d.getByRole('button', { name: 'Go', exact: true }).click();
   await expect(d.locator('[data-history-day][aria-pressed="true"]')).toHaveAttribute(
     'data-history-day',
-    '2025-12-31',
+    '2026-12-03',
   );
+  await expect(d.getByRole('heading', { name: 'Plan your focus' })).toBeVisible();
 });
+
+test('Future Focus saves only the selected day, reloads and becomes Today’s Focus', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#home');
+  const original = await page.evaluate((key) => {
+    const fixture = JSON.parse(localStorage.getItem(key)!);
+    fixture.areas[0].tasks.push(
+      { id: 'open-plan-task', text: 'Open planning task', done: false },
+      {
+        id: 'thursday-plan-task',
+        text: 'Thursday planning task',
+        taskKey: 'thursday-plan-key',
+        schedule: { repeat: 'weekly', days: [4] },
+      },
+      {
+        id: 'friday-plan-task',
+        text: 'Friday planning task',
+        schedule: { repeat: 'weekly', days: [5] },
+      },
+      { id: 'closed-plan-task', text: 'Completed planning task', done: true },
+    );
+    localStorage.setItem(key, JSON.stringify(fixture));
+    return fixture.dayHistory['2026-12-02'];
+  }, key);
+  await page.reload();
+  await page.locator('[data-open-daily-history]').click();
+  const d = history(page);
+  const thursday = d.locator('[data-history-day="2026-12-03"]');
+  await d.locator('[data-history-day="2026-12-02"]').press('ArrowRight');
+  await expect(thursday).toBeFocused();
+  await expect(d.locator('[data-react-history-region="log"]')).toHaveCount(0);
+  await expect(d.getByRole('checkbox')).toHaveCount(0);
+  const intention = d.getByRole('textbox', { name: 'Intention' });
+  await intention.fill('  Work ahead\nKeep it simple.  ');
+  await expect(thursday).toHaveAccessibleName(/has a saved entry/);
+
+  const picker = d.getByRole('combobox', { name: 'Task to add to Focus' });
+  await expect(picker.locator('option').filter({ hasText: 'Friday planning task' })).toHaveCount(0);
+  await expect(picker.locator('option').filter({ hasText: 'Completed planning task' })).toHaveCount(
+    0,
+  );
+  const add = d.getByRole('button', { name: 'Add priority', exact: true });
+  await expect(add).toBeDisabled();
+  await expect(add).toHaveCSS('cursor', 'default', { timeout: 1000 });
+  for (const task of ['Open', 'Thursday']) {
+    await picker.selectOption({ label: task + ' planning task · Creative practice' });
+    await add.click();
+    await expect(picker.locator('option').filter({ hasText: task + ' planning task' })).toHaveCount(
+      0,
+    );
+  }
+  const priorities = d.getByRole('list', { name: 'Planned priorities' }).locator('li > span');
+  await d.getByRole('button', { name: 'Move up: Thursday planning task' }).click();
+  await expect(priorities).toHaveText(['Thursday planning task', 'Open planning task']);
+  await d.getByRole('button', { name: 'Remove priority: Open planning task' }).click();
+  await expect(priorities).toHaveText(['Thursday planning task']);
+  await expect(picker).toBeFocused();
+  await picker.selectOption({ label: 'Open planning task · Creative practice' });
+  await add.click();
+
+  const before = (await stored(page)).dayHistory;
+  expect(before['2026-12-02']).toEqual(original);
+  expect(before['2026-12-03'].tasks).toEqual([]);
+  expect(before['2026-12-03'].plan.priorities[0].source.occurrence).toBe('2026-12-03');
+
+  await page.reload();
+  await page.locator('[data-open-daily-history]').click();
+  await thursday.click();
+  await expect(intention).toHaveValue('  Work ahead\nKeep it simple.  ');
+  await expect(priorities).toHaveText(['Thursday planning task', 'Open planning task']);
+  await expect(d.getByRole('heading', { name: 'Plan your focus' })).toBeVisible();
+
+  await page.clock.setFixedTime(new Date('2026-12-03T17:00:00Z'));
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect(d.getByRole('heading', { name: 'Plan your focus' })).toHaveCount(0);
+  await expect(d.locator('[data-react-history-region="log"]')).toBeVisible();
+  await d.getByRole('button', { name: 'Close daily history' }).click();
+  const focus = page.locator('[data-focus-panel]');
+  await expect(focus.getByRole('textbox', { name: 'Today’s intention' })).toHaveValue(
+    '  Work ahead\nKeep it simple.  ',
+  );
+  await focus.getByRole('checkbox', { name: 'Complete Thursday planning task' }).check();
+  const after = (await stored(page)).dayHistory;
+  expect(after['2026-12-03'].tasks).toEqual(
+    expect.arrayContaining([expect.objectContaining({ id: 'repeat:thursday-plan-key' })]),
+  );
+  expect(after['2026-12-02']).toEqual(original);
+});
+
 test('History keeps grouped activity, historical snapshots, intention and legacy Focus presentation', async ({
   page,
 }) => {

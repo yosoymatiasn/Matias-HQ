@@ -1,10 +1,11 @@
 import { hqCardOwners } from '../persistence/media-validation';
+import { updatePhotoCropAvailability } from '../components/media/photo-crop';
 import { comparisonRenderers } from '../compat/rendering-mode';
 import { dialog, esc, makeArea, safeURL, state } from './app.js';
 import { uid } from '../domain/id';
 import { commitProfileAvatar } from './avatar-editor.js';
 import { taskLogId } from './daily-history.js';
-import { commitGalleryPhoto, removeGalleryPhoto } from './gallery-dialog.js';
+import { commitGalleryPhoto, galleryPhotoPositions, removeGalleryPhoto } from './gallery-dialog.js';
 import { hqMediaAsset, photoPreview } from './media.js';
 import {
   PROFILE_ROUTE,
@@ -486,27 +487,20 @@ export function bindPhotoFraming(editor) {
     image.style.setProperty('--photo-y', `${y}%`);
   };
   position.addEventListener('input', update);
+  for (const type of ['load', 'error', 'pointerenter'])
+    image.addEventListener(type, () => updatePhotoCropAvailability(image));
   let drag;
   image.addEventListener('pointerdown', (event) => {
-    if (
-      !event.isPrimary ||
-      event.button !== 0 ||
-      image.dataset.photoFrame === 'original' ||
-      !image.naturalWidth
-    )
-      return;
-    const { width, height } = image.getBoundingClientRect();
-    const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight);
-    const overflowX = image.naturalWidth * scale - width;
-    const overflowY = image.naturalHeight * scale - height;
-    if (overflowX < 1 && overflowY < 1) return;
+    if (!event.isPrimary || event.button !== 0) return;
+    const overflow = updatePhotoCropAvailability(image);
+    if (!overflow) return;
     drag = {
       id: event.pointerId,
       x: event.clientX,
       y: event.clientY,
       crop: readPhotoCrop(fields),
-      overflowX,
-      overflowY,
+      overflowX: overflow.x,
+      overflowY: overflow.y,
     };
     image.setPointerCapture(event.pointerId);
   });
@@ -559,6 +553,15 @@ export function editProfileItem(portalId, card, item, galleryCard = card) {
     ${preview ? '<button type="button" class="text-button" data-clear-preview>Remove preview</button>' : ''}
     ${optionalField('Link to the original', 'itemURL', item?.url, 'url')}${photoOriginalLink(item)}`;
   const framing = photoPositionFields(frame, !preview || !canCrop);
+  const positions = galleryPhotoPositions(card.items, item);
+  const photoOrder = positions.length
+    ? `<label>Position in gallery<select name="photoOrder">${positions
+        .map(
+          ({ value, label }) =>
+            `<option value="${esc(value)}"${value === item.id ? ' selected' : ''}>${esc(label)}</option>`,
+        )
+        .join('')}</select></label>`
+    : '';
   const imagePreview = `<img class="photo-editor-preview photo-frame-image" data-photo-editor-preview alt="Crop preview" draggable="false"
     ${photoFrameAttributes(frame)}${preview ? ` src="${esc(preview)}"` : ' hidden'}>`;
   const editor = portalEditor(
@@ -567,7 +570,8 @@ export function editProfileItem(portalId, card, item, galleryCard = card) {
       photoFields +
       framing +
       optionalField(label === 'headshot' ? 'Look or use' : 'Caption', 'itemTitle', item?.title) +
-      `<label>Note<textarea name="itemDetail" maxlength="800">${esc(item?.detail)}</textarea></label>`,
+      `<label>Note<textarea name="itemDetail" maxlength="800">${esc(item?.detail)}</textarea></label>` +
+      photoOrder,
     (fields) => {
       if (pending) return false;
       const result = commitGalleryPhoto(
@@ -582,6 +586,7 @@ export function editProfileItem(portalId, card, item, galleryCard = card) {
           url: fields.itemURL.value,
           preview,
           mediaId: selectedMedia,
+          moveToPhotoId: fields.photoOrder?.value,
           crop: readPhotoCrop(fields),
         },
         {

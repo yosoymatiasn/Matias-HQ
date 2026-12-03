@@ -96,6 +96,8 @@ export interface HqBridge {
   updateDashboardHero(element: Element, patch: import('./page-view').DashboardHeroPatch): boolean;
   refreshCardLayout(): void;
   getCardBoard(host: HTMLElement): import('./card-board').CardBoardView | null;
+  getCheckInCard(source: CardSource): import('./card-board').CheckInCardSnapshot | null;
+  getMissingYesterdayCheckIns(): number;
   restoreCardBoard(host: HTMLElement, view: import('./card-board').CardBoardView): void;
   getTaskCardTarget(host: HTMLElement): import('./task-card').TaskCardTarget;
   getTaskCard(

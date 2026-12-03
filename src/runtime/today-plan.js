@@ -27,7 +27,6 @@ import { dailyEntry, renderHistoryStatus, setTaskDone } from './daily-history.js
 import { commitFocusEditor, focusEditorOpening } from './focus-controls.js';
 import {
   commitFocusTaskCreation,
-  focusTaskChoices,
   focusTaskDestinations,
   showUnavailableFocusDestination,
 } from './focus-dialog.js';
@@ -222,27 +221,42 @@ export function todayPriorityFor(source, plan = todayPlan()) {
     );
   });
 }
-export function addTodayTask(source) {
+export function addTodayTask(source, date) {
   const linked = resolveTodayTask(source);
-  if (!canAddTodayTask(linked) || todayPriorityFor(source)) return false;
-  linkTodayTask(linked.list, linked.task);
+  if (!canAddTodayTask(linked, date) || todayPriorityFor(source, todayPlan(date) ?? null))
+    return false;
+  linkTodayTask(linked.list, linked.task, date);
   return true;
 }
-export function canAddTodayTask(linked) {
+export function canAddTodayTask(linked, date) {
   if (!linked) return false;
   const { task, list } = linked;
-  const date = actionDate(list.type, list.areaId, list.cardId);
+  const occurrence = date ?? actionDate(list.type, list.areaId, list.cardId);
   return (
-    actionOccurs(task, list.type, date) &&
-    !actionDone(task, list.type, list.areaId, list.cardId, date)
+    actionOccurs(task, list.type, occurrence) &&
+    !actionDone(task, list.type, list.areaId, list.cardId, occurrence)
   );
 }
-export function linkTodayTask(list, task) {
+export function focusTaskChoices(date) {
+  const plan = todayPlan(date) ?? null;
+  return taskLists(state)
+    .flatMap((list) =>
+      list.items
+        .filter((task) => canAddTodayTask({ task, list }, date))
+        .map((task) => ({
+          source: todayTaskSource(list, task),
+          text: task.text,
+          area: list.name,
+        })),
+    )
+    .filter((option) => !todayPriorityFor(option.source, plan));
+}
+export function linkTodayTask(list, task, date) {
   task.taskKey ??= uid();
   const source = todayTaskSource(list, task);
   if (actionRepeat(task, list.type) !== 'once')
-    source.occurrence = actionDate(list.type, list.areaId, list.cardId);
-  getTodayPlan().priorities.push({
+    source.occurrence = date ?? actionDate(list.type, list.areaId, list.cardId);
+  getTodayPlan(date).priorities.push({
     id: uid(),
     source,
     text: task.text,

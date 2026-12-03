@@ -15,6 +15,7 @@ import {
   personalPhotoPortal,
   profileItemName,
 } from './profile.js';
+import { isCheckInCard } from '../domain/check-ins';
 export let reactHeaderCardTypes;
 export let reactCardSettingsOpeners;
 export function findReactCardSettingsOpener(opener) {
@@ -57,7 +58,7 @@ export function cardHeaderData(source, pinId, variant = 'standard') {
     addPhotoLabel,
     title: card.title,
     label: portalCardLabel(card),
-    kind: card.type,
+    kind: isCheckInCard(card) ? 'check-ins' : card.type,
     restoreId: state.restoreId,
     icon: card.type === 'links' ? card.visual?.icon : undefined,
     image: card.type === 'links' ? hqMediaAsset(card.visual?.mediaId)?.image : undefined,
@@ -83,7 +84,10 @@ export function renameSourceCard(source, text, restoreId) {
   for (const header of document.querySelectorAll('[data-react-header]')) {
     if (header.dataset.owner !== source.ownerId || header.dataset.card !== source.cardId) continue;
     const panel = header.closest('.panel');
-    panel?.classList.toggle('untitled-note', card.type === 'notes' && !title);
+    panel?.classList.toggle(
+      'untitled-note',
+      card.type === 'notes' && !isCheckInCard(card) && !title,
+    );
     // Keep the native Gallery fallback label current; React observes the source snapshot.
     const add = panel?.querySelector('[data-card-item-label]');
     if (add && !add.closest('[data-react-owned]'))

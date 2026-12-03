@@ -185,6 +185,85 @@ test('backup restore replaces React content only after a successful write', asyn
   expect(await storedNote(page)).toBe('Restored content');
 });
 
+test('startup recovery preserves an invalid workspace, downloads its exact contents and restores a valid backup', async ({
+  page,
+}) => {
+  await openNotes(page);
+  const invalid = migrationFixture();
+  invalid.preferences.appearance = { palette: 'unsupported', mode: 'light' };
+  const raw = JSON.stringify(invalid, null, 2);
+  const stored = () => page.evaluate((key) => localStorage.getItem(key), workspaceKey);
+  await page.evaluate(({ key, raw }) => localStorage.setItem(key, raw), { key: workspaceKey, raw });
+  await page.reload();
+  const recovery = page.getByRole('dialog', { name: 'Saved workspace couldn’t be opened' });
+  await expect(recovery).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(recovery).toBeVisible();
+  await page.evaluate('save()');
+  expect(await stored()).toBe(raw);
+
+  const downloading = page.waitForEvent('download');
+  await recovery.getByRole('button', { name: 'Download saved data' }).click();
+  const download = await downloading;
+  expect(readFileSync((await download.path())!, 'utf8')).toBe(raw);
+
+  const file = recovery.locator('input[type=file]');
+  await expect(file).toBeHidden();
+  const fixture = migrationFixture();
+  fixture.areas[0].notes = 'Recovered notes';
+  const json = (text: string) => ({
+    name: 'backup.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(text),
+  });
+  await file.setInputFiles(json(raw));
+  await expect(recovery.getByRole('status')).toHaveText('Could not import this Matias HQ backup.');
+  expect(await stored()).toBe(raw);
+
+  await file.setInputFiles(json(JSON.stringify(fixture)));
+  await page.getByRole('button', { name: 'Restore backup', exact: true }).click();
+  await expect(recovery).toBeHidden();
+  const note = await openNotes(page);
+  await expect(note).toHaveValue('Recovered notes');
+  await note.fill('Edited after recovery');
+  await expect.poll(() => storedNote(page)).toBe('Edited after recovery');
+});
+
+test('starting fresh requires confirmation and protects a saved value that changed during recovery', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openNotes(page);
+  const stored = () => page.evaluate((key) => localStorage.getItem(key), workspaceKey);
+  const replace = (raw: string) =>
+    page.evaluate(({ key, raw }) => localStorage.setItem(key, raw), { key: workspaceKey, raw });
+  const original = '{cannot parse';
+  await replace(original);
+  await page.reload();
+  const recovery = page.getByRole('dialog', { name: 'Saved workspace couldn’t be opened' });
+  const confirm = page.locator('#hq-confirm');
+  const startFresh = recovery.getByRole('button', { name: 'Start fresh', exact: true });
+  await expect(recovery).toBeVisible();
+  await startFresh.click();
+  await confirm.getByRole('button', { name: 'Cancel' }).click();
+  expect(await stored()).toBe(original);
+
+  await startFresh.click();
+  const later = '{newer invalid copy';
+  await replace(later);
+  await confirm.getByRole('button', { name: 'Start fresh', exact: true }).click();
+  await expect(recovery.getByRole('status')).toContainText('Could not start fresh');
+  expect(await stored()).toBe(later);
+
+  await page.reload();
+  await startFresh.click();
+  await confirm.getByRole('button', { name: 'Start fresh', exact: true }).click();
+  await expect(recovery).toBeHidden();
+  expect(JSON.parse((await stored())!).areas).toEqual([]);
+  await page.reload();
+  await expect(recovery).toBeHidden();
+});
+
 test('Sandbox uses the real React component without persisting fixture edits', async ({ page }) => {
   await page.goto('/?sandbox-preview=notes#sandbox-example');
   const before = await page.evaluate((key) => localStorage.getItem(key), workspaceKey);

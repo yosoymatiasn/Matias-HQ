@@ -1,8 +1,16 @@
 import { hqCardOwners, hqPreviewPattern } from '../persistence/media-validation';
 import { comparisonRenderers } from '../compat/rendering-mode';
+import {
+  checkInChoices,
+  checkInMark,
+  checkInSelection,
+  checkInStreaks,
+  isCheckInCard,
+} from '../domain/check-ins';
 import { actionDate, actionDone, actionOccurs } from './action-schedule.js';
 import { confirmHqAction, toast } from './browser-feedback.js';
 import {
+  day,
   dialog,
   esc,
   restoreListPosition,
@@ -146,7 +154,9 @@ export const cardWidths = {
   full: 'Full',
 };
 export function supportsCardWidth(card) {
-  return ['notes', 'tasks', 'routine', 'links', 'photos', 'reading'].includes(card.type);
+  return ['notes', 'tasks', 'routine', 'links', 'photos', 'reading', 'check-ins'].includes(
+    card.type,
+  );
 }
 export function supportsCompactCard(card) {
   return card?.type === 'notes' || card?.type === 'links' || card?.type === 'photos';
@@ -213,7 +223,9 @@ export function cardChoiceField(name, legend, options, selected, iconFor = () =>
 }
 /** @type {typeof import('../compat/runtime-contracts').portalCardLabel} */
 export function portalCardLabel(card) {
-  return card.title.trim() || portalTypes[card.type] || 'Card';
+  return (
+    card.title.trim() || (isCheckInCard(card) ? 'Check-ins' : portalTypes[card.type]) || 'Card'
+  );
 }
 export function makePortalCard(type, title, items = []) {
   return {
@@ -628,7 +640,10 @@ export function finishCardTitleEdit({
       }
       const panel = title.closest('.panel');
       const name = portalCardLabel(card);
-      panel.classList.toggle('untitled-note', card.type === 'notes' && !value);
+      panel.classList.toggle(
+        'untitled-note',
+        card.type === 'notes' && !isCheckInCard(card) && !value,
+      );
       panel.querySelector('.card-options')?.setAttribute('aria-label', `Options for ${name}`);
       panel
         .querySelector('[data-inline-note]:not(.routine-note)')
@@ -676,10 +691,39 @@ export function taskCardProgress(portal, portalId, card) {
     ? `${available.filter((item) => actionDone(item, 'area-task', portalId, card.id, date)).length}/${available.length} complete`
     : '';
 }
+function renderCheckInCard(card) {
+  const rows = checkInStreaks(state.dailyInputs, state.dayHistory, card.checkInIds ?? [], day());
+  if (!rows.length)
+    return checkInChoices(state.dailyInputs).length
+      ? `<button type="button" class="text-button check-in-empty-action" aria-haspopup="dialog" data-edit="card-settings" data-card="${esc(card.id)}">Choose check-ins</button>`
+      : '<button type="button" class="text-button check-in-empty-action" aria-haspopup="dialog" data-open-daily-history="check-in-setup">Set up a check-in</button>';
+  const list = rows
+    .map(
+      ({ id, name, days, recent }) =>
+        `<li data-check-in-streak="${esc(id)}"><div class="check-in-streak-heading">
+      <span>${esc(name)}</span>
+      <strong>${days} ${days === 1 ? 'day' : 'days'}</strong>
+    </div><ol class="check-in-recent" aria-label="${esc(name)}, last seven days">
+      ${recent
+        .map(
+          ({ date, state, label, weekday }) => `<li>
+        <button type="button" aria-haspopup="dialog" aria-label="${esc(name)}, ${esc(label)}" title="${esc(label)}"
+          data-open-daily-history="check-in" data-check-in-date="${date}" data-check-in-id="${esc(id)}">
+          <span class="check-in-weekday" aria-hidden="true">${weekday}</span>
+          <time datetime="${date}" data-check-in-day="${state}" aria-hidden="true">${checkInMark[state]}</time>
+        </button></li>`,
+        )
+        .join('')}
+    </ol></li>`,
+    )
+    .join('');
+  return `<ul class="check-in-streaks">${list}</ul>`;
+}
 export function portalCardMarkup(portal, portalId, card, pin, time, placement, context = {}) {
   const items = portalCardItems(portal, card);
   const cardId = esc(card.id);
   const person = isPersonPortal(portal);
+  const checkIns = isCheckInCard(card);
   const compact = card.appearance === 'compact';
   const fill = compact && card.type === 'photos' && galleryHasSinglePreview(items);
   const halfWidth = halfCardAttributes(card);
@@ -706,6 +750,9 @@ export function portalCardMarkup(portal, portalId, card, pin, time, placement, c
     body = `${head()}<div data-react-card="links" data-react-links data-owner="${esc(portalId)}" data-card="${cardId}" style="display: contents">
       ${quickLaunchRows(portalId, items, card.id, card.linkLayout)}
       ${!compact || !items.length ? portalCardAddButton(card, 'link', 'link') : ''}</div>`;
+  } else if (checkIns) {
+    body =
+      head() + `<div data-check-in-body style="display: contents">${renderCheckInCard(card)}</div>`;
   } else if (card.type === 'notes') {
     const note = card.id === 'notes' ? portal.notes : card.note;
     body = `${head()}<div data-react-card="notes" data-react-note data-owner="${esc(portalId)}" data-card="${cardId}" style="display: contents"><textarea class="portal-note inline-text-edit" rows="${compact ? 1 : 3}"
@@ -734,14 +781,16 @@ ${esc(note)}</textarea></div>`;
   const reading = card.type === 'reading';
   const wide =
     wideGallery || (reading && (card.width ?? (legacyReading ? 'wide' : 'full')) === 'wide');
-  const untitledNote = card.type === 'notes' && !card.title.trim();
-  const style = reading
-    ? ' reading-rotation'
-    : untitledNote
-      ? ' untitled-note'
-      : card.type === 'upcoming'
-        ? ' upcoming-card'
-        : '';
+  const untitledNote = card.type === 'notes' && !checkIns && !card.title.trim();
+  const style = checkIns
+    ? ' check-ins-card'
+    : reading
+      ? ' reading-rotation'
+      : untitledNote
+        ? ' untitled-note'
+        : card.type === 'upcoming'
+          ? ' upcoming-card'
+          : '';
   const dropAttributes = taskDrop
     ? ` data-task-drop-area="${esc(portalId)}" data-task-drop-card="${cardId}"`
     : '';
@@ -983,11 +1032,16 @@ export function optionalField(label, name, value = '', type = 'text') {
 export function portalCardChoices(portal, portalId) {
   const person = isPersonPortal(portal);
   const pinboard = portalId === PINBOARD_ROUTE;
-  const types = [...commonPortalCardTypes];
+  const types = [...commonPortalCardTypes, 'check-ins'];
   if (state.areas.includes(portal)) types.push('routine', 'reading');
   if (pinboard) types.unshift(types.splice(types.indexOf('notes'), 1)[0]);
   return types.map((type) => {
-    const name = type === 'tasks' && (person || pinboard) ? 'Reminders' : portalTypes[type];
+    const name =
+      type === 'check-ins'
+        ? 'Check-ins'
+        : type === 'tasks' && (person || pinboard)
+          ? 'Reminders'
+          : portalTypes[type];
     return [type, name];
   });
 }
@@ -1149,6 +1203,23 @@ export function editPortalCard(portal, card, portalId, pin, opener) {
     card && !pin
       ? '<button type="button" class="card-settings-remove" data-delete-card>Remove card</button>'
       : '';
+  const editsCheckIns = isCheckInCard(card);
+  const checkIns =
+    editsCheckIns || (!card && choices.some(([type]) => type === 'check-ins'))
+      ? `<fieldset class="check-in-choices" data-card-check-ins${editsCheckIns ? '' : ' hidden disabled'}>
+      <legend>Check-ins to show</legend>
+      ${
+        checkInChoices(state.dailyInputs)
+          .map(
+            ({ value, label }) =>
+              `<label><input type="checkbox" name="cardCheckIn" value="${esc(value)}"${card?.checkInIds?.includes(value) ? ' checked' : ''}><span>${esc(label)}</span></label>`,
+          )
+          .join('') || '<p class="empty">Use the card to set up a Yes or No check-in.</p>'
+      }
+    </fieldset>`
+      : '';
+  const readCheckInChoices = (fields) =>
+    Array.from(fields.querySelectorAll('[name="cardCheckIn"]:checked'), (input) => input.value);
   const editsUpcoming = card?.type === 'upcoming';
   const upcoming = editsUpcoming
     ? upcomingFields(card.upcoming ?? defaultUpcomingSettings(portalId), portalId)
@@ -1221,10 +1292,10 @@ export function editPortalCard(portal, card, portalId, pin, opener) {
   const linkIcon = card?.type === 'links' ? linkVisualFields(card.visual, false, 'Card icon') : '';
   const settingsFields = card
     ? group(display + compactActions) +
-      group(readingAction + upcoming + routineNote + schedule) +
+      group(readingAction + upcoming + checkIns + routineNote + schedule) +
       group(colors + linkIcon) +
       group(tabPicker + destination)
-    : types + titleField + upcoming + width + colors + tabPicker;
+    : types + titleField + upcoming + checkIns + width + colors + tabPicker;
   const markup = `<div class="card-editor-fields${card ? ' card-settings-fields' : ''}">
       ${settingsFields}
     </div>`;
@@ -1240,6 +1311,8 @@ export function editPortalCard(portal, card, portalId, pin, opener) {
           tint: fields.cardTint?.value,
           tab: fields.cardTab?.value,
           upcoming: fields.cardType.value === 'upcoming' ? readUpcomingFields(fields) : undefined,
+          checkInIds:
+            fields.cardType.value === 'check-ins' ? readCheckInChoices(fields.cardType.form) : [],
         });
       },
       'Add card',
@@ -1249,6 +1322,7 @@ export function editPortalCard(portal, card, portalId, pin, opener) {
     const wide = width.querySelector('[value="wide"]');
     const submit = dialog.querySelector('[type="submit"]');
     const filters = editor.querySelector('[data-upcoming-config]');
+    const checkInFields = editor.querySelector('[data-card-check-ins]');
     const syncUpcomingSubmit = bindUpcomingFields(editor, submit, portalId, filters);
     picker.addEventListener('change', () => {
       const scheduling = picker.value === 'upcoming';
@@ -1259,6 +1333,8 @@ export function editPortalCard(portal, card, portalId, pin, opener) {
       wide.closest('label').hidden = wide.disabled = !canSpanColumns(type);
       if (wide.disabled && wide.checked) width.querySelector('[value="full"]').checked = true;
       if (filters) filters.hidden = filters.disabled = !scheduling;
+      if (checkInFields)
+        checkInFields.hidden = checkInFields.disabled = picker.value !== 'check-ins';
       syncUpcomingSubmit();
     });
     return;
@@ -1279,6 +1355,18 @@ export function editPortalCard(portal, card, portalId, pin, opener) {
     if (current) editReadingPool(portalId, current);
   });
   if (editsUpcoming) bindLiveUpcomingFields(editor, portalId, currentCard, apply);
+  if (editsCheckIns)
+    editor.querySelector('[data-card-check-ins]').addEventListener('change', () => {
+      const current = currentCard();
+      if (current)
+        apply({
+          checkInIds: checkInSelection(
+            state.dailyInputs,
+            current.checkInIds ?? [],
+            readCheckInChoices(editor),
+          ),
+        });
+    });
   const widthNote = editor.querySelector('[data-card-width-note]');
   if (widthNote) {
     syncLiveCardWidthNote = () => {

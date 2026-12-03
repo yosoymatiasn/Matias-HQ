@@ -4,7 +4,9 @@ export function HistoryCheckIns({ data, bridge }: HistoryProps) {
   if (!visible.length) return null;
   return (
     <div className="history-check-ins">
-      <h4>Check-ins</h4>
+      <h4 id="history-check-ins-title" tabIndex={-1}>
+        Check-ins
+      </h4>
       {visible.map((input) => {
         const name = (
           <span>
@@ -59,7 +61,13 @@ export function HistoryCheckIns({ data, bridge }: HistoryProps) {
         return (
           <div key={input.id} className="history-input history-check-in">
             {name}
-            <div className="history-options" role="group" aria-label={input.name}>
+            <div
+              className="history-options"
+              role="group"
+              aria-label={input.name}
+              data-history-check-in={input.id}
+              tabIndex={-1}
+            >
               {(
                 [
                   ['yes', 'Yes', true],

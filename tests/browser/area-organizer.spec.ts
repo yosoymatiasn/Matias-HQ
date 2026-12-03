@@ -127,6 +127,57 @@ test('Manage Areas drag cancels with Escape, commits only its draft and saves th
     (await stored(page)).areas.find((a: any) => a.id === 'sandbox-example').groupId,
   ).toBeUndefined();
 });
+test('Manage Areas marks and accepts group drops above the first group and between groups', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto('/#home');
+  await open(page);
+  const before = await stored(page);
+  await page.locator('[data-organizer-add]').click();
+  const groups = host(page).locator('.organizer-group');
+  const groupNames = groups.getByRole('textbox', { name: 'Group name' });
+  await groupNames.last().fill('Projects');
+
+  const names = () =>
+    groupNames.evaluateAll((fields) => fields.map((field) => (field as HTMLInputElement).value));
+  const mark = host(page).locator('.organizer-group[data-reorder-drop]');
+  async function dragToGap(index: number) {
+    const to = (await groups.nth(index).boundingBox())!;
+    const from = (await groups.last().locator('[data-organizer-move=group]').boundingBox())!;
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(to.x + to.width / 2, to.y - 4, { steps: 12 });
+    await expect(groups.nth(index)).toHaveAttribute('data-reorder-drop', 'before');
+    const lineWidth = await mark.evaluate(
+      (target) => getComputedStyle(target, '::before').borderBlockStartWidth,
+    );
+    expect(lineWidth).toBe('3px');
+  }
+
+  await dragToGap(0);
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  await expect(mark).toHaveCount(0);
+  expect(await names()).toEqual(['Practice', 'Personal', 'Projects']);
+
+  await dragToGap(1);
+  await page.mouse.up();
+  await expect(mark).toHaveCount(0);
+  expect(await names()).toEqual(['Practice', 'Projects', 'Personal']);
+
+  await dragToGap(0);
+  await page.mouse.up();
+  await expect(mark).toHaveCount(0);
+  expect(await names()).toEqual(['Personal', 'Practice', 'Projects']);
+  expect(await stored(page)).toEqual(before);
+  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+  expect((await stored(page)).areaGroups.map(({ name }: { name: string }) => name)).toEqual([
+    'Personal',
+    'Practice',
+    'Projects',
+  ]);
+});
 for (const width of [1440, 1001, 1000, 390])
   test(`Manage Areas geometry matches native at ${width}px`, async ({ browser }) => {
     for (const pinned of [true, false]) {

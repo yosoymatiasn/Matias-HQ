@@ -282,7 +282,7 @@ dialog .task-notes-field textarea {
 .task-row-copy > .task-note-preview {
   margin-top: 2px;
 }
-.row[data-inline-task-row] {
+.row[data-inline-task-row][data-reorder-item] {
   cursor: grab;
 }
 [data-inline-task-row] .task-row-title {

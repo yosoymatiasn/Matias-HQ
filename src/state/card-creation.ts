@@ -10,6 +10,7 @@ export interface CardCreationDraft {
   tab?: string;
   sources: UpcomingSources;
   days: number;
+  checkInIds: string[];
 }
 export interface CardCreationSession {
   readonly opening: Readonly<{
@@ -18,6 +19,7 @@ export interface CardCreationSession {
     tabs: readonly SettingsOption[];
     selectedTab?: string;
     upcoming: UpcomingSettings;
+    checkInOptions: readonly SettingsOption[];
   }>;
   describeUpcoming: UpcomingControls['describeUpcoming'];
   create(draft: CardCreationDraft): boolean;

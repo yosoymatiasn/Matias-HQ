@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import type { CSSProperties } from 'react';
+import { updatePhotoCropAvailability } from '../../components/media/photo-crop';
 import type { PhotoCrop, PhotoFrame } from '../../state/gallery-dialog';
 interface CropProps {
   crop: PhotoCrop;
@@ -25,27 +26,21 @@ export function PhotoPreview({
       src={preview || undefined}
       hidden={!preview}
       style={{ '--photo-x': `${crop.x}%`, '--photo-y': `${crop.y}%` } as CSSProperties}
+      onLoad={(event) => updatePhotoCropAvailability(event.currentTarget)}
+      onError={(event) => updatePhotoCropAvailability(event.currentTarget)}
+      onPointerEnter={(event) => updatePhotoCropAvailability(event.currentTarget)}
       onPointerDown={(event) => {
+        if (!event.isPrimary || event.button !== 0) return;
         const image = event.currentTarget;
-        if (
-          !event.isPrimary ||
-          event.button !== 0 ||
-          frame.shape === 'original' ||
-          !image.naturalWidth
-        )
-          return;
-        const { width, height } = image.getBoundingClientRect();
-        const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight);
-        const overflowX = image.naturalWidth * scale - width,
-          overflowY = image.naturalHeight * scale - height;
-        if (overflowX < 1 && overflowY < 1) return;
+        const overflow = updatePhotoCropAvailability(image);
+        if (!overflow) return;
         drag.current = {
           id: event.pointerId,
           x: event.clientX,
           y: event.clientY,
           crop: { ...crop },
-          overflowX,
-          overflowY,
+          overflowX: overflow.x,
+          overflowY: overflow.y,
         };
         image.setPointerCapture(event.pointerId);
       }}

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   backupPayload,
-  readStoredWorkspace,
+  parseStoredWorkspace,
   serializeHqBackup,
   writeStoredWorkspace,
   workspaceStorageKey,
@@ -35,22 +35,12 @@ test('workspace codec preserves the v1 key, unknown fields and backup contents w
   assert.equal(data.restoreId, 'session');
   assert.deepEqual(backupPayload(backup), backup.data);
 });
-test('storage read retains missing, empty and invalid distinctions and propagates access/quota failures to the owning workflow', () => {
-  for (const saved of [null, ''])
-    assert.equal(readStoredWorkspace({ getItem: () => saved }), undefined);
-  assert.equal(readStoredWorkspace({ getItem: () => 'null' }), null);
-  assert.deepEqual(readStoredWorkspace({ getItem: () => '{"version":1}' }), { version: 1 });
-  assert.throws(() => readStoredWorkspace({ getItem: () => '{broken' }), SyntaxError);
+test('workspace parsing retains missing, empty and invalid distinctions and storage writes propagate failures', () => {
+  for (const saved of [null, '']) assert.equal(parseStoredWorkspace(saved), undefined);
+  assert.equal(parseStoredWorkspace('null'), null);
+  assert.deepEqual(parseStoredWorkspace('{"version":1}'), { version: 1 });
+  assert.throws(() => parseStoredWorkspace('{broken'), SyntaxError);
   const error = new Error('Synthetic storage failure');
-  assert.throws(
-    () =>
-      readStoredWorkspace({
-        getItem: () => {
-          throw error;
-        },
-      }),
-    (value) => value === error,
-  );
   assert.throws(
     () =>
       writeStoredWorkspace(

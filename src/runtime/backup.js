@@ -25,9 +25,12 @@ import {
   applyHqPreferences,
   cancelInlineEditSave,
   day,
+  emptyHqState,
+  initializeHqState,
   replaceWorkspace,
   setStorageAvailable,
   state,
+  startupPreferences,
   writeHqState,
 } from './app.js';
 import { uid } from '../domain/id';
@@ -63,20 +66,23 @@ export function readLegacyHqPreferences() {
     },
   };
 }
-/** @type {typeof import('../compat/runtime-contracts').exportHqBackup} */
-export function exportHqBackup() {
-  const blob = new Blob([serializeHqBackup(state)], {
+function downloadWorkspace(text, filename) {
+  const blob = new Blob([text], {
     type: 'application/json',
   });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `personal-hq-${day()}.json`;
+  link.download = filename;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+/** @type {typeof import('../compat/runtime-contracts').exportHqBackup} */
+export function exportHqBackup() {
+  downloadWorkspace(serializeHqBackup(state), `personal-hq-${day()}.json`);
   toast('Backup exported.');
 }
-export async function importHqBackup(event) {
+export async function importHqBackup(event, report = toast) {
   const input = event.currentTarget;
   const file = input.files[0];
   input.value = '';
@@ -86,7 +92,7 @@ export async function importHqBackup(event) {
     restored = prepareHqBackup(JSON.parse(await file.text()), state.preferences);
   } catch {}
   if (!restored) {
-    toast('Could not import this Matias HQ backup.');
+    report('Could not import this Matias HQ backup.');
     return;
   }
   if (
@@ -100,15 +106,69 @@ export async function importHqBackup(event) {
   // Commit content and preferences together before touching the current session.
   restored.restoreId = uid();
   try {
-    writeHqState(restored);
+    writeHqState(restored, { recover: true });
   } catch {
-    toast('Could not save the backup in this browser. Your current data is still open.');
+    report('Could not save the backup in this browser. Your saved data was kept.');
     return;
   }
+  activateWorkspace(restored);
+  toast('Backup restored.');
+}
+
+function activateWorkspace(next) {
   cancelInlineEditSave();
-  replaceWorkspace(restored);
+  replaceWorkspace(next);
   setStorageAvailable(true);
   applyHqPreferences();
   render();
-  toast('Backup restored.');
+}
+
+export function openWorkspaceRecovery(raw) {
+  const modal = document.querySelector('#workspace-recovery');
+  const status = modal.querySelector('[role=status]');
+  const download = modal.querySelector('[data-recovery-download]');
+  const restore = modal.querySelector('[data-recovery-restore]');
+  const reset = modal.querySelector('[data-recovery-reset]');
+  const file = modal.querySelector('input[type=file]');
+  const report = (message) => {
+    status.textContent = message;
+  };
+  modal.addEventListener('cancel', (event) => event.preventDefault());
+  download.hidden = typeof raw !== 'string';
+  download.onclick = () => {
+    downloadWorkspace(raw, `personal-hq-recovery-${day()}.json`);
+    report('Saved data downloaded.');
+  };
+  restore.onclick = () => file.click();
+  file.onchange = (event) => void importHqBackup(event, report);
+  reset.onclick = async () => {
+    if (
+      !(await confirmHqAction(
+        'Replace the saved workspace in this browser with an empty one? Download the saved data first if you want to keep it.',
+        'Start fresh',
+      ))
+    )
+      return;
+    const fresh = emptyHqState(startupPreferences);
+    fresh.restoreId = uid();
+    try {
+      initializeHqState(fresh, startupPreferences);
+      writeHqState(fresh, { recover: true });
+    } catch {
+      report('Could not start fresh. Reload HQ to check the saved data and try again.');
+      return;
+    }
+    activateWorkspace(fresh);
+    toast('New workspace ready.');
+  };
+  if (raw === undefined) {
+    restore.disabled = true;
+    reset.disabled = true;
+    report('Browser storage could not be read. Check that it is available, then reload HQ.');
+  }
+  modal.showModal();
+}
+
+export function closeWorkspaceRecovery() {
+  document.querySelector('#workspace-recovery').close();
 }

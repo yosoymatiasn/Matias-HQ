@@ -1,5 +1,6 @@
 import type { HistoryProps } from '../../state/history-view';
 import { HistoryCalendar } from './HistoryCalendar';
+import { HistoryFocus } from './HistoryFocus';
 import { HistoryHeading, HistoryWork } from './HistoryRecord';
 import { HistoryLog } from './HistoryLog';
 import { HistoryReview } from './HistoryReview';
@@ -44,18 +45,24 @@ export function HistoryView({
       <Region kind="heading">
         <HistoryHeading data={data} />
       </Region>
-      <div className={'history-body' + (work ? ' history-body-split' : '')}>
-        {work && (
-          <div className="history-work">
-            <Region kind="work">
-              <HistoryWork {...props} />
-            </Region>
-          </div>
-        )}
-        <Region kind="log">
-          <HistoryLog {...props} initialOpen={initial.logOpen} initialType={initial.logType} />
+      {data.planning ? (
+        <Region kind="plan">
+          <HistoryFocus {...props} key={data.date} />
         </Region>
-      </div>
+      ) : (
+        <div className={'history-body' + (work ? ' history-body-split' : '')}>
+          {work && (
+            <div className="history-work">
+              <Region kind="work">
+                <HistoryWork {...props} />
+              </Region>
+            </div>
+          )}
+          <Region kind="log">
+            <HistoryLog {...props} initialOpen={initial.logOpen} initialType={initial.logType} />
+          </Region>
+        </div>
+      )}
       {data.review !== null && (
         <Region kind="review">
           <HistoryReview {...props} initialOpen={initial.reviewOpen} />

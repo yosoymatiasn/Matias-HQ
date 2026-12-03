@@ -498,6 +498,24 @@
         </div>
       </form>
     </dialog>
+    <dialog
+      id="workspace-recovery"
+      aria-labelledby="workspace-recovery-title"
+      aria-describedby="workspace-recovery-description"
+    >
+      <h2 id="workspace-recovery-title">Saved workspace couldn’t be opened</h2>
+      <p id="workspace-recovery-description">
+        HQ paused editing to protect your saved data. You can download it, restore a backup, or
+        start with an empty workspace.
+      </p>
+      <p class="quiet-message" role="status"></p>
+      <input type="file" accept=".json,application/json" hidden />
+      <div class="dialog-actions">
+        <button type="button" class="primary" data-recovery-download>Download saved data</button>
+        <button type="button" data-recovery-restore>Restore a backup</button>
+        <button type="button" class="text-button" data-recovery-reset>Start fresh</button>
+      </div>
+    </dialog>
     <dialog id="hq-confirm" aria-labelledby="hq-confirm-title">
       <form method="dialog">
         <h2 id="hq-confirm-title"></h2>

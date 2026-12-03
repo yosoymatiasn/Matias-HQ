@@ -11,32 +11,11 @@ import {
 import { appendTask, taskLists } from './task-dates.js';
 import {
   addTodayTask,
-  canAddTodayTask,
+  focusTaskChoices,
   chooseTodayTask,
   createTodayTask,
   linkTodayTask,
-  todayPriorityFor,
-  todayTaskSource,
 } from './today-plan.js';
-export // Shared picker/creation data and source writes; the native dialog still saves and renders once.
-function focusTaskChoices() {
-  return taskLists(state)
-    .flatMap((list) =>
-      list.items
-        .filter((task) =>
-          canAddTodayTask({
-            task,
-            list,
-          }),
-        )
-        .map((task) => ({
-          source: todayTaskSource(list, task),
-          text: task.text,
-          area: list.name,
-        })),
-    )
-    .filter((option) => !todayPriorityFor(option.source));
-}
 export function focusListKey(list) {
   return JSON.stringify([list.type, list.areaId, list.cardId]);
 }

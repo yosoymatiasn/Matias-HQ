@@ -49,10 +49,10 @@ for (const [route, owner, first] of [
         .evaluateAll((els) => els.map((e) => (e as HTMLOptionElement).value)),
     ).toEqual(
       first === 'notes'
-        ? ['notes', 'tasks', 'links', 'photos', 'upcoming']
+        ? ['notes', 'tasks', 'links', 'photos', 'upcoming', 'check-ins']
         : owner === 'sandbox-example'
-          ? ['tasks', 'links', 'notes', 'photos', 'upcoming', 'routine', 'reading']
-          : ['tasks', 'links', 'notes', 'photos', 'upcoming'],
+          ? ['tasks', 'links', 'notes', 'photos', 'upcoming', 'check-ins', 'routine', 'reading']
+          : ['tasks', 'links', 'notes', 'photos', 'upcoming', 'check-ins'],
     );
     await type.selectOption('notes');
     await radio(page, 'Half');
@@ -85,7 +85,16 @@ test('All Area creation types retain defaults, width transitions, tab destinatio
 }) => {
   await page.goto('/#sandbox-example');
   await page.getByRole('link', { name: 'Materials and references', exact: true }).click();
-  for (const type of ['tasks', 'links', 'notes', 'photos', 'upcoming', 'routine', 'reading']) {
+  for (const type of [
+    'tasks',
+    'links',
+    'notes',
+    'photos',
+    'upcoming',
+    'check-ins',
+    'routine',
+    'reading',
+  ]) {
     await open(page);
     await expect(fields(page).getByRole('combobox', { name: 'Tab', exact: true })).toHaveValue(
       'references',
@@ -102,7 +111,7 @@ test('All Area creation types retain defaults, width transitions, tab destinatio
     await page.locator('#edit-form [type="submit"]').click();
     const card = (await stored(page)).areas[0].cards.at(-1);
     expect(card).toMatchObject({
-      type,
+      type: type === 'check-ins' ? 'notes' : type,
       title: 'Created ' + type,
       items: [],
       tint: 'neutral',
@@ -113,6 +122,7 @@ test('All Area creation types retain defaults, width transitions, tab destinatio
     );
     if (type === 'photos') expect(card.galleryFrame).toBe('auto');
     if (type === 'reading') expect(card.readingPickId).toBe('');
+    if (type === 'check-ins') expect(card.checkInIds).toEqual([]);
     if (type === 'upcoming')
       expect(card.upcoming).toEqual({
         days: 7,

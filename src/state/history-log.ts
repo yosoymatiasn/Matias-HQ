@@ -1,6 +1,7 @@
 export interface HistoryLogSnapshot {
   readonly note: string;
   readonly editingNote: boolean;
+  readonly checkInSetup: boolean;
   readonly noteURL: string;
   readonly inputsVersion: number;
   readonly inputs: readonly Readonly<{

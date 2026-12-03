@@ -61,6 +61,48 @@ test('photo viewer escapes captions and retains original link, heading and retur
   await page.keyboard.press('Escape');
   await expect(button).toBeFocused();
 });
+test('photo preview uses a grab cursor only when the image can be repositioned', async ({
+  page,
+}) => {
+  await page.goto('/#home');
+  await page.evaluate((key) => {
+    const fixture = JSON.parse(localStorage.getItem(key)!);
+    const gallery = fixture.areas[0].cards.find((card: any) => card.id === 'gallery');
+    gallery.galleryFrame = 'auto';
+    gallery.items.splice(1);
+    localStorage.setItem(key, JSON.stringify(fixture));
+  }, key);
+  await page.reload();
+  await open(page);
+  const image = page.locator('[data-photo-editor-preview]');
+  await expect(image).toHaveAttribute('data-photo-frame', 'original');
+  await image.hover();
+  await expect(image).toHaveCSS('cursor', 'auto', { timeout: 1000 });
+  await page.mouse.down();
+  try {
+    await expect(image).toHaveCSS('cursor', 'auto', { timeout: 1000 });
+  } finally {
+    await page.mouse.up();
+  }
+
+  await page.evaluate((key) => {
+    const fixture = JSON.parse(localStorage.getItem(key)!);
+    const gallery = fixture.areas[0].cards.find((card: any) => card.id === 'gallery');
+    gallery.galleryFrame = 'landscape';
+    const canvas = document.createElement('canvas');
+    canvas.width = 180;
+    canvas.height = 120;
+    canvas.getContext('2d')!.fillRect(0, 0, 160, 90);
+    fixture.media[0].image = canvas.toDataURL('image/jpeg');
+    localStorage.setItem(key, JSON.stringify(fixture));
+  }, key);
+  await page.reload();
+  await open(page);
+  await expect(image).toHaveAttribute('data-photo-frame', 'landscape');
+  await image.evaluate((element: HTMLImageElement) => element.decode());
+  await image.hover();
+  await expect(image).toHaveCSS('cursor', 'auto', { timeout: 1000 });
+});
 test('crop sliders and pointer dragging save only the selected crop and retain draft text', async ({
   page,
 }) => {
@@ -75,7 +117,9 @@ test('crop sliders and pointer dragging save only the selected crop and retain d
   await image.evaluate((img: HTMLImageElement) => img.decode());
   const box = (await image.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(image).toHaveCSS('cursor', 'grab');
   await page.mouse.down();
+  await expect(image).toHaveCSS('cursor', 'grabbing');
   await page.mouse.move(box.x + box.width / 2 + 24, box.y + box.height / 2, { steps: 5 });
   await page.mouse.up();
   const after = Number(await x.inputValue());
@@ -236,6 +280,86 @@ test('keyboard photo removal and undo restore the same item, order, media and cr
   expect(card(await stored(page)).items).toEqual(before);
   await page.reload();
   expect(card(await stored(page)).items).toEqual(before);
+});
+
+test('photo position is a draft, saves with focus on the moved photo and persists after reload', async ({
+  page,
+}) => {
+  await page.goto('/#home');
+  const initial = card(await stored(page)).items;
+  const [first, second, third] = initial;
+  const gallery = page.locator('[data-react-gallery-body][data-card="gallery"]');
+  const edit = gallery.locator(`[data-id="${first.id}"].profile-shot-edit`);
+  const order = editor(page).getByRole('combobox', { name: 'Position in gallery', exact: true });
+  const current = async () => card(await stored(page)).items.map((item: { id: string }) => item.id);
+
+  await open(page);
+  await expect(order).toHaveValue(first.id);
+  await expect(order.getByRole('option')).toHaveText(['1 of 3', '2 of 3', '3 of 3']);
+  await order.focus();
+  await expect(order).toBeFocused();
+  await order.selectOption(second.id);
+  await page.keyboard.press('Escape');
+  expect(await current()).toEqual([first.id, second.id, third.id]);
+  await expect(edit).toBeFocused();
+
+  await open(page);
+  await order.focus();
+  await expect(order).toBeFocused();
+  await order.selectOption(third.id);
+  await submit(page).press('Enter');
+  await expect(editor(page)).toBeHidden();
+  await expect(edit).toBeFocused();
+  await expect(page.locator('#list-order-status')).toContainText('moved to position 3 of 3');
+  expect(card(await stored(page)).items).toEqual([second, third, first]);
+
+  await page.reload();
+  await edit.press('Enter');
+  await expect(order.locator('option:checked')).toHaveText('3 of 3');
+  await page.keyboard.press('Escape');
+  await open(page, 'photo');
+  await expect(order).toHaveCount(0);
+});
+
+test.describe('touch photo ordering', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  test('the photo editor changes order on a phone-width viewport', async ({ page }) => {
+    await page.goto('/#sandbox-example/tab/references');
+    const [first, second, third] = card(await stored(page)).items;
+    const gallery = page.locator('[data-react-gallery-body][data-card="gallery"]');
+    await gallery.locator('.profile-shot-edit').last().tap();
+    const order = editor(page).getByRole('combobox', { name: 'Position in gallery', exact: true });
+    await expect(order).toHaveValue(third.id);
+    await order.selectOption(first.id);
+    await submit(page).tap();
+    expect(card(await stored(page)).items.map(({ id }: { id: string }) => id)).toEqual([
+      third.id,
+      first.id,
+      second.id,
+    ]);
+  });
+});
+
+test('holding and dragging still reorders Gallery photos', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await page.goto('/#sandbox-example/tab/references');
+  const [first, second, third] = card(await stored(page)).items;
+  const gallery = page.locator('[data-react-gallery-body][data-card="gallery"]');
+  const from = gallery.locator('.profile-shot-view').first();
+  const to = gallery.locator('.profile-shot-view').nth(1);
+  await from.scrollIntoViewIfNeeded();
+  const start = (await from.boundingBox())!;
+  const end = (await to.boundingBox())!;
+  await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+  await page.mouse.down();
+  await expect(gallery.locator('.profile-shot').first()).toHaveClass(/reorder-dragging/);
+  await page.mouse.move(end.x + end.width / 2, end.y + end.height / 2, { steps: 8 });
+  await expect(gallery.locator('.profile-shot').nth(1)).toHaveAttribute(
+    'data-reorder-drop',
+    /^after/,
+  );
+  await page.mouse.up();
+  expect(card(await stored(page)).items).toEqual([second, first, third]);
 });
 
 for (const width of [1440, 1001, 1000, 390])

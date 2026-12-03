@@ -5,6 +5,7 @@ import type {
   CardCreationSession,
 } from '../../state/card-creation';
 import { UpcomingSettings } from './UpcomingSettings';
+import { CheckInChoices } from '../check-ins/CheckInChoices';
 
 export function CardCreation({
   hosts,
@@ -19,6 +20,7 @@ export function CardCreation({
   const [type, setType] = useState(initial.choices[0]!.value);
   const [width, setWidth] = useState('full');
   const [upcoming, setUpcoming] = useState(initial.upcoming);
+  const [checkInIds, setCheckInIds] = useState<string[]>([]);
   const draft = useRef<CardCreationDraft>({
     type,
     width,
@@ -27,8 +29,16 @@ export function CardCreation({
     tab: initial.selectedTab,
     sources: upcoming.sources,
     days: upcoming.days,
+    checkInIds,
   });
-  draft.current = { ...draft.current, type, width, sources: upcoming.sources, days: upcoming.days };
+  draft.current = {
+    ...draft.current,
+    type,
+    width,
+    sources: upcoming.sources,
+    days: upcoming.days,
+    checkInIds,
+  };
   registerSubmit(() => session.create(draft.current));
   const selected = initial.choices.find((choice) => choice.value === type)!;
   useLayoutEffect(() => {
@@ -67,6 +77,13 @@ export function CardCreation({
           }}
         />
       </label>
+      {type === 'check-ins' && (
+        <CheckInChoices
+          options={initial.checkInOptions}
+          selected={checkInIds}
+          onChange={setCheckInIds}
+        />
+      )}
       {initial.choices.some((choice) => choice.value === 'upcoming') && (
         <fieldset
           className="upcoming-config"

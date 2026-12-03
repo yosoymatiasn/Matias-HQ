@@ -13,6 +13,7 @@ export interface GalleryDraft {
   url: string;
   preview: string;
   mediaId?: string;
+  moveToPhotoId?: string;
   crop: PhotoCrop;
 }
 export interface GalleryDialogRequest {
@@ -34,6 +35,8 @@ export type GalleryDialogOpening =
       frame: Readonly<PhotoFrame>;
       initial: Readonly<GalleryDraft>;
       media: readonly SettingsOption[];
+      positions: readonly SettingsOption[];
+      currentPhotoId?: string;
       originalURL: string;
     }>;
 export interface GalleryDialogSession {

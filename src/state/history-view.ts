@@ -8,7 +8,13 @@ export type HistoryViewAction =
   | { historyWeek: '-1' | '1' }
   | { historyToday: '' }
   | { historyTask: string; historyPlanDate?: string }
-  | { historyCarry: string; historyPlanDate: string };
+  | { historyCarry: string; historyPlanDate: string }
+  | HistoryFocusAction;
+export type HistoryFocusAction =
+  | { kind: 'intention'; value: string }
+  | { kind: 'addPriority'; key: string }
+  | { kind: 'removePriority'; id: string }
+  | { kind: 'movePriority'; id: string; offset: -1 | 1 };
 export interface HistoryViewSnapshot extends HistoryTarget {
   readonly log: import('./history-log').HistoryLogSnapshot;
   readonly today: string;
@@ -18,6 +24,7 @@ export interface HistoryViewSnapshot extends HistoryTarget {
   readonly intention: string;
   readonly calendar: Readonly<{
     weekRange: string;
+    previousDisabled: boolean;
     nextDisabled: boolean;
     days: readonly Readonly<{
       date: string;
@@ -38,6 +45,10 @@ export interface HistoryViewSnapshot extends HistoryTarget {
     status: HistoryStatus;
     text: string;
   }>[];
+  readonly planning: Readonly<{
+    intention: string;
+    choices: readonly Readonly<{ key: string; text: string; area: string }>[];
+  }> | null;
   readonly legacyFocus: Readonly<{ text: string; status: HistoryStatus }> | null;
   readonly review:
     | readonly Readonly<{

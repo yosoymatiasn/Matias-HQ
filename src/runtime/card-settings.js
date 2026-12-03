@@ -1,6 +1,12 @@
 import { confirmHqAction } from './browser-feedback.js';
 import { dialog, save, state } from './app.js';
 import { uid } from '../domain/id';
+import {
+  checkInChoices,
+  checkInSelection,
+  isCheckInCard,
+  validCheckInIds,
+} from '../domain/check-ins';
 import { render } from './page-render.js';
 import {
   cardGridLayouts,
@@ -100,7 +106,9 @@ export function createCardSettingsSession(source, pinId, opener) {
   const canPin = !canScheduleRoutine && state.areas.includes(owner);
   const items = portalCardItems(owner, card);
   const singlePhoto = card.type === 'photos' && galleryHasSinglePreview(items);
-  const compactMenu = supportsCompactCard(card) && !singlePhoto;
+  const checkIns = isCheckInCard(card);
+  const compactAvailable = supportsCompactCard(card);
+  const compactMenu = compactAvailable && !singlePhoto;
   const upcomingConfig =
     card.type === 'upcoming' ? (card.upcoming ?? defaultUpcomingSettings(ownerId)) : null;
   const options = (items, label) =>
@@ -113,9 +121,9 @@ export function createCardSettingsSession(source, pinId, opener) {
       ),
     );
   const initial = Object.freeze({
-    kind: card.type,
+    kind: checkIns ? 'check-ins' : card.type,
     title: card.title,
-    compactAvailable: supportsCompactCard(card),
+    compactAvailable,
     compactMenu,
     addPhotoLabel:
       compactMenu && card.type === 'photos' && items?.length ? profileItemName(card) : '',
@@ -132,6 +140,12 @@ export function createCardSettingsSession(source, pinId, opener) {
         : null,
     gallery: projectGallerySettings(owner, card),
     upcoming: upcomingConfig ? projectUpcomingSettings(upcomingConfig) : null,
+    checkIns: checkIns
+      ? Object.freeze({
+          options: Object.freeze(checkInChoices(state.dailyInputs)),
+          selected: Object.freeze([...(card.checkInIds ?? [])]),
+        })
+      : null,
     widthOptions: Object.freeze(
       supportsCardWidth(card)
         ? Object.entries({
@@ -278,6 +292,12 @@ export function createCardSettingsSession(source, pinId, opener) {
         activeCard().upcoming ?? defaultUpcomingSettings(ownerId),
         apply,
       );
+    },
+    changeCheckIns(ids) {
+      const current = activeCard();
+      if (!isCheckInCard(current) || !validCheckInIds(ids)) return false;
+      apply({ checkInIds: checkInSelection(state.dailyInputs, current.checkInIds ?? [], ids) });
+      return true;
     },
     describeUpcoming(sources, days) {
       return describeUpcomingSettings(sources, ownerId, days);

@@ -51,7 +51,6 @@
   [data-photo-frame='portrait']
 ) {
   max-height: none;
-  cursor: grab;
   touch-action: none;
   user-select: none;
 }
@@ -64,7 +63,10 @@
 .photo-editor-preview[data-photo-frame='portrait'] {
   max-width: min(100%, 30dvh);
 }
-.photo-editor-preview:active {
+.photo-editor-preview[data-photo-crop-available] {
+  cursor: grab;
+}
+.photo-editor-preview[data-photo-crop-available]:active {
   cursor: grabbing;
 }
 .photo-frame-position {

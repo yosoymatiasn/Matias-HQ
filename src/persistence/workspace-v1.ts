@@ -94,7 +94,7 @@ export type WorkspaceCardV1 =
       visual?: LinkVisualV1;
       linkLayout?: 'list' | 'grid';
     })
-  | (CardFieldsV1 & { type: 'notes'; items?: ExtensionsV1[] })
+  | (CardFieldsV1 & { type: 'notes'; items?: ExtensionsV1[]; checkInIds?: string[] })
   | (CardFieldsV1 & { type: 'reading'; items?: ReadingItemV1[]; readingPickId?: string })
   | (CardFieldsV1 & {
       type: 'photos';

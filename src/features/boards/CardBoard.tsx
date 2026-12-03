@@ -13,6 +13,7 @@ import { GalleryCard } from '../gallery/GalleryCard';
 import { MusicFavorites } from '../music/MusicFavorites';
 import { UpcomingView } from '../upcoming/UpcomingView';
 import { FocusPanel } from '../focus/FocusPanel';
+import { CheckInCard } from '../check-ins/CheckInCard';
 
 export interface CardDraft {
   readonly add: string;
@@ -39,6 +40,12 @@ function CardBody({
     style: { display: 'contents' },
   };
   switch (kind) {
+    case 'check-ins':
+      return (
+        <div {...host} data-check-in-body="">
+          <CheckInCard bridge={bridge} source={source} pinId={card.pinId} />
+        </div>
+      );
     case 'notes':
       return (
         <div {...host} data-react-card="notes" data-react-note="">

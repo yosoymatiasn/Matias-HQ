@@ -13,7 +13,9 @@ export function HistoryLog({
   return (
     <section className="history-log" aria-labelledby="history-log-title">
       <div className="history-log-heading">
-        <h3 id="history-log-title">Daily log</h3>
+        <h3 id="history-log-title" tabIndex={-1}>
+          Daily log
+        </h3>
         {noteURL && (
           <a className="history-obsidian-link" href={noteURL}>
             Open in Obsidian <span aria-hidden="true">↗</span>
@@ -75,8 +77,8 @@ export function HistoryLog({
         <HistoryInputManager
           data={data}
           bridge={bridge}
-          initialOpen={initialOpen}
-          initialType={initialType}
+          initialOpen={data.log.checkInSetup || initialOpen}
+          initialType={data.log.checkInSetup ? 'check' : initialType}
         />
       )}
     </section>

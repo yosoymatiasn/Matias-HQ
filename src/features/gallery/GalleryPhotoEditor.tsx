@@ -23,7 +23,8 @@ export function GalleryPhotoEditor({
     url = useRef<HTMLInputElement>(null),
     detail = useRef<HTMLTextAreaElement>(null);
   const file = useRef<HTMLInputElement>(null),
-    picker = useRef<HTMLSelectElement>(null);
+    picker = useRef<HTMLSelectElement>(null),
+    position = useRef<HTMLSelectElement>(null);
   const request = useRef(0),
     pending = useRef(false);
   const [preview, setPreview] = useState(initial.preview),
@@ -45,6 +46,7 @@ export function GalleryPhotoEditor({
         detail: detail.current!.value,
         preview,
         mediaId,
+        moveToPhotoId: position.current?.value,
         crop,
       });
       if (result.error) setStatus(result.error);
@@ -156,6 +158,18 @@ export function GalleryPhotoEditor({
         Note
         <textarea ref={detail} name="itemDetail" defaultValue={initial.detail} maxLength={800} />
       </label>
+      {opening.positions.length > 0 && (
+        <label>
+          Position in gallery
+          <select ref={position} name="photoOrder" defaultValue={opening.currentPhotoId}>
+            {opening.positions.map(({ value, label }) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       {opening.editing &&
         createPortal(
           <button

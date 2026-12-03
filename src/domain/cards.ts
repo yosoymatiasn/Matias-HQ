@@ -27,6 +27,7 @@ export interface CardMetadataV1 {
 
 export interface NotesCardV1 extends CardMetadataV1 {
   type: 'notes';
+  checkInIds?: string[];
   note?: string;
 }
 
@@ -132,7 +133,15 @@ export type CardHeaderVariant = 'standard' | 'scheduled-routine';
 export interface CardHeaderSnapshot extends CardSnapshot {
   readonly title: string;
   readonly kind:
-    'notes' | 'links' | 'reading' | 'tasks' | 'routine' | 'photos' | 'upcoming' | 'music-favorites';
+    | 'notes'
+    | 'links'
+    | 'reading'
+    | 'tasks'
+    | 'routine'
+    | 'photos'
+    | 'upcoming'
+    | 'music-favorites'
+    | 'check-ins';
   readonly variant: CardHeaderVariant;
   readonly progress: string;
   readonly addPhotoLabel?: string;

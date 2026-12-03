@@ -1,3 +1,4 @@
+import { checkInChoices, checkInSelection, validCheckInIds } from '../domain/check-ins';
 import { cacheActionRowProjection } from './action-row.js';
 import { dialog, state } from './app.js';
 import { describeUpcomingSettings } from './card-settings.js';
@@ -24,7 +25,8 @@ function commitPortalCardCreation(portalId, draft) {
   const owner = portalById(portalId);
   if (!owner || !portalCardChoices(owner, portalId).some(([type]) => type === draft.type))
     return false;
-  const next = makePortalCard(draft.type, draft.title.trim());
+  const checkIns = draft.type === 'check-ins';
+  const next = makePortalCard(checkIns ? 'notes' : draft.type, draft.title.trim());
   if (next.type === 'reading') next.readingPickId = '';
   if (supportsCardWidth(next) && draft.width !== undefined) {
     if (!validCardWidth(next, draft.width)) return false;
@@ -33,6 +35,10 @@ function commitPortalCardCreation(portalId, draft) {
   if (next.type === 'upcoming') {
     if (!validUpcomingSettings(draft.upcoming)) return false;
     next.upcoming = structuredClone(draft.upcoming);
+  }
+  if (checkIns) {
+    if (!validCheckInIds(draft.checkInIds)) return false;
+    next.checkInIds = checkInSelection(state.dailyInputs, [], draft.checkInIds);
   }
   if (Object.hasOwn(portalCardTints, draft.tint)) next.tint = draft.tint;
   if (draft.tab !== undefined) next.tabId = draft.tab;
@@ -66,6 +72,7 @@ export function createCardCreationSession(portalId, renderer) {
     })),
     selectedTab: tabs.length ? (activePortalTab(owner)?.id ?? tabs[0].id) : undefined,
     upcoming: projectUpcomingSettings(defaultUpcomingSettings(portalId)),
+    checkInOptions: checkInChoices(state.dailyInputs),
   });
   let submit;
   const replacing = dialog.open;

@@ -1,4 +1,8 @@
 import { comparisonRenderers } from '../compat/rendering-mode';
+import { localDateOffset } from '../domain/calendar';
+import { activeCheckIns, checkInAnswer, checkInStreaks, isCheckInCard } from '../domain/check-ins';
+import { hqCardOwners } from '../persistence/media-validation';
+import { cacheActionRowProjection } from './action-row.js';
 import { expandedTaskDetails } from './task-dates.js';
 import { taskCardIdentity } from './task-card.js';
 import { day, state } from './app.js';
@@ -34,8 +38,31 @@ const supported = new Set([
   'routine',
   'photos',
   'upcoming',
+  'check-ins',
   'music-favorites',
 ]);
+const checkInSnapshots = new WeakMap();
+/** @type {import('../state/contracts').HqBridge['getCheckInCard']} */
+export function readCheckInCard(source) {
+  const card = portalById(source.ownerId)?.cards.find(({ id }) => id === source.cardId);
+  if (!isCheckInCard(card)) return null;
+  return cacheActionRowProjection(checkInSnapshots, card, {
+    rows: checkInStreaks(state.dailyInputs, state.dayHistory, card.checkInIds ?? [], day()),
+    canChoose: activeCheckIns(state.dailyInputs).length > 0,
+  });
+}
+/** @type {import('../state/contracts').HqBridge['getMissingYesterdayCheckIns']} */
+export function readMissingYesterdayCheckIns() {
+  const tracked = new Set();
+  for (const owner of hqCardOwners(state))
+    for (const card of owner.cards ?? [])
+      if (isCheckInCard(card)) for (const id of card.checkInIds ?? []) tracked.add(id);
+  if (!tracked.size) return 0;
+  const yesterday = localDateOffset(day(), -1);
+  return activeCheckIns(state.dailyInputs).filter(
+    ({ id }) => tracked.has(id) && checkInAnswer(state.dayHistory, yesterday, id) === undefined,
+  ).length;
+}
 function projectCard(owner, ownerId, card, now, options = {}) {
   const {
     pin,
@@ -47,13 +74,14 @@ function projectCard(owner, ownerId, card, now, options = {}) {
   } = options;
   const reading = card.type === 'reading';
   const legacyReading = reading && ownerId === 'spanish' && card.id === 'reading';
+  const checkIns = isCheckInCard(card);
   const compact = card.appearance === 'compact';
   const fill =
     compact && card.type === 'photos' && galleryHasSinglePreview(portalCardItems(owner, card));
   const availability = scheduled || Boolean(pin && card.type === 'routine');
   const source = Object.freeze({ ownerId, cardId: card.id });
   return Object.freeze({
-    kind: card.type,
+    kind: checkIns ? 'check-ins' : card.type,
     source,
     restoreId: state.restoreId,
     placementId,
@@ -62,13 +90,15 @@ function projectCard(owner, ownerId, card, now, options = {}) {
     tint: card.tint && card.tint !== 'neutral' ? card.tint : undefined,
     className:
       'panel' +
-      (reading
-        ? ' reading-rotation'
-        : card.type === 'notes' && !card.title.trim()
-          ? ' untitled-note'
-          : card.type === 'upcoming'
-            ? ' upcoming-card'
-            : ''),
+      (checkIns
+        ? ' check-ins-card'
+        : reading
+          ? ' reading-rotation'
+          : card.type === 'notes' && !checkIns && !card.title.trim()
+            ? ' untitled-note'
+            : card.type === 'upcoming'
+              ? ' upcoming-card'
+              : ''),
     half: portalCardWidth(card) === 'half',
     wide:
       (card.type === 'photos' && photoGalleryWidth(ownerId, card) === 'wide') ||

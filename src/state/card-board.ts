@@ -1,11 +1,20 @@
 import type { CardSource } from '../domain/cards';
+import type { CheckInStreak } from '../domain/check-ins';
 import type { FocusPanelTarget } from './focus-panel';
 import type { UpcomingViewTarget } from './upcoming-view';
 
 /** Placement is separate from source identity, including Dashboard pins. */
 export interface BoardCardView {
   readonly kind:
-    'notes' | 'links' | 'reading' | 'tasks' | 'routine' | 'photos' | 'upcoming' | 'music-favorites';
+    | 'notes'
+    | 'links'
+    | 'reading'
+    | 'tasks'
+    | 'routine'
+    | 'photos'
+    | 'upcoming'
+    | 'music-favorites'
+    | 'check-ins';
   readonly source: CardSource;
   readonly restoreId?: string;
   readonly placementId: string;
@@ -36,4 +45,9 @@ export interface CardBoardView {
   readonly ownerId: string;
   readonly now: string;
   readonly cards: readonly (BoardCardView | BoardFocusView)[];
+}
+
+export interface CheckInCardSnapshot {
+  readonly rows: readonly CheckInStreak[];
+  readonly canChoose: boolean;
 }

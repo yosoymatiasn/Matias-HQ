@@ -189,6 +189,12 @@ export function organizerDropTarget(hit, source, y) {
       edge: 'append',
     };
   const section = hit?.closest('[data-organizer-section]');
+  if (!area && hit === source.parentElement) {
+    const groups = [...hit.querySelectorAll(':scope > .organizer-group')];
+    const next = groups.find((group) => y < group.getBoundingClientRect().top);
+    const target = next ?? groups.at(-1);
+    if (target && target !== source) return { target, edge: next ? 'before' : 'after' };
+  }
   if (!section) return;
   if (!area && !section.dataset.organizerSection) return;
   const row = area && hit.closest('[data-organizer-area]');

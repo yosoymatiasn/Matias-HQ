@@ -137,6 +137,15 @@ for (const palette of ['forest', 'cafe', 'orbit', 'dusk', 'harbor', 'graphite'])
       samples.devEnabled = await capture(page, ['.dev-capture button']);
       await page.keyboard.press('Escape');
       await page.locator('[data-open-daily-history]').click();
+      if (process.env.HQ_STYLE_REFERENCE !== '1') {
+        const nextWeek = page.getByRole('button', { name: 'Next week', exact: true });
+        await expect(nextWeek).toBeEnabled();
+        await expect(nextWeek).toHaveCSS('opacity', '1');
+        // V50 ended at today. Exercise the same disabled control style for the frozen comparison.
+        await nextWeek.evaluate((button: HTMLButtonElement) => {
+          button.disabled = true;
+        });
+      }
       samples.history = await capture(page, [
         '#daily-history-dialog',
         '.history-calendar',

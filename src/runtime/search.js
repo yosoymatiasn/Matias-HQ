@@ -1,3 +1,4 @@
+import { isCheckInCard } from '../domain/check-ins';
 import { comparisonRenderers } from '../compat/rendering-mode';
 import { currentPortalId, esc, save, state } from './app.js';
 import { render } from './page-render.js';
@@ -69,7 +70,10 @@ export function collectHqSearchResults() {
       const cardLabel = portalCardLabel(card);
       const owner = person && defaultPersonTitle === hqSearchText(card.title) ? name : undefined;
       results.push({
-        title: card.type === 'notes' && !card.title.trim() ? 'Untitled note' : cardLabel,
+        title:
+          card.type === 'notes' && !isCheckInCard(card) && !card.title.trim()
+            ? 'Untitled note'
+            : cardLabel,
         context: trail,
         type: card.type === 'routine' ? 'Routine' : 'Card',
         href: destination,

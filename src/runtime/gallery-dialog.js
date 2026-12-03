@@ -10,10 +10,18 @@ import {
   profileItemName,
   validPhotoCropPosition,
 } from './profile.js';
+import { reorderEntries } from './reorder.js';
 export // Shared save/remove transactions; React owns drafts, upload races and crop gestures.
 function galleryEditorCard(source) {
   const card = portalById(source.ownerId)?.cards.find((entry) => entry.id === source.cardId);
   return card?.type === 'photos' ? card : undefined;
+}
+export function galleryPhotoPositions(items, item) {
+  if (!item || items.length < 2) return [];
+  return items.map(({ id }, index) => ({
+    value: id,
+    label: `${index + 1} of ${items.length}`,
+  }));
 }
 export function commitGalleryPhoto(source, id, draft, { single, canCrop }) {
   const card = galleryEditorCard(source);
@@ -22,6 +30,9 @@ export function commitGalleryPhoto(source, id, draft, { single, canCrop }) {
     return {
       ok: false,
     };
+  const moveTo = item && draft.moveToPhotoId !== id ? draft.moveToPhotoId : undefined;
+  if (moveTo && !card.items.some((entry) => entry.id === moveTo))
+    return { ok: false, error: 'The gallery changed. Reopen the photo to choose its position.' };
   const title = draft.title.trim(),
     original = draft.url.trim();
   if (original && !safeURL(original)) {
@@ -65,6 +76,14 @@ export function commitGalleryPhoto(source, id, draft, { single, canCrop }) {
     Object.assign(item, data);
     delete item.image;
   } else card.items.push(data);
+  if (moveTo) {
+    card.items = reorderEntries(card.items, id, moveTo);
+    const position = card.items.findIndex((entry) => entry.id === id) + 1;
+    const message = `${title || 'Photo'} moved to position ${position} of ${card.items.length}.`;
+    queueMicrotask(() => {
+      document.querySelector('#list-order-status').textContent = message;
+    });
+  }
   return {
     ok: true,
   };
@@ -125,6 +144,8 @@ export function createGalleryDialogSession(request, renderer) {
             },
           },
           originalURL: safeURL(item?.url) ? item.url : '',
+          positions: galleryPhotoPositions(card.items, item),
+          currentPhotoId: item?.id,
           media: (state.media ?? []).map((photo, index) => ({
             value: photo.id,
             label: photo.title || `Photo ${index + 1}`,

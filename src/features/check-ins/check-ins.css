@@ -1,0 +1,158 @@
+.check-in-streaks,
+.check-in-recent {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.check-in-streaks > li + li {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--divider);
+}
+.check-in-streak-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.check-in-streak-heading strong {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+.check-in-recent {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  max-width: 250px;
+  margin-top: 6px;
+}
+.check-in-recent button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 5px;
+}
+.check-in-recent button:hover {
+  background: var(--hover);
+}
+.check-in-weekday {
+  color: var(--muted);
+  font-size: 11px;
+}
+.check-in-recent time {
+  display: grid;
+  width: min(100%, 25px);
+  min-height: 23px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  color: var(--muted);
+}
+.check-in-recent time[data-check-in-day='met'] {
+  border-color: var(--green);
+  color: var(--green);
+  background: var(--selected);
+}
+.check-in-recent time[data-check-in-day='missing'] {
+  border-style: dashed;
+}
+.check-in-empty-action {
+  min-height: 44px;
+  margin-top: 5px;
+  padding-inline: 0;
+}
+.panel.check-ins-card[data-card-compact] {
+  padding: calc(var(--compact-control-height) + 2px) 10px 8px;
+}
+@media (max-width: 600px) {
+  .panel.check-ins-card[data-card-compact] {
+    /* Clear the floating Dev launcher along the viewport edge. */
+    padding-inline-end: 26px;
+  }
+}
+.check-ins-card[data-card-compact] .check-in-streaks > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 12px;
+}
+.check-ins-card[data-card-compact] .check-in-streaks > li + li {
+  margin-top: 5px;
+  padding-top: 5px;
+}
+.check-ins-card[data-card-compact] .check-in-streak-heading {
+  min-inline-size: 0;
+  flex: 1 1 160px;
+  font-size: 13px;
+}
+.check-ins-card[data-card-compact] .check-in-recent {
+  min-inline-size: 0;
+  flex: 0 1 208px;
+  margin-top: 0;
+}
+.check-ins-card[data-card-compact] .check-in-recent time {
+  width: min(100%, 22px);
+  min-height: 19px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .check-ins-card[data-card-compact] .check-in-recent button {
+    min-height: 34px;
+  }
+}
+.dashboard-check-in-nudge {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  margin-block: 0 12px;
+  color: var(--muted);
+}
+.dashboard-check-in-nudge button {
+  min-height: 44px;
+}
+.check-in-choices {
+  min-inline-size: 0;
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+}
+.check-in-choices legend {
+  margin-block-end: 6px;
+  padding: 0;
+  font-size: 12px;
+}
+.check-in-choices label {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  min-block-size: 44px;
+  margin: 0;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.check-in-choices label:hover {
+  background: var(--hover);
+}
+.check-in-choices label:has(:checked) {
+  background: var(--highlight);
+}
+.check-in-choices label span {
+  overflow-wrap: anywhere;
+}
+.check-in-choices input[type='checkbox'] {
+  inline-size: 16px;
+  block-size: 16px;
+  min-block-size: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--green);
+  cursor: inherit;
+}
