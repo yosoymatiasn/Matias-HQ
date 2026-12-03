@@ -1,6 +1,7 @@
 /* Preserve this order: later files intentionally refine earlier rules. */
-@import './themes.css';
+@import './tokens/palettes.css';
 @import './foundation.css';
+@import './tokens/layout.css';
 @import './layout.css';
 @import './dev.css';
 @import './shell-dialog-overrides.css';
@@ -17,9 +18,11 @@
 @import './page-chrome.css';
 @import './weather.css';
 @import './account-tabs.css';
+@import './tokens/card-tints.css';
 @import './card-appearance.css';
 @import './music.css';
 @import './header.css';
 @import './search.css';
+@import './tokens/focus.css';
 @import './accessibility.css';
 @import './sandbox.css';

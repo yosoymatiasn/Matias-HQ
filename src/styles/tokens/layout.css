@@ -1,0 +1,5 @@
+/* Layout rhythm and interaction polish. */
+:root {
+  --sidebar-width: 238px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}

@@ -1,4 +1,4 @@
-/* Cascade order is deliberate: foundation and layout overrides precede feature sections. Shared typography/forms remain global; shell layout is scoped without adding specificity. Keep section order when editing; themes.css owns palette tokens and sandbox.css owns preview layout. */
+/* Cascade order is deliberate: foundation and layout overrides precede feature sections. Shared typography/forms remain global; shell layout is scoped without adding specificity. Keep section order when editing; tokens/palettes.css owns palette tokens and sandbox.css owns preview layout. */
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Libre+Caslon+Display&display=swap');
 * {
   box-sizing: border-box;

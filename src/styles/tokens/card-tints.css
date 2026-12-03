@@ -1,0 +1,43 @@
+[data-card-tint] {
+  --card-wash: transparent;
+}
+[data-card-tint='butter'] {
+  --card-wash: #f4d977;
+}
+[data-card-tint='peach'] {
+  --card-wash: #ffb276;
+}
+[data-card-tint='clay'] {
+  --card-wash: #e8a18d;
+}
+[data-card-tint='rose'] {
+  --card-wash: #e891b1;
+}
+[data-card-tint='sage'] {
+  --card-wash: #a8bf79;
+}
+[data-card-tint='teal'] {
+  --card-wash: #69c1b2;
+}
+[data-card-tint='mist'] {
+  --card-wash: #95bce3;
+}
+[data-card-tint='lavender'] {
+  --card-wash: #baa8df;
+}
+[data-card-tint='slate'] {
+  --card-wash: #909bb0;
+}
+.panel[data-card-tint],
+.card-color-swatch {
+  background: color-mix(in srgb, var(--card), var(--card-wash) var(--card-wash-strength, 36%));
+}
+:root {
+  --tinted-card-muted: color-mix(in srgb, var(--muted), var(--ink) 22%);
+}
+.panel[data-card-tint] {
+  --muted: var(--tinted-card-muted);
+}
+:root[data-theme='dark'] {
+  --card-wash-strength: 17%;
+}

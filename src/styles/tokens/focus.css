@@ -1,0 +1,5 @@
+/* Focus */
+:root {
+  --focus-edge: color-mix(in srgb, var(--muted) 80%, var(--green));
+  --field-focus-edge: color-mix(in srgb, var(--focus-edge) 55%, var(--line));
+}
