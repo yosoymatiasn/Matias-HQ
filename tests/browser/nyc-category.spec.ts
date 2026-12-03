@@ -228,9 +228,11 @@ for (const width of [1440, 1001, 1000, 390])
           if (mode === 'blank') await p.locator('[name=name]').fill('');
           if (mode === 'reset') await p.locator('[name=linkLayout]').focus();
           if (mode === 'add') await p.evaluate('editNycCategory()');
-          await p.evaluate(
-            () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
-          );
+          await p.evaluate(async () => {
+            // Imported styles may finish font fallback after the first paint in Vite dev.
+            await document.fonts.ready;
+            await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+          });
           measured.push(
             await p
               .locator(
