@@ -11,10 +11,12 @@
     "build": "npm run typecheck && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "node --test tests/*.test.cjs tests/*.test.ts",
-    "test:browser": "playwright test",
-    "format": "prettier --write src public/legacy index.html tests/helpers tests/bridge.test.cjs tests/browser vite.config.ts playwright.config.ts tests/*.test.ts",
-    "format:check": "prettier --check src public/legacy index.html tests/helpers tests/bridge.test.cjs tests/browser vite.config.ts playwright.config.ts tests/*.test.ts"
+    "test": "npm run test:runtime:build && node --test tests/*.test.cjs tests/*.test.ts",
+    "test:browser": "npm run test:runtime:build && vite build --mode test --outDir .build/browser && playwright test",
+    "format": "prettier --write src public/theme-init.js tools scripts index.html tests/helpers tests/bridge.test.cjs tests/browser tests/production vite.config.ts playwright.config.ts playwright.production.config.ts tests/runtime-entry.ts tests/*.test.ts",
+    "format:check": "prettier --check src public/theme-init.js tools scripts index.html tests/helpers tests/bridge.test.cjs tests/browser tests/production vite.config.ts playwright.config.ts playwright.production.config.ts tests/runtime-entry.ts tests/*.test.ts",
+    "test:runtime:build": "node scripts/build-runtime-tests.mjs",
+    "test:production": "npm run test:runtime:build && npm run build && playwright test --config=playwright.production.config.ts"
   },
   "dependencies": {
     "react": "19.3.1",

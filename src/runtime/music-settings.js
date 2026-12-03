@@ -1,0 +1,158 @@
+import { save, state } from './app.js';
+import {
+  backgroundMusic,
+  defaultBackgroundMusic,
+  disconnectMusicPlayer,
+  musicBackgroundSessionKey,
+  musicPending,
+  musicSessionKey,
+  musicSettings,
+  musicStatus,
+  rememberMusicPosition,
+  setMusicAutoplaySelection,
+  setMusicFinishedSelection,
+  setMusicPending,
+  setMusicResume,
+  setMusicSelection,
+  spotifyAddressHelp,
+  spotifyLink,
+  spotifyReference,
+  syncMusicDock,
+} from './music.js';
+import {
+  beginSpotifySignIn,
+  putSpotifyConnection,
+  spotifyClientIdPattern,
+  spotifyConnection,
+  spotifyRedirectUri,
+  supportsSpotifySignIn,
+} from './spotify-auth.js';
+export function musicSettingsOpening() {
+  const supported = supportsSpotifySignIn(),
+    connected = Boolean(spotifyConnection?.refreshToken);
+  return Object.freeze({
+    initial: Object.freeze({
+      clientId: String(spotifyConnection?.clientId ?? ''),
+      background: spotifyLink(backgroundMusic()),
+    }),
+    supported,
+    connected,
+    redirect: supported ? spotifyRedirectUri() : spotifyAddressHelp,
+    connectionLabel: connected
+      ? 'Connected in this browser at this HQ address.'
+      : 'Spotify is disconnected at this HQ address.',
+    connectLabel: connected ? 'Reconnect Spotify' : 'Connect Spotify',
+  });
+}
+export function applyMusicSettings(draft, action) {
+  const uri = draft.background.trim() ? spotifyReference(draft.background) : defaultBackgroundMusic;
+  if (!uri?.startsWith('spotify:playlist:'))
+    return {
+      ok: false,
+      error: 'Paste a Spotify playlist link for background music.',
+    };
+  if (action === 'connect' && !spotifyClientIdPattern.test(draft.clientId.trim()))
+    return {
+      ok: false,
+      error: 'Enter the Client ID from your Spotify developer dashboard.',
+    };
+  state.preferences.music = {
+    background: uri,
+  };
+  save();
+  syncMusicDock();
+  return {
+    ok: true,
+  };
+}
+export async function copyMusicRedirect() {
+  try {
+    await navigator.clipboard.writeText(spotifyRedirectUri());
+    return 'Redirect URI copied.';
+  } catch {
+    return 'Select and copy the redirect URI above.';
+  }
+}
+export function disconnectMusicSettings() {
+  rememberMusicPosition(true);
+  disconnectMusicPlayer();
+  setMusicSelection(undefined);
+  setMusicResume(undefined);
+  setMusicPending(undefined);
+  setMusicFinishedSelection(undefined);
+  setMusicAutoplaySelection(undefined);
+  try {
+    sessionStorage.removeItem(musicSessionKey);
+    sessionStorage.removeItem(musicBackgroundSessionKey);
+  } catch {}
+  const saved = putSpotifyConnection({
+    clientId: spotifyConnection?.clientId,
+  });
+  musicSettings.close();
+  musicStatus(
+    saved
+      ? 'Spotify disconnected.'
+      : 'Spotify disconnected for this page. This browser could not update the saved connection.',
+  );
+}
+/** @type {typeof import('../compat/runtime-contracts').createMusicSettingsSession} */
+export function createMusicSettingsSession(renderer) {
+  const restoreId = state.restoreId;
+  let active = true,
+    connecting = false;
+  const valid = () => active && musicSettings.open && state.restoreId === restoreId;
+  const session = {
+    opening: musicSettingsOpening(),
+    async submit(action, draft) {
+      if (!valid() || (action === 'connect' && connecting))
+        return {
+          ok: false,
+        };
+      const result = applyMusicSettings(draft, action);
+      if (!result.ok) return result;
+      if (action === 'save') {
+        active = false;
+        musicSettings.close();
+        return result;
+      }
+      connecting = true;
+      try {
+        await beginSpotifySignIn(draft.clientId.trim(), musicPending);
+        return {
+          ok: true,
+        };
+      } catch (error) {
+        connecting = false;
+        return valid()
+          ? {
+              ok: false,
+              error: error.message,
+            }
+          : {
+              ok: false,
+            };
+      }
+    },
+    async copyRedirect() {
+      if (!valid()) return;
+      const message = await copyMusicRedirect();
+      return valid() ? message : undefined;
+    },
+    disconnect() {
+      if (valid()) {
+        active = false;
+        disconnectMusicSettings();
+      }
+    },
+    invalidate() {
+      active = false;
+    },
+  };
+  renderer.mount(musicSettings, session);
+  return session;
+}
+let initialized = false;
+export function initializeMusicSettingsModule() {
+  if (initialized) return;
+  initialized = true;
+}

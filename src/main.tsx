@@ -1,3 +1,4 @@
+import { initializeRuntime } from './app/start-runtime';
 import { mountDevPanel } from './compat/mount-dev-panel';
 import { mountConfirmation } from './compat/mount-confirmation';
 import { mountAreaOrganizer } from './compat/mount-area-organizer';
@@ -30,6 +31,8 @@ import { mountQuickDate } from './compat/mount-quick-date';
 import { mountSidebar } from './compat/mount-sidebar';
 import { mountCards } from './compat/mount-cards';
 import { mountSettings } from './compat/mount-settings';
+
+initializeRuntime();
 
 // A temporary comparison/rollback path; this never changes saved preferences.
 const legacyOnly = new URLSearchParams(window.location.search).get('hq-legacy') === '1';

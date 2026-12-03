@@ -5,13 +5,12 @@ const vm = require('node:vm');
 
 const root = join(__dirname, '../..');
 const html = readFileSync(join(root, 'index.html'), 'utf8');
-// Load the same scripts, in the same order, as a normal visit to HQ.
-const scripts = [...html.matchAll(/<script src="([^"?]+)[^"]*"/g)].map(
-  ([, name]) =>
-    new vm.Script(readFileSync(join(root, 'public', name.replace(/^\//, '')), 'utf8'), {
-      filename: name,
-    }),
-);
+// Built from the same explicit modules as production, with test-only binding access.
+const scripts = [
+  new vm.Script(readFileSync(join(root, '.build/runtime-tests.js'), 'utf8'), {
+    filename: 'runtime-tests.js',
+  }),
+];
 const stateKey = 'personal-hq-v1';
 
 function eventTarget() {

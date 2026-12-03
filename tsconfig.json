@@ -1,11 +1,7 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "lib": [
-      "ES2022",
-      "DOM",
-      "DOM.Iterable"
-    ],
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "jsx": "react-jsx",
@@ -16,10 +12,7 @@
     "erasableSyntaxOnly": true,
     "verbatimModuleSyntax": true,
     "allowImportingTsExtensions": true,
-    "types": [
-      "vite/client",
-      "node"
-    ],
+    "types": ["vite/client", "node"],
     "allowJs": true
   },
   "include": [
@@ -27,7 +20,11 @@
     "vite.config.ts",
     "playwright.config.ts",
     "tests/browser",
-    "public/legacy/react-bridge.js",
-    "tests/*.test.ts"
+    "tests/*.test.ts",
+    "src/runtime/react-bridge.js",
+    "tools",
+    "tests/runtime-entry.ts",
+    "tests/production",
+    "playwright.production.config.ts"
   ]
 }
