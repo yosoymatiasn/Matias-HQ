@@ -649,6 +649,7 @@ export function removeCardGridSlot(owner, id) {
   }
 }
 export let portalLayoutObserver;
+let portalLayoutFrame;
 export function halfCardFits(columnWidth, gap, minimum) {
   return (columnWidth - gap) / 2 >= minimum;
 }
@@ -734,6 +735,8 @@ export function applyCardGridPlacements(elements, placements) {
 }
 export function refreshPortalLayout() {
   portalLayoutObserver?.disconnect();
+  if (portalLayoutFrame !== undefined) cancelAnimationFrame(portalLayoutFrame);
+  portalLayoutFrame = undefined;
   if (typeof ResizeObserver === 'undefined') return;
   const grids = [...document.querySelectorAll(gridSelector)].map((grid) => ({
     grid,
@@ -821,10 +824,16 @@ export function refreshPortalLayout() {
     applyCardGridPlacements(visible, placements);
   }
   const measure = () => {
+    portalLayoutFrame = undefined;
     grids.forEach(measureGrid);
     syncLiveCardWidthNote?.();
   };
-  portalLayoutObserver = new ResizeObserver(measure);
+  // Measuring both column widths temporarily changes card sizes. Run observer-driven
+  // measurements in the next frame, outside ResizeObserver's delivery loop, and coalesce
+  // notifications. Initial layout remains synchronous; replacement cancels stale work.
+  portalLayoutObserver = new ResizeObserver(() => {
+    portalLayoutFrame ??= requestAnimationFrame(measure);
+  });
   measure();
   for (const layout of grids) {
     portalLayoutObserver.observe(layout.grid);

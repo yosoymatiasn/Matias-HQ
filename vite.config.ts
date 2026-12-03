@@ -1,3 +1,4 @@
+import { isolatedPreview } from './tools/isolated-preview.ts';
 import { runtimeTestBindings } from './tools/runtime-test-bindings.ts';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -5,7 +6,7 @@ import react from '@vitejs/plugin-react';
 export default defineConfig(({ mode }) => ({
   // Keep static previews working when hosted below a path prefix.
   base: './',
-  plugins: [react(), ...(mode === 'test' ? [runtimeTestBindings()] : [])],
+  plugins: [react(), isolatedPreview(), ...(mode === 'test' ? [runtimeTestBindings()] : [])],
   server: { port: 4173, strictPort: true },
   preview: { port: 4173, strictPort: true },
   build: { outDir: 'dist' },

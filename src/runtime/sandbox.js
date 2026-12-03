@@ -462,7 +462,7 @@ export function sandboxOptions(selected) {
     .join('');
 }
 export function sandboxFrameURL(sample) {
-  const url = new URL(location.pathname ?? '/', location.href ?? 'http://localhost/');
+  const url = new URL('sandbox.html', location.href ?? 'http://localhost/');
   const theme = sandboxAppearance ?? appearance;
   url.searchParams.set('sandbox-preview', sample);
   url.searchParams.set('palette', theme.palette);
