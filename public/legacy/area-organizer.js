@@ -55,19 +55,18 @@ function editAreaOrganizer() {
     () => {
       const groups = sections.slice(0, -1);
       const names = groups.map((group) => group.name.trim());
-      const error = editor.querySelector('.area-organizer-error');
+
       if (
         names.some((name) => !name) ||
         new Set(names.map((name) => name.toLowerCase())).size !== names.length
       ) {
-        error.textContent = 'Enter a different name for each group.';
-        error.hidden = false;
+        showAreaOrganizerError('Enter a different name for each group.');
         return false;
       }
       if (restoreId !== state.restoreId || original !== areaArrangement()) {
-        error.textContent =
-          'Areas changed in another tab. Reopen Manage Areas to see the latest arrangement.';
-        error.hidden = false;
+        showAreaOrganizerError(
+          'Areas changed in another tab. Reopen Manage Areas to see the latest arrangement.',
+        );
         return false;
       }
       const currentAreas = new Map(state.areas.map((area) => [area.id, area]));
@@ -99,8 +98,15 @@ function editAreaOrganizer() {
         '<button type="button" class="text-button organizer-add-group" data-organizer-add>+ Add group</button>',
     },
   );
-  areaOrganizer = { sections, list: editor.querySelector('.area-organizer-list'), openMove: null };
-  renderAreaOrganizer();
+  areaOrganizer = {
+    sections,
+    list: editor.querySelector('.area-organizer-list'),
+    openMove: null,
+    token: uid(),
+    restoreId,
+    error: '',
+  };
+  if (!window.hqBridge?.tryAreaOrganizer(editor)) renderAreaOrganizer();
 }
 
 function organizerGrip(kind, item, expanded) {
@@ -118,6 +124,10 @@ function organizerMoveControls(index, count, label, extra = '') {
 }
 
 function renderAreaOrganizer(focus = areaOrganizer.openMove, editName = false) {
+  if (window.hqBridge?.refreshAreaOrganizer()) {
+    focusAreaOrganizer(focus, editName);
+    return;
+  }
   const { sections, list, openMove } = areaOrganizer;
   const groups = sections.slice(0, -1);
   const expanded = (kind, id) => openMove?.kind === kind && openMove.id === id;
@@ -165,6 +175,10 @@ function renderAreaOrganizer(focus = areaOrganizer.openMove, editName = false) {
     </section>`;
     })
     .join('');
+  focusAreaOrganizer(focus, editName);
+}
+function focusAreaOrganizer(focus, editName = false) {
+  const { list } = areaOrganizer;
   if (!focus) return;
   const grip = [...list.querySelectorAll('[data-organizer-move]')].find(
     (button) =>
@@ -191,8 +205,16 @@ function organizerDropTarget(hit, source, y) {
 }
 
 function organizerMove(sourceId, targetId, group, { edge }) {
+  if (!areaOrganizer || areaOrganizer.restoreId !== state.restoreId) return;
+  return moveAreaOrganizerItem(
+    sourceId,
+    targetId,
+    group.closest('[data-organizer-section]')?.dataset.organizerSection,
+    edge,
+  );
+}
+function moveAreaOrganizerItem(sourceId, targetId, fromId, edge) {
   const { sections } = areaOrganizer;
-  const fromId = group.closest('[data-organizer-section]')?.dataset.organizerSection;
   const focus = { kind: fromId === undefined ? 'group' : 'area', id: sourceId };
   if (focus.kind === 'group') {
     const source = sections.find((section) => section.id === sourceId);
@@ -224,7 +246,12 @@ bindReordering(areaOrganizerFields, organizerMove, undefined, {
 
 areaOrganizerFields.addEventListener('click', (event) => {
   const button = event.target.closest('button');
-  if (!button || !areaOrganizer?.list.contains(button)) return;
+  if (
+    !button ||
+    button.closest('[data-react-area-organizer]')?.dataset?.reactAreaOrganizer !== undefined ||
+    !areaOrganizer?.list.contains(button)
+  )
+    return;
   const { sections, openMove } = areaOrganizer;
   const { organizerMove: kind, organizerId: id, organizerStep: step } = button.dataset;
   if (kind) {
@@ -264,6 +291,8 @@ areaOrganizerFields.addEventListener('click', (event) => {
 
 areaOrganizerFields.addEventListener('input', (event) => {
   if (
+    event.target.closest('[data-react-area-organizer]')?.dataset?.reactAreaOrganizer !==
+      undefined ||
     !event.target.hasAttribute('data-organizer-name') ||
     !areaOrganizer?.list.contains(event.target)
   )
@@ -282,6 +311,8 @@ areaOrganizerFields.addEventListener('input', (event) => {
 
 areaOrganizerFields.addEventListener('change', (event) => {
   if (
+    event.target.closest('[data-react-area-organizer]')?.dataset?.reactAreaOrganizer !==
+      undefined ||
     !event.target.hasAttribute('data-organizer-destination') ||
     !areaOrganizer?.list.contains(event.target)
   )
@@ -291,7 +322,12 @@ areaOrganizerFields.addEventListener('change', (event) => {
 });
 
 document.querySelector('#edit-heading-action').addEventListener('click', (event) => {
-  if (!event.target.closest('[data-organizer-add]') || !areaOrganizer) return;
+  if (
+    event.target.closest('[data-react-organizer-add]')?.dataset?.reactOrganizerAdd !== undefined ||
+    !event.target.closest('[data-organizer-add]') ||
+    !areaOrganizer
+  )
+    return;
   const group = { id: uid(), name: '', areas: [] };
   areaOrganizer.sections.splice(-1, 0, group);
   areaOrganizer.openMove = null;

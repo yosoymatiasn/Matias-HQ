@@ -3242,3 +3242,44 @@ test('Area deletion revalidates restore/editor identity after confirmation', asy
   assert.equal(await hq.run('deletingArea'), false);
   assert.ok(hq.state().areas.some((a) => a.id === 'sandbox-example'));
 });
+
+test('Manage Areas projections copy only display metadata and commands retain draft isolation and stale-session guards', () => {
+  const { organizerFixture } = require('./helpers/area-organizer.cjs');
+  const hq = openHq(new Map([[stateKey, JSON.stringify(organizerFixture())]]), '#home');
+  hq.run(
+    'editAreaOrganizer();var organizerToken=areaOrganizer.token;var organizerView=readAreaOrganizer()',
+  );
+  assert.ok(hq.run('Object.isFrozen(organizerView.sections[0].areas[0])'));
+  assert.equal(hq.run('Object.isFrozen(state.areas[0])'), false);
+  const before = hq.state();
+  hq.run(
+    "runAreaOrganizerAction(organizerToken,'rename','practice','Creative');runAreaOrganizerAction(organizerToken,'destination','spanish','personal')",
+  );
+  assert.deepEqual(hq.state(), before);
+  assert.equal(
+    hq.run("areaOrganizer.sections.find(s=>s.id==='personal').areas.at(-1).id"),
+    'spanish',
+  );
+  hq.run("state.restoreId='restored';runAreaOrganizerAction(organizerToken,'add')");
+  assert.equal(hq.run('areaOrganizer.sections.length'), 3);
+  hq.run('invalidateAreaOrganizerView()');
+  assert.equal(hq.run('areaOrganizer.token'), undefined);
+});
+test('Manage Areas commands preserve group/area movement and removal while submission retains current content', () => {
+  const { organizerFixture } = require('./helpers/area-organizer.cjs');
+  const hq = openHq(new Map([[stateKey, JSON.stringify(organizerFixture())]]), '#home');
+  hq.run(
+    "editAreaOrganizer();var token=areaOrganizer.token;runAreaOrganizerAction(token,'toggle-group','personal');runAreaOrganizerAction(token,'up');runAreaOrganizerAction(token,'toggle-group','practice');runAreaOrganizerAction(token,'remove');state.areas[0].cards.push(makePortalCard('notes','Concurrent content'));onEdit()",
+  );
+  assert.deepEqual(
+    hq.state().areaGroups.map((g) => g.id),
+    ['personal'],
+  );
+  assert.equal(hq.state().areas.find((a) => a.id === 'spanish').groupId, undefined);
+  assert.ok(
+    hq
+      .state()
+      .areas.find((a) => a.id === 'sandbox-example')
+      .cards.some((c) => c.title === 'Concurrent content'),
+  );
+});

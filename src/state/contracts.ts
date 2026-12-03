@@ -195,6 +195,18 @@ export interface HqBridge {
   attachReadingDialogRenderer(
     renderer: import('./reading-dialog').ReadingDialogRenderer,
   ): () => void;
+  tryAreaOrganizer(host: HTMLElement): boolean;
+  refreshAreaOrganizer(): boolean;
+  closeAreaOrganizerView(): void;
+  areaOrganizerAction(
+    token: string,
+    action: import('./area-organizer').AreaOrganizerAction,
+    id?: string,
+    value?: string,
+  ): void;
+  attachAreaOrganizerRenderer(
+    renderer: import('./area-organizer').AreaOrganizerRenderer,
+  ): () => void;
   tryAreaEditor(request: import('./area-editor').AreaEditorRequest): boolean;
   closeAreaEditorView(): void;
   attachAreaEditorRenderer(renderer: import('./area-editor').AreaEditorRenderer): () => void;

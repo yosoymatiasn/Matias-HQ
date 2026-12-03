@@ -82,7 +82,7 @@ test('Task Notes reject deleted and restored sources and preserve exportable edi
   );
   await input(page).fill('Still exportable');
   await page.keyboard.press('Escape');
-  expect(await page.evaluate('storageOK')).toBe(false);
+  await expect.poll(() => page.evaluate('storageOK')).toBe(false);
   expect(
     await page.evaluate(
       "JSON.parse(serializeHqBackup(state)).data.areas[0].tasks.find(t=>t.id==='submit').notes",

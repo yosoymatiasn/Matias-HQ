@@ -17,6 +17,15 @@ import type {
 } from '../domain/cards';
 
 declare global {
+  function readAreaOrganizer(): import('../state/area-organizer').AreaOrganizerView | null;
+  function adoptAreaOrganizerList(host: HTMLElement): void;
+  function invalidateAreaOrganizerView(): void;
+  function runAreaOrganizerAction(
+    token: string,
+    action: import('../state/area-organizer').AreaOrganizerAction,
+    id?: string,
+    value?: string,
+  ): void;
   function createAreaEditorSession(
     request: import('../state/area-editor').AreaEditorRequest,
     renderer: import('../state/area-editor').AreaEditorRenderer,

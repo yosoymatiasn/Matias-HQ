@@ -953,6 +953,7 @@ dialog.addEventListener('close', () => {
     window.hqBridge?.closeFavoritePlacementView();
     window.hqBridge?.closePersonEditorView();
     window.hqBridge?.closeAreaEditorView();
+    window.hqBridge?.closeAreaOrganizerView();
     window.hqBridge?.closeNycCategoryView();
     window.hqBridge?.closeRoutineScheduleView();
     window.hqBridge?.closeUpcomingFilterView();
