@@ -1,8 +1,14 @@
 # Matias HQ migration
 
-Status: migration and approved consolidation deployed as **Site v51** on December 3, 2026, following Matías's explicit “deploy it” instruction. The existing URL and owner-only audience are preserved. Local regression/rollback checks passed; live existing-data, hosted interaction, Spotify and physical-phone acceptance checks remain pending. Matías delegates implementation-level decisions; preserve behavior, data and URLs.
+Status: **Site v52** is live as of December 3, 2026. The existing URL remains owner-only. Local release checks and an authenticated browser smoke test passed. Full hosted editing, Spotify, and physical-phone acceptance remain open. Matías delegates implementation-level decisions and preserves behavior, data, and URLs.
 
 Tracker: https://trello.com/c/xJuYg7vW
+
+Deployed follow-up: **Site version 52**, source `136085f65e8b08ef9a509709928041121afbd10e`, version ID `appgprj_6b0c5e605d908191b4cbaaa10420c11a~appgver_ad0b659f76d08191bb91b0176662a4a3`. Deployment `appgdep_6b11c089a0548191b8bb4af6f5029b70` succeeded December 3, 2026 at 19:18 UTC. The existing owner-only URL was preserved. This release includes future-dated Focus planning, Check-ins cards and Compact view, cursor and pointer fixes, the Manage Areas insertion line, Gallery position controls, and saved-workspace recovery. Roll back the code to saved Site v51 at the same origin if needed.
+
+Release archive `../hq-v52-candidate.tgz` has 10 files matching the tested production assets and hosting manifest byte for byte. Local gzip SHA-256 `7f25dead8be3581dab620e5f73d79ed1be47392845773969a8c1594292885755`. Sites normalized content hash `sha256:e1cf0bc7f62215dd010e28c516504dbb919494571fe96355dbe0e6a65948c716` (1,853,440 bytes). Local checks passed with 275 logic, 466 browser, 11 production, and 21 frozen style tests. Focused recovery checks passed on the final dialog styling.
+
+Authenticated Chrome served the exact published application bundle and loaded the existing Dashboard. Opened and cancelled Manage Areas, navigated to Pinboard, confirmed the Check-ins option in Add card, cancelled, and returned to Dashboard. Full hosted editing, Spotify playback, and physical-phone acceptance remain open.
 
 Deployed consolidation: **Site version 51**, source `52b27484599fabd2082b28b69831bc32bad8f7aa`, version ID `appgprj_6b0c5e605d908191b4cbaaa10420c11a~appgver_48de58eaf8648191bf38b39342f3ec7f`. Archive-backed; deployment `appgdep_6b119ddde24081918f3415c226e841df` **succeeded** on December 3, 2026 at 16:50 UTC. Live URL: https://matias-personal-hq.yosoymatiasn.chatgpt.site . Owner-only access was confirmed before publication and preserved by the private deployment tool. The source helper synchronized the verified source and packaged the unchanged tested build. Ten archived files match the tested assets and existing hosting manifest; no source/tests/macOS metadata. Sites normalized content hash: `sha256:77854a5f61363e98584e39d7d468d51619651df24d2f8d653837b2e419366fc7` (1,822,720 bytes). Subsequent documentation-only commits record this saved candidate without changing its application artifact.
 
