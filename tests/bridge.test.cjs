@@ -3199,3 +3199,46 @@ test('Appearance rejects invalid, restored and invalidated drafts and clears onl
   hq.run('session.invalidate()');
   assert.equal(hq.run('session.commit(draft)'), false);
 });
+
+test('Area editor sessions copy metadata, validate before writes and preserve current cards', () => {
+  const hq = openFixture();
+  hq.run(
+    "var areaSession=createAreaEditorSession({kind:'area',id:state.areas[0].id},{mount(){return ()=>false},unmount(){}});var areaDraft={...areaSession.opening.initial,name:'  Updated  ',description:'  Detail ',icon:' '};state.areas[0].cards.push(makePortalCard('notes','Newer card'));",
+  );
+  assert.ok(hq.run('Object.isFrozen(areaSession.opening.initial)'));
+  assert.equal(hq.run("areaSession.commit({...areaDraft,name:'   '})"), false);
+  assert.equal(hq.run('areaSession.commit(areaDraft)'), true);
+  assert.equal(hq.run('areaSession.commit(areaDraft)'), false);
+  assert.equal(hq.state().areas[0].name, 'Updated');
+  assert.equal(hq.state().areas[0].icon, '○');
+  assert.ok(hq.state().areas[0].cards.some((c) => c.title === 'Newer card'));
+});
+test('Area/tab sessions reject restores and keep first-tab card assignment and People identity', () => {
+  const hq = openFixture();
+  hq.run(
+    "delete state.areas[0].tabs;var tabSession=createAreaEditorSession({kind:'tab',id:state.areas[0].id},{mount(){return ()=>false},unmount(){}});var draft={name:' First ',description:'',icon:'',groupId:'',includePeople:false}",
+  );
+  assert.equal(hq.run('tabSession.commit(draft)'), true);
+  assert.ok(
+    hq.run(
+      'state.areas[0].cards.length>0&&state.areas[0].cards.every(c=>c.tabId===state.areas[0].tabs[0].id)',
+    ),
+  );
+  hq.run(
+    "var stale=createAreaEditorSession({kind:'area'},{mount(){return ()=>false},unmount(){}});state.restoreId='restored'",
+  );
+  assert.equal(hq.run('stale.commit(draft)'), false);
+  hq.run(
+    "state.areas=state.areas.filter(a=>a.id!==RELATIONSHIPS_ID);commitAreaEditor(undefined,{...draft,includePeople:true,groupId:'practice'})",
+  );
+  assert.equal(hq.run('relationshipsArea().name'), 'First');
+  assert.equal(hq.run('relationshipsArea().groupId'), 'practice');
+});
+test('Area deletion revalidates restore/editor identity after confirmation', async () => {
+  const hq = openFixture();
+  hq.run(
+    "var areaSession=createAreaEditorSession({kind:'area',id:state.areas[0].id},{mount(){return ()=>false},unmount(){}});var confirmArea;confirmHqAction=()=>new Promise(resolve=>{confirmArea=resolve});var deletingArea=areaSession.remove();portalEditor('Other','');confirmArea(true)",
+  );
+  assert.equal(await hq.run('deletingArea'), false);
+  assert.ok(hq.state().areas.some((a) => a.id === 'sandbox-example'));
+});

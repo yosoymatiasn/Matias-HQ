@@ -1,0 +1,129 @@
+// Area content and card/tab identities remain in the existing workspace.
+function commitAreaEditor(id, draft) {
+  const name = draft.name.trim();
+  if (!name) return false;
+  const description = draft.description.trim(),
+    icon = draft.icon.trim() || '○';
+  if (id) {
+    const area = state.areas.find((area) => area.id === id);
+    if (!area) return false;
+    Object.assign(area, { name, description, icon });
+  } else {
+    const id = draft.includePeople && !relationshipsArea() ? RELATIONSHIPS_ID : uid();
+    const item = makeArea(id, name, icon, description);
+    item.cards = basePortalCards(item);
+    const group = state.areaGroups.find((group) => group.id === draft.groupId);
+    if (group) {
+      item.groupId = group.id;
+      group.collapsed = false;
+    }
+    state.areas.push(item);
+    location.hash = portalTabURL(item.id);
+  }
+  return true;
+}
+function commitAreaTab(id, value) {
+  const title = value.trim(),
+    current = state.areas.find((area) => area.id === id);
+  if (!title || !current) return false;
+  const tab = { id: uid(), title };
+  if (!portalCardTabs(current).length) for (const card of current.cards) card.tabId = tab.id;
+  current.tabs = [...(current.tabs ?? []), tab];
+  location.hash = portalTabURL(current.id, tab.id);
+  return true;
+}
+async function removeAreaEditor(id, valid = () => true) {
+  const restoreId = state.restoreId,
+    submit = onEdit;
+  if (
+    !valid() ||
+    !state.areas.some((area) => area.id === id) ||
+    !(await confirmHqAction('Delete this area and all of its content?', 'Delete'))
+  )
+    return false;
+  if (
+    !valid() ||
+    !dialog.open ||
+    restoreId !== state.restoreId ||
+    onEdit !== submit ||
+    !state.areas.some((area) => area.id === id)
+  )
+    return false;
+  state.areas = state.areas.filter((area) => area.id !== id);
+  save();
+  dialog.close();
+  location.hash = 'home';
+  render();
+  return true;
+}
+function createAreaEditorSession(request, renderer) {
+  const { kind, id } = request;
+  const area = id ? state.areas.find((area) => area.id === id) : undefined;
+  if ((id && !area) || (kind === 'tab' && !area)) return;
+  const restoreId = state.restoreId;
+  const opening = cacheActionRowProjection(new Map(), 'opening', {
+    kind,
+    editing: Boolean(area),
+    initial: {
+      name: area?.name ?? '',
+      description: area?.description ?? '',
+      icon: area?.icon ?? '○',
+      groupId: '',
+      includePeople: false,
+    },
+    groups: state.areaGroups.map(({ id, name }) => ({ id, name: name.trim() || 'New group' })),
+    includePeople: !area && !relationshipsArea(),
+    addTab: Boolean(area && !portalCardTabs(area).length),
+  });
+  let submit;
+  const replacing = dialog.open;
+  const fields = portalEditor(
+    kind === 'tab' ? 'Add tab' : area ? 'Portal details' : 'New life area',
+    '',
+    () => submit?.() ?? false,
+    kind === 'tab' ? 'Add tab' : area ? 'Save changes' : 'Create area',
+  );
+  let active = true,
+    removing = false;
+  const valid = () =>
+    active &&
+    dialog.open &&
+    restoreId === state.restoreId &&
+    (!id || state.areas.some((area) => area.id === id));
+  const session = {
+    opening,
+    commit(draft) {
+      if (!valid() || removing) return false;
+      const ok = kind === 'tab' ? commitAreaTab(id, draft.name) : commitAreaEditor(id, draft);
+      if (ok) active = false;
+      return ok;
+    },
+    async remove() {
+      if (!valid() || !id || kind !== 'area' || removing) return false;
+      removing = true;
+      try {
+        return await removeAreaEditor(id, valid);
+      } finally {
+        removing = false;
+      }
+    },
+    addTab() {
+      if (valid() && id && opening.addTab) addPortalTab(state.areas.find((area) => area.id === id));
+    },
+    close() {
+      if (active) {
+        active = false;
+        dialog.close();
+      }
+    },
+    invalidate() {
+      active = false;
+    },
+  };
+  submit = renderer.mount(
+    { fields, secondary: document.querySelector('#edit-secondary-action') },
+    session,
+  );
+  if (replacing || !area || kind === 'tab') fields.querySelector('input')?.focus();
+  return session;
+}

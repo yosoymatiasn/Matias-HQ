@@ -195,6 +195,9 @@ export interface HqBridge {
   attachReadingDialogRenderer(
     renderer: import('./reading-dialog').ReadingDialogRenderer,
   ): () => void;
+  tryAreaEditor(request: import('./area-editor').AreaEditorRequest): boolean;
+  closeAreaEditorView(): void;
+  attachAreaEditorRenderer(renderer: import('./area-editor').AreaEditorRenderer): () => void;
   tryPersonEditor(id?: string): boolean;
   closePersonEditorView(): void;
   attachPersonEditorRenderer(renderer: import('./person-editor').PersonEditorRenderer): () => void;

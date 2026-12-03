@@ -1,3 +1,4 @@
+import { mountAreaEditor } from './compat/mount-area-editor';
 import { mountAppearance } from './compat/mount-appearance';
 import { mountTaskNotes } from './compat/mount-task-notes';
 import { mountFavoritePlacement } from './compat/mount-favorite-placement';
@@ -40,6 +41,7 @@ if (!legacyOnly) {
   const disposeWeatherForecast = mountWeatherForecast(window.hqBridge);
   const disposeSearch = mountSearch(window.hqBridge);
   const disposeNycViews = mountNycViews(window.hqBridge);
+  const disposeAreaEditor = mountAreaEditor(window.hqBridge);
   const disposePersonEditor = mountPersonEditor(window.hqBridge);
   const disposeFavoritePlacement = mountFavoritePlacement(window.hqBridge);
   const disposeAvatarEditor = mountAvatarEditor(window.hqBridge);
@@ -69,6 +71,7 @@ if (!legacyOnly) {
     disposeAppearance();
     disposeMusicDock();
     disposeNycViews();
+    disposeAreaEditor();
     disposePersonEditor();
     disposeFavoritePlacement();
     disposeAvatarEditor();

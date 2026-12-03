@@ -693,6 +693,7 @@ function portalEditor(
   window.hqBridge?.closeAvatarEditorView();
   window.hqBridge?.closeFavoritePlacementView();
   window.hqBridge?.closePersonEditorView();
+  window.hqBridge?.closeAreaEditorView();
   window.hqBridge?.closeNycCategoryView();
   if (liveSettings) dialog.dataset.liveCardSettings = 'true';
   else delete dialog.dataset.liveCardSettings;

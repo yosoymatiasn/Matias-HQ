@@ -883,6 +883,7 @@ document.addEventListener('click', (event) => {
     button.dataset.reactActionButton !== undefined ||
     button.dataset.reactGalleryButton !== undefined ||
     button.dataset.reactPeopleButton !== undefined ||
+    button.dataset.reactAreaButton !== undefined ||
     button.dataset.reactNycButton !== undefined ||
     button.closest('[data-react-sidebar], [data-react-tabs]') ||
     (button.closest('[data-react-top-bar]') && !button.closest('[data-native-dashboard-details]'))
@@ -951,6 +952,7 @@ dialog.addEventListener('close', () => {
     window.hqBridge?.closeAvatarEditorView();
     window.hqBridge?.closeFavoritePlacementView();
     window.hqBridge?.closePersonEditorView();
+    window.hqBridge?.closeAreaEditorView();
     window.hqBridge?.closeNycCategoryView();
     window.hqBridge?.closeRoutineScheduleView();
     window.hqBridge?.closeUpcomingFilterView();
@@ -1005,6 +1007,7 @@ function edit(type, id, cardId, pin, opener) {
   if (type === 'area' || type === 'new-area') {
     if (type === 'new-area') dismissSidebarDrawer();
     const area = type === 'area' ? portal : null;
+    if (window.hqBridge?.tryAreaEditor({ kind: 'area', id: area?.id })) return;
     const details =
       optionalField('Description', 'description', area?.description) +
       optionalField('Symbol', 'icon', area?.icon ?? '○');
@@ -1027,28 +1030,14 @@ function edit(type, id, cardId, pin, opener) {
     const editor = portalEditor(
       area ? 'Portal details' : 'New life area',
       fields + options,
-      (form) => {
-        const name = form.name.value.trim();
-        if (!name) return false;
-        const description = form.description.value.trim();
-        const icon = form.icon.value.trim() || '○';
-        if (area) {
-          const currentArea = state.areas.find((item) => item.id === area.id);
-          if (!currentArea) return false;
-          Object.assign(currentArea, { name, description, icon });
-        } else {
-          const id = form.includePeople?.checked && !relationshipsArea() ? RELATIONSHIPS_ID : uid();
-          const item = makeArea(id, name, icon, description);
-          item.cards = basePortalCards(item);
-          const group = state.areaGroups.find((group) => group.id === form.areaGroup?.value);
-          if (group) {
-            item.groupId = group.id;
-            group.collapsed = false;
-          }
-          state.areas.push(item);
-          location.hash = portalTabURL(item.id);
-        }
-      },
+      (form) =>
+        commitAreaEditor(area?.id, {
+          name: form.name.value,
+          description: form.description.value,
+          icon: form.icon.value,
+          includePeople: form.includePeople?.checked,
+          groupId: form.areaGroup?.value,
+        }),
       area ? 'Save changes' : 'Create area',
       {
         secondaryAction:
@@ -1058,14 +1047,9 @@ function edit(type, id, cardId, pin, opener) {
       },
     );
     if (!area) editor.querySelector('[name="name"]')?.focus();
-    editor.querySelector('[data-delete-area]')?.addEventListener('click', async () => {
-      if (!(await confirmHqAction('Delete this area and all of its content?', 'Delete'))) return;
-      state.areas = state.areas.filter((item) => item.id !== area.id);
-      save();
-      dialog.close();
-      location.hash = 'home';
-      render();
-    });
+    editor
+      .querySelector('[data-delete-area]')
+      ?.addEventListener('click', () => void removeAreaEditor(area.id));
     return;
   }
 

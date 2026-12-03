@@ -17,6 +17,10 @@ import type {
 } from '../domain/cards';
 
 declare global {
+  function createAreaEditorSession(
+    request: import('../state/area-editor').AreaEditorRequest,
+    renderer: import('../state/area-editor').AreaEditorRenderer,
+  ): import('../state/area-editor').AreaEditorSession | undefined;
   function createAppearanceSession(
     renderer: import('../state/appearance').AppearanceRenderer,
     opener?: HTMLElement,

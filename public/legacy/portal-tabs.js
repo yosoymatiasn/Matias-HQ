@@ -151,18 +151,11 @@ document.addEventListener('keydown', (event) => {
 });
 
 function addPortalTab(portal) {
+  if (window.hqBridge?.tryAreaEditor({ kind: 'tab', id: portal.id })) return;
   portalEditor(
     'Add tab',
     '<label>Tab name<input name="tabTitle" maxlength="250" required autofocus></label>',
-    (fields) => {
-      const title = fields.tabTitle.value.trim();
-      const current = state.areas.find((area) => area.id === portal.id);
-      if (!title || !current) return false;
-      const tab = { id: uid(), title };
-      if (!portalCardTabs(current).length) for (const card of current.cards) card.tabId = tab.id;
-      current.tabs = [...(current.tabs ?? []), tab];
-      location.hash = portalTabURL(current.id, tab.id);
-    },
+    (fields) => commitAreaTab(portal.id, fields.tabTitle.value),
     'Add tab',
   );
 }
