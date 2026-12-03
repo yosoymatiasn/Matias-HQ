@@ -113,6 +113,9 @@ export interface HqBridge {
   attachRoutineScheduleRenderer(
     renderer: import('./routine-schedule').RoutineScheduleRenderer,
   ): () => void;
+  tryCardCreation(ownerId: string): boolean;
+  closeCardCreationView(): void;
+  attachCardCreationRenderer(renderer: import('./card-creation').CardCreationRenderer): () => void;
   tryFocusDialog(mode: 'pick' | 'create', draft: string): boolean;
   closeFocusDialogView(): void;
   attachFocusDialogRenderer(renderer: import('./focus-dialog').FocusDialogRenderer): () => void;

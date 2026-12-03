@@ -2,7 +2,13 @@ import type { UpcomingControls } from '../../state/upcoming-filters';
 import { Fragment, useLayoutEffect, useRef, useState } from 'react';
 import type { UpcomingKind, UpcomingSources } from '../../state/card-settings';
 
-export function UpcomingSettings({ session }: { session: UpcomingControls }) {
+export function UpcomingSettings({
+  session,
+  creation = false,
+}: {
+  session: UpcomingControls;
+  creation?: boolean;
+}) {
   const initial = session.initial.upcoming!;
   const [sources, setSources] = useState<UpcomingSources>(initial.sources);
   const [days, setDays] = useState(initial.days);
@@ -27,12 +33,12 @@ export function UpcomingSettings({ session }: { session: UpcomingControls }) {
     focus.current = null;
   }, [sources]);
   const update = (next: UpcomingSources, kind: UpcomingKind, choice?: string) => {
-    if (next.tasks === null && next.nyc === null) {
+    if (!creation && next.tasks === null && next.nyc === null) {
       setError('Add another source before removing this one.');
       return;
     }
     if (!session.changeUpcoming(next, days)) return;
-    setError('');
+    setError(next.tasks === null && next.nyc === null ? 'Add a source to continue.' : '');
     setSources(next);
     if (next[kind] !== null) setOpen((previous) => ({ ...previous, [kind]: true }));
     focus.current = { kind, choice };
@@ -50,7 +56,7 @@ export function UpcomingSettings({ session }: { session: UpcomingControls }) {
     <details
       className="editor-disclosure upcoming-view-settings"
       data-upcoming-source-picker
-      open={initiallyEmpty || undefined}
+      open={creation || initiallyEmpty || undefined}
     >
       <summary>
         <span className="upcoming-view-label">What’s shown</span>
@@ -180,7 +186,11 @@ export function UpcomingSettings({ session }: { session: UpcomingControls }) {
                   onChange={() => {
                     if (session.changeUpcoming(sources, value)) {
                       setDays(value);
-                      setError('');
+                      setError(
+                        sources.tasks === null && sources.nyc === null
+                          ? 'Add a source to continue.'
+                          : '',
+                      );
                     }
                   }}
                 />

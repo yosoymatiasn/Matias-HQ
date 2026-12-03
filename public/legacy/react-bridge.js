@@ -71,6 +71,15 @@
     focusEditorSession = undefined;
     focusEditorRenderer?.unmount();
   }
+  /** @type {import('../../src/state/card-creation').CardCreationRenderer | undefined} */
+  let cardCreationRenderer;
+  /** @type {import('../../src/state/card-creation').CardCreationSession | undefined} */
+  let cardCreationSession;
+  function closeCardCreationView() {
+    cardCreationSession?.invalidate();
+    cardCreationSession = undefined;
+    cardCreationRenderer?.unmount();
+  }
   /** @type {import('../../src/state/focus-dialog').FocusDialogRenderer | undefined} */
   let focusDialogRenderer;
   /** @type {import('../../src/state/focus-dialog').FocusDialogSession | undefined} */
@@ -182,6 +191,23 @@
     flushFocusIntention: () => saveInlineEdits(),
     restoreFocusPanel,
     openFocusPicker: () => chooseTodayTask(),
+    tryCardCreation(ownerId) {
+      if (!cardCreationRenderer) return false;
+      cardCreationSession = createCardCreationSession(ownerId, cardCreationRenderer);
+      return Boolean(cardCreationSession);
+    },
+    closeCardCreationView,
+    attachCardCreationRenderer(next) {
+      cardCreationSession?.close();
+      closeCardCreationView();
+      cardCreationRenderer = next;
+      return () => {
+        if (cardCreationRenderer !== next) return;
+        cardCreationSession?.close();
+        closeCardCreationView();
+        cardCreationRenderer = undefined;
+      };
+    },
     tryFocusDialog(mode, draft) {
       if (!focusDialogRenderer) return false;
       focusDialogSession = createFocusDialogSession(mode, draft, focusDialogRenderer) ?? undefined;

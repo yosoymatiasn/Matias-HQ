@@ -1613,3 +1613,77 @@ test('Replacing Upcoming filter renderers closes only their own active session',
   hq.run('disposeNewFilters()');
   assert.equal(hq.select('#editor').open, false);
 });
+
+function cardCreationFixture(owner = 'sandbox-example') {
+  const hq = openFixture();
+  hq.run(`let creationSession;let creationUnmounts=0;
+    const disposeCreation=window.hqBridge.attachCardCreationRenderer({mount(hosts,session){creationSession=session;return ()=>false},unmount(){creationUnmounts++}});
+    window.hqBridge.tryCardCreation(${JSON.stringify(owner)});
+    const creationDraft={type:'notes',title:'  New note  ',width:'half',tint:'sage',sources:{tasks:[],nyc:null},days:7};`);
+  return hq;
+}
+test('Card creation projects immutable owner choices and validates before appending a copied draft', () => {
+  const hq = cardCreationFixture();
+  assert.ok(Object.isFrozen(hq.run('creationSession.opening.choices[0]')));
+  assert.ok(Object.isFrozen(hq.run('creationSession.opening.upcoming.sources.tasks[0]')));
+  const before = hq.state();
+  for (const overrides of [
+    "{type:'music-favorites'}",
+    "{width:'wide'}",
+    "{type:'upcoming',sources:{tasks:null,nyc:null}}",
+    "{type:'upcoming',days:3}",
+  ]) {
+    assert.equal(hq.run(`creationSession.create({...creationDraft,...${overrides}})`), false);
+    assert.deepEqual(hq.state(), before);
+  }
+  hq.run(
+    "creationDraft.type='upcoming';creationDraft.sources={tasks:[['sandbox-example']],nyc:null}",
+  );
+  assert.equal(hq.run('creationSession.create(creationDraft)'), true);
+  hq.run("creationDraft.sources.tasks[0][0]='changed'");
+  const card = hq.state().areas[0].cards.at(-1);
+  assert.equal(card.title, 'New note');
+  assert.deepEqual(card.upcoming, {
+    days: 7,
+    kinds: ['tasks'],
+    taskScopes: [['sandbox-example']],
+    nycCategories: [],
+  });
+  assert.equal(card.width, undefined);
+  assert.equal(hq.run('creationSession.create(creationDraft)'), false);
+});
+test('Card creation uses explicit owners, retains ordinary board updates and rejects stale sessions', () => {
+  const hq = cardCreationFixture();
+  hq.run("location.hash='#home';state.areas[0].tasks[0].text='Later';save();render()");
+  assert.equal(hq.run('creationSession.create(creationDraft)'), true);
+  assert.equal(hq.state().areas[0].cards.at(-1).title, 'New note');
+  for (const action of [
+    'creationSession.close()',
+    "portalEditor('Replacement','',null)",
+    "state.restoreId='replaced'",
+    'state.areas=[]',
+  ]) {
+    const hq = cardCreationFixture();
+    hq.run(action);
+    const before = hq.state();
+    assert.equal(hq.run('creationSession.create(creationDraft)'), false);
+    assert.deepEqual(hq.state(), before);
+  }
+});
+test('Card creation renderer replacement and disposal invalidate only their own session and retain fallback', () => {
+  const hq = cardCreationFixture('#home');
+  assert.equal(hq.run("creationSession.opening.choices.some(c=>c.value==='routine')"), false);
+  hq.run(
+    'const disposeNewCreation=window.hqBridge.attachCardCreationRenderer({mount(){return ()=>false},unmount(){}})',
+  );
+  assert.equal(hq.select('#editor').open, false);
+  assert.equal(hq.run('creationSession.create(creationDraft)'), false);
+  hq.run("window.hqBridge.tryCardCreation('#home');disposeCreation()");
+  assert.equal(hq.select('#editor').open, true);
+  hq.run('disposeNewCreation()');
+  assert.equal(hq.select('#editor').open, false);
+  assert.equal(hq.run("window.hqBridge.tryCardCreation('#home')"), false);
+  hq.run("editPortalCard(state.dashboard,undefined,'#home')");
+  hq.submitEditor({ cardType: 'notes', cardTitle: '', cardWidth: 'half', cardTint: 'sage' });
+  assert.equal(hq.state().dashboard.cards.at(-1).width, 'half');
+});

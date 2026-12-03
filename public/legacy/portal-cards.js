@@ -684,6 +684,7 @@ function portalEditor(
   window.hqBridge?.closeActionDetailsView();
   window.hqBridge?.closeFocusEditorView();
   window.hqBridge?.closeFocusDialogView();
+  window.hqBridge?.closeCardCreationView();
   if (liveSettings) dialog.dataset.liveCardSettings = 'true';
   else delete dialog.dataset.liveCardSettings;
   document.querySelector('#edit-title').textContent = title;
@@ -921,6 +922,7 @@ function moveCardFromSettings(ownerId, cardId, destinationId, pinId, opener) {
 }
 
 function editPortalCard(portal, card, portalId, pin, opener) {
+  if (!card && window.hqBridge?.tryCardCreation(portalId)) return;
   if (
     card &&
     window.hqBridge?.tryCardSettings({ ownerId: portalId, cardId: card.id }, pin?.id, opener)
@@ -1090,24 +1092,14 @@ function editPortalCard(portal, card, portalId, pin, opener) {
       'Add a card',
       markup,
       (fields) => {
-        const type = fields.cardType.value;
-        const owner = portalById(portalId);
-        if (!owner || !choices.some(([key]) => key === type)) return false;
-        const title = fields.cardTitle.value.trim();
-        const tint = fields.cardTint?.value;
-        const next = makePortalCard(type, title);
-        if (type === 'reading') next.readingPickId = '';
-        if (supportsCardWidth(next) && fields.cardWidth) {
-          if (!validCardWidth(next, fields.cardWidth.value)) return false;
-          next.width = fields.cardWidth.value;
-        }
-        if (type === 'upcoming') {
-          next.upcoming = readUpcomingFields(fields);
-          if (!next.upcoming) return false;
-        }
-        if (Object.hasOwn(portalCardTints, tint)) next.tint = tint;
-        if (fields.cardTab) next.tabId = fields.cardTab.value;
-        owner.cards.push(next);
+        return commitPortalCardCreation(portalId, {
+          type: fields.cardType.value,
+          title: fields.cardTitle.value,
+          width: fields.cardWidth?.value,
+          tint: fields.cardTint?.value,
+          tab: fields.cardTab?.value,
+          upcoming: fields.cardType.value === 'upcoming' ? readUpcomingFields(fields) : undefined,
+        });
       },
       'Add card',
     );

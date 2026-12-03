@@ -380,15 +380,19 @@ function projectUpcomingSettings(config) {
     windows: Object.freeze([...upcomingWindows]),
   });
 }
-function changeUpcomingSettings(sources, days, previous, apply) {
+function upcomingSettingsFromSources(sources, days) {
   const config = {
     days,
     kinds: ['tasks', 'nyc'].filter((kind) => sources[kind] !== null),
     taskScopes: sources.tasks ?? [],
     nycCategories: sources.nyc ?? [],
   };
-  if (!validUpcomingSettings(config)) return false;
-  applyUpcomingSettings(structuredClone(config), previous, apply);
+  return validUpcomingSettings(config) ? structuredClone(config) : null;
+}
+function changeUpcomingSettings(sources, days, previous, apply) {
+  const config = upcomingSettingsFromSources(sources, days);
+  if (!config) return false;
+  applyUpcomingSettings(config, previous, apply);
   return true;
 }
 function createUpcomingFilterSession(portalId, opener, renderer) {

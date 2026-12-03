@@ -17,6 +17,10 @@ import type {
 } from '../domain/cards';
 
 declare global {
+  function createCardCreationSession(
+    ownerId: string,
+    renderer: import('../state/card-creation').CardCreationRenderer,
+  ): import('../state/card-creation').CardCreationSession | undefined;
   function createUpcomingFilterSession(
     portalId: string,
     opener: HTMLElement | undefined,
