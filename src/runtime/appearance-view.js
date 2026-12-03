@@ -98,8 +98,3 @@ export function createAppearanceSession(renderer, opener) {
   modal.querySelector('[name="palette"]:checked').focus();
   return session;
 }
-let initialized = false;
-export function initializeAppearanceViewModule() {
-  if (initialized) return;
-  initialized = true;
-}

@@ -168,8 +168,3 @@ export function createPersonEditorSession(id, renderer) {
   if (replacing) fields.querySelector('input')?.focus();
   return session;
 }
-let initialized = false;
-export function initializePersonEditorModule() {
-  if (initialized) return;
-  initialized = true;
-}

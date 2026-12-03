@@ -151,8 +151,3 @@ export function createMusicSettingsSession(renderer) {
   renderer.mount(musicSettings, session);
   return session;
 }
-let initialized = false;
-export function initializeMusicSettingsModule() {
-  if (initialized) return;
-  initialized = true;
-}

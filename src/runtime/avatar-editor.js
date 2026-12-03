@@ -76,8 +76,3 @@ export function createAvatarEditorSession(renderer) {
   if (replacing) fields.querySelector('input')?.focus();
   return session;
 }
-let initialized = false;
-export function initializeAvatarEditorModule() {
-  if (initialized) return;
-  initialized = true;
-}

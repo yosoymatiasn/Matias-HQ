@@ -132,8 +132,3 @@ export function runAreaOrganizerAction(token, action, id, value) {
     renderAreaOrganizer();
   }
 }
-let initialized = false;
-export function initializeAreaOrganizerViewModule() {
-  if (initialized) return;
-  initialized = true;
-}

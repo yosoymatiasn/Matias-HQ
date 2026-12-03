@@ -56,8 +56,3 @@ function createSearchSession(current, renderer) {
   renderer.mount(hqSearchDialog, session);
   return session;
 }
-let initialized = false;
-export function initializeSearchViewModule() {
-  if (initialized) return;
-  initialized = true;
-}

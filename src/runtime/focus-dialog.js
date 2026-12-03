@@ -162,8 +162,3 @@ export function createFocusDialogSession(mode, draft, renderer) {
   fields.querySelector('input')?.focus();
   return session;
 }
-let initialized = false;
-export function initializeFocusDialogModule() {
-  if (initialized) return;
-  initialized = true;
-}

@@ -1,3 +1,5 @@
+import { validActionSchedule, actionRepeat, actionOccurs } from '../domain/recurrence';
+export { validActionSchedule, actionRepeat, actionOccurs };
 import { checked, day, esc, state, uid } from './app.js';
 import { taskLogId } from './daily-history.js';
 import { routineDate } from './dashboard.js';
@@ -12,35 +14,8 @@ import {
   validRecurrence,
 } from './recurrence.js';
 import { localDateOffset, shortTaskDate, taskDueDate } from './task-dates.js';
-export function validActionSchedule(schedule) {
-  if (schedule === undefined) return true;
-  if (!schedule) return false;
-  const { repeat, days, week, monthDay, since, until } = schedule;
-  if (repeat === 'once')
-    return [days, week, monthDay, since, until].every((value) => value === undefined);
-  return (
-    validRecurrence(schedule) &&
-    (repeat !== 'weekly' || week === undefined) &&
-    (!days || new Set(days).size === days.length)
-  );
-}
-export function actionRepeat(item, type) {
-  return item.schedule?.repeat ?? (type === 'routine' ? 'daily' : 'once');
-}
 export function actionDate(type, area, card, now = new Date()) {
   return type === 'routine' ? routineDate(area, card, now) : day(now);
-}
-export function actionOccurs(item, type, date) {
-  const repeat = actionRepeat(item, type);
-  return (
-    repeat === 'once' ||
-    recurrenceOccurs(
-      item.schedule ?? {
-        repeat,
-      },
-      date,
-    )
-  );
 }
 export function actionHistoryId(item, type, area, card) {
   if (type === 'routine') return item.id;
@@ -137,9 +112,4 @@ export function actionTiming(item, type, today = day()) {
       repeat,
     },
   )}</small>`;
-}
-let initialized = false;
-export function initializeActionScheduleModule() {
-  if (initialized) return;
-  initialized = true;
 }

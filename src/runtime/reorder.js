@@ -327,8 +327,3 @@ export function bindReordering(root, onMove, beginGridDrag, { findDrop, scrollCo
     if (drag?.active && drag.item.contains(event.target)) event.preventDefault();
   });
 }
-let initialized = false;
-export function initializeReorderModule() {
-  if (initialized) return;
-  initialized = true;
-}

@@ -146,8 +146,3 @@ export function createAreaEditorSession(request, renderer) {
   if (replacing || !area || kind === 'tab') fields.querySelector('input')?.focus();
   return session;
 }
-let initialized = false;
-export function initializeAreaEditorModule() {
-  if (initialized) return;
-  initialized = true;
-}

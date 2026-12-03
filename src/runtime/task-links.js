@@ -181,8 +181,3 @@ export function migrateTaskShortcuts(data) {
   delete data.shortcuts;
   return changed;
 }
-let initialized = false;
-export function initializeTaskLinksModule() {
-  if (initialized) return;
-  initialized = true;
-}

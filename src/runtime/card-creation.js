@@ -112,8 +112,3 @@ export function createCardCreationSession(portalId, renderer) {
   if (replacing) fields.querySelector('select')?.focus();
   return session;
 }
-let initialized = false;
-export function initializeCardCreationModule() {
-  if (initialized) return;
-  initialized = true;
-}

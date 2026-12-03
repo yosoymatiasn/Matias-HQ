@@ -102,8 +102,3 @@ export function initializePinboardCards(data) {
   };
   return true;
 }
-let initialized = false;
-export function initializePinboardModule() {
-  if (initialized) return;
-  initialized = true;
-}

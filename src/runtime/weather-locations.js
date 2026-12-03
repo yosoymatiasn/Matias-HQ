@@ -94,8 +94,3 @@ export function createWeatherLocationsSession(renderer) {
   session.refresh();
   return session;
 }
-let initialized = false;
-export function initializeWeatherLocationsModule() {
-  if (initialized) return;
-  initialized = true;
-}

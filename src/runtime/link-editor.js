@@ -170,8 +170,3 @@ export function createLinkEditorSession(source, id, renderer) {
   if (replacing) fields.querySelector('input')?.focus();
   return session;
 }
-let initialized = false;
-export function initializeLinkEditorModule() {
-  if (initialized) return;
-  initialized = true;
-}

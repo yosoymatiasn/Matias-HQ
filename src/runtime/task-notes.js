@@ -33,8 +33,3 @@ export function createTaskNotesSession(renderer, findTask) {
   renderer.mount(taskNotesDialog, session);
   return session;
 }
-let initialized = false;
-export function initializeTaskNotesModule() {
-  if (initialized) return;
-  initialized = true;
-}

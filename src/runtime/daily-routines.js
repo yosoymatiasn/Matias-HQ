@@ -386,8 +386,3 @@ export function routineNoteMarkup(portalId, card, keepEmpty = false) {
 ${esc(card.note)}</textarea>`
     : '';
 }
-let initialized = false;
-export function initializeDailyRoutinesModule() {
-  if (initialized) return;
-  initialized = true;
-}

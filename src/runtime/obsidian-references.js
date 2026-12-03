@@ -154,8 +154,3 @@ export function addObsidianReferences(data) {
   }
   data.obsidianReferencesAdded = true;
 }
-let initialized = false;
-export function initializeObsidianReferencesModule() {
-  if (initialized) return;
-  initialized = true;
-}

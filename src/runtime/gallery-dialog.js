@@ -198,8 +198,3 @@ export function createGalleryDialogSession(request, renderer) {
   if (replacing) fields.querySelector('input, button, select, textarea')?.focus();
   return session;
 }
-let initialized = false;
-export function initializeGalleryDialogModule() {
-  if (initialized) return;
-  initialized = true;
-}

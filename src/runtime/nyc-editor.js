@@ -160,8 +160,3 @@ export function createNycEditorSession(id, categoryId, renderer) {
   if (replacing || !entry) fields.querySelector('[name="url"]')?.focus();
   return session;
 }
-let initialized = false;
-export function initializeNycEditorModule() {
-  if (initialized) return;
-  initialized = true;
-}

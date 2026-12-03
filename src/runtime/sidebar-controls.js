@@ -88,8 +88,3 @@ export function restoreLegacySidebar() {
   );
   updateSidebar();
 }
-let initialized = false;
-export function initializeSidebarControlsModule() {
-  if (initialized) return;
-  initialized = true;
-}

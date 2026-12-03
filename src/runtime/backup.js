@@ -1,3 +1,10 @@
+import {
+  hqBackupFormat,
+  hqBackupVersion,
+  serializeHqBackup,
+  backupPayload,
+} from '../persistence/workspace-storage';
+export { hqBackupFormat, hqBackupVersion, serializeHqBackup };
 import { appearance, themePalettes } from './account.js';
 import {
   applyHqPreferences,
@@ -19,8 +26,6 @@ import { defaultDailyInputs } from './daily-history.js';
 import { defaultBackgroundMusic, spotifyReferencePattern } from './music.js';
 import { defaultObsidianSettings, obsidianNoteURL, safePortalLink } from './obsidian-references.js';
 import { validWeatherLocation, weatherPlaceKey } from './weather.js';
-export const hqBackupFormat = 'matias-hq-backup';
-export const hqBackupVersion = 1;
 export const legacySidebarKey = 'personal-hq-sidebar-v1';
 export const defaultSidebar = {
   pinned: true,
@@ -168,18 +173,8 @@ export function materializeHqDefaults(data, preferences) {
   }
   return changed;
 }
-export function serializeHqBackup(data) {
-  const { restoreId, ...content } = data;
-  return JSON.stringify({
-    format: hqBackupFormat,
-    version: hqBackupVersion,
-    data: content,
-  });
-}
 export function prepareHqBackup(backup, preferences) {
-  const versioned = backup?.format === hqBackupFormat;
-  if (versioned && backup.version !== hqBackupVersion) return;
-  const data = versioned ? backup.data : backup;
+  const data = backupPayload(backup);
   if (!valid(data)) return;
 
   // Older exports carried existing area content but may predate NYC, cards or preferences.
@@ -241,9 +236,4 @@ export async function importHqBackup(event) {
   applyHqPreferences();
   render();
   toast('Backup restored.');
-}
-let initialized = false;
-export function initializeBackupModule() {
-  if (initialized) return;
-  initialized = true;
 }

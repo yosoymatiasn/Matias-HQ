@@ -217,8 +217,3 @@ export function restoreHistoryLog(host, data) {
     data.log.noteURL,
   );
 }
-let initialized = false;
-export function initializeHistoryLogModule() {
-  if (initialized) return;
-  initialized = true;
-}

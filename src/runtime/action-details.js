@@ -250,8 +250,3 @@ export function createActionDetailsSession(type, areaId, cardId, id, renderer) {
   fields.querySelector('[name="taskText"]')?.focus();
   return session;
 }
-let initialized = false;
-export function initializeActionDetailsModule() {
-  if (initialized) return;
-  initialized = true;
-}

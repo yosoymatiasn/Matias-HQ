@@ -1,4 +1,13 @@
 import {
+  workspaceStorageKey as KEY,
+  readStoredWorkspace,
+  writeStoredWorkspace,
+} from '../persistence/workspace-storage';
+import { createInlineEditQueue } from '../state/inline-edit-queue';
+export { KEY };
+import { day } from '../domain/calendar';
+export { day };
+import {
   appearance,
   applyAppearance,
   refreshDashboardClock,
@@ -178,10 +187,7 @@ import {
 } from './today-plan.js';
 import { editUpcomingSettings } from './upcoming.js';
 import { refreshDashboardWeather } from './weather.js';
-export const KEY = 'personal-hq-v1';
 export const uid = () => crypto.randomUUID();
-export const day = (d = new Date()) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 export const makeArea = (id, name, icon, description, routine = [], links = []) => ({
   id,
   name,
@@ -528,7 +534,7 @@ export function valid(data) {
 }
 export function writeHqState(data) {
   if (sandboxPreview) return;
-  localStorage.setItem(KEY, JSON.stringify(data));
+  writeStoredWorkspace(localStorage, data);
 }
 export function save() {
   pruneDashboardPins(state);
@@ -544,27 +550,19 @@ export function save() {
   window.hqBridge?.notify();
 }
 export let pendingInlineEdits;
-export let inlineEditTimer;
 export function cancelInlineEditSave() {
-  clearTimeout(inlineEditTimer);
   pendingInlineEdits.clear();
 }
 /** @type {typeof import('../compat/runtime-contracts').saveInlineEdits} */
 export function saveInlineEdits() {
-  if (pendingInlineEdits.size) save();
+  pendingInlineEdits.flush();
 }
 /** @type {typeof import('../compat/runtime-contracts').queueInlineEdit} */
 export function queueInlineEdit(key, apply) {
-  if (!apply()) return;
-  pendingInlineEdits.set(key, apply);
-  clearTimeout(inlineEditTimer);
-  inlineEditTimer = setTimeout(saveInlineEdits, 300);
-  window.hqBridge?.notify();
+  pendingInlineEdits.add(key, apply);
 }
 export function restorePendingInlineEdits() {
-  for (const [key, apply] of pendingInlineEdits) {
-    if (!apply()) pendingInlineEdits.delete(key);
-  }
+  pendingInlineEdits.reapply();
 }
 export let pointerDown;
 export let emptyRoutineNote;
@@ -1244,12 +1242,12 @@ export function initializeAppModule() {
   saveStartupUpdates = false;
   startupPreferences = readLegacyHqPreferences();
   try {
-    const saved = sandboxPreview ? null : localStorage.getItem(KEY);
+    const saved = sandboxPreview ? undefined : readStoredWorkspace(localStorage);
     state = sandboxPreview
       ? sandboxFixture(startupPreferences)
-      : saved
-        ? JSON.parse(saved)
-        : emptyHqState(startupPreferences);
+      : saved === undefined
+        ? emptyHqState(startupPreferences)
+        : saved;
     if (!valid(state)) throw Error('Invalid saved data');
     saveStartupUpdates = initializeHqState(state, startupPreferences);
   } catch {
@@ -1259,7 +1257,7 @@ export function initializeAppModule() {
   }
   setAppearance(state.preferences.appearance);
   applyAppearance(appearance);
-  pendingInlineEdits = new Map();
+  pendingInlineEdits = createInlineEditQueue({ save, changed: () => window.hqBridge?.notify() });
   pointerDown = false;
   document.addEventListener(
     'pointerdown',

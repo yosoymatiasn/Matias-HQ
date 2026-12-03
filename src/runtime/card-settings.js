@@ -446,8 +446,3 @@ export function describeUpcomingSettings(sources, ownerId, days) {
     ],
   };
 }
-let initialized = false;
-export function initializeCardSettingsModule() {
-  if (initialized) return;
-  initialized = true;
-}

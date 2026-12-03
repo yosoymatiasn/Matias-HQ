@@ -139,8 +139,3 @@ export function createNycCategorySession(id, opener, renderer) {
   if (replacing && !live) fields.querySelector('input')?.focus();
   return session;
 }
-let initialized = false;
-export function initializeNycCategoryModule() {
-  if (initialized) return;
-  initialized = true;
-}

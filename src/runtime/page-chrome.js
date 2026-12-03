@@ -122,8 +122,3 @@ export function renameSourcePortalTab(source, title) {
   savePortalTabTitle(tab, title.trim());
   return true;
 }
-let initialized = false;
-export function initializePageChromeModule() {
-  if (initialized) return;
-  initialized = true;
-}

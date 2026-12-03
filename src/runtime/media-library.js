@@ -70,8 +70,3 @@ function createMediaLibrarySession(renderer) {
   if (replacing) fields.querySelector('input')?.focus();
   return session;
 }
-let initialized = false;
-export function initializeMediaLibraryModule() {
-  if (initialized) return;
-  initialized = true;
-}

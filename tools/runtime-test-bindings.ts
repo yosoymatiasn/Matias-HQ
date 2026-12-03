@@ -10,7 +10,20 @@ export function runtimeTestBindings(): Plugin {
       const ast = this.parse(code);
       const bindings: { name: string; writable: boolean }[] = [];
       for (const statement of ast.body) {
-        if (statement.type !== 'ExportNamedDeclaration' || !statement.declaration) continue;
+        if (statement.type !== 'ExportNamedDeclaration') continue;
+        if (!statement.declaration) {
+          if (!statement.source)
+            for (const specifier of statement.specifiers) {
+              if (
+                specifier.type === 'ExportSpecifier' &&
+                specifier.local.type === 'Identifier' &&
+                specifier.exported.type === 'Identifier' &&
+                specifier.local.name === specifier.exported.name
+              )
+                bindings.push({ name: specifier.local.name, writable: false });
+            }
+          continue;
+        }
         const declaration = statement.declaration;
         if (declaration.type === 'FunctionDeclaration' && declaration.id) {
           if (!/^initialize.*Module$/.test(declaration.id.name))

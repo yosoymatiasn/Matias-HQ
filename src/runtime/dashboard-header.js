@@ -38,8 +38,3 @@ export function dashboardWeatherPatch(forecast, updated) {
     summary: [forecast?.text, updated].filter(Boolean).join(' · '),
   };
 }
-let initialized = false;
-export function initializeDashboardHeaderModule() {
-  if (initialized) return;
-  initialized = true;
-}

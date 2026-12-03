@@ -205,8 +205,3 @@ export function createReadingDialogSession(request, renderer) {
   }
   return session;
 }
-let initialized = false;
-export function initializeReadingDialogModule() {
-  if (initialized) return;
-  initialized = true;
-}

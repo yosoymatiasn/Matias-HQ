@@ -1,13 +1,7 @@
+import type { ActionScheduleV1 } from '../domain/recurrence';
 import type { ActionSource } from '../domain/actions';
 
-export interface ActionSchedule {
-  readonly repeat: 'once' | 'daily' | 'weekly' | 'monthly';
-  readonly days?: readonly number[];
-  readonly week?: number;
-  readonly monthDay?: number | 'last';
-  readonly since?: string;
-  readonly until?: string;
-}
+export type ActionSchedule = ActionScheduleV1;
 export interface ActionDetailsDraft {
   readonly text: string;
   readonly notes: string;

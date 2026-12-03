@@ -455,8 +455,3 @@ export function editUpcomingSettings(portalId, opener) {
   );
   bindLiveUpcomingFields(editor, portalId, () => state.dashboard, apply);
 }
-let initialized = false;
-export function initializeUpcomingModule() {
-  if (initialized) return;
-  initialized = true;
-}

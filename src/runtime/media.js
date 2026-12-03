@@ -199,8 +199,3 @@ export function openMediaLibrary() {
     });
   }
 }
-let initialized = false;
-export function initializeMediaModule() {
-  if (initialized) return;
-  initialized = true;
-}

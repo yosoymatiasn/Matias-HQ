@@ -479,8 +479,3 @@ export function moveDashboardCard(card, target) {
   }
   toast(`Moved to ${target.name}.`);
 }
-let initialized = false;
-export function initializeDashboardModule() {
-  if (initialized) return;
-  initialized = true;
-}

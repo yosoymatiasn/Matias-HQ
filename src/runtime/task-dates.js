@@ -1,3 +1,5 @@
+import { localDateOffset } from '../domain/calendar';
+export { localDateOffset };
 import {
   actionDetailsOpening,
   commitActionDetails,
@@ -438,11 +440,6 @@ export function openTaskNotes(findTask) {
   taskNotesDialog.querySelector('[data-task-notes-name]').textContent = task.text;
   taskNotesInput.value = task.notes ?? '';
   taskNotesDialog.showModal();
-}
-export function localDateOffset(date, offset) {
-  const calendar = new Date(date + 'T12:00:00Z');
-  calendar.setUTCDate(calendar.getUTCDate() + offset);
-  return calendar.toISOString().slice(0, 10);
 }
 export function shortTaskDate(date) {
   return new Date(date + 'T12:00:00Z').toLocaleDateString('en-US', {
