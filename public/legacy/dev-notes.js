@@ -9,6 +9,7 @@ const devHistory = devPanel.querySelector('[data-dev-history]');
 const devDoneList = devPanel.querySelector('[data-dev-done]');
 const devUndo = devPanel.querySelector('[data-dev-undo]');
 let deletedDevNote;
+let devMessage = '';
 
 function trelloBoardUrl(value) {
   if (typeof value !== 'string') return;
@@ -99,6 +100,7 @@ function renderDevNote(note, pages) {
 }
 
 function editDevBoard(open) {
+  if (window.hqBridge?.editDevBoard(open)) return;
   devBoardForm.hidden = !open;
   devBoardEdit.setAttribute('aria-expanded', String(open));
   if (open) {
@@ -109,6 +111,7 @@ function editDevBoard(open) {
 }
 
 function renderDevNotes() {
+  if (window.hqBridge?.refreshDevPanel()) return;
   const board = state.dev?.board ?? '';
   const link = devPanel.querySelector('[data-dev-board-link]');
   link.hidden = !board;
@@ -139,6 +142,8 @@ function renderDevNotes() {
 }
 
 function devStatus(message) {
+  devMessage = message;
+  if (window.hqBridge?.refreshDevPanel()) return;
   devUndo.hidden = !deletedDevNote;
   devPanel
     .querySelector('[data-dev-feedback]')
@@ -158,6 +163,7 @@ function initializeDevNotes() {
     editDevBoard(false);
     renderDevNotes();
     devPanel.showModal();
+    if (devPanel.dataset.reactDevPanel !== undefined) devPanel.querySelector('#dev-draft').focus();
     devContent.scrollTop = 0;
   });
   devPanel.querySelector('[data-sandbox-nav]').addEventListener('click', () => devPanel.close());
@@ -178,16 +184,12 @@ function initializeDevNotes() {
   devBoardForm.addEventListener('submit', (event) => {
     event.preventDefault();
     const input = devBoardForm.elements.board;
-    const value = input.value.trim();
-    const board = value ? trelloBoardUrl(value) : '';
-    if (board === undefined) {
+    if (!commitDevBoard(input.value)) {
       devBoardForm.querySelector('[data-dev-board-error]').textContent =
         'Paste a link to a Trello board.';
       input.focus();
       return;
     }
-    (state.dev ??= { board: '', notes: [] }).board = board;
-    save();
     editDevBoard(false);
     renderDevNotes();
     devBoardEdit.focus();
@@ -200,11 +202,7 @@ function initializeDevNotes() {
   });
   devCapture.addEventListener('submit', (event) => {
     event.preventDefault();
-    const text = draft.value.trim();
-    if (!text) return;
-    const note = { id: uid(), text, date: day() };
-    (state.dev ??= { board: '', notes: [] }).notes.unshift(note);
-    save();
+    if (!addDevNote(draft.value)) return;
     draft.value = '';
     draft.focus();
     renderDevNotes();
@@ -214,14 +212,7 @@ function initializeDevNotes() {
   devInbox.addEventListener('input', (event) => {
     const { devNote: id } = event.target.dataset;
     if (id === undefined) return;
-    const text = event.target.value.trim();
-    if (!text) return;
-    queueInlineEdit(JSON.stringify(['dev', id]), () => {
-      const note = state.dev?.notes.find((item) => item.id === id);
-      if (!note) return false;
-      note.text = text;
-      return true;
-    });
+    queueDevNote(id, event.target.value);
   });
   devInbox.addEventListener('focusout', (event) => {
     const { devNote: id } = event.target.dataset;
@@ -244,14 +235,7 @@ function initializeDevNotes() {
     const note = noteFor(button);
     if (!note) return;
     const deleteNote = button.hasAttribute('data-dev-remove');
-    const reopen = Boolean(note.doneDate);
-    if (deleteNote) {
-      const index = state.dev.notes.indexOf(note);
-      deletedDevNote = { note, index, workspace: state.restoreId };
-      state.dev.notes.splice(index, 1);
-    } else if (reopen) delete note.doneDate;
-    else note.doneDate = day();
-    save();
+    const { reopen } = changeDevNote(note.id, deleteNote);
     draft.focus({ preventScroll: true });
     renderDevNotes();
     if (!deleteNote && reopen) {
@@ -265,19 +249,109 @@ function initializeDevNotes() {
   });
   devUndo.addEventListener('click', () => {
     if (!deletedDevNote) return;
-    const { note, index, workspace } = deletedDevNote;
-    deletedDevNote = undefined;
-    const notes = state.restoreId === workspace && state.dev?.notes;
-    if (!notes || notes.some((item) => item.id === note.id)) {
+    const note = restoreDevNote();
+    if (!note) {
       devStatus('Original note location unavailable.');
       draft.focus({ preventScroll: true });
       return;
     }
-    notes.splice(index, 0, note);
-    save();
     renderDevNotes();
     if (note.doneDate) devHistory.open = true;
     (noteRow(note.id)?.querySelector('[data-dev-note]') ?? draft).focus({ preventScroll: true });
     devStatus('Note restored.');
+  });
+}
+
+// Shared transactions: both renderers use the same workspace, queue and undo slot.
+function commitDevBoard(value) {
+  const text = value.trim();
+  const board = text ? trelloBoardUrl(text) : '';
+  if (board === undefined) return false;
+  (state.dev ??= { board: '', notes: [] }).board = board;
+  save();
+  return true;
+}
+function addDevNote(value) {
+  const text = value.trim();
+  if (!text) return;
+  const note = { id: uid(), text, date: day() };
+  (state.dev ??= { board: '', notes: [] }).notes.unshift(note);
+  save();
+  return note.id;
+}
+function queueDevNote(id, value) {
+  const text = value.trim();
+  if (!text) return;
+  queueInlineEdit(JSON.stringify(['dev', id]), () => {
+    const note = state.dev?.notes.find((item) => item.id === id);
+    if (!note) return false;
+    note.text = text;
+    return true;
+  });
+}
+function devNoteText(id) {
+  return state.dev?.notes.find((item) => item.id === id)?.text ?? '';
+}
+function changeDevNote(id, remove) {
+  const note = state.dev?.notes.find((item) => item.id === id);
+  if (!note) return null;
+  const reopen = Boolean(note.doneDate);
+  if (remove) {
+    const index = state.dev.notes.indexOf(note);
+    deletedDevNote = { note, index, workspace: state.restoreId };
+    state.dev.notes.splice(index, 1);
+  } else if (reopen) delete note.doneDate;
+  else note.doneDate = day();
+  save();
+  return { reopen };
+}
+function restoreDevNote() {
+  if (!deletedDevNote) return null;
+  const { note, index, workspace } = deletedDevNote;
+  deletedDevNote = undefined;
+  const notes = state.restoreId === workspace && state.dev?.notes;
+  if (!notes || notes.some((item) => item.id === note.id)) return null;
+  notes.splice(index, 0, note);
+  save();
+  return { id: note.id, doneDate: note.doneDate };
+}
+function readDevPanel(previous) {
+  const pages = devLinkedPages();
+  const editing =
+    devPanel.querySelector('[data-dev-inbox-notes]')?.contains(document.activeElement) &&
+    document.activeElement?.matches('[data-dev-note]');
+  const project = (note) => {
+    const date = note.doneDate ?? note.date;
+    return Object.freeze({
+      id: note.id,
+      text: note.text,
+      date,
+      done: Boolean(note.doneDate),
+      dateLabel: date === day() ? 'Today' : shortTaskDate(date),
+      page: note.page ?? '',
+      pageLabel: pages.get(note.page) ?? '',
+    });
+  };
+  const notes = state.dev?.notes ?? [];
+  return Object.freeze({
+    board: state.dev?.board ?? '',
+    open:
+      editing && previous
+        ? previous.open
+        : Object.freeze(notes.filter((n) => !n.doneDate).map(project)),
+    done:
+      editing && previous
+        ? previous.done
+        : Object.freeze(
+            notes
+              .filter((n) => n.doneDate)
+              .sort((a, b) => b.doneDate.localeCompare(a.doneDate))
+              .map(project),
+          ),
+    undo: Boolean(deletedDevNote),
+    feedback: !storageOK || Boolean(deletedDevNote),
+    message: storageOK
+      ? devMessage
+      : 'Browser storage is unavailable. Export a backup to keep this change.',
   });
 }

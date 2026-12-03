@@ -288,7 +288,47 @@
     upcomingFilterSession = undefined;
     upcomingFilterRenderer?.unmount();
   }
+  /** @type {import('../../src/state/dev-panel').DevPanelRenderer | undefined} */
+  let devPanelRenderer;
+  /** @type {import('../../src/state/dev-panel').DevPanelView | undefined} */
+  let devPanelView;
+  function refreshDevPanel() {
+    if (!devPanelRenderer) return false;
+    devPanelView = readDevPanel(devPanelView);
+    devPanelRenderer.render(devPanel, devPanelView);
+    return true;
+  }
   window.hqBridge = {
+    devPanelCommands: {
+      saveBoard: commitDevBoard,
+      add: addDevNote,
+      edit: queueDevNote,
+      text: devNoteText,
+      flush: () => saveInlineEdits(),
+      change: changeDevNote,
+      undo: restoreDevNote,
+      status: devStatus,
+    },
+    refreshDevPanel,
+    editDevBoard(open) {
+      if (!devPanelRenderer) return false;
+      devPanelRenderer.editBoard(open);
+      return true;
+    },
+    attachDevPanelRenderer(next) {
+      devPanelRenderer?.unmount();
+      devPanelRenderer = next;
+      refreshDevPanel();
+      return () => {
+        if (devPanelRenderer !== next) return;
+        saveInlineEdits();
+        devPanelRenderer = undefined;
+        next.unmount();
+        devPanelView = undefined;
+        renderDevNotes();
+        devStatus('');
+      };
+    },
     tryUpcomingFilters(portalId, opener) {
       if (!upcomingFilterRenderer) return false;
       upcomingFilterSession = createUpcomingFilterSession(portalId, opener, upcomingFilterRenderer);

@@ -17,6 +17,19 @@ import type {
 } from '../domain/cards';
 
 declare global {
+  const devPanel: HTMLDialogElement;
+  function readDevPanel(
+    previous?: import('../state/dev-panel').DevPanelView,
+  ): import('../state/dev-panel').DevPanelView;
+  function commitDevBoard(value: string): boolean;
+  function addDevNote(value: string): string | undefined;
+  function queueDevNote(id: string, value: string): void;
+  function devNoteText(id: string): string;
+  function changeDevNote(id: string, remove: boolean): { reopen: boolean } | null;
+  function restoreDevNote(): { id: string; doneDate?: string } | null;
+  function devStatus(message: string): void;
+  function renderDevNotes(): void;
+
   function readDashboardHeader(
     host: HTMLElement,
   ): import('../state/dashboard-header').DashboardHeaderView;

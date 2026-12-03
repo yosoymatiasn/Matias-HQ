@@ -3283,3 +3283,42 @@ test('Manage Areas commands preserve group/area movement and removal while submi
       .cards.some((c) => c.title === 'Concurrent content'),
   );
 });
+
+test('Dev projections are immutable scalar copies and shared transactions preserve note identity and page links', () => {
+  const hq = openFixture();
+  hq.run(
+    "state.dev={board:'',notes:[{id:'older',text:'Older <note>',date:day(),page:'#pinboard'}]}",
+  );
+  const view = hq.run('readDevPanel()');
+  assert.ok(Object.isFrozen(view));
+  assert.ok(Object.isFrozen(view.open));
+  assert.ok(Object.isFrozen(view.open[0]));
+  hq.run("state.dev.notes[0].text='Concurrent edit'");
+  assert.equal(view.open[0].text, 'Older <note>');
+  assert.equal(hq.run("commitDevBoard('https://example.com/b/AbCd1234')"), false);
+  assert.equal(hq.run("commitDevBoard(' https://trello.com/b/AbCd1234/example/?q=1 ')"), true);
+  assert.equal(hq.state().dev.board, 'https://trello.com/b/AbCd1234/example');
+  hq.run("addDevNote('  Added  ');queueDevNote('older','  Edited  ');saveInlineEdits()");
+  assert.equal(hq.state().dev.notes[0].text, 'Added');
+  assert.equal(hq.state().dev.notes[0].page, undefined);
+  assert.equal(hq.state().dev.notes[1].text, 'Edited');
+  hq.run("changeDevNote('older',false)");
+  assert.ok(hq.state().dev.notes[1].doneDate);
+  hq.run("changeDevNote('older',false);changeDevNote('older',true);restoreDevNote()");
+  assert.equal(hq.state().dev.notes[1].page, '#pinboard');
+  assert.equal(hq.state().dev.notes[1].doneDate, undefined);
+  assert.equal(openHq(hq.storage).state().dev.notes[1].text, 'Edited');
+});
+test('Dev Undo rejects replaced workspaces and missing targets; blank inline input leaves saved text intact', () => {
+  const hq = openFixture();
+  hq.run(
+    "state.dev={board:'',notes:[{id:'note',text:'Keep',date:day()}]};queueDevNote('note','   ')",
+  );
+  assert.equal(hq.state().dev.notes[0].text, 'Keep');
+  assert.equal(hq.run("changeDevNote('missing',true)"), null);
+  hq.run("changeDevNote('note',true);state.restoreId='replacement'");
+  assert.equal(hq.run('restoreDevNote()'), null);
+  assert.equal(hq.state().dev.notes.length, 0);
+  assert.equal(hq.run('restoreDevNote()'), null);
+  assert.equal(hq.run("addDevNote('   ')"), undefined);
+});

@@ -1,3 +1,4 @@
+import { mountDevPanel } from './compat/mount-dev-panel';
 import { mountConfirmation } from './compat/mount-confirmation';
 import { mountAreaOrganizer } from './compat/mount-area-organizer';
 import { mountAreaEditor } from './compat/mount-area-editor';
@@ -33,6 +34,7 @@ import { mountSettings } from './compat/mount-settings';
 // A temporary comparison/rollback path; this never changes saved preferences.
 const legacyOnly = new URLSearchParams(window.location.search).get('hq-legacy') === '1';
 if (!legacyOnly) {
+  const disposeDevPanel = mountDevPanel(window.hqBridge);
   const disposeNycCategory = mountNycCategory(window.hqBridge);
   const disposeNycEditor = mountNycEditor(window.hqBridge);
   const disposeTaskNotes = mountTaskNotes(window.hqBridge);
@@ -65,6 +67,7 @@ if (!legacyOnly) {
   const disposeCards = mountCards(window.hqBridge);
   const disposeSettings = mountSettings(window.hqBridge);
   import.meta.hot?.dispose(() => {
+    disposeDevPanel();
     disposeNycCategory();
     disposeNycEditor();
     disposeSearch();

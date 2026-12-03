@@ -208,6 +208,10 @@ export interface HqBridge {
     element: HTMLElement,
     patch: import('./dashboard-header').DashboardHeaderPatch,
   ): boolean;
+  devPanelCommands: import('./dev-panel').DevPanelCommands;
+  refreshDevPanel(): boolean;
+  editDevBoard(open: boolean): boolean;
+  attachDevPanelRenderer(renderer: import('./dev-panel').DevPanelRenderer): () => void;
   tryConfirmation(
     host: HTMLDialogElement,
     view: import('./confirmation').ConfirmationView,
