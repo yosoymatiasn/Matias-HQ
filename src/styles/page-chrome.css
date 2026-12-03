@@ -1,0 +1,99 @@
+.app-top-bar {
+  position: relative;
+  z-index: 15;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+}
+.app-top-content {
+  min-width: 0;
+}
+.app-top-content small {
+  display: block;
+  margin-top: 3px;
+  color: var(--danger);
+}
+.app-top-bar--compact {
+  align-items: center;
+  min-height: 48px;
+  gap: 12px;
+  padding-block-end: 8px;
+  margin-block-end: 14px;
+}
+.app-top-bar--compact:has(+ .portal-tab-bar) {
+  margin-block-end: 0;
+  border-bottom: 0;
+}
+.app-top-bar--area:has(+ .portal-tab-bar) {
+  padding-block-end: 5px;
+}
+.app-top-bar--compact + .portal-tab-bar {
+  margin-block-end: 14px;
+}
+.app-top-bar .app-top-actions {
+  flex: none;
+}
+.app-page-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.app-page-title h1:not(.visually-hidden) {
+  min-width: 0;
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(23px, 2.6vw, 30px);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.app-top-bar--area .app-page-title h1 {
+  font-size: clamp(28px, 3vw, 38px);
+}
+.area-options {
+  font-size: 19px;
+  letter-spacing: 1px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .area-options {
+    opacity: 0.68;
+  }
+  .area-options:is(:hover, :focus-visible) {
+    opacity: 1;
+  }
+}
+.app-parent-link:hover {
+  background: var(--hover);
+  opacity: 1;
+}
+.app-day-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 22px;
+}
+.app-date-time {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+}
+.app-date-time [data-dashboard-clock] {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 701px) and (max-width: 1000px) {
+  body.sidebar-unpinned .app-top-bar {
+    padding-inline-start: 28px;
+  }
+}
+@media (max-width: 700px) {
+  .app-top-bar {
+    gap: 6px;
+    padding-inline-start: 46px;
+  }
+  .app-page-title {
+    gap: 2px;
+  }
+}

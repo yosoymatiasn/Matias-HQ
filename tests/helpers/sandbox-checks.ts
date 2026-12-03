@@ -116,6 +116,18 @@ export function sandboxChecks() {
         sample.group.toLowerCase(),
       );
       await expect(frame.locator('#sidebar'), sample.id).toHaveAttribute('data-react-sidebar');
+      // A functioning React frame can still be unstyled if its library build drops CSS.
+      await expect(frame.locator('body'), sample.id).toHaveCSS('font-size', '14px');
+      await expect(frame.locator('body'), sample.id).toHaveCSS('margin-top', '0px');
+      await expect(frame.locator('body'), sample.id).not.toHaveCSS(
+        'background-color',
+        'rgba(0, 0, 0, 0)',
+      );
+      await expect(frame.locator('button').first(), sample.id).toHaveCSS(
+        'box-sizing',
+        'border-box',
+      );
+
       if (sample.group === 'Dialogs')
         await expect(frame.locator('dialog[open]'), sample.id).toHaveCount(1);
       else if (sample.id === 'spotify') await expect(frame.locator('#music-dock')).toBeVisible();

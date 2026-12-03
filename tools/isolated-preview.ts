@@ -11,8 +11,8 @@ import type { Plugin, ResolvedConfig } from 'vite';
  */
 export function isolatedPreview(): Plugin {
   let config: ResolvedConfig;
-  let compiled: Promise<string> | undefined;
-  async function script() {
+  let compiled: Promise<{ code: string; css: string }> | undefined;
+  async function assets() {
     compiled ??= (async () => {
       const result = await build({
         configFile: false,
@@ -43,18 +43,26 @@ export function isolatedPreview(): Plugin {
       for (const output of outputs) {
         if (!('output' in output)) continue;
         const entry = output.output.find((item) => item.type === 'chunk' && item.isEntry);
-        if (entry?.type === 'chunk') return entry.code;
+        if (entry?.type === 'chunk') {
+          const css = output.output
+            .filter((item) => item.type === 'asset' && item.fileName.endsWith('.css'))
+            .map((item) => (item.type === 'asset' ? String(item.source) : ''))
+            .join('\n');
+          if (!css) throw new Error('Sandbox build did not produce its stylesheet.');
+          return { code: entry.code, css };
+        }
       }
       throw new Error('Sandbox build did not produce its entry script.');
     })();
     return compiled;
   }
-  async function html(source: string) {
+  async function html(source: string, stylesheet: string) {
     const template = await readFile(resolve(config.root, 'index.html'), 'utf8');
     const entry = '<script type="module" src="/src/main.tsx"></script>';
     if (!template.includes(entry)) throw new Error('Sandbox could not find the app entry.');
     return template
       .replace(entry, `<script src="${source}"></script>`)
+      .replace('</head>', `<link rel="stylesheet" href="${stylesheet}" />\n</head>`)
       .replaceAll('src="/', 'src="./')
       .replaceAll('href="/', 'href="./');
   }
@@ -75,15 +83,22 @@ export function isolatedPreview(): Plugin {
       server.httpServer?.once('close', () => server.watcher.off('change', invalidate));
       server.middlewares.use(async (request, response, next) => {
         const path = new URL(request.url ?? '/', 'http://localhost').pathname;
-        if (path !== '/sandbox.html' && path !== '/sandbox-preview.js') return next();
+        if (!['/sandbox.html', '/sandbox-preview.js', '/sandbox-preview.css'].includes(path))
+          return next();
         try {
           response.setHeader('Cache-Control', 'no-store');
           response.setHeader(
             'Content-Type',
-            path.endsWith('.html') ? 'text/html' : 'application/javascript',
+            path.endsWith('.html')
+              ? 'text/html'
+              : path.endsWith('.css')
+                ? 'text/css'
+                : 'application/javascript',
           );
           response.end(
-            path.endsWith('.html') ? await html('./sandbox-preview.js') : await script(),
+            path.endsWith('.html')
+              ? await html('./sandbox-preview.js', './sandbox-preview.css')
+              : (await assets())[path.endsWith('.css') ? 'css' : 'code'],
           );
         } catch (error) {
           compiled = undefined;
@@ -92,10 +107,16 @@ export function isolatedPreview(): Plugin {
       });
     },
     async generateBundle() {
-      const code = await script();
+      const { code, css } = await assets();
       const name = `assets/sandbox-preview-${createHash('sha256').update(code).digest('hex').slice(0, 12)}.js`;
       this.emitFile({ type: 'asset', fileName: name, source: code });
-      this.emitFile({ type: 'asset', fileName: 'sandbox.html', source: await html('./' + name) });
+      const cssName = `assets/sandbox-preview-${createHash('sha256').update(css).digest('hex').slice(0, 12)}.css`;
+      this.emitFile({ type: 'asset', fileName: cssName, source: css });
+      this.emitFile({
+        type: 'asset',
+        fileName: 'sandbox.html',
+        source: await html('./' + name, './' + cssName),
+      });
     },
   };
 }

@@ -1,0 +1,35 @@
+/* Focus */
+:root {
+  --focus-edge: color-mix(in srgb, var(--muted) 80%, var(--green));
+  --field-focus-edge: color-mix(in srgb, var(--focus-edge) 55%, var(--line));
+}
+:where(button, a[href], summary, input):focus-visible,
+#main .hq-search-highlight:focus {
+  outline: 1px solid var(--focus-edge);
+  outline-offset: 2px;
+}
+:is(
+    input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']),
+    textarea,
+    select
+  ):not(.inline-text-edit):focus {
+  outline: 1px solid var(--field-focus-edge);
+  outline-offset: -1px;
+}
+.inline-text-edit:focus {
+  outline: none;
+}
+:root:not([data-pointer-focus]) .inline-text-edit:focus-visible {
+  outline: 1px solid var(--focus-edge);
+  outline-offset: 2px;
+}
+@media (forced-colors: active) {
+  select:not([multiple], [size]) {
+    appearance: auto;
+    padding-inline-end: var(--select-padding-start);
+    background-image: none;
+  }
+  #dev-open {
+    border-color: ButtonText;
+  }
+}

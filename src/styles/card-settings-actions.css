@@ -1,0 +1,169 @@
+#editor:has(.card-settings-fields) .editor-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  margin-bottom: 16px;
+}
+#editor:has(.card-settings-fields) .editor-heading h2 {
+  margin: 0;
+}
+.card-settings-pin {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 8px;
+  color: var(--muted);
+}
+.card-settings-pin:is(:hover, :focus-visible) {
+  color: var(--green);
+  background: var(--hover);
+}
+.card-settings-pin[aria-pressed='true'] {
+  color: var(--green);
+  background: var(--selected);
+}
+.card-pin-hint {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: calc(100% + 5px);
+  inset-inline-end: 0;
+  padding: 5px 9px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--card);
+  box-shadow: 0 2px 8px #0001;
+  color: var(--ink);
+  font-size: 12px;
+  white-space: nowrap;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms ease;
+}
+.card-settings-pin:focus-visible .card-pin-hint {
+  visibility: visible;
+  opacity: 1;
+}
+@media (hover: hover) {
+  .card-settings-pin:hover .card-pin-hint {
+    visibility: visible;
+    opacity: 1;
+    transition-delay: 220ms;
+  }
+}
+#editor:has(.card-settings-fields) .dialog-actions {
+  align-items: center;
+  margin-top: 18px;
+  padding-top: 12px;
+}
+.dialog-actions .card-settings-remove {
+  padding-inline: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.card-settings-remove:is(:hover, :focus-visible) {
+  color: var(--danger);
+  background: var(--danger-bg);
+}
+#editor:not([data-live-card-settings]):has(.card-settings-fields) #cancel {
+  background: var(--hover);
+}
+#editor:not([data-live-card-settings]):has(.card-settings-fields) #cancel:hover {
+  background: var(--selected);
+}
+#editor[data-live-card-settings] #edit-form {
+  display: flex;
+  flex-direction: column;
+  max-height: inherit;
+}
+#editor[data-live-card-settings] .editor-heading {
+  flex: none;
+  margin: 0;
+  padding: 21px var(--settings-gutter) 14px;
+}
+#editor[data-live-card-settings] .editor-heading h2 {
+  margin: 0;
+}
+#editor[data-live-card-settings] #fields {
+  min-height: 0;
+  padding: 0 var(--settings-gutter) 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#editor[data-live-card-settings] .dialog-actions {
+  flex: none;
+  margin: 0;
+  padding: 9px var(--settings-gutter) max(9px, env(safe-area-inset-bottom));
+}
+
+.card-move {
+  display: flex;
+  align-items: end;
+  gap: 10px;
+  margin: 15px 0;
+}
+.card-move label {
+  min-width: 0;
+  flex: 1;
+  margin: 0;
+}
+.card-move select {
+  display: block;
+  width: 100%;
+  margin-top: 7px;
+}
+.card-move button {
+  flex: none;
+}
+#editor .card-settings-group {
+  display: grid;
+  gap: 14px;
+}
+#editor .card-settings-group + .card-settings-group {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+#editor .card-settings-group > :is(label, fieldset, details, .card-move) {
+  margin: 0;
+}
+#editor [data-compact-card-actions]:not([hidden]) {
+  display: grid;
+  gap: 14px;
+}
+#editor [data-compact-card-actions] label {
+  margin: 0;
+}
+#editor .card-routine-note textarea {
+  min-height: 72px;
+  max-height: 160px;
+  resize: vertical;
+}
+.card-settings-action {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--field);
+  text-align: start;
+}
+.card-settings-action > span:last-child {
+  min-width: 0;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: end;
+}
+.card-settings-action:is(:hover, :focus-visible) {
+  background: var(--hover);
+  opacity: 1;
+}

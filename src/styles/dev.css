@@ -1,0 +1,344 @@
+/* Dev notes */
+#dev-open {
+  position: fixed;
+  inset: max(clamp(84px, 13vh, 130px), env(safe-area-inset-top, 0px))
+    env(safe-area-inset-right, 0px) auto auto;
+  z-index: 24;
+  width: 38px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-inline-end: 0;
+  border-radius: 8px 0 0 8px;
+  background: var(--card);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+#dev-open:is(:hover, :focus-visible) {
+  background: var(--hover);
+  color: var(--ink);
+  opacity: 1;
+}
+.sidebar-drawer-open #dev-open {
+  visibility: hidden;
+}
+#hq-confirm h2 {
+  margin: 0;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+#dev-panel {
+  --dev-inset: 22px;
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(448px, 100%);
+  height: 100%;
+  max-width: none;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  border-width: 0 0 0 1px;
+  border-radius: 16px 0 0 16px;
+  overscroll-behavior: contain;
+}
+#dev-panel[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: dev-panel-enter 200ms var(--ease);
+}
+#dev-panel [hidden] {
+  display: none;
+}
+#dev-panel::backdrop {
+  background: #17282166;
+  backdrop-filter: none;
+}
+@keyframes dev-panel-enter {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+}
+.dev-heading {
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-height: 66px;
+  padding: max(10px, env(safe-area-inset-top, 0px)) var(--dev-inset) 10px;
+  border-bottom: 1px solid var(--divider);
+}
+.dev-heading h2 {
+  margin: 0;
+  font-size: 32px;
+}
+.dev-heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.dev-heading-actions .text-button {
+  min-height: 40px;
+  padding-inline: 8px;
+  white-space: nowrap;
+}
+.dev-heading-actions .dev-trello-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--green);
+  font-weight: 650;
+}
+.dev-heading-actions .portal-icon-button {
+  width: 40px;
+  min-height: 40px;
+  color: var(--muted);
+}
+.dev-content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px var(--dev-inset) max(18px, env(safe-area-inset-bottom, 0px));
+}
+.dev-board-form {
+  margin-bottom: 14px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.dev-board-form label {
+  display: block;
+  margin: 0 0 6px;
+  color: var(--muted);
+}
+.dev-board-form input {
+  margin: 0;
+}
+.dev-board-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 8px;
+}
+.dev-board-form p {
+  margin: 6px 0 0;
+}
+.dev-board-form p:empty {
+  display: none;
+}
+.dev-capture {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--field);
+}
+.dev-capture:focus-within {
+  border-color: var(--outline);
+}
+.dev-capture textarea {
+  min-height: 78px;
+  max-height: 30dvh;
+  margin: 0;
+  padding: 8px;
+  border-color: transparent;
+  background: transparent;
+  resize: vertical;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.dev-capture > button {
+  justify-self: end;
+  min-height: 40px;
+  padding-block: 6px;
+}
+.dev-inbox {
+  margin-top: 22px;
+}
+.dev-inbox h3 {
+  margin: 0 0 5px;
+  font-size: 14px;
+  font-weight: 650;
+}
+.dev-notes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.dev-note {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 4px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--divider);
+}
+.dev-note-check {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 6px;
+}
+.dev-note-check span {
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border: 1px solid var(--outline);
+  border-radius: 5px;
+  color: transparent;
+  font-size: 12px;
+  line-height: 1;
+}
+.dev-note-check:is(:hover, :focus-visible) span,
+.dev-history .dev-note-check span {
+  color: var(--green);
+  border-color: var(--green);
+}
+.dev-history .dev-note-check span {
+  background: var(--highlight);
+}
+.dev-note-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  color: var(--muted);
+  font-size: 12px;
+  padding-inline-start: 6px;
+}
+.dev-note-page {
+  min-width: 0;
+  color: var(--green);
+  overflow-wrap: anywhere;
+}
+.dev-note-page:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.dev-note-delete {
+  flex: none;
+  width: 32px;
+  min-height: 32px;
+  margin-inline-start: auto;
+  color: var(--muted);
+}
+.dev-note-delete:is(:hover, :focus-visible) {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+.dev-note textarea {
+  min-height: 36px;
+  max-height: 240px;
+  margin: 0;
+  padding: 6px;
+  border: 1px solid transparent;
+  resize: none;
+  field-sizing: content;
+  background: transparent;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.dev-note textarea:is(:hover, :focus) {
+  border-color: var(--line);
+  background: var(--field);
+}
+.dev-note textarea:focus {
+  resize: vertical;
+}
+.dev-history .dev-note textarea:not(:focus) {
+  color: var(--muted);
+}
+.dev-history,
+.dev-connections {
+  margin-top: 12px;
+  border-bottom: 1px solid var(--divider);
+}
+.dev-history > summary,
+.dev-connections > summary {
+  min-height: 40px;
+  padding: 10px 6px;
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+.dev-history > summary:is(:hover, :focus-visible),
+.dev-connections > summary:is(:hover, :focus-visible) {
+  color: var(--ink);
+  background: var(--hover);
+}
+.dev-connections dl {
+  margin: 0;
+  padding: 0 6px;
+}
+.dev-connections dl > div {
+  padding: 10px 0;
+  border-top: 1px solid var(--divider);
+}
+.dev-connections dt {
+  font-size: 13px;
+  font-weight: 650;
+}
+.dev-connections dd {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.dev-connection-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+}
+.dev-connection-links a {
+  padding-block: 4px;
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.dev-feedback {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px var(--dev-inset) max(6px, env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--divider);
+  background: var(--field);
+}
+.dev-feedback p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.dev-feedback button {
+  min-height: 40px;
+  flex: none;
+  color: var(--green);
+}
+@media (max-width: 450px) {
+  #dev-panel {
+    --dev-inset: 16px;
+    border-radius: 0;
+  }
+}
+@media (pointer: coarse) {
+  #dev-open,
+  .dev-note-check,
+  .dev-note-delete {
+    width: 44px;
+    height: 44px;
+  }
+  .dev-note {
+    grid-template-columns: 44px minmax(0, 1fr);
+  }
+}

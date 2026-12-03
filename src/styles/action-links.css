@@ -1,0 +1,64 @@
+.task-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  margin-top: 4px;
+}
+.task-links a {
+  display: inline-block;
+  padding-block: 5px;
+  color: var(--green);
+  font-size: 12px;
+}
+.task-links a:hover,
+.task-links a:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.task-links-editor {
+  min-width: 0;
+  margin: 18px 0;
+  padding: 0;
+  border: 0;
+}
+.task-links-editor legend {
+  padding: 0;
+  font-size: 12px;
+}
+.task-links-editor [data-add-task-link] {
+  min-height: 34px;
+  color: var(--green);
+  padding-inline: 0;
+}
+.task-link-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) 32px;
+  align-items: end;
+  gap: 8px;
+  margin-block: 10px;
+}
+.task-link-fields label {
+  margin: 0;
+  min-width: 0;
+  color: var(--muted);
+}
+.task-link-fields button {
+  min-height: 44px;
+}
+.task-links-error {
+  margin: 4px 0 0;
+  color: var(--danger);
+  font-size: 12px;
+}
+@media (max-width: 420px) {
+  .task-link-fields {
+    grid-template-columns: minmax(0, 1fr) 32px;
+  }
+  .task-link-fields label {
+    grid-column: 1;
+  }
+  .task-link-fields button {
+    grid-column: 2;
+    grid-row: 2;
+  }
+}

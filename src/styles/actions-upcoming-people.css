@@ -1,0 +1,425 @@
+#editor button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.routine-window {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+.routine-window legend {
+  color: var(--muted);
+  font-size: 12px;
+}
+.task-deadline {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 6px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.task-deadline-label {
+  white-space: nowrap;
+}
+.task-deadline-label[data-urgency] {
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-weight: 650;
+}
+.task-deadline-label[data-urgency='tomorrow'] {
+  color: var(--ink);
+  background: var(--hover);
+  font-weight: 550;
+}
+.task-deadline-label[data-urgency='today'] {
+  color: var(--warning);
+  background: var(--warning-bg);
+}
+.task-deadline-label[data-urgency='overdue'] {
+  color: var(--danger);
+  background: var(--danger-bg);
+}
+.task-deadline-date {
+  font-size: 11px;
+  white-space: nowrap;
+}
+.row .task-row-meta {
+  margin-top: 3px;
+}
+.date-task-name {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.roundup-sections {
+  --upcoming-divider: var(--divider);
+  --upcoming-hover: var(--hover);
+  display: grid;
+  gap: 14px;
+}
+.upcoming-card .panel-head {
+  margin-bottom: 12px;
+}
+.upcoming-card .roundup-sections {
+  gap: 10px;
+}
+.upcoming-card .roundup-section + .roundup-section {
+  padding-top: 10px;
+}
+.upcoming-config,
+.upcoming-sources {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+#editor .editor-disclosure.upcoming-view-settings > summary {
+  position: relative;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 3px 12px;
+  padding: 12px 4px 12px 18px;
+  color: var(--ink);
+  font-weight: 600;
+  line-height: 20px;
+}
+#editor .upcoming-view-settings > summary::before {
+  position: absolute;
+  inset-block-start: 19px;
+  inset-inline-start: 4px;
+}
+.upcoming-view-label {
+  white-space: nowrap;
+}
+.upcoming-view-settings > summary > .editor-disclosure-value {
+  width: max-content;
+  max-width: 100%;
+  margin-inline-start: 0;
+  color: var(--muted);
+  font-weight: 400;
+  line-height: 1.5;
+  text-align: start;
+}
+.upcoming-view-settings > summary > .editor-disclosure-value > span {
+  display: inline-block;
+  max-width: 100%;
+}
+.upcoming-view-settings[open] > summary > [data-upcoming-summary] {
+  display: none;
+}
+#editor .upcoming-view-settings > .editor-disclosure-body {
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+#editor .upcoming-view-settings .upcoming-source-options {
+  margin: 0;
+  border: 0;
+}
+#editor .upcoming-view-settings .upcoming-source-options + .upcoming-source-options {
+  border-top: 1px solid var(--divider);
+}
+#editor .upcoming-view-settings .upcoming-source-options > summary {
+  padding-inline: 12px;
+}
+#editor .upcoming-view-settings .upcoming-source-options > summary:is(:hover, :focus-visible) {
+  background: var(--hover);
+}
+.upcoming-source-name {
+  color: var(--ink);
+  font-weight: 500;
+}
+.upcoming-source-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(128px, 100%), 1fr));
+  gap: 0 12px;
+  padding: 4px 0 0;
+  margin: 0 13px;
+  border: 0;
+}
+#editor .upcoming-source-choices label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+#editor .upcoming-source-choices input {
+  flex: none;
+  width: 16px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--green);
+}
+.upcoming-source-options > button {
+  min-height: 36px;
+  margin: 0 13px 4px;
+  padding: 0;
+}
+#editor select.upcoming-add-source {
+  width: min(134px, calc(100% - 16px));
+  margin: 4px 8px;
+  border-color: transparent;
+  background-color: transparent;
+  color: var(--green);
+}
+#editor select.upcoming-add-source:is(:hover, :focus-visible) {
+  background-color: var(--hover);
+}
+.upcoming-range {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--divider);
+  font-size: 13px;
+}
+.upcoming-range-options {
+  display: inline-flex;
+  padding: 2px;
+  gap: 2px;
+  border-radius: 6px;
+  background: var(--hover);
+}
+#editor .upcoming-range-options label {
+  margin: 0;
+}
+.upcoming-range-options span {
+  display: grid;
+  min-width: 34px;
+  min-height: 32px;
+  place-items: center;
+  border-radius: 4px;
+  color: var(--muted);
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.upcoming-range-options input:checked + span {
+  background: var(--selected);
+  color: var(--ink);
+  font-weight: 650;
+}
+.upcoming-range-options input:focus-visible + span {
+  outline: 1px solid var(--focus-edge);
+  outline-offset: -1px;
+}
+#editor .upcoming-view-settings .upcoming-error:not(:empty) {
+  margin: 4px 12px 10px;
+}
+@media (pointer: coarse) {
+  .upcoming-range-options span {
+    min-width: 40px;
+    min-height: 40px;
+  }
+}
+.upcoming-error:empty {
+  display: none;
+}
+.action-schedule {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.recurrence-weekdays legend {
+  padding: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.recurrence-fields:not(:has(select[name='actionRepeat'] option[value='once']:checked))
+  .action-due-field,
+.recurrence-fields:has(select[name='actionRepeat'] option[value='once']:checked)
+  .recurrence-date-options,
+.recurrence-fields:not(:has(select[name='actionRepeat'] option[value='monthly']:checked))
+  .recurrence-monthly,
+.recurrence-fields:has(select[name='actionMonthPattern'] option[value='date']:checked)
+  .recurrence-week-number,
+.recurrence-fields:has(select[name='actionMonthPattern'] option[value='weekday']:checked)
+  .recurrence-month-day,
+.recurrence-fields:not(
+    :has(select[name='actionRepeat'] option:is([value='weekly'], [value='monthly']):checked)
+  )
+  .recurrence-weekdays,
+.recurrence-fields:has(select[name='actionRepeat'] option[value='monthly']:checked):has(
+    select[name='actionMonthPattern'] option[value='date']:checked
+  )
+  .recurrence-weekdays {
+  display: none;
+}
+.action-weekdays {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+#editor .editor-disclosure {
+  margin-top: 14px;
+  border-top: 1px solid var(--divider);
+}
+#editor .editor-disclosure > summary {
+  min-height: 44px;
+  padding-inline: 4px;
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+#editor .editor-disclosure > summary:is(:hover, :focus-visible) {
+  color: var(--green);
+}
+.editor-disclosure-value {
+  margin-inline-start: auto;
+  text-align: end;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.editor-disclosure-body {
+  padding-inline-start: 14px;
+  border-inline-start: 1px solid var(--line);
+}
+#editor .editor-disclosure-body .task-links-editor {
+  margin-top: 8px;
+}
+.action-repeat-label {
+  color: var(--muted);
+  font-size: 12px;
+}
+:is(.row, .focus-priority) input[type='checkbox']:disabled {
+  cursor: default;
+}
+.upcoming-error:not(:empty) {
+  color: var(--danger);
+}
+.roundup-section {
+  min-width: 0;
+}
+.roundup-section + .roundup-section {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.roundup-section h3 {
+  margin: 0 0 4px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+.roundup-section h3 a:hover {
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.roundup-section h3 a span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.upcoming-task-list,
+.history-actions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.roundup-disclosure > summary {
+  width: fit-content;
+  padding: 7px 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.roundup-disclosure > summary:is(:hover, :focus-visible) {
+  color: var(--green);
+}
+.roundup-disclosure > summary small {
+  font-size: inherit;
+}
+.roundup-disclosure > summary strong {
+  font-weight: 650;
+}
+.roundup-disclosure > summary strong + small {
+  margin-inline-start: -4px;
+}
+.birthday-list,
+.people-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.birthday-list li + li {
+  border-top: 1px solid var(--divider);
+}
+.birthday-list a,
+.people-list a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+.birthday-list a:hover,
+.people-list a:hover {
+  opacity: 1;
+  background: var(--hover);
+}
+.birthday-list time,
+.people-list small {
+  color: var(--muted);
+  font-size: 12px;
+  flex-shrink: 0;
+}
+.people-directory {
+  max-width: 740px;
+  margin-bottom: 22px;
+}
+.people-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr));
+  gap: 4px 20px;
+}
+.people-list li:has(> a) {
+  border-bottom: 1px solid var(--divider);
+}
+.people-list a {
+  min-height: 44px;
+}
+.person-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 16px;
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.person-meta a {
+  color: var(--green);
+}
+.person-meta a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.person-birthday-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.65fr) minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+.person-birthday-fields legend {
+  padding-inline: 4px;
+  font-size: 12px;
+}
+.person-birthday-fields label {
+  margin: 0;
+}
+.person-birthday-fields input {
+  min-width: 0;
+  padding-inline: 6px;
+}
+.person-birthday-fields select {
+  --select-padding-start: 8px;
+  --select-chevron-inset: 8px;
+}

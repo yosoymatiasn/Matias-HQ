@@ -1,0 +1,58 @@
+/* Header controls */
+.app-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.app-top-actions .account-menu {
+  margin-inline-start: 6px;
+}
+.app-toolbar-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 40px;
+  min-height: 40px;
+  padding-inline: 9px;
+  border-radius: 7px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+.app-toolbar-button:is(:hover, :focus-visible) {
+  background: var(--hover);
+  color: var(--ink);
+  opacity: 1;
+}
+.app-toolbar-button svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (max-width: 760px) {
+  .app-top-actions {
+    gap: 2px;
+  }
+  .app-top-actions .account-menu {
+    margin-inline-start: 3px;
+  }
+  .app-toolbar-button {
+    padding-inline: 0;
+  }
+  .app-toolbar-label {
+    display: none;
+  }
+}
+@media (pointer: coarse) {
+  .app-toolbar-button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

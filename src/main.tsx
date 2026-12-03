@@ -1,3 +1,4 @@
+import './styles/index.css';
 import { comparisonRenderers, nativePreviewMarkup } from './compat/rendering-mode';
 import { initializeSandbox } from './runtime/sandbox.js';
 import { mountPage } from './compat/mount-page';

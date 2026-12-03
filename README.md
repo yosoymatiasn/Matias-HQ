@@ -11,7 +11,7 @@ npm run dev
 
 Open http://localhost:4173, or the existing http://127.0.0.1:4173 address used for Spotify. Keep using the same hostname: their browser storage is separate. Both dev and preview fail if port 4173 is busy rather than silently changing origin.
 
-Edit `src/` for React/TypeScript features, `src/runtime/` for retained JavaScript modules, `public/*.css` for the existing styles, and root `index.html` for static dialog hosts. `src/app/start-runtime.ts` preserves startup order through explicit imports; `public/theme-init.js` only applies the pre-paint theme. **Do not edit `dist/`: it is generated.**
+Edit `src/` for React/TypeScript features, `src/runtime/` for retained JavaScript modules, `src/styles/index.css` for the ordered stylesheet entry, and root `index.html` for static dialog hosts. `src/app/start-runtime.ts` preserves startup order through explicit imports; `public/theme-init.js` only applies the pre-paint theme. **Do not edit `dist/`: it is generated.**
 
 ```sh
 npm run build
@@ -20,7 +20,7 @@ npm run preview
 
 After a build, the original `python3 -m http.server 4173 --directory dist` workflow still works. Hosting continues to serve `dist/` through `.openai/hosting.json`; build locally before creating a hosted candidate. Deployment requires explicit approval. `?hq-legacy=1` selects the comparison renderer in development/tests only. Production always uses React; rollback uses the previous verified artifact at the same origin.
 
-**Sandbox previews:** Vite generates `sandbox.html` and a hashed classic-script bundle from the same React entry. The iframe keeps `sandbox="allow-scripts allow-forms"`; it cannot access browser storage or its parent’s workspace. This avoids requiring CORS headers on ordinary static hosting. Development serves the same isolated build on demand and invalidates it when source changes; use **Reset preview** to load the updated sample. Never edit generated preview assets. Tests interact inside actual frames, not only direct preview URLs.
+**Sandbox previews:** Vite generates `sandbox.html` and hashed classic-script and CSS assets from the same React entry. The iframe keeps `sandbox="allow-scripts allow-forms"`; it cannot access browser storage or its parent’s workspace. This avoids requiring CORS headers on ordinary static hosting. Development serves the same isolated build on demand and invalidates it when source changes; use **Reset preview** to load the updated sample. Never edit generated preview assets. Tests interact inside actual frames, not only direct preview URLs.
 
 Data is stored in this browser's localStorage. A fresh workspace starts empty. Export backup saves a versioned JSON file with your HQ data, preferences, and stored photo thumbnails. External files such as original photos and Obsidian notes are referenced by links and need their own backups. Import backup accepts older HQ exports and replaces current data after confirmation once the browser saves the replacement. Devices and browser profiles do not sync. External fonts are optional; system fonts work offline.
 
@@ -79,7 +79,7 @@ React UI lives in `src/features/`, grouped by feature, with reusable cards/actio
 
 The workspace has one owner. React reads cached immutable projections and sends typed commands; local form drafts remain in components. Existing domain algorithms, browser dialogs, routing, layout/drag and integration services remain explicit JavaScript modules. Comparison renderer source is retained for dev/tests and isolated Sandbox hosts; normal production excludes comparison editors. History and regular pages compose directly in React without first creating native content. Normal page updates keep the React root and reconcile existing elements. Full-refresh draft resets are explicit; workspace replacement resets stale UI. `page-render.js` coordinates page transactions, while `editor-routing.js`, `task-view.js` and `browser-feedback.js` keep their responsibilities separate from workspace ownership.
 
-The formatted styles remain in `public/`: `style.css` owns shared typography/forms, shell layout and feature sections; `themes.css` owns palette tokens; `sandbox.css` owns preview layout. Keep cascade order stable. Shell element selectors are scoped with `:where` to avoid affecting new unrelated components without increasing specificity. `npm run format:check` includes these styles.
+The ordered `src/styles/index.css` imports palette tokens, foundation/layout, shared controls, feature sections, accessibility and Sandbox styles. Files are split at original boundaries; later refinements remain in their original cascade position. Vite generates hashed CSS for the main app and isolated previews. Shell element selectors are scoped with `:where` to avoid affecting new unrelated components without increasing specificity. `npm run format:check` includes these styles.
 
 ### Spotify
 

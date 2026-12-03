@@ -173,6 +173,12 @@ What is already sound: one workspace, immutable cached projections and local dra
 
 These approved milestones do not mandate installing every suggested tool or eliminating all legacy debt. Milestones 2 and 3 are independent; do not mix their changes. Stop expanding a primitive when callers need many unrelated variants or special cases. One responsibility per commit; revert code/artifacts, never automatically restore older user data.
 
+### Implementation checkpoints
+
+- **1 — safeguards/reference complete:** `c7d4d69` restores leading `@ts-check` in the bridge; an intentional compiler error was detected and removed. Frozen v50 style snapshots identify source `36d2a13`; all 21 baseline cases passed twice. Candidate runs cannot regenerate snapshots. Covers twelve palette/mode combinations, responsive pinned/unpinned layouts, hover/focus/disabled and forced colors.
+- **2 — dependency extraction complete:** `1bed797` moves uid into `domain/id.ts`; `d8745e2` extracts pure media validation/reference inspection into `persistence/media-validation.ts`. Direct callers use their owners; runtime re-exports preserve generated test bindings. Typecheck and 271 logic tests pass, including browser-free media validation across all owner/reference families and legacy malformed/unknown-field cases. Other documented runtime cycles remain intentionally bounded work.
+- **3 — ordered CSS delivery complete:** CSS moved into `src/styles` with an explicit entry and contiguous responsibility sections. A recursive parsed comparison preserves every rule/selector/declaration/condition in order (SHA-256 `e0002120af8e56bd42f16abfb302576d6d374ad098a7e134d978519c72984564`). Vite and isolated previews emit generated CSS; development invalidation covers source styles. All 21 independent style cases and 11 production tests pass; all 36 opaque-frame samples additionally assert loaded styles in production and Vite development (3 Sandbox tests), preserving storage isolation.
+
 ### Verification and tooling decisions
 
 Use the current test runners: Node tests, Playwright, strict TypeScript, ESLint Hooks and Prettier. No Vitest migration is justified. Prefer the existing 36-sample Sandbox over Storybook; extend it only for missing interaction states. Borrow feature ownership/composition principles from Feature-Sliced/Atomic Design without adopting their naming hierarchy wholesale. No styling framework, UI kit, runtime state library or jscpd score target.
