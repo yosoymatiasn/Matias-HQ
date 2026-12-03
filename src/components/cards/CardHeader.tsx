@@ -34,7 +34,6 @@ function CardTitle({ bridge, source, card }: CardFeatureProps & { card: CardHead
   const begin = () => {
     detach.current = bridge.attachTitleEdit(({ cancel, restoreFocus, rendering }) => {
       if (!cancel && input.current) bridge.renameCard(source, input.current.value, card.restoreId);
-      if (rendering) return;
       focusAfterEdit.current = Boolean(restoreFocus);
       setEditing(false);
     });

@@ -1,5 +1,6 @@
+import { usePageMenu } from '../../components/use-page-menu';
 import { DashboardHeader } from './DashboardHeader';
-import { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
 import type { CSSProperties } from 'react';
 import type { HqBridge } from '../../state/contracts';
 import type { TopBarAction, TopBarSnapshot } from '../../state/page-chrome';
@@ -15,28 +16,10 @@ export function TopBar({
   dashboardDetails?: HTMLElement | null;
   dashboardView?: import('../../state/dashboard-header').DashboardHeaderView;
 }) {
-  const menu = useRef<HTMLDetailsElement>(null);
+  const { ref: menu, close, disclosure } = usePageMenu(false);
   const theme = useSyncExternalStore(bridge.subscribe, bridge.getThemeLabel);
-  useLayoutEffect(() => {
-    const click = (event: MouseEvent) => {
-      if (menu.current?.open && !menu.current.contains(event.target as Node))
-        menu.current.open = false;
-    };
-    const key = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !event.defaultPrevented && menu.current?.open) {
-        menu.current.open = false;
-        menu.current.querySelector('summary')?.focus();
-      }
-    };
-    document.addEventListener('click', click);
-    document.addEventListener('keydown', key);
-    return () => {
-      document.removeEventListener('click', click);
-      document.removeEventListener('keydown', key);
-    };
-  }, []);
   const action = (kind: TopBarAction) => {
-    if (menu.current && kind !== 'theme') menu.current.open = false;
+    if (kind !== 'theme') close();
     bridge.topBarAction(kind, data, menu.current?.querySelector('summary') ?? undefined);
   };
   return (
@@ -124,7 +107,7 @@ export function TopBar({
           </svg>
           <span className="app-toolbar-label">Search</span>
         </button>
-        <details className="account-menu" id="account-menu" ref={menu}>
+        <details className="account-menu" id="account-menu" ref={menu} {...disclosure}>
           <summary
             className="account-avatar"
             aria-label="Profile and preferences"

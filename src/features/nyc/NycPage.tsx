@@ -1,3 +1,4 @@
+import { usePageRefreshState } from '../../state/page-refresh';
 import { useLayoutEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { HqBridge } from '../../state/contracts';
@@ -14,9 +15,9 @@ export function NycPage({
   initial: NycPageView;
   initialArchiveOpen: boolean;
 }) {
-  const [view, setView] = useState(initial);
+  const [view, setView] = usePageRefreshState(initial);
   const [archiveOpen, setArchiveOpen] = useState(initialArchiveOpen);
-  useLayoutEffect(() => bridge.attachNycPage((next) => flushSync(() => setView(next))), [bridge]);
+  useLayoutEffect(() => bridge.attachNycPage((next) => flushSync(() => setView(next))), [bridge, setView]);
   return (
     <>
       <div

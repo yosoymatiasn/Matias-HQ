@@ -111,3 +111,20 @@ test('explicit full refresh retains the established Add draft reset while ordina
   await expect(add).toHaveValue('');
   await expect(note).toHaveValue('An unrelated saved note');
 });
+
+test('ordinary full renders reconcile existing board elements and reset stale workspace UI', async ({
+  page,
+}) => {
+  await page.goto('/#sandbox-example');
+  const input = page.locator('[data-task-body] .add input').first();
+  const element = await input.elementHandle();
+  await input.fill('Reset on full refresh');
+  for (let index = 0; index < 3; index++) {
+    await page.evaluate('render()');
+    expect(await element!.evaluate((node) => node.isConnected)).toBe(true);
+  }
+  await expect(input).toHaveValue('');
+  await page.evaluate("state.restoreId = 'restored-for-lifecycle-test'; render()");
+  expect(await element!.evaluate((node) => node.isConnected)).toBe(false);
+  await expect(input).toHaveValue('');
+});

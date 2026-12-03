@@ -138,7 +138,10 @@ export function CardBoard({
         <FocusPanel bridge={bridge} target={card.target} />
       </section>
     ) : (
-      <CardFrame key={card.placementId} card={card}>
+      <CardFrame
+        key={JSON.stringify([card.placementId, card.kind, card.source, card.restoreId])}
+        card={card}
+      >
         {!card.upcoming.fixed && (
           <div
             className="panel-head portal-card-head"

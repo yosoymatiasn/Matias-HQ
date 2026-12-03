@@ -1,3 +1,4 @@
+import { PageRefresh } from '../state/page-refresh';
 import { nycPageFocusSelector } from './nyc-focus';
 import { flushSync } from 'react-dom';
 import { createRoot } from '../app/react-root';
@@ -11,59 +12,55 @@ import { captureBoardDrafts, restoreBoardDrafts } from './card-board-drafts';
 export function mountPage(bridge: HqBridge) {
   const main = document.querySelector<HTMLElement>('#main')!;
   let root: Root | undefined;
-  let previousArchiveOpen = false;
   let currentView: PageView | undefined;
-  let previousDisclosures: { owner: string; drafts: Map<string, CardDraft> } | undefined;
+  const flushEdits = () => {
+    bridge.flushFocusIntention();
+    bridge.flushRoutineNotes();
+    bridge.closeActionDate();
+  };
   const detach = bridge.attachPageRenderer({
+    prepareUpdate: flushEdits,
     render(view) {
-      const board = main.querySelector<HTMLElement>('.portal-grid[data-reorder-portal]');
+      // Capture only when adopting a native/comparison host. Ordinary updates use React state.
+      const adopting = !root;
+      const board = adopting
+        ? main.querySelector<HTMLElement>('.portal-grid[data-reorder-portal]')
+        : null;
       const saved =
         board && board.dataset.reorderPortal === view.board?.ownerId
           ? captureBoardDrafts(board)
           : undefined;
       const drafts = saved?.drafts ?? new Map<string, CardDraft>();
-      if (!saved && previousDisclosures?.owner === view.board?.ownerId) {
-        for (const card of view.board?.cards ?? []) {
-          if (card.kind !== 'upcoming') continue;
-          const previous = previousDisclosures?.drafts.get(card.placementId);
-          if (previous)
-            drafts.set(card.placementId, {
-              add: '',
-              noteOpen: false,
-              completed: false,
-              upcoming: previous.upcoming,
-            });
-        }
-      }
-      const archiveOpen =
-        main.querySelector<HTMLDetailsElement>('[data-nyc-archive]')?.open ??
-        (currentView?.nyc ? previousArchiveOpen : false);
-      const nycFocus = view.nyc ? nycPageFocusSelector(main) : undefined;
+      const archiveOpen = adopting
+        ? (main.querySelector<HTMLDetailsElement>('[data-nyc-archive]')?.open ?? false)
+        : false;
+      const nycFocus = adopting && view.nyc ? nycPageFocusSelector(main) : undefined;
       currentView = view;
       main.dataset.reactPage = '';
-      root = createRoot(main);
+      root ??= createRoot(main);
+      // Ownership changes reset page state; ordinary refreshes preserve element identity.
+      const owner = view.board?.ownerId ?? view.target.route;
+      const identity = JSON.stringify([owner, view.target.restoreId]);
       flushSync(() =>
         root!.render(
-          <AppPage bridge={bridge} view={view} drafts={drafts} archiveOpen={archiveOpen} />,
+          <PageRefresh value={view}>
+            <AppPage
+              key={identity}
+              bridge={bridge}
+              view={view}
+              drafts={drafts}
+              archiveOpen={archiveOpen}
+            />
+          </PageRefresh>,
         ),
       );
-      const nextBoard = main.querySelector<HTMLElement>('[data-react-card-board]');
+      const nextBoard = saved ? main.querySelector<HTMLElement>('[data-react-card-board]') : null;
       if (saved && nextBoard) restoreBoardDrafts(nextBoard, saved);
       if (nycFocus) main.querySelector<HTMLElement>(nycFocus)?.focus({ preventScroll: true });
     },
     unmount() {
       if (!root) return;
-      previousArchiveOpen =
-        currentView?.target.route === location.hash &&
-        (main.querySelector<HTMLDetailsElement>('[data-nyc-archive]')?.open ?? false);
-      const board = main.querySelector<HTMLElement>('[data-react-card-board]');
-      previousDisclosures =
-        board && currentView?.board
-          ? { owner: currentView.board.ownerId, drafts: captureBoardDrafts(board).drafts }
-          : undefined;
-      bridge.flushFocusIntention();
-      bridge.flushRoutineNotes();
-      bridge.closeActionDate();
+      flushEdits();
       root.unmount();
       root = undefined;
       delete main.dataset.reactPage;

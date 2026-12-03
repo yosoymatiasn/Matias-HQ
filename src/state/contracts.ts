@@ -377,6 +377,7 @@ export interface HqBridge {
   /** Called by the retained runtime, not by React components. */
   notify(): void;
   beforeRender(): void;
+  releasePage(): void;
   afterRender(): void;
 }
 

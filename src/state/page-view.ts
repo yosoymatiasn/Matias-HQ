@@ -36,5 +36,6 @@ export interface PageView {
 }
 export interface PageRenderer {
   render(view: PageView): void;
+  prepareUpdate?(): void;
   unmount(): void;
 }

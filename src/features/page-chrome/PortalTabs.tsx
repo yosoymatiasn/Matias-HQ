@@ -1,11 +1,13 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { usePageMenu } from '../../components/use-page-menu';
+import { usePageRefreshState } from '../../state/page-refresh';
+import { useLayoutEffect, useRef } from 'react';
 import type { HqBridge } from '../../state/contracts';
 import type { PortalTabsSnapshot } from '../../state/page-chrome';
 export function PortalTabs({ bridge, data }: { bridge: HqBridge; data: PortalTabsSnapshot }) {
-  const [editing, setEditing] = useState(false);
-  const [title, setTitle] = useState(data.activeTitle);
+  const [editing, setEditing] = usePageRefreshState(false);
+  const [title, setTitle] = usePageRefreshState(data.activeTitle);
   const input = useRef<HTMLInputElement>(null);
-  const menu = useRef<HTMLDetailsElement>(null);
+  const { ref: menu, close, disclosure } = usePageMenu(true);
   const cancel = () => {
     setEditing(false);
     menu.current?.querySelector('summary')?.focus({ preventScroll: true });
@@ -16,30 +18,6 @@ export function PortalTabs({ bridge, data }: { bridge: HqBridge; data: PortalTab
       input.current?.select();
     }
   }, [editing]);
-  useLayoutEffect(() => {
-    const click = (event: MouseEvent) => {
-      if (menu.current?.open && !menu.current.contains(event.target as Node))
-        menu.current.open = false;
-    };
-    const key = (event: KeyboardEvent) => {
-      if (
-        event.key === 'Escape' &&
-        !event.defaultPrevented &&
-        !document.querySelector('dialog[open]') &&
-        menu.current?.open
-      ) {
-        event.preventDefault();
-        menu.current.open = false;
-        menu.current.querySelector('summary')?.focus({ preventScroll: true });
-      }
-    };
-    document.addEventListener('click', click);
-    document.addEventListener('keydown', key);
-    return () => {
-      document.removeEventListener('click', click);
-      document.removeEventListener('keydown', key);
-    };
-  }, []);
   return (
     <>
       <div className="portal-tab-controls">
@@ -76,7 +54,7 @@ export function PortalTabs({ bridge, data }: { bridge: HqBridge; data: PortalTab
               <span aria-hidden="true">+</span>
             </button>
             {data.canRename && (
-              <details className="portal-tab-menu" ref={menu}>
+              <details className="portal-tab-menu" ref={menu} {...disclosure}>
                 <summary
                   className="portal-icon-button"
                   aria-label={`Options for ${data.activeTitle}`}
@@ -90,7 +68,7 @@ export function PortalTabs({ bridge, data }: { bridge: HqBridge; data: PortalTab
                     className="text-button"
                     data-edit="rename-tab"
                     onClick={() => {
-                      if (menu.current) menu.current.open = false;
+                      if (menu.current) close();
                       setTitle(data.activeTitle);
                       input.current?.setCustomValidity('');
                       setEditing(true);
@@ -103,7 +81,7 @@ export function PortalTabs({ bridge, data }: { bridge: HqBridge; data: PortalTab
                     className="text-button nyc-delete"
                     data-edit="remove-tab"
                     onClick={() => {
-                      if (menu.current) menu.current.open = false;
+                      if (menu.current) close();
                       void bridge.portalTabAction('remove', data);
                     }}
                   >

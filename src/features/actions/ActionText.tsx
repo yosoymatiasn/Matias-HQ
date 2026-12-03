@@ -50,7 +50,6 @@ function TextField({
     detach.current = bridge.attachActionTextEdit(({ cancel, restoreFocus, rendering }) => {
       if (!cancel && input.current)
         bridge.commitActionText(source, field, input.current.value, value, rendering);
-      if (rendering) return;
       focusAfterEdit.current = Boolean(restoreFocus);
       setEditing(false);
     });

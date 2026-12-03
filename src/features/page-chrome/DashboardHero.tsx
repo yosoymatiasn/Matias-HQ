@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { usePageRefreshState } from '../../state/page-refresh';
+import { useLayoutEffect, useRef } from 'react';
 import type { HqBridge } from '../../state/contracts';
 import type { DashboardHeroView, PageTarget } from '../../state/page-view';
 export function DashboardHero({
@@ -11,7 +12,7 @@ export function DashboardHero({
   target: PageTarget;
 }) {
   const host = useRef<HTMLElement>(null);
-  const [view, setView] = useState(initial);
+  const [view, setView] = usePageRefreshState(initial);
   useLayoutEffect(
     () =>
       bridge.attachDashboardHero(host.current!, (patch) =>
@@ -25,7 +26,7 @@ export function DashboardHero({
             : { ...previous, greeting, weatherNote };
         }),
       ),
-    [bridge],
+    [bridge, setView],
   );
   return (
     <section className="hero dashboard-hero" data-react-dashboard-hero="" ref={host}>

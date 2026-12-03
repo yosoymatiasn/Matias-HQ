@@ -105,11 +105,13 @@ Approved by Matías on 2026-12-03. Continue autonomously through independently v
 | --- | --- | --- |
 | 1. Lifecycle safeguards | Hooks lint; explicit draft/reset matrix; repeat mount/dispose checks | Verified |
 | 2. Page lifecycle boundary | Separate page ownership coordination before changing render behavior | Verified |
-| 3. Persistent React pages | Stable page/card identity; explicit drafts; no ordinary-update DOM reconstruction/transfer | Pending |
+| 3. Persistent React pages | Stable page/card identity; explicit drafts; no ordinary-update DOM reconstruction/transfer | Verified |
 | 4. Feature state/effects | Clear transitions/dependencies; editor save/cancel/validation/focus/undo parity | Pending |
 | 5. Focused controllers | Feature command/renderer modules and narrow consumers; one workspace | Pending |
 | 6. Readable CSS | Format, preserve cascade order, then scope risky selectors with visual parity | Pending |
 | 7. Acceptance review | Full regression, architecture review, current docs/tracker, newly verified candidate | Pending |
+
+Checkpoint 3: main React root persists across ordinary page transactions; explicit page/workspace identities reset the right subtrees. Full-refresh draft resets use a scoped React context; ordinary store notifications do not reset drafts. Native adoption/disposal alone retains DOM transfer helpers. Sandbox explicitly releases React ownership before writing its host. A new test proves card DOM identity survives full renders and changes on workspace restore. Broad run: 447 passed, one Focus disclosure regression found and fixed; all 21 affected Focus/menu/lifecycle checks then pass. Final full-suite rerun remains milestone 7.
 
 Checkpoint 2: page ownership coordination is extracted into `app/page-controller.ts`; 268 logic and 8 affected browser checks pass, plus lint/typecheck.
 

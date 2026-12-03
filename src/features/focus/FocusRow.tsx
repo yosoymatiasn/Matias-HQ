@@ -1,3 +1,4 @@
+import { usePageRefreshState } from '../../state/page-refresh';
 import { useCallback, useSyncExternalStore } from 'react';
 import type { HqBridge } from '../../state/contracts';
 import type { FocusTarget } from '../../state/focus';
@@ -19,6 +20,7 @@ export function FocusRow({
 }) {
   const read = useCallback(() => bridge.getFocusRow(target), [bridge, target]);
   const data = useSyncExternalStore(bridge.subscribe, read);
+  const [shortOpen, setShortOpen] = usePageRefreshState(false);
   if (!data) return null;
   const musicSource = data.source ?? target;
   const contents = (
@@ -68,7 +70,12 @@ export function FocusRow({
         {data.unavailable && <small>Scheduled for another day</small>}
         {data.cue && <small>{data.cue}</small>}
         {data.short && (
-          <details>
+          <details
+            open={shortOpen}
+            onToggle={(event) => {
+              if (event.currentTarget.isConnected) setShortOpen(event.currentTarget.open);
+            }}
+          >
             <summary>{data.status === 'short' ? 'Short version done' : 'Short version'}</summary>
             <small>{data.short}</small>
             {data.status !== 'done' && (

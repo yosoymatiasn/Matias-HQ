@@ -579,6 +579,7 @@ export function render() {
   closeQuickTaskDate();
   const main = document.querySelector('#main');
   if (nativePreviewMarkup && sandboxPreview && sandboxPreview.group !== 'Pages') {
+    window.hqBridge?.releasePage();
     document.title = sandboxPreview.label + ' · Sandbox';
     main.innerHTML =
       sandboxPreview.render?.() ??
@@ -590,6 +591,7 @@ export function render() {
     return;
   }
   if (!sandboxPreview && location.hash === SANDBOX_ROUTE) {
+    window.hqBridge?.releasePage();
     document.title = 'Sandbox · Matias HQ';
     renderSidebar(undefined, false, true);
     main.innerHTML =

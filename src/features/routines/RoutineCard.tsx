@@ -1,5 +1,6 @@
+import { usePageRefreshState } from '../../state/page-refresh';
 import { InlineActionAdd } from '../actions/InlineActionAdd';
-import { useCallback, useState, useSyncExternalStore } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 import type { HqBridge } from '../../state/contracts';
 import type { RoutineCardTarget } from '../../state/routine-card';
 import { ActionRow } from '../actions/ActionRow';
@@ -17,8 +18,8 @@ export function RoutineCard({
 }) {
   const read = useCallback(() => bridge.getRoutineCard(target), [bridge, target]);
   const data = useSyncExternalStore(bridge.subscribe, read);
-  const [draft, setDraft] = useState(initialDraft);
-  const [showNote, setShowNote] = useState(noteOpen);
+  const [draft, setDraft] = usePageRefreshState(initialDraft);
+  const [showNote, setShowNote] = usePageRefreshState(noteOpen);
   if (!data) return null;
   return (
     <>

@@ -1,4 +1,5 @@
-import { useCallback, useState, useSyncExternalStore } from 'react';
+import { usePageRefreshState } from '../../state/page-refresh';
+import { useCallback, useSyncExternalStore } from 'react';
 import type { HqBridge } from '../../state/contracts';
 import type { TaskCardTarget, TaskCardSnapshot } from '../../state/task-card';
 import type { ActionRowTarget } from '../../state/action-row';
@@ -46,8 +47,8 @@ export function TaskCard({
 }) {
   const read = useCallback(() => bridge.getTaskCard(target), [bridge, target]);
   const data = useSyncExternalStore(bridge.subscribe, read);
-  const [draft, setDraft] = useState(initialDraft);
-  const [expanded, setExpanded] = useState(initialExpanded);
+  const [draft, setDraft] = usePageRefreshState(initialDraft);
+  const [expanded, setExpanded] = usePageRefreshState(initialExpanded);
   if (!data) return null;
   return (
     <>

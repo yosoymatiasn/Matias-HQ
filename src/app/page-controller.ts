@@ -5,7 +5,10 @@ import { projectPageView, openPageEditor } from '../runtime/page-view.js';
 /** Coordinates page ownership; feature commands do not create or destroy React roots. */
 export function createPageController(render: () => void, finishEdits: () => void) {
   let renderer: PageRenderer | undefined;
-  const commands: Pick<HqBridge, 'tryPageView' | 'attachPageRenderer' | 'openPageEditor'> = {
+  const commands: Pick<
+    HqBridge,
+    'tryPageView' | 'attachPageRenderer' | 'openPageEditor' | 'releasePage'
+  > = {
     tryPageView(context) {
       if (!renderer) return false;
       const view = projectPageView(context);
@@ -26,11 +29,14 @@ export function createPageController(render: () => void, finishEdits: () => void
       };
     },
     openPageEditor,
+    releasePage() {
+      renderer?.unmount();
+    },
   };
   return {
     commands,
     prepareUpdate() {
-      renderer?.unmount();
+      renderer?.prepareUpdate?.();
     },
   };
 }
