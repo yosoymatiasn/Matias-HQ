@@ -1,6 +1,6 @@
 # Matias HQ migration
 
-Status: functional migration and approved architecture cleanup verified; Site version 50 saved without deployment; publication approval and live release checks pending. On 2026-12-02 Matías delegated technical decisions and requested migration for human readability and maintainability. Deployment still requires explicit approval.
+Status: migration and approved consolidation verified locally. Source upload/Sites save is blocked by automatic approval review pending explicit authorization; the local candidate archive is ready. Site v50 remains the latest saved version and owner-private v48 remains live. Publication still requires separate approval and live release checks. On 2026-12-02 Matías delegated technical decisions and requested migration for human readability and maintainability. Deployment still requires explicit approval.
 
 Tracker: https://trello.com/c/xJuYg7vW
 
@@ -25,7 +25,7 @@ External services: Spotify PKCE/Web API/Playback SDK; Open-Meteo forecast/geocod
 - `src/integrations`: Spotify/weather lifecycles and outbound URL helpers.
 - `src/compat`: typed adapters between React and retained controllers, root mounting and teardown; development comparison support.
 - `src/runtime`: retained tested JavaScript algorithms/services/controllers as explicit ES modules. Comparison UI is gated out of normal production.
-- `src/styles` or public styles: existing CSS and tokens, unchanged in behavior.
+- `src/styles`: ordered CSS entry, tokens and shared styles; selected feature CSS is colocated without changing cascade behavior.
 - `tests`: existing smoke assertions, extracted domain tests, browser tests and synthetic fixtures.
 - `dist`: generated static deployment output once all sources are relocated safely.
 
@@ -140,7 +140,7 @@ Final acceptance passes: 268 logic checks, 448 built-browser checks, 43 Vite-dev
 
 ## Post-migration consolidation audit — 2026-12-03
 
-**Status: implementation approved by Matías on December 3; in progress.** Parent: https://trello.com/c/Pueqnlsp . Baseline is saved v50/application source `36d2a13a94d32b57e79cab7f0261165310cbd4b7`; checkout `3205c95` differs only in migration documentation. No application, stylesheet, dependency or build configuration was changed for this audit. No publication occurred.
+**Status: implementation and local verification complete; source synchronization/Sites save blocked pending explicit upload authorization.** Parent: https://trello.com/c/Pueqnlsp . Baseline is saved v50/application source `36d2a13a94d32b57e79cab7f0261165310cbd4b7`; checkout `3205c95` differs only in migration documentation. No application, stylesheet, dependency or build configuration was changed for this audit. No publication occurred.
 
 ### Scope and evidence
 
@@ -179,6 +179,18 @@ These approved milestones do not mandate installing every suggested tool or elim
 - **2 — dependency extraction complete:** `1bed797` moves uid into `domain/id.ts`; `d8745e2` extracts pure media validation/reference inspection into `persistence/media-validation.ts`. Direct callers use their owners; runtime re-exports preserve generated test bindings. Typecheck and 271 logic tests pass, including browser-free media validation across all owner/reference families and legacy malformed/unknown-field cases. Other documented runtime cycles remain intentionally bounded work.
 - **3 — ordered CSS delivery complete:** CSS moved into `src/styles` with an explicit entry and contiguous responsibility sections. A recursive parsed comparison preserves every rule/selector/declaration/condition in order (SHA-256 `e0002120af8e56bd42f16abfb302576d6d374ad098a7e134d978519c72984564`). Vite and isolated previews emit generated CSS; development invalidation covers source styles. All 21 independent style cases and 11 production tests pass; all 36 opaque-frame samples additionally assert loaded styles in production and Vite development (3 Sandbox tests), preserving storage isolation.
 
+- **4 — tokens/shared UI complete:** `cef5118` moves Disclosure unchanged into shared editor components. All 44 affected editor cases passed across focused development runs after correcting a font-readiness race in NYC geometry tests (`84271c7`): immediate text widths differed, settled widths were identical; the existing 1px tolerance stayed unchanged. `26421c9` gives palette/layout/tint/focus tokens explicit owners at their original cascade positions; all 21 v50 style cases pass. Existing semantic values and `--green` compatibility remain; no speculative spacing/radius/motion aliases were added.
+- **5 — feature ownership complete:** Dev (`5ddab15`), History (`baf268c`) and card settings (`6c1ab7c`) each moved in independently verified commits. Shared confirmation/removal rules were separated at their original positions. Per-batch style cases and exact ordered CSS comparison pass. Existing prefixed selectors already cover controller/comparison contracts, so CSS Modules/class renaming would add churn without demonstrated value. There is no new selector specificity or declaration change. One initial exact-JSON run reported a 0.03px tab-width difference; unchanged output passed the rerun, and no snapshot/tolerance was changed.
+- **6 — enforcement/local verification complete; Sites save blocked:** Stylelint 18.2.0 is development-only and Node-24-compatible; small correctness rules pass, with one documented selector exception for a theme-scoped card swatch. Existing ESLint enforces UI/shared/pure imports. The dependency report is 345 modules/1,112 static value edges, one 71-module group and 550 known cyclic edges; an explicit baseline rejects new cyclic edges, not all runtime work. Negative probes prove new-cycle and misplaced-directive rejection; two tooling tests exercise valid/forbidden imports and malformed CSS. No dead code was removed without evidence. Existing Node/Playwright runners and Sandbox remain; no additional graph/test/catalog framework.
+
+### Final consolidation acceptance
+
+All gates pass: **273 logic**, **448 built-browser**, **43 Vite development/Strict Mode**, **11 clean-production** and **21 frozen-v50 style cases**, plus lint, typecheck, formatting and build. Dev geometry was additionally rerun against the built app (4 cases) after adding the same font-readiness wait used for NYC; no tolerance or oracle was changed. One initial smoke subprocess exited without assertion output; the isolated 83 smoke tests and full 273-test rerun passed unchanged. The final frozen-style run passed without the earlier 0.03px sample noise.
+
+The exact ordered CSS structure still matches the original hash above; normal and opaque-preview generated CSS are byte-identical. All 36 Sandbox samples load styles and preserve isolation in development and plain static production. Same-origin rollback preserves candidate edits through original v48, then original-build edits back into React, including unknown fields. Static path-prefix assets, hash routes, OAuth-query startup, absence of test globals, and settled 1440/390px screenshots pass; screenshots were inspected. No live browser storage was accessed. Real Spotify playback/sign-in, physical-phone gestures and hosted candidate access remain live-release checks.
+
+Local review artifact: `../react-consolidation-candidate.tgz`, **499,244 bytes / 10 files**, gzip SHA-256 `2b4fafa824700c5c517bc7770ddff71f461970b05b774497f22caae0b72286a9`. All static assets match the tested `dist` byte-for-byte; the hosting manifest matches the existing project, and there are no source/test files, sourcemaps or macOS metadata in the archive. This is **not a newly saved Sites version**. The source helper launch was rejected before execution: automatic approval review requires explicit authorization to export repository source to the existing Sites project. No workaround, source synchronization, save or deployment was attempted after rejection. Once authorized, use the Sites source helper for synchronization/final packaging, reverify the assets, and save without deployment.
+
 ### Verification and tooling decisions
 
 Use the current test runners: Node tests, Playwright, strict TypeScript, ESLint Hooks and Prettier. No Vitest migration is justified. Prefer the existing 36-sample Sandbox over Storybook; extend it only for missing interaction states. Borrow feature ownership/composition principles from Feature-Sliced/Atomic Design without adopting their naming hierarchy wholesale. No styling framework, UI kit, runtime state library or jscpd score target.
@@ -191,9 +203,10 @@ References: [Vite CSS](https://vite.dev/guide/features.html#css), [cascade order
 
 ## Release sequence
 
-1. Local regression, documentation consolidation and rollback rehearsal are complete. Keep the original static artifact and hosted v48 available for rollback. The migration Trello card records the exact candidate source/version produced by packaging.
-2. Candidate v50 is packaged, archive-verified and saved. Obtain explicit publication approval, preserving the existing owner-only audience and URL. Deploy the exact saved version above; do not rebuild or create another version solely to publish it. V49 remains the pre-cleanup reference.
-3. After approved publication, verify hosted assets/hash navigation/access and the user's existing data. Verify real Spotify sign-in/playback and physical-phone gestures; synthetic tests do not prove those. Mark the migration released only after these checks are resolved.
+1. Local consolidation, documentation and rollback verification are complete. Keep v48 and the saved v50 reference available. The local archive above is ready for review; source synchronization has not occurred because automatic approval review requires explicit upload authorization.
+2. After authorization, synchronize the verified source to the existing private Matias HQ Sites project and save the matching artifact as an **unpublished** version. Record the returned exact source/version/archive metadata here and in the existing Trello cards. Do not publish or silently substitute v50 for this consolidation candidate.
+3. Obtain separate publication approval, preserving the owner-only audience and existing URL. Deploy the exact saved candidate; do not rebuild unchanged inputs solely for publication.
+4. Verify hosted assets/hash navigation/access and existing user data, real Spotify sign-in/playback and physical-phone gestures. Mark the migration released only when these checks are resolved. Code rollback replaces the artifact at the same origin; never automatically restore an older data backup.
 
 ## Recovery and retained findings
 

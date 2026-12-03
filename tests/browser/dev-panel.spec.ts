@@ -162,9 +162,11 @@ for (const width of [1440, 1001, 1000, 390])
             await p.locator('[data-dev-history-label]').click();
           }
           if (mode === 'connections') await p.locator('.dev-connections summary').click();
-          await p.evaluate(
-            () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
-          );
+          await p.evaluate(async () => {
+            // Vite can settle font fallback after the initial dialog paint.
+            await document.fonts.ready;
+            await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+          });
           states.push(
             await p
               .locator(
