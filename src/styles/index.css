@@ -10,7 +10,7 @@
 @import './dashboard-cards.css';
 @import './card-settings-actions.css';
 @import './actions-upcoming-people.css';
-@import './history.css';
+@import '../features/history/history.css';
 @import './action-links.css';
 @import './nyc.css';
 @import './reading.css';
