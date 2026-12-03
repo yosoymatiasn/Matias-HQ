@@ -1,5 +1,7 @@
 # Personal HQ — living project notes
 
+This document preserves product principles, shared layout rules and design history. Older implementation, Profile and scheduling descriptions are historical. Use [README.md](README.md) for current setup/product behavior, [AGENTS.md](AGENTS.md) for engineering boundaries and [MIGRATION.md](MIGRATION.md) for verified migration/release status.
+
 ## Principles
 - Give one chosen action the clearest place on Today. Keep other work accessible in its area or queue.
 - Make the first step concrete. An optional cue can tie it to something that already happens during the day, and a short version gives you a way to keep practicing on busy days.

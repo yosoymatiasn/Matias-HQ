@@ -56,7 +56,16 @@ Open **Dev → Sandbox** to compare cards, modules, dialogs, and pages side by s
 
 Use `npm test` for the original smoke assertions, shared-state bridge checks and extracted TypeScript domain, persistence and presentation rules. The harness builds the real ES-module runtime into an isolated VM artifact with test-only binding access; it uses synthetic workspaces and storage. It covers startup, onboarding, legacy migration, task creation and completion through Focus, search, pins, backup restore and failure handling. `npm run typecheck` checks TypeScript and the typed runtime adapters. `npm run lint` checks Hooks/effect dependencies, import direction, new cyclic edges, checking-directive placement and CSS correctness; development roots use Strict Mode to exercise cleanup. `npm run test:browser` builds its instrumented browser artifact in `.build/browser`; those hooks never enter the normal `dist` build. `npm run test:production` verifies the clean production artifact on desktop/mobile without application globals.
 
-Use `npm run build && npm run test:browser` for the real React app in installed Chrome with disposable browser contexts. These tests never access your regular browser profile. They exercise editing, reload, cross-tab updates, backups, quota failure, React settings/grouped undo, Sidebar focus, Sandbox isolation, and desktop/mobile geometry. For targeted dev/static checks, set `HQ_TEST_SERVER=dev` or `HQ_TEST_SERVER=static` when running the browser suite. `npm run format:check` verifies readable source formatting. `npm run test:styles` compares the production build with frozen v50 computed-style/geometry references; do not regenerate these from a refactored candidate.
+Use `npm run test:browser` for the real React app in installed Chrome with disposable browser contexts. These tests never access your regular browser profile. They exercise editing, reload, cross-tab updates, backups, quota failure, React settings/grouped undo, Sidebar focus, Sandbox isolation, and desktop/mobile geometry.
+
+For focused runs, replace the example spec with the affected feature:
+
+- Built app: `npm run test:browser -- tests/browser/dev-panel.spec.ts`.
+- Vite development: first `npm run test:runtime:build`, then `HQ_TEST_SERVER=dev npx playwright test tests/browser/dev-panel.spec.ts`.
+- Plain static hosting: `HQ_TEST_SERVER=static npm run test:browser -- tests/browser/dev-panel.spec.ts`.
+
+These commands manage their own test server on port 4173 and refuse to reuse an existing server; do not stop a user's server to make room. Run suites sequentially because they share generated fixtures and output directories. `npm run format:check` verifies readable source formatting. `npm run test:styles` compares the production build with frozen v50 computed-style/geometry references; do not regenerate these from a refactored candidate.
+
 
 For layout changes, use the Sandbox Pinboard page to compare wide, compact, and 390 × 844 layouts, with the sidebar pinned and unpinned. Change Grocery list between half and full and check Photo framing and Reminders placement. Check the same layout on Dashboard and an Area. With the Spotify dock closed and open, scroll to the last action on the Dashboard and an Area and check that it can be tapped above the dock.
 

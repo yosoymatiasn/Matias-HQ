@@ -18,22 +18,27 @@ The original app is static, hash-routed HTML/CSS/JavaScript with no npm dependen
 
 External services: Spotify PKCE/Web API/Playback SDK; Open-Meteo forecast/geocoding; NWS forecast links; outbound Obsidian, Google Calendar and Trello links; optional Google Fonts. No backend, IndexedDB, service worker or background scheduler.
 
-## Target boundaries
+## Implemented boundaries
+
+The original migration plan was refined during implementation. These are the current owners; the source map in AGENTS.md supplies entry points.
+
 - `src/app`: application startup, hash routes and shell.
 - `src/components` and `src/features`: React UI, local form drafts and shared action/card components.
-- `src/domain`: actions, recurrence, source ownership, layout planning and media calculations, with explicit data/date inputs.
+- `src/domain`: extracted pure calendar, recurrence, ID and feature presentation helpers, with explicit inputs. Other tested domain algorithms remain in their runtime owners.
 - `src/state`: typed commands, selectors and subscriptions; one authoritative workspace.
 - `src/persistence`: runtime validators, legacy migrations, v1 codec and backup handling.
-- `src/integrations`: Spotify/weather lifecycles and outbound URL helpers.
 - `src/compat`: typed adapters between React and retained controllers, root mounting and teardown; development comparison support.
-- `src/runtime`: retained tested JavaScript algorithms/services/controllers as explicit ES modules. Comparison UI is gated out of normal production.
+- `src/runtime`: retained tested JavaScript algorithms/services/controllers as explicit ES modules, including Spotify/weather lifecycles and outbound URL helpers. A separate integrations directory is not required. Comparison UI is gated out of normal production.
 - `src/styles`: ordered CSS entry, tokens and shared styles; selected feature CSS is colocated without changing cascade behavior.
 - `tests`: existing smoke assertions, extracted domain tests, browser tests and synthetic fixtures.
-- `dist`: generated static deployment output once all sources are relocated safely.
+- `dist`: generated static deployment output; editable application sources live outside it.
 
 Create directories as responsibilities migrate, not as empty architecture scaffolding. Retain algorithms, validators, identifiers, CSS and behavioral tests. Adapt globals to explicit interfaces. Replace HTML-string renderers and event branches only when their corresponding React slice passes verification. Remove compatibility scaffolding last.
 
 ## State and coexistence
+
+The coexistence sequence below records the incremental strategy; current ownership is described under Current implementation and in AGENTS.md. It is not a request to restore the transitional shell or classic globals.
+
 React reads an external store with `useSyncExternalStore`, initially wrapping the existing workspace. Snapshots are immutable and cached until values change; they are projections, not a second editable workspace. Commands own mutations and preserve existing save/error semantics. Publish logical changes independently of persistence debounce. Include undo, restore, failed saves and cross-tab replacement. Do not clone media for playback ticks. Keep ephemeral component state local and integration state in services.
 
 One DOM owner per region. Initially the legacy shell/router/card wrappers/layout engine stay in charge, and React mounts into designated card bodies. Unmount before a legacy parent replacement, remount after, and clean up subscriptions/listeners/observers. Scope event handling so one interaction causes one command. Preserve classic script order until each dependency is explicitly imported. Keep per-slice legacy comparison during verification; production rollback uses the previous verified artifact.
@@ -48,11 +53,14 @@ Keep separate Spotify connection, OAuth request and music session/background/doc
 Do not change the user's origin. Scheme/host/port changes separate browser storage; path changes affect Spotify redirect URIs. Tests use disposable browser contexts and synthetic fixtures. No live data reset or automatic backup restore.
 
 ## Build and deployment
-Use an installed supported Node release (24.18.0 is available), pinned in `.nvmrc` and package engines, and a dependency lockfile. Run TypeScript checking separately from the Vite build. Runtime dependencies: React and React DOM. Development dependencies are limited to build/type/format tools and browser regression testing.
+Use an installed supported Node release (24.18.0 is available), pinned in `.nvmrc` and package engines, and a dependency lockfile. Run TypeScript checking separately from the Vite build. Runtime dependencies: React and React DOM. Development dependencies cover build/type/format tools, lint/architecture safeguards and browser regression testing.
 
 Never let Vite empty the original source directory: relocate sources first and preserve the baseline in Git/recovery artifacts. `npm run dev` and preview use port 4173 with strictPort; retain the established hostname and Spotify redirect. Python can still serve the built dist. Hash routes need no server rewrite. Keep `.openai/hosting.json` pointing at dist and preserve the existing Site/project/audience. Hosted editing must receive a built artifact; do not assume it runs npm. Check assets, hash refresh, Sandbox and OAuth query callbacks in candidate preview before an approved release. Never hand-edit generated dist.
 
 ## Milestones and acceptance
+
+Original migration sequence, retained for rationale. Implementation and publication are complete; the outstanding live checks are listed under Release status and remaining acceptance.
+
 1. **Baseline + build foundation:** recoverable original artifact, source/output separation, supported Node, Vite, TypeScript, lockfile. Existing 83 smoke assertions pass; dev and static production builds load without changed data or URLs.
 2. **Shared interface + React pilot:** typed bridge and real Notes card, first in isolated Sandbox then normal cards. Verify typing/debounce, reload, pin/source agreement, navigation, cross-tab updates, failed storage, root teardown and no duplicate handlers.
 3. **Shared UI + shell:** Links/Reading, card chrome/settings, then persistent sidebar/navigation. Preserve focus, routes, appearance and grouped undo. Verify each slice independently.
@@ -70,7 +78,7 @@ Main risks: mixed DOM ownership; missed mutable-state notifications; migration/v
 
 ## Current implementation
 
-Milestones 1–6 are implemented and verified locally. Milestone 7 remains: publication approval and live release checks. The existing owner-private Site remains version 48.
+Milestones 1–6 are implemented and verified locally. Milestone 7 publication was explicitly approved and completed: the owner-private Site is v51. Authenticated hosted acceptance, real Spotify sign-in/playback and physical-phone gestures remain outstanding; see Release status and remaining acceptance.
 
 - **Build/startup:** Vite generates `dist`, with React/React DOM as the only runtime dependencies. Runtime modules use explicit imports. Startup initializes services, attaches React, renders the first page directly and then opens Sandbox dialogs. Tests assert zero native `#main` writes on normal startup. TypeScript checks the new feature/state/domain/persistence code and the explicit runtime bridge; retained JavaScript is not falsely described as wholly TypeScript.
 - **UI:** All current card bodies, headers/settings, action/Focus/Upcoming views, History, Gallery/media/crop dialogs, People, NYC, Search, Weather/Music controls, Task Notes, Appearance, Areas and Dev use typed React components. `AppPage`, `CardBoard` and `NycPage` compose full pages/frames. `HistoryView` now composes the complete History dialog directly with one root, preserving dated log drafts and field identity on marker/check-in updates. Separate editor roots preserve drafts across board saves; sidebar remains mounted for keyboard focus.
@@ -142,7 +150,7 @@ Final acceptance passes: 268 logic checks, 448 built-browser checks, 43 Vite-dev
 
 ## Post-migration consolidation audit — 2026-12-03
 
-**Status: all six milestones complete; verified Site v51 deployed on December 3 after explicit approval.** Parent: https://trello.com/c/Pueqnlsp . Baseline is saved v50/application source `36d2a13a94d32b57e79cab7f0261165310cbd4b7`; checkout `3205c95` differs only in migration documentation. No application, stylesheet, dependency or build configuration was changed for this audit. No publication occurred.
+**Status: all six milestones complete; verified Site v51 deployed on December 3 after explicit approval.** Parent: https://trello.com/c/Pueqnlsp . Baseline is saved v50/application source `36d2a13a94d32b57e79cab7f0261165310cbd4b7`; checkout `3205c95` differs only in migration documentation. The initial audit was read-only and did not publish anything; the subsequent implementation and v51 publication are recorded below.
 
 ### Scope and evidence
 
@@ -151,6 +159,8 @@ Read current AGENTS/README/migration reference, build/check configuration and ow
 Reuse the just-completed v50 baseline: 268 logic, 448 built-browser, 43 Strict Mode development and 11 production checks, plus build/lint/typecheck/format, 80 CSS ownership states and same-origin rollback. These suites were **not rerun for this read-only audit**. A new temporary compiler probe confirmed the directive-placement finding below; its files were removed. Passing typecheck is now qualified by that coverage gap.
 
 ### Findings, ranked by maintenance value
+
+Historical v50 baseline findings, including then-current paths, line numbers and graph counts. The implementation checkpoints below record their resolution; this table is not an outstanding-work list.
 
 | ID / priority | Evidence and implication | Recommended response |
 | --- | --- | --- |
@@ -201,7 +211,7 @@ The initial automatic-approval rejection was resolved by Matías's explicit auth
 
 Use the current test runners: Node tests, Playwright, strict TypeScript, ESLint Hooks and Prettier. No Vitest migration is justified. Prefer the existing 36-sample Sandbox over Storybook; extend it only for missing interaction states. Borrow feature ownership/composition principles from Feature-Sliced/Atomic Design without adopting their naming hierarchy wholesale. No styling framework, UI kit, runtime state library or jscpd score target.
 
-Stylelint is the strongest additional tool: begin with unknown/invalid properties, malformed selectors and accidental duplicate declarations; evaluate naming/specificity rules after ownership is stable. Do not begin with a blanket !important ban, descending-specificity cleanup or mandatory tokenization. Knip is optional diagnostic work, not an auto-delete command: configure the custom test bindings, comparison and isolated-preview entries first. Dependency-cruiser is justified for cycle/boundary reporting if compatibility with this compiler/build is verified; existing ESLint restrictions may suffice for simple layer rules.
+Stylelint is installed with a small correctness rule set and scoped feature-selector restrictions. Existing ESLint import restrictions and `scripts/check-architecture.mjs` enforce agreed boundaries and reject new cyclic edges against an explicit baseline; dependency-cruiser was not needed. Do not add a blanket !important ban, descending-specificity cleanup or mandatory tokenization. Knip remains an optional diagnostic only if a concrete unused-code question warrants it; configure custom test bindings, comparison and isolated-preview entries before trusting its findings. No additional graph/catalog/test framework is required.
 
 For style changes, use synthetic workspaces; fixed date/network fixtures; decoded fonts/images and settled layout. Check shared token/interaction samples in all six palettes × light/dark; board/modal layouts at 1440/1001/1000/390px with relevant sidebar states; keyboard focus, hover/touch, disabled/error, card tint/compact, reduced motion and forced colors. Use representative combinations rather than a huge cross-product. Keep a v50 visual/computed-style oracle independent of candidate CSS. Judge screenshot noise explicitly, not by increasing tolerances to hide layout changes. Existing-data, live Spotify, hosted access and physical-phone checks remain separate release gates.
 

@@ -4,6 +4,12 @@ Use this existing checkout. [README.md](README.md) explains setup and product be
 
 Matías delegates implementation-level decisions. Continue through verified checkpoints without repeated prompts; stop only for a genuine blocker or required deployment approval. **Deploy only with explicit approval.** Preserve behavior, data, CSS and URLs; avoid unrelated features or dependencies.
 
+## Working efficiently
+
+Read the current status at the top and release acceptance at the end of MIGRATION.md; consult historical checkpoints only when their evidence matters. Start a change at the feature owner below, its state/service contract and affected tests. Follow dependencies as needed instead of rereading the whole project or reopening completed audits.
+
+Keep changes cohesive and verify the affected behavior during iteration. Use the proportional checks below; broaden for shared state, persistence, startup, layout or release work. Do not repeat unchanged passing suites without a new change or unresolved concern. Update the existing canonical document when behavior, commands, boundaries or release status change; do not create parallel plans or copy test totals into every document. Historical counts are checkpoint evidence, not permanent targets.
+
 ## Architecture
 
 HQ is a static, hash-routed React + TypeScript + Vite application. React and React DOM are the only runtime dependencies. There is no backend, router library, state library, service worker, IndexedDB or background scheduler.
@@ -18,11 +24,11 @@ HQ is a static, hash-routed React + TypeScript + Vite application. React and Rea
 
 ## Source map
 
-Start with the feature's React component and typed state contract; follow its command into the owning runtime module when investigating behavior.
+Start with the feature's React component and typed state contract; follow its command into the owning runtime module when investigating behavior. Paths in this table are relative to `src/`; a bare filename continues the preceding directory.
 
 | Concern | Entry points |
 | --- | --- |
-| Page composition | `src/app/AppPage.tsx`, `src/state/page-view.ts`, `runtime/page-view.js`, `compat/mount-page.tsx` |
+| Page composition | `app/AppPage.tsx`, `state/page-view.ts`, `runtime/page-view.js`, `compat/mount-page.tsx` |
 | Boards/cards | `features/boards/CardBoard.tsx`, `CardFrame.tsx`, `runtime/card-board.js`, `portal-cards.js`, `card-controls.js` |
 | Card settings/creation | `features/card-settings/`, `runtime/card-settings.js`, `card-creation.js`; Routine/Gallery/Upcoming controls have separate components |
 | Notes/Links/Reading | Respective `features/` directories; `runtime/link-editor.js`, `link-visuals.js`, `spanish-reading.js`, `reading-dialog.js` |
@@ -31,11 +37,13 @@ Start with the feature's React component and typed state contract; follow its co
 | Sidebar/page chrome | `features/sidebar/`, `features/page-chrome/`; `runtime/sidebar-controls.js`, `area-organizer.js`, `portal-tabs.js`, `account.js` |
 | People/NYC | `features/people/`, `features/nyc/`; `runtime/people.js`, `nyc.js`, `nyc-schedules.js` and their view/editor adapters |
 | Galleries/media/avatar | `features/gallery/`, `features/profile/`; `runtime/profile.js`, `media.js`, `gallery-dialog.js`, `media-library.js`, `avatar-editor.js` |
+| Shared editor disclosure | `components/editor/Disclosure.tsx` |
+| Pure IDs and media acceptance | `domain/id.ts`, `persistence/media-validation.ts` |
 | Grid and drag | `runtime/card-layout.js`, `reorder.js`; [layout rules](PROJECT.md#shared-card-layout) |
 | Integrations | `runtime/music.js`, `spotify-auth.js`, `weather.js`; React Music/Weather UI stays separate from service ownership |
 | Search/Dev/Sandbox | `features/search/`, `features/dev/`; `runtime/search.js`, `dev-notes.js`, `sandbox.js` |
 
-Import guards prevent UI→runtime/compat, shared components→features, and extracted pure helpers→UI/state/controller value dependencies. The source graph retains one 71-module cyclic group; `scripts/architecture-cycles.json` lists its 550 known edges. Lint rejects new cyclic edges. Review and shrink the baseline when extracting logic; never silently grow it. Leading `@ts-check` placement is enforced.
+Import guards prevent UI→runtime/compat, shared components→features, and extracted pure helpers→UI/state/controller value dependencies. `scripts/architecture-cycles.json` records the existing cyclic edges; `npm run architecture:report` reports the current static graph, including comparison code. Lint rejects new cyclic edges. Review and shrink the baseline when extracting logic; never silently grow it. Leading `@ts-check` placement is enforced.
 
 ## State and lifecycle rules
 
@@ -79,7 +87,13 @@ Storage belongs to browser profile and origin. Keep hostname, scheme and port st
 
 Use Node 24.18.0 (`nvm use`), `npm ci`, `npm run dev`. Dev/preview use strict port 4173. Do not stop an existing user server. `npm run build` creates `dist`; `npm run preview` or Python can serve it. Hosting keeps `.openai/hosting.json` and its existing Site/project/audience.
 
-Required checks: `npm run lint` (Hooks, imports, cycle growth, directive placement and CSS correctness), `npm test`, `npm run typecheck`, `npm run format:check`, `npm run build`, affected browser tests, `npm run test:styles` for style changes and clean-production checks. `npm run test:browser` builds `.build/browser` with test hooks; `npm run test:production` serves normal dist without them. The VM suite covers shared behavior but does not execute React. All development roots use Strict Mode through `app/react-root.tsx`; retain explicit native listener/subscription lifecycle checks. Feature `services.ts` files constrain component access to the commands they consume. Do not deploy `.build`. Never rebuild the VM artifact while browser workers are loading fixtures. Run Playwright sequentially or use distinct ports and output directories.
+Choose checks by impact:
+
+- **Documentation only:** verify commands and referenced paths against their owners, check local links/anchors and run `git diff --check`. Application suites are unnecessary unless executable content changes.
+- **Focused application changes:** run lint, typecheck, formatting and relevant logic/browser tests. Check affected UI in the browser; include frozen style checks for style changes. README has focused browser commands. Expand coverage when shared behavior is affected.
+- **Shared infrastructure or release candidate:** run the full logic and built-browser suites, lint, formatting, clean-production tests and relevant Vite/Strict Mode checks; include frozen style tests for CSS/delivery changes. `npm run test:production` already runs typecheck and the normal build. Reuse an unchanged verified artifact rather than rebuilding after acceptance.
+
+`npm run lint` covers Hooks, imports, cycle growth, directive placement and CSS correctness. `npm run test:browser` builds `.build/browser` with test hooks; `npm run test:production` serves normal dist without them. The VM suite covers shared behavior but does not execute React. All development roots use Strict Mode through `app/react-root.tsx`; retain explicit native listener/subscription lifecycle checks. Feature `services.ts` files constrain component access to the commands they consume. Do not deploy `.build`. Never rebuild the VM artifact while browser workers are loading fixtures. Run Playwright sequentially or use distinct ports and output directories.
 
 For changed layout, compare desktop, 1001/1000px and 390px with sidebar pinned/unpinned; use the Sandbox Pinboard fixture. For actions, check source/Focus/Upcoming/History together. For persistence, check legacy export, reload, cross-tab, failed save and failed restore. Real Spotify sign-in/playback, physical-phone gestures and hosted access require separate release verification; mocks do not prove them.
 
