@@ -593,8 +593,7 @@ function portalCardMarkup(portal, portalId, card, pin, time, placement, context 
       ${items.length ? taskCardRows(items, type, area, listId, taskDrop) : ''}
       ${addForm(type, prompt, area, listId)}`;
   } else if (card.type === 'routine') {
-    body = `${head()}${routineNoteMarkup(portalId, card)}${routineRows(portalId, card.id, items)}
-      ${addForm('routine', 'Add a routine step…', portalId, card.id)}`;
+    body = head() + routineBodyMarkup(portalId, card);
   } else if (card.type === 'links') {
     body = `${head()}<div data-react-card="links" data-react-links data-owner="${esc(portalId)}" data-card="${cardId}" style="display: contents">
       ${quickLaunchRows(portalId, items, card.id, card.linkLayout)}

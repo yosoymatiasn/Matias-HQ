@@ -90,6 +90,13 @@
     routineScheduleRenderer?.unmount();
   }
   window.hqBridge = {
+    getRoutineCardTarget: routineCardTarget,
+    getRoutineCard: readRoutineCard,
+    updateRoutineNote,
+    addRoutineStep,
+    flushRoutineNotes: () => saveInlineEdits(),
+    finishRoutineNoteEdit: (field, collapse) => finishRoutineNoteEdit(field, collapse),
+    restoreRoutineCard,
     tryRoutineSchedule(source, opener) {
       if (!routineScheduleRenderer) return false;
       routineScheduleSession =
@@ -460,6 +467,7 @@
       completionSnapshots.clear();
       actionButtonsSnapshots.clear();
       focusPanelSnapshots.clear();
+      routineCardSnapshots.clear();
       focusRowSnapshots.clear();
       actionRowSnapshots.clear();
       actionMusicSnapshots.clear();
@@ -488,6 +496,7 @@
         completionSnapshots.clear();
         actionButtonsSnapshots.clear();
         focusPanelSnapshots.clear();
+        routineCardSnapshots.clear();
         focusRowSnapshots.clear();
         actionRowSnapshots.clear();
         actionMusicSnapshots.clear();

@@ -47,6 +47,19 @@ export interface LegacyRenderer {
 
 /** One workspace, immutable projections, explicit feature commands. */
 export interface HqBridge {
+  getRoutineCardTarget(host: HTMLElement): import('./routine-card').RoutineCardTarget;
+  getRoutineCard(
+    target: import('./routine-card').RoutineCardTarget,
+  ): import('./routine-card').RoutineCardSnapshot | null;
+  updateRoutineNote(target: import('./routine-card').RoutineCardTarget, value: string): void;
+  addRoutineStep(target: import('./routine-card').RoutineCardTarget, text: string): boolean;
+  flushRoutineNotes(): void;
+  finishRoutineNoteEdit(field: HTMLTextAreaElement, collapse: () => void): void;
+  restoreRoutineCard(
+    host: HTMLElement,
+    target: import('./routine-card').RoutineCardTarget,
+    keepEmptyNote: boolean,
+  ): void;
   getFocusPanelTarget(): import('./focus-panel').FocusPanelTarget;
   getFocusPanel(
     target: import('./focus-panel').FocusPanelTarget,

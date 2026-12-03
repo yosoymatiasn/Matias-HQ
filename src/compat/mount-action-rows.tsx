@@ -35,7 +35,11 @@ export function actionRowsRenderer(bridge: HqBridge): LegacyRenderer {
       document
         .querySelectorAll<HTMLElement>('[data-action-row-view], [data-focus-row]')
         .forEach((host) => {
-          if (roots.has(host) || host.closest('[data-react-focus-panel]')) return;
+          if (
+            roots.has(host) ||
+            host.closest('[data-react-focus-panel], [data-react-routine-body]')
+          )
+            return;
           const target = host.dataset.focusRow
             ? bridge.getFocusTarget(host.dataset.focusRow)
             : bridge.getActionRowTarget(host);

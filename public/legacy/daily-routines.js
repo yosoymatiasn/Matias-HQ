@@ -344,8 +344,8 @@ function migrateRoutineArea(data) {
   return true;
 }
 
-function routineNoteMarkup(portalId, card) {
-  return card.note?.trim()
+function routineNoteMarkup(portalId, card, keepEmpty = false) {
+  return card.note?.trim() || keepEmpty
     ? `<textarea class="portal-note routine-note inline-text-edit" rows="1"
     data-inline-note="${esc(portalId)}" data-card="${esc(card.id)}" aria-label="Routine note" placeholder="Add a routine note…">
 ${esc(card.note)}</textarea>`

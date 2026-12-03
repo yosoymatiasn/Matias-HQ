@@ -399,12 +399,19 @@ function finishRoutineNotePointerInteraction(event) {
   if (event.isPrimary === false) return;
   pointerDown = false;
   if (!emptyRoutineNote) return;
-  const field = emptyRoutineNote;
+  const { field, collapse } = emptyRoutineNote;
   emptyRoutineNote = undefined;
   // Let the click land before collapsing the field moves the controls below it.
   setTimeout(() => {
-    if (document.activeElement !== field && !field.value.trim()) field.remove();
+    if (field.isConnected && document.activeElement !== field && !field.value.trim()) collapse();
   }, 0);
+}
+
+function finishRoutineNoteEdit(field, collapse = () => field.remove()) {
+  if (field.value.trim()) return;
+  saveInlineEdits();
+  if (pointerDown) emptyRoutineNote = { field, collapse };
+  else collapse();
 }
 
 document.addEventListener('pointerup', finishRoutineNotePointerInteraction, { capture: true });
@@ -420,11 +427,11 @@ document.addEventListener(
 
 document.addEventListener('input', (event) => {
   const field = event.target;
+  if (field.closest?.('[data-react-owned]')) return;
   if (field.matches?.('.add[data-add] > input[name="text"]')) {
     field.form.querySelector('button[type="submit"]').hidden = !field.value.trim();
     return;
   }
-  if (field.closest?.('[data-react-owned]')) return;
   const { inlineNote, card: cardId } = event.target.dataset;
   if (!inlineNote) return;
   const { value } = event.target;
@@ -439,11 +446,8 @@ document.addEventListener('input', (event) => {
 });
 document.addEventListener('focusout', (event) => {
   const field = event.target;
-  if (field.matches?.('.routine-note[data-inline-note]') && !field.value.trim()) {
-    saveInlineEdits();
-    if (pointerDown) emptyRoutineNote = field;
-    else field.remove();
-  }
+  if (field.dataset?.reactRoutineNote !== undefined) return;
+  if (field.matches?.('.routine-note[data-inline-note]')) finishRoutineNoteEdit(field);
 });
 window.addEventListener('pagehide', () => {
   finishCardTitleEdit();
@@ -833,15 +837,11 @@ function collection(type, area, cardId) {
   return portal[key];
 }
 
-document.addEventListener('submit', (event) => {
-  const form = event.target;
-  const { add, area, card } = form.dataset;
-  if (!add) return;
-  event.preventDefault();
-  const text = form.elements.text.value.trim();
-  if (!text) return;
+function addTaskFromInlineForm(add, area, card, raw) {
+  const text = raw.trim();
+  if (!text) return false;
   const list = collection(add, area, card);
-  if (!list) return;
+  if (!list) return false;
   appendTask(list, text);
   save();
   render();
@@ -849,6 +849,14 @@ document.addEventListener('submit', (event) => {
     (form) => form.dataset.add === add && form.dataset.area === area && form.dataset.card === card,
   );
   next?.elements.text.focus();
+  return true;
+}
+document.addEventListener('submit', (event) => {
+  const form = event.target;
+  const { add, area, card } = form.dataset;
+  if (!add || form.dataset.reactAdd !== undefined) return;
+  event.preventDefault();
+  addTaskFromInlineForm(add, area, card, form.elements.text.value);
 });
 
 document.addEventListener('change', (event) => {

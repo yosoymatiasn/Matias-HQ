@@ -9,13 +9,21 @@ import { ActionMusicButton, ActionMusicProgress } from './ActionMusic';
 import { ActionTiming } from './ActionTiming';
 import { ActionReading } from './ActionReading';
 
-/** One React owner for row contents; the retained list host still handles placement and reordering. */
-export function ActionRow({ bridge, target }: { bridge: HqBridge; target: ActionRowTarget }) {
+/** Shared row contents; owning React views can also render the original reorder host. */
+export function ActionRow({
+  bridge,
+  target,
+  withHost = false,
+}: {
+  bridge: HqBridge;
+  target: ActionRowTarget;
+  withHost?: boolean;
+}) {
   const read = useCallback(() => bridge.getActionRow(target), [bridge, target]);
   const data = useSyncExternalStore(bridge.subscribe, read);
   if (!data) return null;
   const { source, upcoming } = target;
-  return (
+  const contents = (
     <>
       {data.completion && (
         <span data-react-completion="" style={{ display: 'contents' }}>
@@ -74,5 +82,23 @@ export function ActionRow({ bridge, target }: { bridge: HqBridge; target: Action
         <ActionButtons bridge={bridge} target={data.buttons} />
       </div>
     </>
+  );
+  const Host = upcoming ? 'li' : 'div';
+  return withHost ? (
+    <Host
+      className={`row ${data.done ? 'done' : ''}`}
+      data-action-row-view={JSON.stringify(upcoming ?? null)}
+      data-reorder-item={upcoming ? undefined : source.itemId}
+      data-task-row={source.type}
+      data-area={source.areaId}
+      data-card={source.cardId}
+      data-id={source.itemId}
+      data-inline-task-row={data.inline ? '' : undefined}
+      data-react-action-row=""
+    >
+      {contents}
+    </Host>
+  ) : (
+    contents
   );
 }

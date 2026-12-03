@@ -1233,3 +1233,74 @@ test('standalone routine renderer disposal and replacement close sessions and re
   hq.run('window.hqBridge.attachRoutineScheduleRenderer({mount(){},unmount(){}})');
   assert.equal(hq.select('#editor').open, false);
 });
+
+test('Routine body projections are cached, deeply immutable and keep legacy list ownership', () => {
+  const hq = openFixture();
+  hq.run("const target=routineCardTarget({dataset:{owner:'sandbox-example',card:'routine'}})");
+  const first = hq.run('readRoutineCard(target)');
+  assert.equal(hq.run('readRoutineCard(target)'), first);
+  assert.ok(Object.isFrozen(first.rows[0].source));
+  assert.equal(first.rows[0].source.itemId, hq.state().areas[0].routine[0].id);
+  assert.equal(hq.run('Object.isFrozen(state.areas[0].routine[0])'), false);
+  hq.run("updateRoutineNote(target,'  First line\\nSecond line  ')");
+  assert.notEqual(hq.run('readRoutineCard(target)'), first);
+  assert.equal(hq.run('readRoutineCard(target).note'), '  First line\nSecond line  ');
+});
+test('Routine note queue preserves pending cross-tab text and rejects restored or removed sources', () => {
+  const hq = openFixture();
+  hq.run(`const target=routineCardTarget({dataset:{owner:'sandbox-example',card:'routine'}});
+    updateRoutineNote(target,'Pending note');
+    const incoming=structuredClone(state);incoming.areas[0].cards.find(c=>c.id==='routine').note='Remote note';
+    window.dispatch('storage',{key:KEY,newValue:JSON.stringify(incoming)});
+  `);
+  assert.equal(hq.run('readRoutineCard(target).note'), 'Pending note');
+  hq.run('saveInlineEdits()');
+  assert.equal(
+    JSON.parse(hq.storage.get(stateKey)).areas[0].cards.find((c) => c.id === 'routine').note,
+    'Pending note',
+  );
+  hq.run(
+    "updateRoutineNote(target,'Old draft');incoming.restoreId='replacement';window.dispatch('storage',{key:KEY,newValue:JSON.stringify(incoming)});updateRoutineNote(target,'Late note');saveInlineEdits();",
+  );
+  assert.equal(hq.run('readRoutineCard(target)'), null);
+  assert.equal(hq.state().areas[0].cards.find((c) => c.id === 'routine').note, 'Remote note');
+  hq.run(
+    "const currentRoutineTarget=routineCardTarget({dataset:{owner:'sandbox-example',card:'routine'}});state.areas[0].cards=state.areas[0].cards.filter(c=>c.id!=='routine');updateRoutineNote(currentRoutineTarget,'Removed');",
+  );
+  assert.equal(hq.run('pendingInlineEdits.size'), 0);
+});
+test('Routine Add uses the shared transaction once and rejects blank, scheduled or stale targets', () => {
+  const hq = openFixture();
+  hq.run("const target=routineCardTarget({dataset:{owner:'sandbox-example',card:'routine'}})");
+  const before = hq.state().areas[0].routine.length;
+  assert.equal(hq.run("addRoutineStep(target,'   ')"), false);
+  assert.equal(hq.run("addRoutineStep({...target,scheduled:true},'Not offered')"), false);
+  assert.equal(hq.run("addRoutineStep({...target,restoreId:'stale'},'Late')"), false);
+  assert.equal(hq.run("addRoutineStep(target,'  New step  ')"), true);
+  assert.equal(hq.state().areas[0].routine.length, before + 1);
+  assert.equal(hq.state().areas[0].routine.at(-1).text, 'New step');
+  hq.submitInline(
+    { add: 'routine', area: 'sandbox-example', card: 'routine', reactAdd: '' },
+    'Must not duplicate',
+  );
+  assert.equal(hq.state().areas[0].routine.length, before + 1);
+  const loaded = openHq(hq.storage);
+  assert.deepEqual(loaded.state(), hq.state());
+});
+test('Routine blank-note removal waits for pointer release and ignores detached fields', () => {
+  const timers = [];
+  const hq = openHq(undefined, undefined, undefined, { setTimeout: (fn) => timers.push(fn) });
+  hq.run(
+    "let collapsed=0;const noteField={value:'',isConnected:true};pointerDown=true;finishRoutineNoteEdit(noteField,()=>collapsed++);",
+  );
+  assert.equal(hq.run('collapsed'), 0);
+  hq.run('finishRoutineNotePointerInteraction({isPrimary:true})');
+  assert.equal(hq.run('collapsed'), 0);
+  timers.at(-1)();
+  assert.equal(hq.run('collapsed'), 1);
+  hq.run(
+    'pointerDown=true;finishRoutineNoteEdit(noteField,()=>collapsed++);finishRoutineNotePointerInteraction({isPrimary:true});noteField.isConnected=false;',
+  );
+  timers.at(-1)();
+  assert.equal(hq.run('collapsed'), 1);
+});

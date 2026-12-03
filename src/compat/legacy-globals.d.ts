@@ -17,6 +17,25 @@ import type {
 } from '../domain/cards';
 
 declare global {
+  function routineCardTarget(host: HTMLElement): import('../state/routine-card').RoutineCardTarget;
+  function readRoutineCard(
+    target: import('../state/routine-card').RoutineCardTarget,
+  ): import('../state/routine-card').RoutineCardSnapshot | null;
+  function updateRoutineNote(
+    target: import('../state/routine-card').RoutineCardTarget,
+    value: string,
+  ): void;
+  function addRoutineStep(
+    target: import('../state/routine-card').RoutineCardTarget,
+    text: string,
+  ): boolean;
+  function finishRoutineNoteEdit(field: HTMLTextAreaElement, collapse: () => void): void;
+  function restoreRoutineCard(
+    host: HTMLElement,
+    target: import('../state/routine-card').RoutineCardTarget,
+    keepEmptyNote: boolean,
+  ): void;
+  const routineCardSnapshots: Map<string, unknown>;
   function focusPanelTarget(): import('../state/focus-panel').FocusPanelTarget;
   function readFocusPanel(
     target: import('../state/focus-panel').FocusPanelTarget,

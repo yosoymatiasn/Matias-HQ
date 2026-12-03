@@ -19,6 +19,7 @@ export type RoutineReadingView =
   | Readonly<{ status: string }>
   | Readonly<{ itemId: string; title: string; hasText: boolean; url?: string }>;
 export interface ActionRowSnapshot {
+  readonly done: boolean;
   readonly text: string;
   readonly notes: string;
   readonly inline: boolean;

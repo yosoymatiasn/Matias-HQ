@@ -1,3 +1,4 @@
+import { routineCardsRenderer } from './mount-routine-cards';
 import { focusPanelRenderer } from './mount-focus-panel';
 import { actionRowsRenderer } from './mount-action-rows';
 import { actionButtonsRenderer } from './mount-action-buttons';
@@ -17,6 +18,7 @@ import type { CardSource, HqBridge } from '../state/contracts';
 export function mountCards(bridge: HqBridge) {
   const roots = new Map<HTMLElement, Root>();
   const focus = focusPanelRenderer(bridge);
+  const routines = routineCardsRenderer(bridge);
   const rows = actionRowsRenderer(bridge);
   const buttons = actionButtonsRenderer(bridge);
   const completion = actionCompletionRenderer(bridge);
@@ -26,6 +28,7 @@ export function mountCards(bridge: HqBridge) {
     mount() {
       chrome.mount();
       focus.mount();
+      routines.mount();
       rows.mount();
       actions.mount();
       completion.mount();
@@ -83,6 +86,7 @@ export function mountCards(bridge: HqBridge) {
       completion.unmount();
       rows.unmount();
       focus.unmount();
+      routines.unmount();
       roots.forEach((root, host) => {
         root.unmount();
         delete host.dataset.reactOwned;

@@ -268,7 +268,7 @@ function renderDashboardRoutines(time) {
         </div>
         ${dashboardRoutineButton(id, card)}
       </div>
-      ${routineNoteMarkup(id, card)}${routineRows(id, card.id, portalCardItems(portal, card), 'Add a small step to make starting easier.')}
+      ${routineBodyMarkup(id, card, true)}
     </section>`;
     })
     .join('');

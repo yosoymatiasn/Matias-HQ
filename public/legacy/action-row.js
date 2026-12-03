@@ -51,6 +51,7 @@ function readActionRow(target) {
           }
       : taskDueDateView(item);
   return cacheActionRowProjection(actionRowSnapshots, JSON.stringify(target), {
+    done: actionDone(item, type, area, card, occurrence),
     text: item.text,
     notes: item.notes ?? '',
     inline,
