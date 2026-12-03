@@ -1,80 +1,8 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useRef, useState } from 'react';
 import type { DevNoteView, DevPanelCommands, DevPanelView } from '../../state/dev-panel';
+import { DevNote } from './DevNote';
 import { DevBoardForm } from './DevBoardForm';
 import { DevConnections } from './DevConnections';
-
-function DevNote({
-  note,
-  commands,
-  change,
-  close,
-}: {
-  note: DevNoteView;
-  commands: DevPanelCommands;
-  change(id: string, remove: boolean): void;
-  close(): void;
-}) {
-  const input = useRef<HTMLTextAreaElement>(null);
-  useLayoutEffect(() => {
-    if (input.current && input.current !== document.activeElement) input.current.value = note.text;
-  }, [note]);
-  return (
-    <li className="dev-note" data-dev-entry={note.id}>
-      <button
-        type="button"
-        className="dev-note-check"
-        data-dev-toggle=""
-        aria-label={note.done ? 'Reopen note' : 'Mark note done'}
-        title={note.done ? 'Reopen note' : 'Mark done'}
-        onClick={() => change(note.id, false)}
-      >
-        <span aria-hidden="true">✓</span>
-      </button>
-      <div className="dev-note-body">
-        <textarea
-          ref={input}
-          rows={1}
-          maxLength={3000}
-          data-dev-note={note.id}
-          aria-label="Edit Dev note"
-          defaultValue={note.text}
-          onInput={(e) => commands.edit(note.id, e.currentTarget.value)}
-          onBlur={(e) => {
-            if (!e.currentTarget.value.trim()) e.currentTarget.value = commands.text(note.id);
-            commands.flush();
-          }}
-        />
-        <div className="dev-note-meta">
-          <time dateTime={note.date}>{note.dateLabel}</time>
-          {note.pageLabel ? (
-            <a
-              className="dev-note-page"
-              href={note.page}
-              data-dev-page-link=""
-              onClick={(e) => {
-                if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) close();
-              }}
-            >
-              {note.pageLabel} <span aria-hidden="true">›</span>
-            </a>
-          ) : note.page ? (
-            <span>Page unavailable</span>
-          ) : null}
-          <button
-            type="button"
-            className="portal-icon-button dev-note-delete"
-            data-dev-remove=""
-            aria-label="Delete note"
-            title="Delete note"
-            onClick={() => change(note.id, true)}
-          >
-            <span aria-hidden="true">×</span>
-          </button>
-        </div>
-      </div>
-    </li>
-  );
-}
 
 export function DevPanel({
   host,
@@ -96,9 +24,9 @@ export function DevPanel({
   const draft = useRef<HTMLTextAreaElement>(null);
   const boardButton = useRef<HTMLButtonElement>(null);
   const history = useRef<HTMLDetailsElement>(null);
-  useLayoutEffect(() => {
-    if (!view.done.length && history.current) history.current.open = false;
-  }, [view.done.length]);
+  const [capture, setCapture] = useState(initialDraft);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  if (!view.done.length && historyOpen) setHistoryOpen(false);
   const scrollTop = () => {
     host.querySelector<HTMLElement>('[data-dev-content]')!.scrollTop = 0;
   };
@@ -198,8 +126,8 @@ export function DevPanel({
           data-dev-capture=""
           onSubmit={(e) => {
             e.preventDefault();
-            if (!commands.add(draft.current!.value)) return;
-            draft.current!.value = '';
+            if (!commands.add(capture)) return;
+            setCapture('');
             draft.current!.focus();
             commands.status('Note added.');
             scrollTop();
@@ -217,7 +145,8 @@ export function DevPanel({
             placeholder="Capture a thought…"
             required
             autoFocus
-            defaultValue={initialDraft}
+            value={capture}
+            onChange={(event) => setCapture(event.currentTarget.value)}
             onKeyDown={(e) => {
               if (e.key !== 'Enter' || !(e.metaKey || e.ctrlKey) || e.nativeEvent.isComposing)
                 return;
@@ -243,6 +172,10 @@ export function DevPanel({
           </section>
           <details
             ref={history}
+            open={historyOpen}
+            onToggle={(event) => {
+              if (event.currentTarget.isConnected) setHistoryOpen(event.currentTarget.open);
+            }}
             className="dev-history"
             data-dev-history=""
             hidden={!view.done.length}
@@ -272,7 +205,7 @@ export function DevPanel({
             commands.status(note ? 'Note restored.' : 'Original note location unavailable.');
             if (!note) draft.current?.focus({ preventScroll: true });
             else {
-              if (note.doneDate && history.current) history.current.open = true;
+              if (note.doneDate) setHistoryOpen(true);
               focusNote(note.id, '[data-dev-note]');
             }
           }}
