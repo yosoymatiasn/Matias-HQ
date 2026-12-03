@@ -84,6 +84,7 @@ function musicFavoritesCard() {
 }
 
 function placeMusicFavorites(track) {
+  if (window.hqBridge?.tryFavoritePlacement(track)) return;
   const currentArea = currentPortalId();
   portalEditor(
     'Place Favorites',
@@ -93,21 +94,7 @@ function placeMusicFavorites(track) {
       ${state.areas.map((area) => `<option value="${esc(area.id)}"${area.id === currentArea ? ' selected' : ''}>${esc(area.name)}</option>`).join('')}
     </select>
   </label>`,
-    (fields) => {
-      const destination = fields.favoriteDestination.value;
-      const portal = portalById(destination);
-      if (destination !== DASHBOARD_PORTAL_ID && !state.areas.includes(portal)) return false;
-      const existing = musicFavoritesCard();
-      if (existing) {
-        if (!existing.items.some((item) => item.id === track.id)) existing.items.unshift(track);
-        return;
-      }
-      const card = makePortalCard('music-favorites', 'Favorites', [track]);
-      const tab =
-        destination === currentPortalId() ? activePortalTab(portal) : portalCardTabs(portal)[0];
-      if (tab) card.tabId = tab.id;
-      portal.cards.unshift(card);
-    },
+    (fields) => commitFavoritePlacement(track, fields.favoriteDestination.value),
     'Save track',
   );
 }
@@ -1338,6 +1325,7 @@ function initializeMusic() {
     } catch {}
   });
   document.addEventListener('click', (event) => {
+    if (event.target.closest('[data-react-favorite-action]')) return;
     const remove = event.target.closest('[data-remove-music-favorite]');
     if (remove) {
       const { removeMusicFavorite: id, favoriteArea, favoriteCard } = remove.dataset;
@@ -1346,17 +1334,7 @@ function initializeMusic() {
         (card) => card.id === favoriteCard && card.type === 'music-favorites',
       );
       const pin = remove.closest('[data-dashboard-pin]')?.dataset.dashboardPin;
-      if (!removeMusicFavorite(card, id, favoriteArea)) return;
-      if (event.detail === 0)
-        return document.querySelector('#toast-undo').focus({ preventScroll: true });
-      const panel = [
-        ...document.querySelectorAll(pin ? '[data-dashboard-pin]' : '[data-reorder-item]'),
-      ].find((panel) =>
-        pin ? panel.dataset.dashboardPin === pin : panel.dataset.reorderItem === favoriteCard,
-      );
-      (
-        panel?.querySelector('[data-play-music]') ?? panel?.querySelector('[data-edit-card-title]')
-      )?.focus({ preventScroll: true });
+      removeMusicFavoriteFromView(card, id, favoriteArea, pin, event.detail === 0);
       return;
     }
     const task = event.target.closest('[data-play-music]');

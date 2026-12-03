@@ -1,3 +1,4 @@
+import { mountFavoritePlacement } from './compat/mount-favorite-placement';
 import { mountMusicDock } from './compat/mount-music-dock';
 import { mountMusicSettings } from './compat/mount-music-settings';
 import { mountWeatherLocations } from './compat/mount-weather-locations';
@@ -36,6 +37,7 @@ if (!legacyOnly) {
   const disposeSearch = mountSearch(window.hqBridge);
   const disposeNycViews = mountNycViews(window.hqBridge);
   const disposePersonEditor = mountPersonEditor(window.hqBridge);
+  const disposeFavoritePlacement = mountFavoritePlacement(window.hqBridge);
   const disposeAvatarEditor = mountAvatarEditor(window.hqBridge);
   const disposeMediaLibrary = mountMediaLibrary(window.hqBridge);
   const disposeGalleryDialog = mountGalleryDialog(window.hqBridge);
@@ -62,6 +64,7 @@ if (!legacyOnly) {
     disposeMusicDock();
     disposeNycViews();
     disposePersonEditor();
+    disposeFavoritePlacement();
     disposeAvatarEditor();
     disposeMediaLibrary();
     disposeGalleryDialog();

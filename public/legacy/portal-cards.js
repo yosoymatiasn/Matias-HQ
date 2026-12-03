@@ -592,7 +592,7 @@ function portalCardMarkup(portal, portalId, card, pin, time, placement, context 
       data-inline-note="${esc(portalId)}" data-card="${cardId}" aria-label="${esc(portalCardLabel(card))}" placeholder="Add a note…">
 ${esc(note)}</textarea></div>`;
   } else if (card.type === 'music-favorites') {
-    body = head() + renderMusicFavorites(card, portalId);
+    body = `${head()}<div data-music-favorites-body data-owner="${esc(portalId)}" data-card="${cardId}" style="display: contents">${renderMusicFavorites(card, portalId)}</div>`;
   } else if (card.type === 'reading') {
     body = renderReadingCard(portalId, card, head);
   } else if (card.type === 'upcoming') {
@@ -691,6 +691,7 @@ function portalEditor(
   window.hqBridge?.closeGalleryDialogView();
   window.hqBridge?.closeMediaLibraryView();
   window.hqBridge?.closeAvatarEditorView();
+  window.hqBridge?.closeFavoritePlacementView();
   window.hqBridge?.closePersonEditorView();
   window.hqBridge?.closeNycCategoryView();
   if (liveSettings) dialog.dataset.liveCardSettings = 'true';

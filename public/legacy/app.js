@@ -949,6 +949,7 @@ dialog.addEventListener('close', () => {
     window.hqBridge?.closeGalleryDialogView();
     window.hqBridge?.closeMediaLibraryView();
     window.hqBridge?.closeAvatarEditorView();
+    window.hqBridge?.closeFavoritePlacementView();
     window.hqBridge?.closePersonEditorView();
     window.hqBridge?.closeNycCategoryView();
     window.hqBridge?.closeRoutineScheduleView();

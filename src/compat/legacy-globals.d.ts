@@ -17,6 +17,27 @@ import type {
 } from '../domain/cards';
 
 declare global {
+  function createFavoritePlacementSession(
+    renderer: import('../state/favorite-placement').FavoritePlacementRenderer,
+    track: import('../state/favorite-placement').FavoriteTrack,
+  ): import('../state/favorite-placement').FavoritePlacementSession;
+  function musicFavoritesTarget(
+    host: HTMLElement,
+  ): import('../state/music-favorites').MusicFavoritesTarget;
+  function readMusicFavorites(
+    target: import('../state/music-favorites').MusicFavoritesTarget,
+  ): import('../state/music-favorites').MusicFavoritesSnapshot | null;
+  function musicFavoriteAction(
+    target: import('../state/music-favorites').MusicFavoritesTarget,
+    id: string,
+    action: 'play' | 'remove',
+    keyboard?: boolean,
+  ): void;
+  function restoreMusicFavorites(
+    host: HTMLElement,
+    target: import('../state/music-favorites').MusicFavoritesTarget,
+  ): void;
+  const musicFavoritesSnapshots: Map<string, unknown>;
   const musicDock: HTMLElement;
   let musicDockExpanded: boolean;
   function musicDockView(): import('../state/music-dock').MusicDockView;

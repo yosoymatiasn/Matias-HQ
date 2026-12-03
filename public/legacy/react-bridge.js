@@ -82,6 +82,15 @@
     readingDialogSession = undefined;
     readingDialogRenderer?.unmount();
   }
+  /** @type {import('../../src/state/favorite-placement').FavoritePlacementRenderer | undefined} */
+  let favoritePlacementRenderer;
+  /** @type {import('../../src/state/favorite-placement').FavoritePlacementSession | undefined} */
+  let favoritePlacementSession;
+  function closeFavoritePlacementView() {
+    favoritePlacementSession?.invalidate();
+    favoritePlacementSession = undefined;
+    favoritePlacementRenderer?.unmount();
+  }
   /** @type {import('../../src/state/avatar-editor').AvatarEditorRenderer | undefined} */
   let avatarEditorRenderer;
   /** @type {import('../../src/state/avatar-editor').AvatarEditorSession | undefined} */
@@ -299,6 +308,10 @@
     getPeopleView: readPeopleView,
     addPersonFromDirectory,
     restorePeopleView,
+    getMusicFavoritesTarget: musicFavoritesTarget,
+    getMusicFavorites: readMusicFavorites,
+    musicFavoriteAction,
+    restoreMusicFavorites,
     getGalleryCardTarget: galleryCardTarget,
     getGalleryCard: readGalleryCard,
     openGalleryItem,
@@ -387,6 +400,23 @@
         personEditorSession?.close();
         closePersonEditorView();
         personEditorRenderer = undefined;
+      };
+    },
+    tryFavoritePlacement(track) {
+      if (!favoritePlacementRenderer) return false;
+      favoritePlacementSession = createFavoritePlacementSession(favoritePlacementRenderer, track);
+      return true;
+    },
+    closeFavoritePlacementView,
+    attachFavoritePlacementRenderer(next) {
+      favoritePlacementSession?.close();
+      closeFavoritePlacementView();
+      favoritePlacementRenderer = next;
+      return () => {
+        if (favoritePlacementRenderer !== next) return;
+        favoritePlacementSession?.close();
+        closeFavoritePlacementView();
+        favoritePlacementRenderer = undefined;
       };
     },
     tryAvatarEditor() {
@@ -942,6 +972,7 @@
       focusPanelSnapshots.clear();
       routineCardSnapshots.clear();
       galleryCardSnapshots.clear();
+      musicFavoritesSnapshots.clear();
       peopleViewSnapshots.clear();
       taskCardSnapshots.clear();
       upcomingViewSnapshots.clear();
@@ -976,6 +1007,7 @@
         focusPanelSnapshots.clear();
         routineCardSnapshots.clear();
         galleryCardSnapshots.clear();
+        musicFavoritesSnapshots.clear();
         peopleViewSnapshots.clear();
         taskCardSnapshots.clear();
         upcomingViewSnapshots.clear();

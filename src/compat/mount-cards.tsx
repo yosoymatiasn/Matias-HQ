@@ -1,3 +1,4 @@
+import { musicFavoritesRenderer } from './mount-music-favorites';
 import { peopleViewsRenderer } from './mount-people-views';
 import { galleryCardsRenderer } from './mount-gallery-cards';
 import { taskCardsRenderer } from './mount-task-cards';
@@ -23,6 +24,7 @@ export function mountCards(bridge: HqBridge) {
   const roots = new Map<HTMLElement, Root>();
   const focus = focusPanelRenderer(bridge);
   const tasks = taskCardsRenderer(bridge);
+  const favorites = musicFavoritesRenderer(bridge);
   const galleries = galleryCardsRenderer(bridge);
   const routines = routineCardsRenderer(bridge);
   const upcoming = upcomingRenderer(bridge);
@@ -40,6 +42,7 @@ export function mountCards(bridge: HqBridge) {
       tasks.mount();
       routines.mount();
       galleries.mount();
+      favorites.mount();
       upcoming.mount();
       rows.mount();
       actions.mount();
@@ -102,6 +105,7 @@ export function mountCards(bridge: HqBridge) {
       tasks.unmount();
       routines.unmount();
       galleries.unmount();
+      favorites.unmount();
       upcoming.unmount();
       roots.forEach((root, host) => {
         root.unmount();

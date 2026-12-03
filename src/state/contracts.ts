@@ -122,6 +122,20 @@ export interface HqBridge {
   ): import('./people-view').PeopleViewSnapshot | null;
   addPersonFromDirectory(target: import('./people-view').PeopleViewTarget): void;
   restorePeopleView(host: HTMLElement, target: import('./people-view').PeopleViewTarget): void;
+  getMusicFavoritesTarget(host: HTMLElement): import('./music-favorites').MusicFavoritesTarget;
+  getMusicFavorites(
+    target: import('./music-favorites').MusicFavoritesTarget,
+  ): import('./music-favorites').MusicFavoritesSnapshot | null;
+  musicFavoriteAction(
+    target: import('./music-favorites').MusicFavoritesTarget,
+    id: string,
+    action: 'play' | 'remove',
+    keyboard?: boolean,
+  ): void;
+  restoreMusicFavorites(
+    host: HTMLElement,
+    target: import('./music-favorites').MusicFavoritesTarget,
+  ): void;
   getGalleryCardTarget(host: HTMLElement): import('./gallery-card').GalleryCardTarget;
   getGalleryCard(
     target: import('./gallery-card').GalleryCardTarget,
@@ -184,6 +198,11 @@ export interface HqBridge {
   tryPersonEditor(id?: string): boolean;
   closePersonEditorView(): void;
   attachPersonEditorRenderer(renderer: import('./person-editor').PersonEditorRenderer): () => void;
+  tryFavoritePlacement(track: import('./favorite-placement').FavoriteTrack): boolean;
+  closeFavoritePlacementView(): void;
+  attachFavoritePlacementRenderer(
+    renderer: import('./favorite-placement').FavoritePlacementRenderer,
+  ): () => void;
   tryAvatarEditor(): boolean;
   closeAvatarEditorView(): void;
   attachAvatarEditorRenderer(renderer: import('./avatar-editor').AvatarEditorRenderer): () => void;

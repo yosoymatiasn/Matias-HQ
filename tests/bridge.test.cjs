@@ -3082,3 +3082,56 @@ test('Native seek blur cannot refresh the dock while React takes DOM ownership',
   hq.run("delete musicDock.dataset.reactMusicDock;musicSeek.dispatch('blur')");
   assert.equal(hq.run('musicPreview'), undefined);
 });
+
+test('Favorites projections are stable, copied and reject stale source or pin commands', () => {
+  const hq = openFixture();
+  hq.run(
+    "var favoriteCard=state.areas[0].cards.find(c=>c.type==='music-favorites');var favoriteTarget={ownerId:state.areas[0].id,cardId:favoriteCard.id,restoreId:state.restoreId};var favoriteItem=favoriteCard.items[0];",
+  );
+  const data = hq.run('window.hqBridge.getMusicFavorites(favoriteTarget)');
+  assert.equal(data, hq.run('window.hqBridge.getMusicFavorites(favoriteTarget)'));
+  assert.ok(Object.isFrozen(data.items[0]));
+  assert.equal(hq.run('Object.isFrozen(favoriteItem)'), false);
+  hq.run("favoriteItem.title='Changed';");
+  assert.equal(
+    hq.run('window.hqBridge.getMusicFavorites(favoriteTarget).items[0].title'),
+    'Changed',
+  );
+  hq.run(
+    "state.restoreId='restored';window.hqBridge.musicFavoriteAction(favoriteTarget,favoriteItem.id,'remove')",
+  );
+  assert.equal(hq.run('favoriteCard.items.length'), 1);
+  assert.equal(hq.run('window.hqBridge.getMusicFavorites(favoriteTarget)'), null);
+  hq.run(
+    "favoriteTarget.restoreId=state.restoreId;favoriteTarget.pinId='missing';window.hqBridge.musicFavoriteAction(favoriteTarget,favoriteItem.id,'remove')",
+  );
+  assert.equal(hq.run('favoriteCard.items.length'), 1);
+});
+test('Favorites placement snapshots and track data are copied, validate current destinations and commit once', () => {
+  const hq = openFixture();
+  hq.run(
+    "state.areas[0].cards=state.areas[0].cards.filter(c=>c.type!=='music-favorites');var trackDraft={id:'spotify:track:0000000000000000000001',title:'Original',artist:'Artist'};var placement=createFavoritePlacementSession({mount(){return ()=>false},unmount(){}},trackDraft);trackDraft.title='Mutated';",
+  );
+  assert.ok(hq.run('Object.isFrozen(placement.opening.choices[0])'));
+  assert.equal(hq.run("placement.commit('missing')"), false);
+  assert.equal(hq.run('placement.commit(state.areas[0].id)'), true);
+  assert.equal(hq.run('placement.commit(state.areas[0].id)'), false);
+  assert.equal(hq.run('musicFavoritesCard().items[0].title'), 'Original');
+  assert.equal(hq.run('musicFavoritesCard().tabId'), hq.run('activePortalTab(state.areas[0]).id'));
+  hq.run(
+    "var late=createFavoritePlacementSession({mount(){return ()=>false},unmount(){}},trackDraft);state.restoreId='replacement'",
+  );
+  assert.equal(hq.run('late.commit(state.areas[0].id)'), false);
+});
+test('Favorites placement uses current existing card, avoids duplicates and rejects closed sessions', () => {
+  const hq = openFixture();
+  hq.run(
+    'var favorite=musicFavoritesCard();var track={...favorite.items[0]};var placement=createFavoritePlacementSession({mount(){return ()=>false},unmount(){}},track)',
+  );
+  assert.equal(hq.run('placement.commit(DASHBOARD_PORTAL_ID)'), true);
+  assert.equal(hq.run('favorite.items.length'), 1);
+  hq.run(
+    'var closed=createFavoritePlacementSession({mount(){return ()=>false},unmount(){}},track);closed.invalidate()',
+  );
+  assert.equal(hq.run('closed.commit(state.areas[0].id)'), false);
+});
