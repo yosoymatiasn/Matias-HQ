@@ -82,6 +82,15 @@
     readingDialogSession = undefined;
     readingDialogRenderer?.unmount();
   }
+  /** @type {import('../../src/state/task-notes').TaskNotesRenderer | undefined} */
+  let taskNotesRenderer;
+  /** @type {import('../../src/state/task-notes').TaskNotesSession | undefined} */
+  let taskNotesSession;
+  function closeTaskNotesView() {
+    taskNotesSession?.invalidate();
+    taskNotesSession = undefined;
+    taskNotesRenderer?.unmount();
+  }
   /** @type {import('../../src/state/favorite-placement').FavoritePlacementRenderer | undefined} */
   let favoritePlacementRenderer;
   /** @type {import('../../src/state/favorite-placement').FavoritePlacementSession | undefined} */
@@ -417,6 +426,25 @@
         favoritePlacementSession?.close();
         closeFavoritePlacementView();
         favoritePlacementRenderer = undefined;
+      };
+    },
+    tryTaskNotes(findTask) {
+      if (!taskNotesRenderer) return false;
+      taskNotesSession = createTaskNotesSession(taskNotesRenderer, findTask);
+      return true;
+    },
+    closeTaskNotesView,
+    attachTaskNotesRenderer(next) {
+      saveInlineEdits();
+      taskNotesDialog.close();
+      closeTaskNotesView();
+      taskNotesRenderer = next;
+      return () => {
+        if (taskNotesRenderer !== next) return;
+        saveInlineEdits();
+        taskNotesDialog.close();
+        closeTaskNotesView();
+        taskNotesRenderer = undefined;
       };
     },
     tryAvatarEditor() {

@@ -411,29 +411,28 @@ function updateTaskNotes(task, value) {
 function openTaskNotes(findTask) {
   const task = findTask();
   if (!task || taskNotesDialog.open) return;
+  window.hqBridge?.closeTaskNotesView();
   findTaskForNotes = findTask;
+  if (window.hqBridge?.tryTaskNotes(findTask)) {
+    taskNotesDialog.showModal();
+    taskNotesDialog.querySelector('[data-task-notes-input]').focus();
+    return;
+  }
   taskNotesDialog.querySelector('[data-task-notes-name]').textContent = task.text;
   taskNotesInput.value = task.notes ?? '';
   taskNotesDialog.showModal();
 }
 
-taskNotesInput.addEventListener('input', () => {
-  const findTask = findTaskForNotes;
-  const task = findTask?.();
-  if (!task) return;
-  const value = taskNotesInput.value;
-  queueInlineEdit(JSON.stringify(['task-notes', task.id]), () => {
-    const current = findTask();
-    if (!current) return false;
-    updateTaskNotes(current, value);
-    return true;
-  });
-});
+taskNotesInput.addEventListener('input', () =>
+  queueTaskNotes(findTaskForNotes, taskNotesInput.value),
+);
 
 taskNotesDialog.addEventListener('close', () => {
+  if (taskNotesDialog.open) return;
   const task = findTaskForNotes?.();
   findTaskForNotes = undefined;
   saveInlineEdits();
+  window.hqBridge?.closeTaskNotesView();
   if (!task) return;
   for (const row of document.querySelectorAll('[data-task-row]')) {
     if (taskAtRow(row.dataset) === task) syncTaskNotePreview(row, task);

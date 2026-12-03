@@ -203,6 +203,9 @@ export interface HqBridge {
   attachFavoritePlacementRenderer(
     renderer: import('./favorite-placement').FavoritePlacementRenderer,
   ): () => void;
+  tryTaskNotes(findTask: () => import('./task-notes').TaskNoteSource | undefined): boolean;
+  closeTaskNotesView(): void;
+  attachTaskNotesRenderer(renderer: import('./task-notes').TaskNotesRenderer): () => void;
   tryAvatarEditor(): boolean;
   closeAvatarEditorView(): void;
   attachAvatarEditorRenderer(renderer: import('./avatar-editor').AvatarEditorRenderer): () => void;

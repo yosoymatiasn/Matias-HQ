@@ -3135,3 +3135,35 @@ test('Favorites placement uses current existing card, avoids duplicates and reje
   );
   assert.equal(hq.run('closed.commit(state.areas[0].id)'), false);
 });
+
+test('Task Notes keeps immutable opening text and shares trimmed immediate edits and close flushing', () => {
+  const hq = openFixture();
+  hq.run(
+    "var notesSession;window.hqBridge.attachTaskNotesRenderer({mount(host,s){notesSession=s},unmount(){}});openTaskNotes(()=>state.areas[0].tasks[0]);var originalNotesTitle=state.areas[0].tasks[0].text;state.areas[0].tasks[0].text='Renamed';notesSession.update('  First line\\nSecond line  ')",
+  );
+  assert.ok(hq.run('Object.isFrozen(notesSession.opening)'));
+  assert.equal(hq.run('notesSession.opening.name'), hq.run('originalNotesTitle'));
+  assert.equal(hq.state().areas[0].tasks[0].notes, 'First line\nSecond line');
+  hq.run('saveInlineEdits()');
+  assert.equal(
+    JSON.parse(hq.storage.get(stateKey)).areas[0].tasks[0].notes,
+    'First line\nSecond line',
+  );
+  hq.run("notesSession.update('   ')");
+  assert.equal(hq.state().areas[0].tasks[0].notes, undefined);
+});
+test('Task Notes rejects restored, deleted and invalidated sources and stale queued reapplication', () => {
+  const hq = openFixture();
+  hq.run(
+    "var notesSession;window.hqBridge.attachTaskNotesRenderer({mount(host,s){notesSession=s},unmount(){}});var noteId=state.areas[0].tasks[0].id;openTaskNotes(()=>state.areas[0].tasks.find(t=>t.id===noteId));notesSession.update('Before restore');state.restoreId='restored';state.areas[0].tasks[0].notes='Restored value';restorePendingInlineEdits();notesSession.update('Stale')",
+  );
+  assert.equal(hq.state().areas[0].tasks[0].notes, 'Restored value');
+  assert.equal(hq.run('pendingInlineEdits.size'), 0);
+  hq.run(
+    "taskNotesDialog.close();openTaskNotes(()=>state.areas[0].tasks.find(t=>t.id===noteId));state.areas[0].tasks=state.areas[0].tasks.filter(t=>t.id!==noteId);notesSession.update('Deleted');notesSession.invalidate();notesSession.update('Closed')",
+  );
+  assert.equal(
+    hq.state().areas[0].tasks.some((t) => t.id === hq.run('noteId')),
+    false,
+  );
+});

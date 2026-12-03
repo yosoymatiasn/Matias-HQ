@@ -1,3 +1,4 @@
+import { mountTaskNotes } from './compat/mount-task-notes';
 import { mountFavoritePlacement } from './compat/mount-favorite-placement';
 import { mountMusicDock } from './compat/mount-music-dock';
 import { mountMusicSettings } from './compat/mount-music-settings';
@@ -30,6 +31,7 @@ const legacyOnly = new URLSearchParams(window.location.search).get('hq-legacy') 
 if (!legacyOnly) {
   const disposeNycCategory = mountNycCategory(window.hqBridge);
   const disposeNycEditor = mountNycEditor(window.hqBridge);
+  const disposeTaskNotes = mountTaskNotes(window.hqBridge);
   const disposeMusicDock = mountMusicDock(window.hqBridge);
   const disposeMusicSettings = mountMusicSettings(window.hqBridge);
   const disposeWeatherLocations = mountWeatherLocations(window.hqBridge);
@@ -61,6 +63,7 @@ if (!legacyOnly) {
     disposeWeatherForecast();
     disposeWeatherLocations();
     disposeMusicSettings();
+    disposeTaskNotes();
     disposeMusicDock();
     disposeNycViews();
     disposePersonEditor();

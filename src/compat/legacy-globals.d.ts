@@ -17,6 +17,11 @@ import type {
 } from '../domain/cards';
 
 declare global {
+  const taskNotesDialog: HTMLDialogElement;
+  function createTaskNotesSession(
+    renderer: import('../state/task-notes').TaskNotesRenderer,
+    findTask: () => import('../state/task-notes').TaskNoteSource | undefined,
+  ): import('../state/task-notes').TaskNotesSession;
   function createFavoritePlacementSession(
     renderer: import('../state/favorite-placement').FavoritePlacementRenderer,
     track: import('../state/favorite-placement').FavoriteTrack,
