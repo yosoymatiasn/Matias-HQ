@@ -2796,3 +2796,59 @@ test('NYC editor archive and Undo retain source identity and reject stale repeat
   hq.select('#toast-undo').onclick();
   assert.equal(hq.run("state.nyc.find(e=>e.id==='show').section"), 'unsorted');
 });
+
+function openSearchFixture() {
+  const hq = openFixture();
+  hq.run(`let searchSession;const searchEvents=[];
+    const disposeSearch=window.hqBridge.attachSearchRenderer({mount(host,next){searchSession=next;searchEvents.push('mount')},unmount(){searchEvents.push('unmount')}});
+    hqSearchIndex=collectHqSearchResults();window.hqBridge.trySearch(currentHqSearchScope());hqSearchDialog.showModal();`);
+  return hq;
+}
+test('Search exposes immutable display results without workspace references or private search text', () => {
+  const hq = openSearchFixture();
+  hq.run("const searchProjection=searchSession.read('rehearsal','')");
+  assert.ok(hq.run('Object.isFrozen(searchProjection.rows[0])'));
+  assert.ok(hq.run('Object.isFrozen(searchProjection.rows)'));
+  assert.equal(
+    hq.run("Object.keys(searchProjection.rows[0]).sort().join(',')"),
+    'context,index,title,type',
+  );
+  assert.equal(hq.run("searchSession.read('','').status"), 'Find a card, link, task, or person.');
+  assert.equal(hq.run("searchSession.read('unmatchable text','').status"), 'No matches.');
+  assert.equal(hq.run('Object.isFrozen(state.areas[0])'), false);
+});
+test('Search preserves ranking, breadcrumb narrowing and owner-specific default card matching', () => {
+  const hq = openSearchFixture();
+  hq.run(`hqSearchIndex=[
+    {title:'Other',context:'Page',keywords:'alvaro',scope:'a',type:'Card'},
+    {title:'Álvaro person',context:'Page',scope:'a',type:'Person'},
+    {title:'Álvaro',context:'Page',scope:'a',type:'Person'},
+    {title:'Notes',owner:'Sam',context:'Relationships › Sam',scope:'sam',type:'Card',person:true}
+  ];window.hqBridge.closeSearchView();window.hqBridge.trySearch(null);`);
+  assert.equal(
+    hq.run("searchSession.read('alvaro','').rows.map(e=>e.title).join('|')"),
+    'Álvaro|Álvaro person|Other',
+  );
+  assert.equal(hq.run("searchSession.read('Page','').rows.length"), 0);
+  assert.equal(hq.run("searchSession.read('notes','').rows.length"), 0);
+  assert.equal(hq.run("searchSession.read('sam notes','').rows.length"), 1);
+  assert.equal(hq.run("searchSession.read('notes','sam').rows.length"), 1);
+});
+test('Search commands reject invalid indices and sessions after close, restore, replacement or disposal', () => {
+  for (const invalidation of [
+    'hqSearchDialog.close()',
+    "state.restoreId='new'",
+    'disposeSearch()',
+    'window.hqBridge.attachSearchRenderer({mount(){},unmount(){}})',
+  ]) {
+    const hq = openSearchFixture();
+    hq.run(
+      'const previousSearch=searchSession;let openedSearch=0;openHqSearchResult=()=>openedSearch++',
+    );
+    hq.run('previousSearch.open(-1);previousSearch.open(0.5);previousSearch.open(99999)');
+    assert.equal(hq.run('openedSearch'), 0);
+    hq.run(invalidation);
+    hq.run('previousSearch.open(0)');
+    assert.equal(hq.run('openedSearch'), 0);
+  }
+});

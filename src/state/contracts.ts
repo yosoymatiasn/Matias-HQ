@@ -47,6 +47,9 @@ export interface LegacyRenderer {
 
 /** One workspace, immutable projections, explicit feature commands. */
 export interface HqBridge {
+  trySearch(current?: { id: string; name: string }): boolean;
+  closeSearchView(): void;
+  attachSearchRenderer(renderer: import('./search').SearchRenderer): () => void;
   tryNycEditor(id?: string, categoryId?: string): boolean;
   closeNycEditorView(): void;
   attachNycEditorRenderer(renderer: import('./nyc-editor').NycEditorRenderer): () => void;

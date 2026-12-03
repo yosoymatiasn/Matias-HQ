@@ -1,3 +1,4 @@
+import { mountSearch } from './compat/mount-search';
 import { mountNycEditor } from './compat/mount-nyc-editor';
 import { mountNycCategory } from './compat/mount-nyc-category';
 import { mountNycViews } from './compat/mount-nyc-views';
@@ -24,6 +25,7 @@ const legacyOnly = new URLSearchParams(window.location.search).get('hq-legacy') 
 if (!legacyOnly) {
   const disposeNycCategory = mountNycCategory(window.hqBridge);
   const disposeNycEditor = mountNycEditor(window.hqBridge);
+  const disposeSearch = mountSearch(window.hqBridge);
   const disposeNycViews = mountNycViews(window.hqBridge);
   const disposePersonEditor = mountPersonEditor(window.hqBridge);
   const disposeAvatarEditor = mountAvatarEditor(window.hqBridge);
@@ -45,6 +47,7 @@ if (!legacyOnly) {
   import.meta.hot?.dispose(() => {
     disposeNycCategory();
     disposeNycEditor();
+    disposeSearch();
     disposeNycViews();
     disposePersonEditor();
     disposeAvatarEditor();

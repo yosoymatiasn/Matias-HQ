@@ -178,6 +178,7 @@ function matchHqSearchResults(entries, query, scope) {
 }
 
 function renderHqSearchResults() {
+  if (hqSearchDialog.dataset.reactSearch !== undefined) return;
   const query = hqSearchDialog.querySelector('#hq-search-input').value;
   const scope = hqSearchDialog.querySelector('#hq-search-scope').value;
   const matches = matchHqSearchResults(hqSearchIndex, query, scope);
@@ -204,11 +205,16 @@ function renderHqSearchResults() {
 function openHqSearch() {
   if (document.querySelector('dialog[open]')) return;
   const current = currentHqSearchScope();
+  hqSearchIndex = collectHqSearchResults();
+  if (window.hqBridge?.trySearch(current)) {
+    hqSearchDialog.showModal();
+    hqSearchDialog.querySelector('#hq-search-input').focus();
+    return;
+  }
   const scope = hqSearchDialog.querySelector('#hq-search-scope');
   scope.innerHTML = `${current ? `<option value="${esc(current.id)}">${esc(current.name)}</option>` : ''}<option value="">All HQ</option>`;
   const input = hqSearchDialog.querySelector('#hq-search-input');
   input.value = '';
-  hqSearchIndex = collectHqSearchResults();
   renderHqSearchResults();
   hqSearchDialog.showModal();
   input.focus();
@@ -286,12 +292,15 @@ document.addEventListener('click', (event) => {
 });
 
 hqSearchDialog.addEventListener('input', (event) => {
+  if (hqSearchDialog.dataset.reactSearch !== undefined) return;
   if (event.target.id === 'hq-search-input') renderHqSearchResults();
 });
 hqSearchDialog.addEventListener('change', (event) => {
+  if (hqSearchDialog.dataset.reactSearch !== undefined) return;
   if (event.target.id === 'hq-search-scope') renderHqSearchResults();
 });
 hqSearchDialog.addEventListener('click', (event) => {
+  if (hqSearchDialog.dataset.reactSearch !== undefined) return;
   const result = event.target.closest('[data-hq-result]');
   if (result) openHqSearchResult(hqSearchIndex[Number(result.dataset.hqResult)]);
 });
@@ -329,4 +338,8 @@ document.addEventListener('keydown', (event) => {
     return;
   event.preventDefault();
   openHqSearch();
+});
+
+hqSearchDialog.addEventListener('close', () => {
+  if (!hqSearchDialog.open) window.hqBridge?.closeSearchView();
 });

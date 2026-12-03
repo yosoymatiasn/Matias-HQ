@@ -17,6 +17,10 @@ import type {
 } from '../domain/cards';
 
 declare global {
+  function createSearchSession(
+    current: { id: string; name: string } | undefined,
+    renderer: import('../state/search').SearchRenderer,
+  ): import('../state/search').SearchSession;
   function createNycEditorSession(
     id: string | undefined,
     categoryId: string | undefined,

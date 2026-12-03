@@ -127,6 +127,15 @@
     galleryDialogSession = undefined;
     galleryDialogRenderer?.unmount();
   }
+  /** @type {import('../../src/state/search').SearchRenderer | undefined} */
+  let searchRenderer;
+  /** @type {import('../../src/state/search').SearchSession | undefined} */
+  let searchSession;
+  function closeSearchView() {
+    searchSession?.invalidate();
+    searchSession = undefined;
+    searchRenderer?.unmount();
+  }
   /** @type {import('../../src/state/nyc-editor').NycEditorRenderer | undefined} */
   let nycEditorRenderer;
   /** @type {import('../../src/state/nyc-editor').NycEditorSession | undefined} */
@@ -400,6 +409,24 @@
         galleryDialogSession?.close();
         closeGalleryDialogView();
         galleryDialogRenderer = undefined;
+      };
+    },
+    trySearch(current) {
+      if (!searchRenderer) return false;
+      closeSearchView();
+      searchSession = createSearchSession(current, searchRenderer);
+      return true;
+    },
+    closeSearchView,
+    attachSearchRenderer(next) {
+      searchSession?.close();
+      closeSearchView();
+      searchRenderer = next;
+      return () => {
+        if (searchRenderer !== next) return;
+        searchSession?.close();
+        closeSearchView();
+        searchRenderer = undefined;
       };
     },
     tryNycEditor(id, categoryId) {
