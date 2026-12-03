@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { NycScheduleDraft } from '../../state/nyc-editor';
 import { RecurrenceFields, RecurrenceDates } from '../../components/schedule/RecurrenceFields';
-import { Disclosure } from '../actions/details/Disclosure';
+import { Disclosure } from '../../components/editor/Disclosure';
 export function NycScheduleFields({
   initial,
   error,

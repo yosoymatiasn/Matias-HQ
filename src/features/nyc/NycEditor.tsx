@@ -1,7 +1,7 @@
 import { useLayoutEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { NycEditorHosts, NycEditorSession } from '../../state/nyc-editor';
-import { Disclosure } from '../actions/details/Disclosure';
+import { Disclosure } from '../../components/editor/Disclosure';
 import { NycScheduleFields } from './NycScheduleFields';
 import { readRecurrenceDraft } from '../../components/schedule/read-recurrence';
 export function NycEditor({

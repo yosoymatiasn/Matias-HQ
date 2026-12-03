@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import type { PersonEditorHosts, PersonEditorSession } from '../../state/person-editor';
-import { Disclosure } from '../actions/details/Disclosure';
+import { Disclosure } from '../../components/editor/Disclosure';
 
 export function PersonEditor({
   hosts,

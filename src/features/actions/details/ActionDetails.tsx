@@ -5,7 +5,7 @@ import type {
   ActionDetailsSession,
   ActionDetailsResult,
 } from '../../../state/action-details';
-import { Disclosure } from './Disclosure';
+import { Disclosure } from '../../../components/editor/Disclosure';
 import { ScheduleFields } from './ScheduleFields';
 import { LinkFields } from './LinkFields';
 import { readActionDetailsDraft } from './read-draft';

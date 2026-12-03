@@ -1,6 +1,6 @@
 import { RecurrenceFields, RecurrenceDates } from '../../../components/schedule/RecurrenceFields';
 import type { ActionDetailsOpening } from '../../../state/action-details';
-import { Disclosure } from './Disclosure';
+import { Disclosure } from '../../../components/editor/Disclosure';
 export function ScheduleFields({
   opening,
   error,

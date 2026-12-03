@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import type { LinkEditorHosts, LinkEditorSession } from '../../state/link-editor';
-import { Disclosure } from '../actions/details/Disclosure';
+import { Disclosure } from '../../components/editor/Disclosure';
 
 export function LinkEditor({
   hosts,
