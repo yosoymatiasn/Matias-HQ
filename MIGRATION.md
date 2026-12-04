@@ -2,7 +2,9 @@
 
 ## Current release
 
-**Site v53** is live on the existing owner-only URL as of December 3, 2026, at 9:49 p.m. Eastern. The mobile release reflows narrow headers and weather, puts navigation and playback in a shared phone footer, moves Dev to the sidebar, improves task touch targets, and keeps editor actions visible while scrolling. [Open Matias HQ](https://matias-personal-hq.yosoymatiasn.chatgpt.site)
+**Site v53** is live on the existing URL as of December 3, 2026, at 9:49 p.m. Eastern. The mobile release reflows narrow headers and weather, puts navigation and playback in a shared phone footer, moves Dev to the sidebar, improves task touch targets, and keeps editor actions visible while scrolling. [Open Matias HQ](https://matias-personal-hq.yosoymatiasn.chatgpt.site)
+
+**Access check, December 4, 2026.** Sites reports public access, and the live URL returned the HQ app without sign-in. The deployed build stores workspace data in the browser.
 
 **Rollback target.** Use saved **v52** at the same origin. Redeploying code at the same origin preserves the browser storage key. Treat a backup restore as a separate recovery action that can replace recent edits. The artifact table below identifies both builds.
 
