@@ -1,0 +1,137 @@
+.workspace-sync-dialog {
+  width: min(30rem, calc(100% - 2rem));
+  max-height: min(42rem, calc(100dvh - 3rem));
+  padding: clamp(1rem, 4vw, 1.5rem);
+  border-radius: 16px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+.workspace-sync-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.workspace-sync-dialog h2 {
+  margin: 0;
+  font-size: clamp(1.5rem, 5vw, 1.875rem);
+  line-height: 1.15;
+}
+
+.workspace-sync-dialog p {
+  margin: 0.75rem 0;
+}
+
+.workspace-sync-dialog :is(button, summary) {
+  min-height: 44px;
+  font-size: 0.9375rem;
+}
+
+.workspace-sync-dialog input {
+  min-height: 44px;
+  font-size: 1rem;
+}
+
+.workspace-sync-dialog label {
+  font-size: 0.9375rem;
+}
+
+.workspace-sync-status,
+.workspace-sync-alert,
+.workspace-sync-recovery {
+  padding: 0.75rem;
+  border-radius: 8px;
+  background: var(--field);
+}
+
+.workspace-sync-status {
+  font-weight: 650;
+}
+
+.workspace-sync-status[data-state='synced'] {
+  color: var(--green);
+  background: var(--highlight);
+}
+
+.workspace-sync-status:is([data-state='conflict'], [data-state='offline'], [data-state='pending']) {
+  color: var(--warning);
+  background: var(--warning-bg);
+}
+
+.workspace-sync-alert,
+.workspace-sync-status:is([data-state='storage-error'], [data-state='invalid']) {
+  color: var(--danger);
+  background: var(--danger-bg);
+}
+
+.workspace-sync-recovery p:first-child {
+  margin-top: 0;
+}
+
+.workspace-sync-review h3 {
+  margin: 1rem 0 0.5rem;
+  font-size: 1rem;
+}
+
+.workspace-sync-review dl {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+}
+
+.workspace-sync-review dl > div {
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.workspace-sync-review dt {
+  font-weight: 650;
+}
+
+.workspace-sync-review dd {
+  margin: 0;
+  color: var(--muted);
+}
+
+.workspace-sync-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.workspace-sync-options {
+  margin-top: 0.875rem;
+  border-top: 1px solid var(--line);
+}
+
+.workspace-sync-options summary {
+  align-content: center;
+  cursor: pointer;
+}
+
+.workspace-sync-options button {
+  display: block;
+  max-width: 100%;
+  margin-bottom: 0.25rem;
+  text-align: start;
+}
+
+@media (max-width: 560px) {
+  .workspace-sync-dialog {
+    width: calc(100% - 1rem);
+    max-height: calc(100dvh - 1rem);
+  }
+
+  .workspace-sync-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -32,3 +32,4 @@
 @import './mobile-shell.css';
 @import './accessibility.css';
 @import './sandbox.css';
+@import '../features/workspace-sync/workspace-sync.css';

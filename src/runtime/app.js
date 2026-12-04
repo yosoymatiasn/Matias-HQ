@@ -18,9 +18,9 @@ export {
   valid,
 };
 import {
+  createWorkspaceStorage,
   workspaceStorageKey as KEY,
   parseStoredWorkspace,
-  writeStoredWorkspace,
 } from '../persistence/workspace-storage';
 import { createInlineEditQueue } from '../state/inline-edit-queue';
 export { KEY };
@@ -117,23 +117,46 @@ export let storageOK;
 export let saveStartupUpdates;
 export let startupPreferences;
 let workspaceRecovery;
+const browserWorkspaceStorage = createWorkspaceStorage(() => localStorage);
+/** @type {import('../persistence/workspace-storage').ActiveWorkspaceStorage} */
+let workspaceStorage = browserWorkspaceStorage;
+/** @param {import('../persistence/workspace-storage').ActiveWorkspaceStorage} storage */
+export function setWorkspaceStorage(storage) {
+  workspaceStorage = storage;
+}
 export function writeHqState(data, { recover = false } = {}) {
   if (sandboxPreview) return;
-  if (workspaceRecovery && (!recover || localStorage.getItem(KEY) !== workspaceRecovery.raw))
+  if (workspaceRecovery && (!recover || workspaceStorage.read() !== workspaceRecovery.raw))
     throw new Error('The saved workspace is protected until recovery completes.');
-  writeStoredWorkspace(localStorage, data);
+  return workspaceStorage.write(data);
+}
+function reportWorkspaceSaveFailure() {
+  storageOK = false;
+  toast('Browser storage is unavailable. Export a backup to keep your changes.');
 }
 export function save() {
   if (workspaceRecovery) return;
   pruneDashboardPins(state);
   if (state.profile.avatar && !profileAvatarPhoto(state.profile)) delete state.profile.avatar;
   try {
-    writeHqState(state);
+    const saved = writeHqState(state);
     cancelInlineEditSave();
-    storageOK = true;
+    if (saved) {
+      void saved.then(
+        () => {
+          if (!storageOK) {
+            storageOK = true;
+            window.hqBridge?.notify();
+          }
+        },
+        () => {
+          reportWorkspaceSaveFailure();
+          window.hqBridge?.notify();
+        },
+      );
+    } else storageOK = true;
   } catch {
-    storageOK = false;
-    toast('Browser storage is unavailable. Export a backup to keep your changes.');
+    reportWorkspaceSaveFailure();
   }
   window.hqBridge?.notify();
 }
@@ -389,6 +412,49 @@ export function replaceWorkspace(next) {
   }
   return state;
 }
+/** @param {string} snapshot */
+export function validateSyncedWorkspace(snapshot) {
+  const next = JSON.parse(snapshot);
+  if (next?.version !== 1 || !valid(next))
+    throw new Error('HQ could not open the synced workspace.');
+  return next;
+}
+export function canApplySyncedWorkspace() {
+  return (
+    !workspaceRecovery &&
+    !pointerDown &&
+    !pendingInlineEdits.size &&
+    !document.body.inert &&
+    !document.querySelector('dialog[open]:not([data-workspace-sync])') &&
+    !document.activeElement?.matches('input, textarea, select, [contenteditable="true"]')
+  );
+}
+export function workspaceSnapshot() {
+  if (workspaceRecovery) throw new Error('Recover this workspace before setting up sync.');
+  finishCardTitleEdit();
+  finishTaskTextEdit();
+  saveInlineEdits();
+  return JSON.stringify(state);
+}
+/** @param {string} snapshot */
+export function applySyncedWorkspace(snapshot) {
+  const next = validateSyncedWorkspace(snapshot);
+  const scroller = pageScrollContainer() ?? document.scrollingElement;
+  const scrollTop = scroller?.scrollTop ?? 0;
+  const route = location.hash;
+  initializeHqState(next, state.preferences);
+  next.restoreId = uid();
+  cancelInlineEditSave();
+  replaceWorkspace(next);
+  storageOK = true;
+  applyHqPreferences();
+  render();
+  updateOpenHistoryPlanning();
+  // Hydrating a synced snapshot remounts the page to clear stale editor state.
+  if (scroller && location.hash === route && scroller.scrollTop !== scrollTop) {
+    scroller.scrollTo({ top: scrollTop, behavior: 'instant' });
+  }
+}
 export function setStorageAvailable(next) {
   return (storageOK = next);
 }
@@ -405,7 +471,7 @@ export function initializeAppModule({ deferRender = false } = {}) {
   startupPreferences = readLegacyHqPreferences();
   let raw;
   try {
-    if (!sandboxPreview) raw = localStorage.getItem(KEY);
+    if (!sandboxPreview) raw = workspaceStorage.read();
     const saved = raw === undefined ? undefined : parseStoredWorkspace(raw);
     state = sandboxPreview
       ? sandboxFixture(startupPreferences)
@@ -704,9 +770,15 @@ export function initializeAppModule({ deferRender = false } = {}) {
     if (!document.hidden) refreshTimeSensitiveContent();
   }, 30000);
   window.addEventListener('storage', (event) => {
-    if (sandboxPreview || event.key !== KEY || !event.newValue) return;
+    if (
+      sandboxPreview ||
+      workspaceStorage !== browserWorkspaceStorage ||
+      event.key !== KEY ||
+      !event.newValue
+    )
+      return;
     try {
-      if (workspaceRecovery && localStorage.getItem(KEY) !== event.newValue) return;
+      if (workspaceRecovery && workspaceStorage.read() !== event.newValue) return;
       const incoming = JSON.parse(event.newValue);
       if (!valid(incoming)) return;
       initializeHqState(incoming, state.preferences);
