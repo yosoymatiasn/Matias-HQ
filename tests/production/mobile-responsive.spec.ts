@@ -125,6 +125,64 @@ for (const viewport of [
   });
 }
 
+for (const { viewport, insets } of [
+  { viewport: { width: 320, height: 568 }, insets: { top: 0, right: 0, bottom: 0, left: 0 } },
+  { viewport: { width: 390, height: 844 }, insets: { top: 30, right: 0, bottom: 34, left: 0 } },
+  { viewport: { width: 844, height: 390 }, insets: { top: 0, right: 44, bottom: 21, left: 44 } },
+]) {
+  test(
+    'installed app keeps usable space around the screen at ' + viewport.width + ' px',
+    async ({ context, page }) => {
+      await page.setViewportSize(viewport);
+      await context.addInitScript(() => {
+        Object.defineProperty(navigator, 'standalone', { value: true });
+      });
+      const browser = await context.newCDPSession(page);
+      await browser.send('Emulation.setSafeAreaInsetsOverride', { insets });
+      await page.goto('/#home');
+
+      const main = page.locator('#main');
+      const header = page.locator('.app-top-bar');
+      const dock = page.locator('#music-dock');
+      const toggle = page.locator('#sidebar-toggle');
+      const play = dock.locator('.music-play');
+      await expect(page.locator('html')).toHaveAttribute('data-standalone', '');
+      await expect(dock).toHaveCSS('border-radius', '16px');
+      const headerBox = (await header.boundingBox())!;
+      const dockBox = (await dock.boundingBox())!;
+      const toggleBox = (await toggle.boundingBox())!;
+      const playBox = (await play.boundingBox())!;
+      expect(headerBox.x).toBeGreaterThanOrEqual(Math.max(18, insets.left + 8));
+      expect(headerBox.y).toBeGreaterThanOrEqual(Math.max(16, insets.top + 8));
+      expect(dockBox.x).toBeCloseTo(headerBox.x, 0);
+      expect(viewport.width - dockBox.x - dockBox.width).toBeGreaterThanOrEqual(
+        Math.max(18, insets.right + 8) - 1,
+      );
+      expect(viewport.height - dockBox.y - dockBox.height).toBeGreaterThanOrEqual(
+        Math.max(14, insets.bottom + 8),
+      );
+      expect(toggleBox.x).toBeGreaterThan(dockBox.x);
+      expect(playBox.x + playBox.width).toBeLessThan(dockBox.x + dockBox.width);
+      expect(await reachable(toggle)).toBe(true);
+      expect(await reachable(play)).toBe(true);
+      expect(await main.evaluate((node) => node.scrollWidth)).toBe(viewport.width);
+
+      await dock.getByRole('button', { name: 'Show music controls' }).tap();
+      await expect(dock.getByRole('button', { name: 'Hide music controls' })).toBeVisible();
+      const expanded = (await dock.boundingBox())!;
+      const mainBox = (await main.boundingBox())!;
+      expect(expanded.y + expanded.height).toBeCloseTo(dockBox.y + dockBox.height, 0);
+      expect(expanded.y - (mainBox.y + mainBox.height)).toBeCloseTo(8, 0);
+      await toggle.tap();
+      await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      const drawerToggleBox = (await toggle.boundingBox())!;
+      expect(drawerToggleBox.x).toBeCloseTo(headerBox.x, 0);
+      expect(drawerToggleBox.y).toBeCloseTo(headerBox.y, 0);
+      expect(await reachable(toggle)).toBe(true);
+    },
+  );
+}
+
 for (const viewport of [
   { width: 320, height: 568 },
   { width: 667, height: 375 },

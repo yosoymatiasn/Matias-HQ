@@ -73,6 +73,40 @@
     bottom: calc(var(--music-dock-height, 54px) + 8px);
   }
 
+  html[data-standalone]:not([data-sandbox-preview]) body {
+    --app-gutter: clamp(18px, 5vw, 24px);
+    --app-left: max(var(--app-gutter), calc(env(safe-area-inset-left, 0px) + 8px));
+    --app-right: max(var(--app-gutter), calc(env(safe-area-inset-right, 0px) + 8px));
+    --app-top: max(16px, calc(env(safe-area-inset-top, 0px) + 8px));
+    --app-bottom: max(14px, calc(env(safe-area-inset-bottom, 0px) + 8px));
+    --app-dock-gap: 8px;
+  }
+  html[data-standalone]:not([data-sandbox-preview]) body:has(> #music-dock) > main:where(#main) {
+    padding: var(--app-top) var(--app-right) 16px var(--app-left);
+  }
+  html[data-standalone]:not([data-sandbox-preview]) #music-dock {
+    width: auto;
+    margin: var(--app-dock-gap) var(--app-right) var(--app-bottom) var(--app-left);
+    padding-bottom: 0;
+    border-width: 1px;
+    border-radius: 16px;
+  }
+  html[data-standalone]:not([data-sandbox-preview]) #sidebar-toggle {
+    margin: calc(var(--app-dock-gap) + 5px) 0 0 calc(var(--app-left) + 6px);
+  }
+  html[data-standalone]:not([data-sandbox-preview]) .sidebar-drawer-open #sidebar-toggle {
+    inset: var(--app-top) auto auto var(--app-left);
+    margin: 0;
+  }
+  html[data-standalone]:not([data-sandbox-preview]) #sidebar {
+    padding-top: var(--app-top);
+    padding-left: var(--app-left);
+    padding-bottom: var(--app-bottom);
+  }
+  html[data-standalone]:not([data-sandbox-preview]) body > #toast {
+    bottom: calc(var(--music-dock-height, 54px) + var(--app-bottom) + var(--app-dock-gap));
+  }
+
   html:not([data-sandbox-preview]) .app-top-bar {
     padding-inline-start: 0;
   }

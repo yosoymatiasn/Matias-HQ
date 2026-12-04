@@ -2,18 +2,19 @@
 
 ## Current release
 
-**Site v56** went live on December 4, 2026, at 5:42 p.m. Eastern. The Forecast and city controls align, the phone sidebar scrolls vertically, and the city picker puts saved places first. On phones the search keyboard opens when you tap Search. On desktop the picker still focuses search. [Open Matias HQ](https://matias-personal-hq.yosoymatiasn.chatgpt.site)
+**Site v57** went live on December 4, 2026, at 6:56 p.m. Eastern. The installed phone app has wider gutters around the workspace and an inset navigation and playback bar with room for the phone’s safe areas. [Open Matias HQ](https://matias-personal-hq.yosoymatiasn.chatgpt.site)
 
-**Access check.** The Site remains public. Workspace reads and writes require the owner's separate sync sign-in. The live v56 bundle, PWA manifest link, and saved-places layout were verified in the browser.
+**Access check.** The Site remains public. Workspace reads and writes require the owner's separate sync sign-in. The live Dashboard loaded with the v57 bundle, spacing stylesheet, and PWA manifest link.
 
-**Rollback target.** Use saved **v55** at the same origin. It has the Home Screen launcher and the same workspace sync flow. [Sync cutover and rollback](SYNC.md#real-data-cutover-and-rollback)
+**Rollback target.** Use saved **v56** at the same origin. It keeps the Home Screen launcher and workspace sync. [Sync cutover and rollback](SYNC.md#real-data-cutover-and-rollback)
 
-**Outstanding verification.** On a physical iPhone, launch from Home Screen, connect the synced workspace, and check the city picker and drawer with the phone keyboard and viewport. Continue Spotify checks on the existing card. [Mobile and hosted editing](https://trello.com/c/C9xrpm6H) · [iPhone Spotify](https://trello.com/c/1kUw0nMm)
+**Outstanding verification.** Reopen the existing Home Screen app on a physical iPhone and check the new edge spacing, playback bar, and workspace sync. Continue the city picker, drawer, and Spotify checks on the existing cards. [Mobile and hosted editing](https://trello.com/c/C9xrpm6H) · [iPhone Spotify](https://trello.com/c/1kUw0nMm)
 
 ### Verified release artifacts
 
 | Site version | Source commit | Saved version ID | Deployment ID |
 | --- | --- | --- | --- |
+| v57 | `8ce76be466359c5260cedf6b661f66bd4f93f763` | `appgprj_6b0c5e605d908191b4cbaaa10420c11a~appgver_90391cc196cc81918c45c0053c6a4099` | `appgdep_6b13532405848191a8e768341766769d` |
 | v56 | `7e43380ac8b37dbff56a62105b73b8c3795a01ac` | `appgprj_6b0c5e605d908191b4cbaaa10420c11a~appgver_f45785316e3881919e8577af9607bfb0` | `appgdep_6b1341d684948191a38afb609f243b54` |
 | v55 | e47c830b9ff2f7c7d65eb4877f8e6f0d9132f370 | appgprj_6b0c5e605d908191b4cbaaa10420c11a~appgver_480acf57f3588191afd1ec52df5e309b | appgdep_6b133e0af0e08191af11b61886325059 |
 | v54 | `d1e680f5d7fc38125df807e5f4ed90c541484b6b` | `appgprj_6b0c5e605d908191b4cbaaa10420c11a~appgver_a45d9e1d5c548191ab9938565027853e` | `appgdep_6b133896e82c81918052aeebeaec9e18` |
@@ -21,6 +22,7 @@
 | v52 | `136085f65e8b08ef9a509709928041121afbd10e` | `appgprj_6b0c5e605d908191b4cbaaa10420c11a~appgver_ad0b659f76d08191bb91b0176662a4a3` | `appgdep_6b11c089a0548191b8bb4af6f5029b70` |
 | v51 | `52b27484599fabd2082b28b69831bc32bad8f7aa` | `appgprj_6b0c5e605d908191b4cbaaa10420c11a~appgver_48de58eaf8648191bf38b39342f3ec7f` | `appgdep_6b119ddde24081918f3415c226e841df` |
 
+- **v57.** Archive `../release-archives/hq-v57-iphone-spacing-candidate.tgz`. Sites content hash `sha256:a0eb4e6624cd7723807682e9c5d3d21622554b14f2110c1860b1c2d5bb506f1d` (1,925,120 bytes). Passed 279 logic, 467 built-browser, 20 production, and all 19 frozen style checks. The separate opt-in Supabase fixture scenarios were skipped.
 - **v56.** Archive `../release-archives/hq-v56-weather-navigation-candidate.tgz`. Sites content hash `sha256:e8b13b3754b0026e679099558aeb0b041811f92e079cdd74454b0b743cbb9b3d` (1,925,120 bytes). Passed 279 logic, 467 built-browser, 17 production, and all 19 frozen style checks. The separate opt-in Supabase fixture scenarios were skipped.
 - **v55.** Archive `../release-archives/hq-v55-pwa-dashboard-candidate.tgz`. Sites content hash `sha256:e35245b4088eb06597905593caf160111dd22f03b31999e5f2bcfbdd02961a7e` (1,925,120 bytes). All 17 production checks and 467 built-browser checks passed. One built-browser opt-in sync scenario requires the separate Supabase fixture. The six reported frozen layout mismatches came from generating sample due dates with the host clock while the browser used December 2. Aligning both clocks restored all 19 comparisons against the original snapshots.
 - **v54.** `../release-archives/hq-v54-sync-candidate.tgz` contains the verified production sync build. Sites content hash `sha256:736eef76023ea08127007ba813dbb51f99d327a4f57aaec6ee0aa07859a6f07f` (1914880 bytes).

@@ -14,4 +14,9 @@
   } catch {}
   document.documentElement.dataset.palette = palette;
   document.documentElement.dataset.theme = mode;
+  if (
+    window.top === window &&
+    (navigator.standalone || matchMedia('(display-mode: standalone)').matches)
+  )
+    document.documentElement.dataset.standalone = '';
 })();
