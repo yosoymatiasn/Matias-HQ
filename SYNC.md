@@ -26,7 +26,7 @@ HQ_SUPABASE_INTEGRATION=1 node --env-file=.build/sync-supabase.env --test tests/
 supabase stack stop --stack hq-sync-check
 ```
 
-The integration test provisions and removes its own synthetic Auth accounts. For the hosted pilot, the administrator invites the owner, inserts that Auth user ID into the singleton `hq_sync.workspace` row, and disables public signup. The migration starts with an empty workspace. The explicit setup action creates its first revision. The first hosted sign-in still needs mailbox delivery and a physical iPhone round trip.
+The integration test provisions and removes its own synthetic Auth accounts. For the hosted pilot, the administrator invites the owner, inserts that Auth user ID into the singleton `hq_sync.workspace` row, and disables public signup. The migration starts with an empty workspace. The explicit setup action creates its first revision. The hosted Mac sign-in and first upload are verified. The physical iPhone round trip is pending.
 
 ## Local opt-in flow
 
@@ -58,9 +58,9 @@ The browser test provisions and removes a synthetic owner. Two disposable Chrome
 | Deployment | `appgdep_6b12fd0646988191b0ab8cafdccdac6d` |
 | Frontend rollback target | v1, the browser-local pilot at this same URL |
 
-**First sync.** Accept the Supabase invitation from the approved account first. The Mac pilot already has a sample task in Today’s Focus. Open **Account → Workspace sync**, request the email link, then open the newest link in the same browser that requested it. Choose **Upload this workspace** on the first device and **Open synced workspace** on the second. The Sandbox sample remains separate from the synced workspace. On the physical iPhone, change the sample task, then resume HQ on the Mac and check Focus and History. [Pilot checklist](https://trello.com/c/sh0l2pst)
+**First sync.** On the iPhone, open the pilot in Safari. Open **Account → Workspace sync**, request the email link, and open the newest link in the same browser. Choose **Open synced workspace**, then complete the sample task in Today’s Focus. Resume HQ on the Mac and check Focus and History. The Sandbox sample remains separate from the synced workspace. [Pilot checklist](https://trello.com/c/sh0l2pst)
 
-The hosted build uses Supabase’s default email links with PKCE. The browser shares the short-lived verifier across tabs on the pilot origin and clears it when the link returns. The build sets `VITE_HQ_SUPABASE_SIGN_IN=link` with the project URL and publishable key. Local testing exercises both codes and links, including reload, offline recovery and revision conflicts. The 16 production checks passed against the configured bundle. Supabase recorded sending the invitation. The first hosted sign-in request reached the database project and was denied because the invited account still needs confirmation. After the invitation is accepted, verify email-link delivery and the first sync in physical Safari. [Supabase email delivery limits](https://supabase.com/docs/guides/auth/auth-smtp) · [Supabase PKCE flow](https://supabase.com/docs/guides/auth/sessions/pkce-flow)
+The hosted build uses Supabase’s default email links with PKCE. The browser shares the short-lived verifier across tabs on the pilot origin and clears it when the link returns. The build sets `VITE_HQ_SUPABASE_SIGN_IN=link` with the project URL and publishable key. Local testing exercises both codes and links, including reload, offline recovery and revision conflicts. The 16 production checks passed against the configured bundle. The owner accepted the invitation and completed the email sign-in on the Mac. The Mac showed Synced, and a read-only query confirmed that hosted revision 1 contains the sample task. Email sign-in and the return sync in physical Safari remain to be verified. [Supabase email delivery limits](https://supabase.com/docs/guides/auth/auth-smtp) · [Supabase PKCE flow](https://supabase.com/docs/guides/auth/sessions/pkce-flow)
 
 ## Scope and backend choice
 
