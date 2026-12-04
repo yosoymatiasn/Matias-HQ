@@ -3,6 +3,7 @@ import { esc, save, state } from './app.js';
 import { render } from './page-render.js';
 import { dashboardWeatherPatch } from './dashboard-header.js';
 import { nycValidDate } from './nyc-schedules.js';
+import { phoneLayoutQuery } from './page-scroll.js';
 import { bindReordering, reorderEntries } from './reorder.js';
 /** @type {typeof import('../compat/runtime-contracts').weatherForecastDialog} */
 export let weatherForecastDialog;
@@ -769,8 +770,11 @@ export function initializeWeatherModule() {
     setWeatherLocationStatus('');
     window.hqBridge?.tryWeatherLocations();
     weatherLocationDialog.showModal();
-    weatherLocationDialog.querySelector('[name=city]').focus();
     renderSavedWeather();
+    const initialFocus = window.matchMedia(phoneLayoutQuery).matches
+      ? '[data-weather-saved-pick]'
+      : '[name=city]';
+    weatherLocationDialog.querySelector(initialFocus)?.focus({ preventScroll: true });
   });
   weatherLocationDialog.addEventListener('close', () => {
     if (weatherLocationDialog.open) return;

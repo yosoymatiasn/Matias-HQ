@@ -52,6 +52,8 @@ Open **Media Library** in the account menu to upload and manage reusable photos.
 
 Drag a card by its top edge. The grip appears on hover. On touch, hold the same edge briefly to pick up the card. The card follows the pointer and its neighbors move to show where they’ll land. Drag over a compatible card to swap or between cards to insert. Release to use the arrangement on screen. Press Escape to cancel. Cards stay in their columns and close vertical gaps as their contents change.
 
+On Dashboard, select the weather reading to open its forecast or the city name to see saved places. The city search field opens ready to type on desktop. On phones, tap the city search field when you want to bring up the keyboard.
+
 On phones, the sidebar button and Spotify controls sit below the scrolling page. Open the sidebar to get to Dev. In task and card editors, the fields scroll while Save and Cancel stay in view.
 
 Dashboard, Areas, Pinboard, People profiles, and Around NYC choose a layout based on the available board width. Narrow layouts follow the desktop arrangement until you move a card there. The phone stack shares the compact arrangement. Dashboard starts with Focus and Coming up on the left and routines on the right when both columns fit. A routine that reappears yields to cards occupying its saved spot. Each card uses its natural height. On wide layouts, the next card can fill the space beneath the shorter neighbor. See the [shared card layout](PROJECT.md#shared-card-layout) for the full rules.

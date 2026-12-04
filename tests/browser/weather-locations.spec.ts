@@ -221,7 +221,11 @@ for (const width of [1440, 1001, 1000, 390])
         await p.clock.setFixedTime(new Date('2026-12-02T17:00:00Z'));
         await p.goto(`/${legacy ? '?hq-legacy=1' : ''}#home`);
         await p.locator('[data-open-weather-location]').click();
-        await expect(city(p)).toBeFocused();
+        if (width <= 700) {
+          await expect(rows(p).first().locator('[data-weather-saved-pick]')).toBeFocused();
+        } else {
+          await expect(city(p)).toBeFocused();
+        }
         const states = [];
         for (const stage of ['saved', 'matches', 'added']) {
           if (stage === 'matches') {

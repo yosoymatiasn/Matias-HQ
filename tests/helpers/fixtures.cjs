@@ -1,8 +1,20 @@
 const { openHq } = require('./hq.cjs');
 
 // Synthetic data only: this never opens the user's browser storage.
-function migrationFixture() {
-  const hq = openHq();
+function migrationFixture(now) {
+  const runtime = now
+    ? {
+        Date: class extends Date {
+          constructor(...args) {
+            super(...(args.length ? args : [now.getTime()]));
+          }
+          static now() {
+            return now.getTime();
+          }
+        },
+      }
+    : undefined;
+  const hq = openHq(undefined, undefined, undefined, runtime);
   return JSON.parse(
     hq.run(`
     state = sandboxFixture(state.preferences);
@@ -134,8 +146,8 @@ function historyFixture() {
   }
   return fixture;
 }
-function galleryFixture() {
-  const fixture = migrationFixture();
+function galleryFixture(now) {
+  const fixture = migrationFixture(now);
   const area = fixture.areas[0];
   const gallery = area.cards.find((c) => c.id === 'gallery');
   gallery.appearance = 'compact';

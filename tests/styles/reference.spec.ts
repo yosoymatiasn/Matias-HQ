@@ -4,6 +4,10 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { galleryFixture } = require('../helpers/fixtures.cjs');
 
+const browserTime = new Date('2026-12-02T17:00:00Z');
+// The fixture runs in Node. Use the same local calendar day as the New York browser.
+const fixtureTime = new Date(2026, 11, 2, 12);
+
 // Frozen output of Site v50 / 36d2a13. Candidate CSS must never regenerate this oracle.
 const properties = [
   'display',
@@ -99,7 +103,7 @@ for (const palette of ['forest', 'cafe', 'orbit', 'dusk', 'harbor', 'graphite'])
     test(`${palette}-${mode} shared styles and interactions`, async ({ page, context }) => {
       await page.setViewportSize({ width: 1440, height: 900 });
       await context.route('https://**', (route) => route.abort());
-      const fixture = galleryFixture();
+      const fixture = galleryFixture(fixtureTime);
       fixture.preferences.appearance = { palette, mode };
       fixture.preferences.sidebar = { pinned: true, open: true };
       fixture.dev = {
@@ -110,7 +114,7 @@ for (const palette of ['forest', 'cafe', 'orbit', 'dusk', 'harbor', 'graphite'])
         if (window.top === window && !localStorage.getItem('personal-hq-v1'))
           localStorage.setItem('personal-hq-v1', JSON.stringify(f));
       }, fixture);
-      await page.clock.setFixedTime(new Date('2026-12-02T17:00:00Z'));
+      await page.clock.setFixedTime(browserTime);
       await page.goto('/#sandbox-example');
       await expect(page.locator('#main[data-react-page]')).toHaveCount(1);
       const samples: Record<string, unknown> = {};
@@ -169,13 +173,13 @@ for (const width of referenceWidths)
     test(`layout-${width}-${pinned}`, async ({ page, context }) => {
       await page.setViewportSize({ width, height: 900 });
       await context.route('https://**', (route) => route.abort());
-      const fixture = galleryFixture();
+      const fixture = galleryFixture(fixtureTime);
       fixture.preferences.sidebar = { pinned, open: pinned };
       await context.addInitScript((f) => {
         if (window.top === window && !localStorage.getItem('personal-hq-v1'))
           localStorage.setItem('personal-hq-v1', JSON.stringify(f));
       }, fixture);
-      await page.clock.setFixedTime(new Date('2026-12-02T17:00:00Z'));
+      await page.clock.setFixedTime(browserTime);
       await page.goto('/#sandbox-example');
       await expect(page.locator('#main[data-react-page]')).toHaveCount(1);
       const samples: Record<string, unknown> = { board: await capture(page, board, true) };
@@ -189,9 +193,9 @@ test('forced colors retain native focus and controls', async ({ page, context })
   await context.route('https://**', (route) => route.abort());
   await context.addInitScript(
     (f) => localStorage.setItem('personal-hq-v1', JSON.stringify(f)),
-    galleryFixture(),
+    galleryFixture(fixtureTime),
   );
-  await page.clock.setFixedTime(new Date('2026-12-02T17:00:00Z'));
+  await page.clock.setFixedTime(browserTime);
   await page.goto('/#sandbox-example');
   await settings(page);
   expect(JSON.stringify(await capture(page, editor), null, 2)).toMatchSnapshot(

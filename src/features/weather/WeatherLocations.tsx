@@ -26,62 +26,6 @@ export function WeatherLocations({
           </button>
         </form>
       </div>
-      <form
-        className="weather-location-search"
-        autoComplete="off"
-        data-weather-location-search
-        onSubmit={(e) => {
-          e.preventDefault();
-          void session.search(query);
-        }}
-      >
-        <input
-          type="search"
-          name="city"
-          placeholder="Search for a city"
-          aria-label="Search for a city"
-          maxLength={80}
-          minLength={2}
-          required
-          autoFocus
-          value={query}
-          onChange={(e) => {
-            setQuery(e.currentTarget.value);
-            session.queryChanged();
-          }}
-        />
-        <button type="submit" className="text-button">
-          Search
-        </button>
-      </form>
-      <p className="quiet-message" data-weather-location-status role="status">
-        {view.status}
-      </p>
-      <ul
-        className="weather-location-results"
-        data-weather-location-results
-        aria-label="Matching locations"
-      >
-        {view.matches.map((p) => (
-          <li key={p.index}>
-            <div className="weather-location-pick">
-              <PlaceName name={p.name} region={p.region} />
-            </div>
-            <button
-              type="button"
-              className="text-button weather-place-action"
-              data-weather-save={p.index}
-              aria-label={p.label}
-              disabled={p.saved}
-              onClick={() => {
-                if (session.save(p.index)) setQuery('');
-              }}
-            >
-              {p.saved ? 'Saved' : 'Save'}
-            </button>
-          </li>
-        ))}
-      </ul>
       <section
         className="weather-saved-section"
         data-weather-saved-section
@@ -158,6 +102,61 @@ export function WeatherLocations({
           ))}
         </ul>
       </section>
+      <form
+        className="weather-location-search"
+        autoComplete="off"
+        data-weather-location-search
+        onSubmit={(e) => {
+          e.preventDefault();
+          void session.search(query);
+        }}
+      >
+        <input
+          type="search"
+          name="city"
+          placeholder="Search for a city"
+          aria-label="Search for a city"
+          maxLength={80}
+          minLength={2}
+          required
+          value={query}
+          onChange={(e) => {
+            setQuery(e.currentTarget.value);
+            session.queryChanged();
+          }}
+        />
+        <button type="submit" className="text-button">
+          Search
+        </button>
+      </form>
+      <p className="quiet-message" data-weather-location-status role="status">
+        {view.status}
+      </p>
+      <ul
+        className="weather-location-results"
+        data-weather-location-results
+        aria-label="Matching locations"
+      >
+        {view.matches.map((p) => (
+          <li key={p.index}>
+            <div className="weather-location-pick">
+              <PlaceName name={p.name} region={p.region} />
+            </div>
+            <button
+              type="button"
+              className="text-button weather-place-action"
+              data-weather-save={p.index}
+              aria-label={p.label}
+              disabled={p.saved}
+              onClick={() => {
+                if (session.save(p.index)) setQuery('');
+              }}
+            >
+              {p.saved ? 'Saved' : 'Save'}
+            </button>
+          </li>
+        ))}
+      </ul>
     </>
   );
 }

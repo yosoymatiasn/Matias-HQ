@@ -3,7 +3,8 @@
 These computed-style/geometry snapshots were captured from saved Site v50, source
 `36d2a13a94d32b57e79cab7f0261165310cbd4b7`, in Chrome on macOS. They are independent
 of the candidate styles. All contexts use synthetic workspaces, blocked external
-requests, a fixed date and reduced motion. The matrix covers six palettes × two
+requests, a fixed date and reduced motion. The Node fixture and browser use the same
+calendar day so labels and due dates render consistently. The matrix covers six palettes × two
 modes, card/Dev/History/settings controls, hover and keyboard focus, four layout
 widths × both sidebar preferences, and forced colors. The candidate compares against
 the frozen references at 1000, 1001, and 1440 px. The intentional phone redesign is

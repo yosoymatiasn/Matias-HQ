@@ -66,6 +66,12 @@ for (const viewport of [
     await expect(forecast).toBeFocused();
     await city.tap();
     await expect(page.locator('#weather-location-dialog')).toBeVisible();
+    const savedCity = page.locator('[data-weather-saved-pick]').first();
+    const search = page.getByRole('searchbox', { name: 'Search for a city' });
+    await expect(savedCity).toBeFocused();
+    expect((await savedCity.boundingBox())!.y).toBeLessThan((await search.boundingBox())!.y);
+    await search.tap();
+    await expect(search).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(city).toBeFocused();
 
@@ -86,6 +92,14 @@ for (const viewport of [
     expect(await main.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
 
     await page.locator('#sidebar-toggle').tap();
+    const navigation = page.locator('#nav');
+    expect(
+      await navigation.evaluate((nav) => ({
+        overflowX: getComputedStyle(nav).overflowX,
+        overflowY: getComputedStyle(nav).overflowY,
+        horizontalTravel: nav.scrollWidth - nav.clientWidth,
+      })),
+    ).toEqual({ overflowX: 'hidden', overflowY: 'auto', horizontalTravel: 0 });
     await page.locator('#sidebar-dev-open').tap();
     const dev = page.locator('#dev-panel');
     await expect(dev).toBeVisible();

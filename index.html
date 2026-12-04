@@ -88,25 +88,6 @@
           </button>
         </form>
       </div>
-      <form class="weather-location-search" autocomplete="off" data-weather-location-search>
-        <input
-          type="search"
-          name="city"
-          placeholder="Search for a city"
-          aria-label="Search for a city"
-          maxlength="80"
-          minlength="2"
-          required
-          autofocus
-        />
-        <button type="submit" class="text-button">Search</button>
-      </form>
-      <p class="quiet-message" data-weather-location-status role="status"></p>
-      <ul
-        class="weather-location-results"
-        data-weather-location-results
-        aria-label="Matching locations"
-      ></ul>
       <section
         class="weather-saved-section"
         data-weather-saved-section
@@ -121,6 +102,24 @@
           data-reorder-scroll="vertical"
         ></ul>
       </section>
+      <form class="weather-location-search" autocomplete="off" data-weather-location-search>
+        <input
+          type="search"
+          name="city"
+          placeholder="Search for a city"
+          aria-label="Search for a city"
+          maxlength="80"
+          minlength="2"
+          required
+        />
+        <button type="submit" class="text-button">Search</button>
+      </form>
+      <p class="quiet-message" data-weather-location-status role="status"></p>
+      <ul
+        class="weather-location-results"
+        data-weather-location-results
+        aria-label="Matching locations"
+      ></ul>
     </dialog>
     <dialog id="dev-panel" aria-labelledby="dev-title">
       <div class="dev-heading">

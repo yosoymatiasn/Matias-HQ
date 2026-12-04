@@ -171,12 +171,14 @@ export function renderDashboardHeaderDetails(now, date) {
       <button type="button" class="dashboard-weather-forecast" data-open-weather-forecast aria-haspopup="dialog"
         aria-label="Open forecast for ${city}" aria-describedby="dashboard-weather-reading"${city ? '' : ' hidden'}>
         <span class="dashboard-weather-reading" id="dashboard-weather-reading">
-          <span class="dashboard-weather-current" data-weather-current hidden>
-            <span class="dashboard-weather-icon" data-weather-icon aria-hidden="true"></span>
-            <strong data-weather-temperature></strong>
+          <span class="dashboard-weather-details">
+            <span class="dashboard-weather-current" data-weather-current hidden>
+              <span class="dashboard-weather-icon" data-weather-icon aria-hidden="true"></span>
+              <strong data-weather-temperature></strong>
+            </span>
+            <span data-weather-summary></span>
           </span>
-          <span class="dashboard-weather-forecast-label" aria-hidden="true">Forecast <span class="weather-chevron"></span></span>
-          <span data-weather-summary></span>
+          <span class="dashboard-weather-forecast-label" aria-hidden="true">Forecast</span>
         </span>
       </button>
       <button type="button" class="weather-city" data-open-weather-location aria-haspopup="dialog"

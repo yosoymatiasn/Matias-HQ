@@ -50,20 +50,22 @@ export function DashboardHeader({
           hidden={!view.city}
         >
           <span className="dashboard-weather-reading" id="dashboard-weather-reading">
-            <span
-              className="dashboard-weather-current"
-              data-weather-current=""
-              hidden={!view.weatherVisible}
-            >
-              <span className="dashboard-weather-icon" data-weather-icon="" aria-hidden="true">
-                {view.symbol}
+            <span className="dashboard-weather-details">
+              <span
+                className="dashboard-weather-current"
+                data-weather-current=""
+                hidden={!view.weatherVisible}
+              >
+                <span className="dashboard-weather-icon" data-weather-icon="" aria-hidden="true">
+                  {view.symbol}
+                </span>
+                <strong data-weather-temperature="">{view.temperature}</strong>
               </span>
-              <strong data-weather-temperature="">{view.temperature}</strong>
+              <span data-weather-summary="">{view.summary}</span>
             </span>
             <span className="dashboard-weather-forecast-label" aria-hidden="true">
-              Forecast <span className="weather-chevron" />
+              Forecast
             </span>
-            <span data-weather-summary="">{view.summary}</span>
           </span>
         </button>
         <button
