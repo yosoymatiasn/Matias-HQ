@@ -124,6 +124,21 @@ export function createSupabaseWorkspaceClient(projectUrl: string, publishableKey
     async requestEmailCode(email: string) {
       await post('/auth/v1/otp', { email, create_user: false });
     },
+    async requestEmailLink(email: string, redirect: string, challenge: string) {
+      await post('/auth/v1/otp?' + new URLSearchParams({ redirect_to: redirect }), {
+        email,
+        create_user: false,
+        code_challenge: challenge,
+        code_challenge_method: 's256',
+      });
+    },
+    async exchangeEmailLink(code: string, verifier: string) {
+      const response = await post('/auth/v1/token?grant_type=pkce', {
+        auth_code: code,
+        code_verifier: verifier,
+      });
+      return sessionFrom(await response.json());
+    },
     async verifyEmailCode(email: string, code: string) {
       const response = await post('/auth/v1/verify', { email, token: code, type: 'email' });
       return sessionFrom(await response.json());

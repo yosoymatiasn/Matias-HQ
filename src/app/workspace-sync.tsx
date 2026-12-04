@@ -24,8 +24,12 @@ import {
   workspaceSnapshot,
 } from '../runtime/app.js';
 import { exportHqBackup, exportWorkspaceCopy } from '../runtime/backup.js';
+import { beginWorkspaceEmailLink, readWorkspaceEmailReturn } from './workspace-email-link';
 
-export async function startWorkspaceSync(config: { url: string; key: string }, start: () => void) {
+export async function startWorkspaceSync(
+  config: { url: string; key: string; linkSignIn: boolean },
+  start: () => void,
+) {
   const dialog = document.createElement('dialog');
   dialog.dataset.workspaceSync = '';
   dialog.setAttribute('aria-labelledby', 'workspace-sync-title');
@@ -91,6 +95,7 @@ export async function startWorkspaceSync(config: { url: string; key: string }, s
     release = null;
   }
 
+  const emailReturn = config.linkSignIn ? readWorkspaceEmailReturn(scope) : undefined;
   start();
   if (active) {
     const resume = () => {
@@ -106,9 +111,11 @@ export async function startWorkspaceSync(config: { url: string; key: string }, s
     void active.sync();
   }
 
-  document.addEventListener('hq-workspace-sync', (event) => {
-    if (dialog.open) return;
-    opener = (event as CustomEvent<HTMLElement | undefined>).detail;
+  let opening = false;
+  async function openDialog(trigger?: HTMLElement, returning?: typeof emailReturn) {
+    if (dialog.open || opening) return;
+    opening = true;
+    opener = trigger;
     let selection:
       | {
           session: SupabaseWorkspaceSession;
@@ -117,8 +124,9 @@ export async function startWorkspaceSync(config: { url: string; key: string }, s
         }
       | undefined;
 
-    async function verify(email: string, code: string): Promise<WorkspaceConnectChoice> {
-      const session = await client.verifyEmailCode(email, code);
+    async function finishSignIn(
+      session: SupabaseWorkspaceSession,
+    ): Promise<WorkspaceConnectChoice> {
       if (active) {
         await active.authorize(session);
         return 'reauthorize';
@@ -198,14 +206,40 @@ export async function startWorkspaceSync(config: { url: string; key: string }, s
       }
     }
 
+    let initialChoice: Exclude<WorkspaceConnectChoice, 'reauthorize'> | undefined;
+    let initialMessage = '';
+    if (returning) {
+      try {
+        if ('message' in returning) throw new Error(returning.message);
+        const session = await client.exchangeEmailLink(returning.code, returning.verifier);
+        const choice = await finishSignIn(session);
+        if (choice !== 'reauthorize') initialChoice = choice;
+      } catch (error) {
+        initialMessage =
+          error instanceof SupabaseWorkspaceError
+            ? 'Could not verify this link or open this account’s workspace. Request a new link.'
+            : error instanceof Error
+              ? error.message
+              : 'Could not finish signing in.';
+      }
+    }
+
     flushSync(() =>
       root.render(
         <WorkspaceSyncDialog
           host={dialog}
           session={active}
+          linkSignIn={config.linkSignIn}
+          initialChoice={initialChoice}
+          initialMessage={initialMessage}
           actions={{
-            requestCode: client.requestEmailCode,
-            verify,
+            requestSignIn: config.linkSignIn
+              ? async (email) => {
+                  const { redirect, challenge } = await beginWorkspaceEmailLink(scope);
+                  await client.requestEmailLink(email, redirect, challenge);
+                }
+              : client.requestEmailCode,
+            verify: async (email, code) => finishSignIn(await client.verifyEmailCode(email, code)),
             connect,
             exportCurrent: exportHqBackup,
             exportRecovered: () => {
@@ -233,7 +267,13 @@ export async function startWorkspaceSync(config: { url: string; key: string }, s
       ),
     );
     dialog.showModal();
+    opening = false;
+  }
+
+  document.addEventListener('hq-workspace-sync', (event) => {
+    void openDialog((event as CustomEvent<HTMLElement | undefined>).detail);
   });
+  if (emailReturn) void openDialog(undefined, emailReturn);
 }
 
 export function showWorkspaceSyncStartupError(error: unknown) {

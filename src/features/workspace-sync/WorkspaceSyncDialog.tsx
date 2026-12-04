@@ -8,7 +8,7 @@ import type {
 export type WorkspaceConnectChoice = 'upload' | 'open' | 'resume' | 'reauthorize';
 
 export interface WorkspaceSyncActions {
-  requestCode(email: string): Promise<void>;
+  requestSignIn(email: string): Promise<void>;
   verify(email: string, code: string): Promise<WorkspaceConnectChoice>;
   connect(): Promise<void>;
   refresh(): Promise<void>;
@@ -44,10 +44,16 @@ export function WorkspaceSyncDialog({
   actions,
   host,
   session,
+  linkSignIn,
+  initialChoice,
+  initialMessage,
 }: {
   actions: WorkspaceSyncActions;
   host: HTMLDialogElement;
   session: WorkspaceSyncSession | undefined;
+  linkSignIn: boolean;
+  initialChoice?: Exclude<WorkspaceConnectChoice, 'reauthorize'>;
+  initialMessage: string;
 }) {
   const status = useSyncExternalStore(
     session?.subscribe ?? noSubscription,
@@ -56,9 +62,10 @@ export function WorkspaceSyncDialog({
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [sent, setSent] = useState(false);
-  const [choice, setChoice] = useState<Exclude<WorkspaceConnectChoice, 'reauthorize'>>();
+  const [choice, setChoice] = useState(initialChoice);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState(initialMessage);
+  const signInLabel = linkSignIn ? 'sign-in link' : 'sign-in code';
   useEffect(() => {
     if (!busy) return;
     const preventCancel = (event: Event) => event.preventDefault();
@@ -88,10 +95,13 @@ export function WorkspaceSyncDialog({
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!sent) {
-      void run(async () => {
-        await actions.requestCode(email.trim());
-        setSent(true);
-      }, 'Could not send a sign-in code. Check the email address and try again.');
+      void run(
+        async () => {
+          await actions.requestSignIn(email.trim());
+          setSent(true);
+        },
+        'Could not send a ' + signInLabel + '. Check the email address and try again.',
+      );
     } else {
       void run(async () => {
         const selection = await actions.verify(email.trim(), code.trim());
@@ -182,50 +192,61 @@ export function WorkspaceSyncDialog({
       ) : (
         <>
           <p>Use a browser you trust. It keeps a saved workspace and sign-in session for sync.</p>
-          <form key={sent ? 'code' : 'email'} onSubmit={submit}>
-            {!sent ? (
-              <label>
-                Email{' '}
-                <input
-                  type="email"
-                  autoComplete="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
-              </label>
-            ) : (
-              <label>
-                Sign-in code{' '}
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  pattern="[0-9]{6}"
-                  required
-                  value={code}
-                  onChange={(e) => setCode(e.target.value)}
-                />
-              </label>
-            )}
-            <div className="dialog-actions">
-              {sent && (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => {
-                    setSent(false);
-                    setCode('');
-                  }}
-                >
-                  Change email
-                </button>
-              )}
-              <button type="submit" className="primary" disabled={busy}>
-                {sent ? 'Verify code' : 'Send code'}
+          {sent && linkSignIn ? (
+            <>
+              <p role="status">
+                Open the latest sign-in link from your email in this same browser.
+              </p>
+              <button type="button" onClick={() => setSent(false)}>
+                Request another link
               </button>
-            </div>
-          </form>
+            </>
+          ) : (
+            <form key={sent ? 'code' : 'email'} onSubmit={submit}>
+              {!sent ? (
+                <label>
+                  Email{' '}
+                  <input
+                    type="email"
+                    autoComplete="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                  />
+                </label>
+              ) : (
+                <label>
+                  Sign-in code{' '}
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    pattern="[0-9]{6}"
+                    required
+                    value={code}
+                    onChange={(e) => setCode(e.target.value)}
+                  />
+                </label>
+              )}
+              <div className="dialog-actions">
+                {sent && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      setSent(false);
+                      setCode('');
+                    }}
+                  >
+                    Change email
+                  </button>
+                )}
+                <button type="submit" className="primary" disabled={busy}>
+                  {sent ? 'Verify code' : linkSignIn ? 'Send sign-in link' : 'Send code'}
+                </button>
+              </div>
+            </form>
+          )}
           {session && (
             <div className="dialog-actions">
               <button type="button" disabled={busy} onClick={actions.exportCurrent}>

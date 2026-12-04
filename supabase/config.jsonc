@@ -3,6 +3,7 @@
   "experimental": { "stack": true },
   "auth": {
     "site_url": "http://127.0.0.1:4187",
+    "additional_redirect_urls": ["http://127.0.0.1:4187/?hq-sync-auth=1"],
     "enable_signup": false,
     "email": {
       "enabled": true,

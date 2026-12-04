@@ -97,10 +97,15 @@ test('opt-in sync recovers drafts and handles an offline device, tab lock, resto
   });
   async function signIn(page: Page, button: string) {
     const sync = await showSync(page);
+    const linkSignIn = process.env.HQ_SYNC_BROWSER_AUTH === 'link';
     await sync.getByLabel('Email', { exact: true }).fill(email);
-    await sync.getByRole('button', { name: 'Send code' }).click();
-    await expect(sync.getByLabel('Sign-in code')).toBeVisible();
-    let code = '';
+    await sync
+      .getByRole('button', { name: linkSignIn ? 'Send sign-in link' : 'Send code' })
+      .click();
+    if (linkSignIn) await expect(sync.getByText(/Open the latest sign-in link/)).toBeVisible();
+    else await expect(sync.getByLabel('Sign-in code')).toBeVisible();
+
+    let proof = '';
     await expect
       .poll(async () => {
         const search = new URL('/api/v1/search', mail);
@@ -110,13 +115,24 @@ test('opt-in sync recovers drafts and handles an offline device, tab lock, resto
         const match = messages.find((entry) => !mailIds.has(entry.ID));
         if (!match) return false;
         const message = await fetch(new URL(`/api/v1/message/${match.ID}`, mail));
-        code = (await message.json()).HTML.match(/<strong>\s*(\d{6})\s*<\/strong>/)?.[1] ?? '';
-        if (code) mailIds.add(match.ID);
-        return Boolean(code);
+        const html = (await message.json()).HTML as string;
+        proof = linkSignIn
+          ? (html.match(/href="([^"]+)">Open Personal HQ/)?.[1]?.replaceAll('&amp;', '&') ?? '')
+          : (html.match(/<strong>\s*(\d{6})\s*<\/strong>/)?.[1] ?? '');
+        if (proof) mailIds.add(match.ID);
+        return Boolean(proof);
       })
       .toBe(true);
-    await sync.getByLabel('Sign-in code').fill(code);
-    await sync.getByRole('button', { name: 'Verify code' }).click();
+
+    if (linkSignIn) {
+      expect(new URL(proof).origin).toBe(api);
+      await page.goto(proof);
+      await expect(sync.getByRole('button', { name: button, exact: true })).toBeVisible();
+      expect(new URL(page.url()).search).toBe('');
+    } else {
+      await sync.getByLabel('Sign-in code').fill(proof);
+      await sync.getByRole('button', { name: 'Verify code' }).click();
+    }
     await clickAndReload(page, button);
     await (await expectStatus(page, synced)).getByRole('button', { name: 'Close' }).click();
   }
