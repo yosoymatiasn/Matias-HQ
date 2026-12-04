@@ -251,6 +251,48 @@ dialog .task-notes-field textarea {
 .row[data-task-row] > [data-react-completion] > input[type='checkbox'] {
   margin-block-start: 9px;
 }
+.task-completion {
+  display: contents;
+}
+@media (max-width: 700px) and (pointer: coarse),
+  (max-width: 950px) and (max-height: 500px) and (pointer: coarse) {
+  .row[data-task-row]:has(.task-completion),
+  .focus-priority:has(.task-completion) {
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+    column-gap: 5px;
+  }
+  .task-completion {
+    align-self: start;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin-inline-start: -8px;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  [data-task-row] > .task-completion[data-react-completion] > input[type='checkbox'] {
+    align-self: center;
+    margin: 0;
+  }
+  .task-completion:has(input:disabled) {
+    cursor: default;
+  }
+  .task-row-actions > button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .row[data-task-row] > .task-row-copy {
+    padding-block: 4px;
+  }
+  .task-row-copy .task-links a {
+    padding-block: 3px;
+  }
+  .task-row-copy .task-date-trigger,
+  .task-text-editor[data-task-field='notes'] button.task-note-preview {
+    min-height: 28px;
+  }
+}
 .task-row-title {
   display: block;
   min-width: 0;

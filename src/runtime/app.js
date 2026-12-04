@@ -1,5 +1,6 @@
 import { edit } from './editor-routing.js';
 import { setSidebarMarkup, render } from './page-render.js';
+import { pageScrollContainer, phoneLayoutQuery } from './page-scroll.js';
 
 import { releaseDialogToast, toast } from './browser-feedback.js';
 
@@ -693,10 +694,8 @@ export function initializeAppModule({ deferRender = false } = {}) {
     main.classList.remove('page-enter');
     void main.offsetWidth;
     main.classList.add('page-enter');
-    window.scrollTo({
-      top: 0,
-      behavior: 'instant',
-    });
+    const scroller = pageScrollContainer() ?? window;
+    scroller.scrollTo({ top: 0, behavior: 'instant' });
   });
   lastDay = day();
   lastNycDate = nycClock().date;
@@ -726,7 +725,7 @@ export function initializeAppModule({ deferRender = false } = {}) {
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) refreshTimeSensitiveContent();
   });
-  sidebarMobile = window.matchMedia('(max-width:700px)');
+  sidebarMobile = window.matchMedia(phoneLayoutQuery);
   sidebar = document.querySelector('#sidebar');
   sidebarToggle = document.querySelector('#sidebar-toggle');
   sidebarPin = document.querySelector('#sidebar-pin');

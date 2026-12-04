@@ -146,10 +146,8 @@ for (const width of [1440, 320]) {
       if (width > 600) expect(strip.x).toBeGreaterThanOrEqual(heading.x + heading.width);
       else {
         expect(strip.y).toBeGreaterThanOrEqual(heading.y + heading.height);
-        const launcher = (await page
-          .getByRole('button', { name: 'Open Dev panel' })
-          .boundingBox())!;
-        expect(heading.x + heading.width).toBeLessThanOrEqual(launcher.x);
+        await expect(page.locator('#dev-open')).toBeHidden();
+        expect(heading.x + heading.width).toBeLessThanOrEqual(width);
         await expect(tile).toHaveCSS('min-height', '44px');
         expect(
           await checkIns.evaluate((element) => element.scrollWidth <= element.clientWidth),

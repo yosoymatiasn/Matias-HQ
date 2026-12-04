@@ -26,9 +26,9 @@ export function FocusRow({
   const musicSource = data.source ?? target;
   const contents = (
     <>
-      <span data-react-completion="" style={{ display: 'contents' }}>
+      <label className="task-completion" data-react-completion="" data-no-reorder="">
         <ActionCompletion bridge={bridge} target={target} />
-      </span>
+      </label>
       <div className="task-row-copy focus-priority-copy">
         {data.inline && data.source ? (
           <div data-action-text="" data-react-action-text="" style={{ display: 'contents' }}>

@@ -1,3 +1,5 @@
+import { pageScrollContainer } from './page-scroll.js';
+
 export function reorderEntries(entries, sourceId, targetId, includes = () => true) {
   const positions = entries.flatMap((entry, index) => (includes(entry) ? [index] : []));
   const ordered = positions.map((index) => entries[index]);
@@ -143,16 +145,18 @@ export function bindReordering(root, onMove, beginGridDrag, { findDrop, scrollCo
       clearDrag();
       return;
     }
-    const edge = 64;
-    const bottom = window.innerHeight - edge;
+    const pageScroller = pageScrollContainer();
+    const pageBounds = pageScroller?.getBoundingClientRect();
+    const top = (pageBounds?.top ?? 0) + 64;
+    const bottom = (pageBounds?.bottom ?? window.innerHeight) - 64;
     const speed =
-      drag.y < edge
-        ? -Math.ceil((edge - drag.y) / 4)
+      drag.y < top
+        ? -Math.ceil((top - drag.y) / 4)
         : drag.y > bottom
           ? Math.ceil((drag.y - bottom) / 4)
           : 0;
-    if (speed) {
-      window.scrollBy(0, speed);
+    if (speed && (!pageScroller || pageScroller.contains(drag.item))) {
+      (pageScroller ?? window).scrollBy(0, speed);
       updateTarget();
     }
     if (drag.group.dataset.reorderScroll === 'horizontal') {

@@ -29,5 +29,6 @@
 @import './header.css';
 @import './search.css';
 @import './tokens/focus.css';
+@import './mobile-shell.css';
 @import './accessibility.css';
 @import './sandbox.css';

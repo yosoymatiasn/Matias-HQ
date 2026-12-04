@@ -5,8 +5,10 @@ These computed-style/geometry snapshots were captured from saved Site v50, sourc
 of the candidate styles. All contexts use synthetic workspaces, blocked external
 requests, a fixed date and reduced motion. The matrix covers six palettes × two
 modes, card/Dev/History/settings controls, hover and keyboard focus, four layout
-widths × both sidebar preferences, and forced colors. Existing browser tests own
-save/cancel/validation/drag/storage behavior.
+widths × both sidebar preferences, and forced colors. The candidate compares against
+the frozen references at 1000, 1001, and 1440 px. The intentional phone redesign is
+covered by the mobile production checks, and the original 390 px captures remain
+available as design history. Existing browser tests own save/cancel/validation/drag/storage behavior.
 
 Run `npm run test:styles` against a normal production build. Missing references
 fail; this command cannot update them. Source styles and the independent frozen

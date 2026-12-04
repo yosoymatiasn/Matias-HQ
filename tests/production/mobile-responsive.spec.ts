@@ -1,0 +1,132 @@
+import { expect, test } from '@playwright/test';
+import type { Locator } from '@playwright/test';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const { weatherFixture, forecastFixture } = require('../helpers/weather.cjs');
+
+test.use({ isMobile: true, hasTouch: true, reducedMotion: 'reduce', deviceScaleFactor: 1 });
+
+test.beforeEach(async ({ context, page }) => {
+  await context.route('https://**', (route) =>
+    new URL(route.request().url()).hostname === 'api.open-meteo.com'
+      ? route.fulfill({ json: forecastFixture() })
+      : route.abort(),
+  );
+  const fixture = weatherFixture();
+  fixture.preferences.savedWeatherLocations[0].name = 'New York';
+  await context.addInitScript((data) => {
+    if (window.top === window && !localStorage.getItem('personal-hq-v1'))
+      localStorage.setItem('personal-hq-v1', JSON.stringify(data));
+  }, fixture);
+  page.on('pageerror', (error) => {
+    throw error;
+  });
+});
+
+async function lineCount(element: Locator) {
+  return element.evaluate((node) => {
+    const text = new Range();
+    text.selectNodeContents(node.firstChild!);
+    return new Set([...text.getClientRects()].map(({ top }) => top)).size;
+  });
+}
+
+async function reachable(element: Locator) {
+  return element.evaluate((node) => {
+    const { x, y, width, height } = node.getBoundingClientRect();
+    return node.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+  });
+}
+
+for (const viewport of [
+  { width: 320, height: 568 },
+  { width: 390, height: 844 },
+  { width: 844, height: 390 },
+]) {
+  test('phone header, playback and drawer at ' + viewport.width + ' px', async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto('/#home');
+    await expect(page.locator('[data-weather-current]')).toBeVisible();
+    expect(await lineCount(page.locator('.weather-city'))).toBe(1);
+
+    const main = page.locator('#main');
+    const dock = page.locator('#music-dock');
+    const collapsed = (await dock.boundingBox())!;
+    expect(collapsed.height).toBeLessThanOrEqual(60);
+    await dock.getByRole('button', { name: 'Show music controls' }).tap();
+    await expect(dock.getByRole('button', { name: 'Hide music controls' })).toBeVisible();
+    const expanded = (await dock.boundingBox())!;
+    expect(expanded.height).toBeGreaterThan(collapsed.height);
+    const viewportOfPage = (await main.boundingBox())!;
+    expect(viewportOfPage.y + viewportOfPage.height).toBeCloseTo(expanded.y, 0);
+    expect(await main.evaluate((node) => node.scrollWidth)).toBe(viewport.width);
+    await main.evaluate((node) => {
+      node.scrollTop = node.scrollHeight;
+    });
+    expect(await main.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
+
+    await page.locator('#sidebar-toggle').tap();
+    await page.locator('#sidebar-dev-open').tap();
+    const dev = page.locator('#dev-panel');
+    await expect(dev).toBeVisible();
+    await dev.getByRole('button', { name: 'Close Dev' }).tap();
+    await expect(page.locator('#sidebar-dev-open')).toBeFocused();
+    await page.locator('#nav a[href="#sandbox-example"]').tap();
+    await expect(page.locator('#sidebar-toggle')).toHaveAttribute('aria-expanded', 'false');
+    await expect(
+      page.getByRole('heading', { name: 'Creative practice', exact: true }),
+    ).toBeVisible();
+    expect(
+      await lineCount(page.getByRole('heading', { name: 'Creative practice', exact: true })),
+    ).toBeLessThanOrEqual(2);
+    expect(await main.evaluate((node) => node.scrollTop)).toBe(0);
+    await page.locator('#account-menu summary').tap();
+    await expect(page.locator('#account-menu')).toHaveAttribute('open', '');
+
+    await page.goto('/#relationships/person/sample-person');
+    const person = page.getByRole('heading', { name: 'Sam Rivera', exact: true });
+    await expect(person).toBeVisible();
+    expect(await lineCount(person)).toBeLessThanOrEqual(2);
+    expect(await reachable(page.locator('#account-menu summary'))).toBe(true);
+  });
+}
+
+for (const viewport of [
+  { width: 320, height: 568 },
+  { width: 667, height: 375 },
+]) {
+  test('phone task editing and completion at ' + viewport.width + ' px', async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto('/#sandbox-example');
+    await page.locator('[data-react-task-body] [data-inline-task-details]').first().tap();
+    const editor = page.locator('#editor');
+    await expect(editor).toBeVisible();
+    await editor.locator('.editor-disclosure summary').first().tap();
+    const fields = editor.locator('#fields');
+    expect(await fields.evaluate((node) => node.scrollHeight > node.clientHeight)).toBe(true);
+    const save = editor.getByRole('button', { name: 'Save changes', exact: true });
+    const cancel = editor.getByRole('button', { name: 'Cancel', exact: true });
+    expect(await reachable(save)).toBe(true);
+    expect(await reachable(cancel)).toBe(true);
+    await fields.evaluate((node) => {
+      node.scrollTop = node.scrollHeight;
+    });
+    expect(await reachable(save)).toBe(true);
+    expect(await reachable(cancel)).toBe(true);
+    await editor.getByLabel('Task', { exact: true }).fill('Verified mobile task');
+    await save.tap();
+    await expect(editor).toBeHidden();
+    const card = page.locator('.panel[data-reorder-item="tasks"]');
+    await expect(
+      card.getByRole('button', { name: 'Edit title of Verified mobile task' }),
+    ).toBeVisible();
+
+    const label = card.locator('.task-completion:has(#c-submit)');
+    const hitArea = (await label.boundingBox())!;
+    expect(hitArea.width).toBeGreaterThanOrEqual(44);
+    expect(hitArea.height).toBeGreaterThanOrEqual(44);
+    await label.tap({ position: { x: 5, y: 20 } });
+    await expect(card.getByText('Completed (2)', { exact: true })).toBeVisible();
+  });
+}

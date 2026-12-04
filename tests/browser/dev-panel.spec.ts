@@ -17,7 +17,13 @@ function fixture() {
 }
 const row = (p: Page, id: string) => p.locator(`[data-dev-entry="${id}"]`);
 async function open(p: Page) {
-  await p.locator('#dev-open').click();
+  const desktop = p.locator('#dev-open');
+  if (await desktop.isVisible()) await desktop.click();
+  else {
+    const sidebar = p.locator('#sidebar-toggle');
+    if ((await sidebar.getAttribute('aria-expanded')) === 'false') await sidebar.click();
+    await p.locator('#sidebar-dev-open').click();
+  }
   await expect(p.locator('#dev-panel')).toBeVisible();
 }
 test.beforeEach(async ({ context }) => {

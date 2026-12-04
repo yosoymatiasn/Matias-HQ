@@ -153,23 +153,32 @@ export function devStatus(message) {
 }
 export function initializeDevNotes() {
   const devOpen = document.querySelector('#dev-open');
+  let opener = devOpen;
   const draft = devCapture.elements.note;
   const noteRow = (id) =>
     [...devInbox.querySelectorAll('[data-dev-entry]')].find((row) => row.dataset.devEntry === id);
-  devOpen.addEventListener('click', () => {
+  const open = (button) => {
     if (devPanel.open) return;
+    opener = button;
     editDevBoard(false);
     renderDevNotes();
     devPanel.showModal();
     if (devPanel.dataset.reactDevPanel !== undefined) devPanel.querySelector('#dev-draft').focus();
     devContent.scrollTop = 0;
+  };
+  devOpen.addEventListener('click', () => open(devOpen));
+  document.querySelector('#sidebar').addEventListener('click', (event) => {
+    const button = event.target.closest('#sidebar-dev-open');
+    if (button) open(button);
   });
   devPanel.querySelector('[data-sandbox-nav]').addEventListener('click', () => devPanel.close());
   devPanel.addEventListener('close', () => {
     saveInlineEdits();
     deletedDevNote = undefined;
     devStatus('');
-    devOpen.focus();
+    opener.focus({ preventScroll: true });
+    if (opener !== devOpen && document.activeElement !== opener)
+      document.querySelector('#sidebar-toggle').focus({ preventScroll: true });
   });
   devBoardEdit.addEventListener('click', () => {
     editDevBoard(devBoardForm.hidden);

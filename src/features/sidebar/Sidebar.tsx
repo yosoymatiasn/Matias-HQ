@@ -107,6 +107,9 @@ export function Sidebar({
           )}
         </div>
       </nav>
+      <button type="button" id="sidebar-dev-open" aria-controls="dev-panel" aria-haspopup="dialog">
+        Dev
+      </button>
       <details className="sidebar-bottom" id="sidebar-backups" open={backupsOpen || undefined}>
         <summary>Backups</summary>
         <button type="button" id="export" onClick={() => bridge.exportBackup()}>

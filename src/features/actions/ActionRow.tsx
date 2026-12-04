@@ -27,9 +27,9 @@ export function ActionRow({
   const contents = (
     <>
       {data.completion && (
-        <span data-react-completion="" style={{ display: 'contents' }}>
+        <label className="task-completion" data-react-completion="" data-no-reorder="">
           <ActionCompletion bridge={bridge} target={data.completion} />
-        </span>
+        </label>
       )}
       <div className="task-row-copy">
         {data.inline ? (

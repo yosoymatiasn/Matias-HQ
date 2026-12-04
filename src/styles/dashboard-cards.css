@@ -442,3 +442,18 @@ dialog details[open] > summary::before,
 #edit-secondary-action {
   margin-inline-end: auto;
 }
+
+@media (max-width: 700px), (max-width: 950px) and (max-height: 500px) and (pointer: coarse) {
+  .focus-panel .focus-intention {
+    margin-bottom: 8px;
+  }
+  .focus-panel .focus-intention-input {
+    min-height: 44px;
+    padding: 5px 10px;
+    font-size: 24px;
+  }
+  .focus-panel .focus-add {
+    margin-top: 3px;
+    min-height: 44px;
+  }
+}

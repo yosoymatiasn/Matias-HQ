@@ -33,7 +33,13 @@ for (const width of [1440, 390])
       .toBe('Production module note');
     await page.reload();
     await expect(note).toHaveValue('Production module note');
-    await page.locator('#dev-open').click();
+    const sidebarToggle = page.locator('#sidebar-toggle');
+    const dev = page.locator(width === 390 ? '#sidebar-dev-open' : '#dev-open');
+    const openDev = async () => {
+      if (width === 390) await sidebarToggle.click();
+      await dev.click();
+    };
+    await openDev();
     await expect(page.locator('#dev-draft')).toBeFocused();
     await page.locator('#dev-draft').fill('Production Dev note');
     await page.locator('[data-dev-capture] button').click();
@@ -41,14 +47,15 @@ for (const width of [1440, 390])
       'Production Dev note',
     );
     await page.keyboard.press('Escape');
-    await expect(page.locator('#dev-open')).toBeFocused();
+    await expect(dev).toBeFocused();
     await page.reload();
-    await page.locator('#dev-open').click();
+    await openDev();
     await expect(page.locator('[data-dev-notes] textarea').first()).toHaveValue(
       'Production Dev note',
     );
     await page.keyboard.press('Escape');
-    await expect(page.locator('#dev-open')).toBeFocused();
+    await expect(dev).toBeFocused();
+    if (width === 390) await sidebarToggle.click();
     await page.locator('[data-open-hq-search]').click();
     await expect(page.locator('#hq-search-input')).toBeFocused();
     await page.locator('#hq-search-input').fill('Production module note');

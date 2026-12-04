@@ -5,7 +5,7 @@ import type { HqBridge, LegacyRenderer } from '../state/contracts';
 import type { CompletionTarget } from '../state/action-completion';
 import { ActionCompletion } from '../features/actions/ActionCompletion';
 
-/** Retain each checkbox's position; the wrapper has no layout box. */
+/** Retain each checkbox's position and allow its label to expand the touch target. */
 export function actionCompletionRenderer(bridge: HqBridge): LegacyRenderer {
   const roots = new Map<
     HTMLElement,
@@ -20,9 +20,10 @@ export function actionCompletionRenderer(bridge: HqBridge): LegacyRenderer {
           const focused = document.activeElement === original;
           const target = bridge.getCompletionTarget(original);
           if (!target) return;
-          const host = document.createElement('span');
+          const host = document.createElement('label');
+          host.className = 'task-completion';
           host.dataset.reactCompletion = '';
-          host.style.display = 'contents';
+          host.dataset.noReorder = '';
           original.replaceWith(host);
           const root = createRoot(host);
           roots.set(host, { root, original, target });
