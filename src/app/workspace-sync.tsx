@@ -26,12 +26,15 @@ import {
 import { exportHqBackup, exportWorkspaceCopy } from '../runtime/backup.js';
 import { beginWorkspaceEmailLink, readWorkspaceEmailReturn } from './workspace-email-link';
 
+const foregroundSyncInterval = 30_000;
+
 export async function startWorkspaceSync(
-  config: { url: string; key: string; linkSignIn: boolean },
+  config: { url: string; key: string; linkSignIn: boolean; passwordSignIn: boolean },
   start: () => void,
 ) {
   const dialog = document.createElement('dialog');
   dialog.dataset.workspaceSync = '';
+  dialog.className = 'workspace-sync-dialog';
   dialog.setAttribute('aria-labelledby', 'workspace-sync-title');
   document.body.append(dialog);
   const root = createRoot(dialog);
@@ -98,17 +101,38 @@ export async function startWorkspaceSync(
   const emailReturn = config.linkSignIn ? readWorkspaceEmailReturn(scope) : undefined;
   start();
   if (active) {
-    const resume = () => {
-      if (!document.hidden) void active.sync();
+    let interval: number | undefined;
+    const listeners = new AbortController();
+    const { signal } = listeners;
+    const stopPolling = () => {
+      window.clearInterval(interval);
+      interval = undefined;
     };
-    document.addEventListener('visibilitychange', resume);
-    window.addEventListener('online', resume);
-    window.addEventListener('focus', resume);
-    window.addEventListener('pagehide', () => void active.close().finally(() => release?.()));
+    const checkForUpdates = () => {
+      if (document.hidden || !navigator.onLine) {
+        stopPolling();
+        return;
+      }
+      void active.sync();
+      interval ??= window.setInterval(checkForUpdates, foregroundSyncInterval);
+    };
+    document.addEventListener('visibilitychange', checkForUpdates, { signal });
+    window.addEventListener('online', checkForUpdates, { signal });
+    window.addEventListener('offline', stopPolling, { signal });
+    window.addEventListener('focus', checkForUpdates, { signal });
+    window.addEventListener(
+      'pagehide',
+      () => {
+        stopPolling();
+        listeners.abort();
+        void active.close().finally(() => release?.());
+      },
+      { once: true },
+    );
     window.addEventListener('pageshow', (event) => {
       if (event.persisted) location.reload();
     });
-    void active.sync();
+    checkForUpdates();
   }
 
   let opening = false;
@@ -230,9 +254,16 @@ export async function startWorkspaceSync(
           host={dialog}
           session={active}
           linkSignIn={config.linkSignIn}
+          passwordSignIn={config.passwordSignIn}
           initialChoice={initialChoice}
           initialMessage={initialMessage}
           actions={{
+            signInWithPassword: async (email, password) =>
+              finishSignIn(await client.signInWithPassword(email, password)),
+            setPassword: async (password) => {
+              if (!active) throw new Error('Open your synced workspace first.');
+              await active.setPassword(password);
+            },
             requestSignIn: config.linkSignIn
               ? async (email) => {
                   const { redirect, challenge } = await beginWorkspaceEmailLink(scope);

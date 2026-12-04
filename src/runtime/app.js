@@ -439,6 +439,9 @@ export function workspaceSnapshot() {
 /** @param {string} snapshot */
 export function applySyncedWorkspace(snapshot) {
   const next = validateSyncedWorkspace(snapshot);
+  const scroller = pageScrollContainer() ?? document.scrollingElement;
+  const scrollTop = scroller?.scrollTop ?? 0;
+  const route = location.hash;
   initializeHqState(next, state.preferences);
   next.restoreId = uid();
   cancelInlineEditSave();
@@ -447,6 +450,10 @@ export function applySyncedWorkspace(snapshot) {
   applyHqPreferences();
   render();
   updateOpenHistoryPlanning();
+  // Hydrating a synced snapshot remounts the page to clear stale editor state.
+  if (scroller && location.hash === route && scroller.scrollTop !== scrollTop) {
+    scroller.scrollTo({ top: scrollTop, behavior: 'instant' });
+  }
 }
 export function setStorageAvailable(next) {
   return (storageOK = next);

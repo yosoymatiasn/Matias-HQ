@@ -1,3 +1,4 @@
+import { mergeWorkspaceTaskAdditions } from './workspace-task-merge';
 import { SupabaseWorkspaceError } from './supabase-workspace';
 import type {
   CloudWorkspace,
@@ -56,6 +57,7 @@ export function createWorkspaceSyncSession({
   let failures = 0;
   let running: Promise<void> | undefined;
   let closed = false;
+  let waitingForEditor = false;
   const listeners = new Set<() => void>();
   const notify = () => listeners.forEach((listener) => listener());
 
@@ -128,7 +130,42 @@ export function createWorkspaceSyncSession({
     }
   }
 
+  async function resolveSaveConflict(token: string) {
+    const head = await client.read(token);
+    if (closed || storageError) return;
+    const merged =
+      head.workspaceId === record.workspaceId &&
+      head.schemaVersion === 1 &&
+      head.revision > record.revision &&
+      head.snapshot !== null
+        ? mergeWorkspaceTaskAdditions(record.confirmed, deviceSnapshot(record), head.snapshot)
+        : undefined;
+    if (!merged || head.snapshot === null) {
+      await persist({ ...record, conflict: true });
+      return;
+    }
+    if (!canReceive()) {
+      waitingForEditor = true;
+      return;
+    }
+    try {
+      receive(merged);
+    } catch {
+      await persist({ ...record, conflict: true });
+      return;
+    }
+    await persist({
+      ...record,
+      revision: head.revision,
+      confirmed: head.snapshot,
+      inFlight: undefined,
+      draft: merged,
+    });
+  }
+
   async function send(token: string) {
+    if (waitingForEditor && !canReceive()) return;
+    waitingForEditor = false;
     while (!closed && !storageError && hasPending(record) && !record.conflict) {
       if (!record.inFlight) {
         await persist({
@@ -148,7 +185,7 @@ export function createWorkspaceSyncSession({
       const result = await client.save(token, write);
       if (closed) return;
       if (result.status === 'conflict') {
-        await persist({ ...record, conflict: true });
+        await resolveSaveConflict(token);
         return;
       }
       if (result.revision !== write.expectedRevision + 1) {
@@ -247,6 +284,22 @@ export function createWorkspaceSyncSession({
       return saved;
     },
     sync,
+    async setPassword(password: string) {
+      if (running) await running;
+      let saved = false;
+      const update = withAccessToken(async (token) => {
+        await client.setPassword(token, password);
+        saved = true;
+      });
+      running = update.catch(() => {});
+      try {
+        await update;
+        if (!saved) throw new Error('Sign in again to set a password.');
+      } finally {
+        running = undefined;
+        schedule(0);
+      }
+    },
     async authorize(session: SupabaseWorkspaceSession) {
       if (session.userId !== record.ownerId)
         throw new Error('Sign in with the workspace owner’s account.');

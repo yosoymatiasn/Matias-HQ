@@ -69,7 +69,7 @@ test('opt-in sync recovers drafts and handles an offline device, tab lock, resto
   browser,
   baseURL,
 }, testInfo) => {
-  test.setTimeout(100_000);
+  test.setTimeout(135_000);
   const api = loopback(process.env.API_URL);
   const mail = loopback(process.env.MAILPIT_URL);
   const secret = process.env.SECRET_KEY;
@@ -150,6 +150,17 @@ test('opt-in sync recovers drafts and handles an offline device, tab lock, resto
       `insert into hq_sync.workspace (owner_id) values ('${id}'::uuid);`,
     ]);
     const fixture = mediaLibraryFixture() as WorkspaceV1;
+    fixture.areas[0].cards!.push({
+      id: 'parallel-tasks',
+      type: 'tasks',
+      tabId: 'work',
+      title: 'Do nice things',
+      items: Array.from({ length: 24 }, (_, i) => ({
+        id: `scroll-task-${i}`,
+        text: `Example task ${i + 1}`,
+        done: false,
+      })),
+    });
     const focusDay = Object.values(fixture.dayHistory ?? {}).find((entry) => entry.plan);
     if (!focusDay) throw new Error('The fixture needs a Focus plan.');
     fixture.dayHistory = { [day]: focusDay };
@@ -188,6 +199,70 @@ test('opt-in sync recovers drafts and handles an offline device, tab lock, resto
     await signIn(phone, 'Open synced workspace');
     await expect(note(phone)).toHaveValue(fixture.areas[0].notes);
 
+    // Two appends to the same task card converge when the offline phone returns.
+    const macTask = 'Mac task added while the phone was offline';
+    const phoneTask = 'Phone task added offline';
+    const input = (page: Page) => page.locator('[data-add][data-card="parallel-tasks"] input');
+    await mac.goto('/#sandbox-example');
+    phoneConnected = false;
+    await input(phone).fill(phoneTask);
+    await input(phone).press('Enter');
+    await expect(phone.getByText(phoneTask, { exact: true })).toBeVisible();
+    await input(mac).fill(macTask);
+    await input(mac).press('Enter');
+    await (await expectStatus(mac, synced)).getByRole('button', { name: 'Close' }).click();
+
+    // Sync must keep the active inline input intact while it waits to apply the merge.
+    const editorDraft = 'An unsaved task';
+    await input(phone).fill(editorDraft);
+    const conflictRead = phone.waitForResponse(
+      (response) => response.url() === `${api}/rest/v1/rpc/get_hq_workspace` && response.ok(),
+    );
+    phoneConnected = true;
+    await phone.evaluate(() => window.dispatchEvent(new Event('online')));
+    await conflictRead;
+    await expect(input(phone)).toHaveValue(editorDraft);
+    await expect(phone.getByText(macTask, { exact: true })).toHaveCount(0);
+    await input(phone).fill('');
+    await input(phone).blur();
+    await expect(phone.getByText(macTask, { exact: true })).toBeVisible();
+    await expect(phone.getByText(phoneTask, { exact: true })).toHaveCount(1);
+    await (await expectStatus(phone, synced)).getByRole('button', { name: 'Close' }).click();
+
+    await mac.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await expect(mac.getByText(phoneTask, { exact: true })).toBeVisible();
+    await expect(mac.getByText(macTask, { exact: true })).toHaveCount(1);
+
+    // Keep the receiving page open. A scheduled check should pick up updates
+    // without a manual sync, tab focus, reconnect, or page reload.
+    await phone.reload();
+    await expect(phone.getByText(macTask, { exact: true })).toBeVisible();
+    await expect(phone.getByText(phoneTask, { exact: true })).toBeVisible();
+    expect(await phone.evaluate(() => document.visibilityState)).toBe('visible');
+    const scrollBefore = await phone.locator('#main').evaluate((element) => {
+      element.scrollTo({ top: 380, behavior: 'instant' });
+      return element.scrollTop;
+    });
+    expect(scrollBefore).toBeGreaterThan(300);
+    const renamed = 'Renamed from the Mac';
+    const row = (text: string) =>
+      mac.locator('[data-task-row]').filter({ has: mac.getByText(text, { exact: true }) });
+    const title = row(macTask).locator('[data-task-field="text"]');
+    await title.getByRole('button').click();
+    await title.getByRole('textbox').fill(renamed);
+    await title.getByRole('textbox').press('Enter');
+    const detailsButton = row(phoneTask).locator('[data-inline-task-details]');
+    await detailsButton.focus();
+    await detailsButton.press('Enter');
+    await mac.locator('[data-delete-edited-task]').press('Enter');
+    await (await expectStatus(mac, synced)).getByRole('button', { name: 'Close' }).click();
+    await expect(phone.getByText(macTask, { exact: true })).toBeVisible();
+    await expect(phone.getByText(renamed, { exact: true })).toBeVisible({ timeout: 38_000 });
+    await expect(phone.getByText(phoneTask, { exact: true })).toHaveCount(0);
+    const scrollAfter = await phone.locator('#main').evaluate((element) => element.scrollTop);
+    expect(scrollAfter).toBeCloseTo(scrollBefore, 0);
+    await mac.goto('/#home');
+
     phoneConnected = false;
     await note(phone).fill(ownDraft);
     await note(phone).blur();
@@ -224,23 +299,34 @@ test('opt-in sync recovers drafts and handles an offline device, tab lock, resto
     phoneConnected = true;
     const sync = await showSync(phone);
     if (
-      (await sync.locator('[data-workspace-sync-status]').textContent()) !== 'Review both versions'
+      (await sync.locator('[data-workspace-sync-status]').textContent()) !==
+      'Changes on both devices'
     )
       await sync.getByRole('button', { name: 'Sync now' }).click();
-    await expect(sync.locator('[data-workspace-sync-status]')).toHaveText('Review both versions');
+    await expect(sync.locator('[data-workspace-sync-status]')).toHaveText(
+      'Changes on both devices',
+    );
+    await expect(sync.getByRole('button', { name: 'Open latest synced copy' })).toHaveCount(0);
+    await sync.getByRole('button', { name: 'Review sync options' }).click();
+    await expect(sync.getByRole('heading', { name: 'Choose which copy to open' })).toBeFocused();
     await expect(sync.getByRole('button', { name: 'Open latest synced copy' })).toBeEnabled();
     await phone.screenshot({ path: testInfo.outputPath('mobile-conflict.png') });
+    await sync.getByText('Download a backup', { exact: true }).click();
     const download = phone.waitForEvent('download');
-    await sync.getByRole('button', { name: 'Export this copy' }).click();
+    await sync.getByRole('button', { name: 'Download this device’s copy' }).click();
     const backup = JSON.parse(readFileSync((await (await download).path())!, 'utf8'));
     expect(backup.data.areas[0].notes).toBe(ownDraft);
     await sync.getByRole('button', { name: 'Close' }).click();
     const latestDraft = 'The last change before opening the synced copy.';
     await note(phone).fill(latestDraft);
     await showSync(phone);
+    await sync.getByRole('button', { name: 'Review sync options' }).click();
+    await sync.getByRole('button', { name: 'Keep working here' }).click();
+    await expect(sync.getByRole('button', { name: 'Review sync options' })).toBeFocused();
+    await sync.getByRole('button', { name: 'Review sync options' }).click();
     await sync.getByRole('button', { name: 'Open latest synced copy' }).click();
     const recoveredDownload = phone.waitForEvent('download');
-    await sync.getByRole('button', { name: 'Export recovered edits' }).click();
+    await sync.getByRole('button', { name: 'Download recovery copy' }).click();
     const recovered = JSON.parse(readFileSync((await (await recoveredDownload).path())!, 'utf8'));
     expect(recovered.data.areas[0].notes).toBe(latestDraft);
     await sync.getByRole('button', { name: 'Close' }).click();
@@ -295,6 +381,7 @@ test('opt-in sync recovers drafts and handles an offline device, tab lock, resto
     await note(phone).fill(beforeSignOut);
     await note(phone).blur();
     await expectStatus(phone, offline);
+    await (await showSync(phone)).getByText('Backups and account', { exact: true }).click();
     await clickAndReload(phone, 'Sign out');
     await phone.goto('/#sandbox-example');
     await expect(note(phone)).toHaveValue(deviceNote);

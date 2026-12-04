@@ -101,14 +101,14 @@ export function createSupabaseWorkspaceClient(projectUrl: string, publishableKey
     throw new Error('HQ sync needs a Supabase publishable key.');
   }
 
-  async function post(path: string, body: object, token?: string) {
+  async function request(path: string, body: object, token?: string, method = 'POST') {
     const headers = new Headers({ apikey: publishableKey, 'Content-Type': 'application/json' });
     if (token) headers.set('Authorization', `Bearer ${token}`);
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 12_000);
     try {
       const response = await fetch(new URL(path, url.origin), {
-        method: 'POST',
+        method,
         headers,
         body: JSON.stringify(body),
         signal: controller.signal,
@@ -121,11 +121,18 @@ export function createSupabaseWorkspaceClient(projectUrl: string, publishableKey
   }
 
   return {
+    async setPassword(accessToken: string, password: string) {
+      await request('/auth/v1/user', { password }, accessToken, 'PUT');
+    },
+    async signInWithPassword(email: string, password: string) {
+      const response = await request('/auth/v1/token?grant_type=password', { email, password });
+      return sessionFrom(await response.json());
+    },
     async requestEmailCode(email: string) {
-      await post('/auth/v1/otp', { email, create_user: false });
+      await request('/auth/v1/otp', { email, create_user: false });
     },
     async requestEmailLink(email: string, redirect: string, challenge: string) {
-      await post('/auth/v1/otp?' + new URLSearchParams({ redirect_to: redirect }), {
+      await request('/auth/v1/otp?' + new URLSearchParams({ redirect_to: redirect }), {
         email,
         create_user: false,
         code_challenge: challenge,
@@ -133,27 +140,27 @@ export function createSupabaseWorkspaceClient(projectUrl: string, publishableKey
       });
     },
     async exchangeEmailLink(code: string, verifier: string) {
-      const response = await post('/auth/v1/token?grant_type=pkce', {
+      const response = await request('/auth/v1/token?grant_type=pkce', {
         auth_code: code,
         code_verifier: verifier,
       });
       return sessionFrom(await response.json());
     },
     async verifyEmailCode(email: string, code: string) {
-      const response = await post('/auth/v1/verify', { email, token: code, type: 'email' });
+      const response = await request('/auth/v1/verify', { email, token: code, type: 'email' });
       return sessionFrom(await response.json());
     },
     async refreshSession(refreshToken: string) {
-      const response = await post('/auth/v1/token?grant_type=refresh_token', {
+      const response = await request('/auth/v1/token?grant_type=refresh_token', {
         refresh_token: refreshToken,
       });
       return sessionFrom(await response.json());
     },
     async signOut(accessToken: string) {
-      await post('/auth/v1/logout?scope=local', {}, accessToken);
+      await request('/auth/v1/logout?scope=local', {}, accessToken);
     },
     async read(accessToken: string, knownRevision?: number) {
-      const response = await post(
+      const response = await request(
         '/rest/v1/rpc/get_hq_workspace',
         { p_known_revision: knownRevision },
         accessToken,
@@ -161,7 +168,7 @@ export function createSupabaseWorkspaceClient(projectUrl: string, publishableKey
       return workspaceFrom(await response.json());
     },
     async save(accessToken: string, write: WorkspaceSave) {
-      const response = await post(
+      const response = await request(
         '/rest/v1/rpc/save_hq_workspace',
         {
           p_workspace_id: write.workspaceId,

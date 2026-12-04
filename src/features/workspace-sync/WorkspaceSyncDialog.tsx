@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { FormEvent } from 'react';
 import type {
   WorkspaceSyncSession,
@@ -8,6 +8,8 @@ import type {
 export type WorkspaceConnectChoice = 'upload' | 'open' | 'resume' | 'reauthorize';
 
 export interface WorkspaceSyncActions {
+  setPassword(password: string): Promise<void>;
+  signInWithPassword(email: string, password: string): Promise<WorkspaceConnectChoice>;
   requestSignIn(email: string): Promise<void>;
   verify(email: string, code: string): Promise<WorkspaceConnectChoice>;
   connect(): Promise<void>;
@@ -28,7 +30,7 @@ const statusText: Record<WorkspaceSyncStatus | 'local', string> = {
   saving: 'Saving on this device…',
   pending: 'Saved on this device. Waiting to sync.',
   offline: 'Connection unavailable. Saved edits stay on this device.',
-  conflict: 'Review both versions',
+  conflict: 'Changes on both devices',
   'sign-in': 'Sign in to resume sync',
   'storage-error': 'Could not save on this device. Export a backup to keep your edits.',
   invalid: 'Sync paused. This workspace or save could not be verified.',
@@ -45,6 +47,7 @@ export function WorkspaceSyncDialog({
   host,
   session,
   linkSignIn,
+  passwordSignIn,
   initialChoice,
   initialMessage,
 }: {
@@ -52,6 +55,7 @@ export function WorkspaceSyncDialog({
   host: HTMLDialogElement;
   session: WorkspaceSyncSession | undefined;
   linkSignIn: boolean;
+  passwordSignIn: boolean;
   initialChoice?: Exclude<WorkspaceConnectChoice, 'reauthorize'>;
   initialMessage: string;
 }) {
@@ -61,7 +65,19 @@ export function WorkspaceSyncDialog({
   );
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
+  const [password, setPassword] = useState('');
+  const [settingPassword, setSettingPassword] = useState(false);
+  const [useEmailLink, setUseEmailLink] = useState(false);
+  const [passwordSaved, setPasswordSaved] = useState(false);
   const [sent, setSent] = useState(false);
+  const [reviewing, setReviewing] = useState(false);
+  const [openedSyncedCopy, setOpenedSyncedCopy] = useState(false);
+  const reviewHeading = useRef<HTMLHeadingElement>(null);
+  const reviewButton = useRef<HTMLButtonElement>(null);
+  const recovered = Boolean(session?.recovered());
+  useEffect(() => {
+    if (reviewing) reviewHeading.current?.focus();
+  }, [reviewing]);
   const [choice, setChoice] = useState(initialChoice);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(initialMessage);
@@ -116,53 +132,209 @@ export function WorkspaceSyncDialog({
 
   return (
     <>
-      <h2 id="workspace-sync-title">Workspace sync</h2>
-      <p role="status" data-workspace-sync-status>
+      <header className="workspace-sync-header">
+        <h2 id="workspace-sync-title">Workspace sync</h2>
+        <button type="button" disabled={busy} onClick={actions.close}>
+          Close
+        </button>
+      </header>
+      <p
+        className="workspace-sync-status"
+        role="status"
+        data-workspace-sync-status
+        data-state={status}
+      >
         {statusText[status]}
       </p>
-      {session && status !== 'sign-in' ? (
-        <>
-          {status === 'conflict' && (
-            <p>
-              Another device saved first. Export this device’s edits or open the synced copy. HQ
-              keeps a recovery copy when you switch.
-            </p>
-          )}
-          <div className="dialog-actions">
-            <button type="button" disabled={busy} onClick={actions.exportCurrent}>
-              Export this copy
-            </button>
-            {session.recovered() && (
-              <button type="button" onClick={actions.exportRecovered}>
-                Export recovered edits
-              </button>
-            )}
-            {status === 'conflict' ? (
-              <button
-                type="button"
-                className="primary"
-                disabled={busy}
-                onClick={() => void run(actions.openLatest, 'Could not open the synced copy.')}
-              >
-                Open latest synced copy
-              </button>
-            ) : (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void run(actions.refresh, 'Could not sync this workspace.')}
-              >
-                {status === 'storage-error' ? 'Retry saving' : 'Sync now'}
-              </button>
-            )}
+      {message && (
+        <p className="workspace-sync-alert" role="alert">
+          {message}
+        </p>
+      )}
+      {session && status !== 'sign-in' && settingPassword ? (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            void run(async () => {
+              await actions.setPassword(password);
+              setPassword('');
+              setSettingPassword(false);
+              setPasswordSaved(true);
+            }, 'Could not save the password. Try a stronger password or sign in again.');
+          }}
+        >
+          <label>
+            New password
+            <input
+              type="password"
+              name="new-password"
+              autoComplete="new-password"
+              minLength={12}
+              required
+              disabled={busy}
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+            />
+          </label>
+          <div className="workspace-sync-actions">
             <button
               type="button"
-              disabled={busy || status === 'saving'}
-              onClick={() => void run(actions.signOut, 'Could not sign out safely.')}
+              disabled={busy}
+              onClick={() => {
+                setPassword('');
+                setMessage('');
+                setSettingPassword(false);
+              }}
             >
-              Sign out
+              Cancel
+            </button>
+            <button type="submit" className="primary" disabled={busy}>
+              {busy ? 'Saving…' : 'Save password'}
             </button>
           </div>
+        </form>
+      ) : session && status !== 'sign-in' ? (
+        <>
+          {passwordSaved && (
+            <p role="status">Password saved. You can use it on your other devices.</p>
+          )}
+          {status === 'conflict' ? (
+            reviewing ? (
+              <section className="workspace-sync-review" aria-labelledby="workspace-sync-review">
+                <h3 id="workspace-sync-review" ref={reviewHeading} tabIndex={-1}>
+                  Choose which copy to open
+                </h3>
+                <dl>
+                  <div>
+                    <dt>This device</dt>
+                    <dd>Includes your edits that haven’t synced.</dd>
+                  </div>
+                  <div>
+                    <dt>Synced copy</dt>
+                    <dd>Includes the changes your other device saved.</dd>
+                  </div>
+                </dl>
+                <p>
+                  Open the synced copy to see your other device’s changes. HQ keeps a recovery copy
+                  of this device’s edits.
+                </p>
+                {recovered && (
+                  <p>Download the previous recovery copy first if you still need it.</p>
+                )}
+                <div className="workspace-sync-actions">
+                  <button
+                    type="button"
+                    className="primary"
+                    disabled={busy}
+                    onClick={() =>
+                      void run(async () => {
+                        await actions.openLatest();
+                        setReviewing(false);
+                        setOpenedSyncedCopy(true);
+                      }, 'Could not open the synced copy.')
+                    }
+                  >
+                    {busy ? 'Opening…' : 'Open latest synced copy'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      setReviewing(false);
+                      requestAnimationFrame(() => reviewButton.current?.focus());
+                    }}
+                  >
+                    Keep working here
+                  </button>
+                </div>
+                <details className="workspace-sync-options">
+                  <summary>Download a backup</summary>
+                  <button type="button" disabled={busy} onClick={actions.exportCurrent}>
+                    Download this device’s copy
+                  </button>
+                  {recovered && (
+                    <button type="button" disabled={busy} onClick={actions.exportRecovered}>
+                      Download previous recovery copy
+                    </button>
+                  )}
+                </details>
+              </section>
+            ) : (
+              <>
+                <p>
+                  Your edits are saved on this device. Another device synced changes while you were
+                  editing, so HQ paused sync here.
+                </p>
+                <div className="workspace-sync-actions">
+                  <button
+                    type="button"
+                    className="primary"
+                    ref={reviewButton}
+                    onClick={() => setReviewing(true)}
+                  >
+                    Review sync options
+                  </button>
+                </div>
+              </>
+            )
+          ) : (
+            <>
+              {openedSyncedCopy && recovered ? (
+                <section className="workspace-sync-recovery" aria-label="Your previous edits">
+                  <p role="status">
+                    Synced copy opened. Your previous edits are saved in a recovery copy.
+                  </p>
+                  <button type="button" disabled={busy} onClick={actions.exportRecovered}>
+                    Download recovery copy
+                  </button>
+                </section>
+              ) : status === 'synced' ? (
+                <p>
+                  HQ checks for updates while this page is open. Use Sync now to check immediately.
+                </p>
+              ) : null}
+              <div className="workspace-sync-actions">
+                {status === 'storage-error' && (
+                  <button type="button" disabled={busy} onClick={actions.exportCurrent}>
+                    Download backup
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className={status === 'synced' ? '' : 'primary'}
+                  disabled={busy || status === 'saving'}
+                  onClick={() => void run(actions.refresh, 'Could not sync this workspace.')}
+                >
+                  {status === 'storage-error' ? 'Retry saving' : 'Sync now'}
+                </button>
+              </div>
+              <details className="workspace-sync-options">
+                <summary>Backups and account</summary>
+                {status !== 'storage-error' && (
+                  <button type="button" disabled={busy} onClick={actions.exportCurrent}>
+                    Download workspace backup
+                  </button>
+                )}
+                {recovered && !openedSyncedCopy && (
+                  <button type="button" disabled={busy} onClick={actions.exportRecovered}>
+                    Download recovery copy
+                  </button>
+                )}
+                {passwordSignIn && !passwordSaved && (
+                  <button type="button" disabled={busy} onClick={() => setSettingPassword(true)}>
+                    Set password
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={busy || status === 'saving'}
+                  onClick={() => void run(actions.signOut, 'Could not sign out safely.')}
+                >
+                  Sign out
+                </button>
+              </details>
+            </>
+          )}
         </>
       ) : choice ? (
         <>
@@ -173,10 +345,7 @@ export function WorkspaceSyncDialog({
                 ? 'This resumes the version with pending edits saved in this browser.'
                 : 'This opens the workspace saved to your private account. You can export this browser’s local copy first.'}
           </p>
-          <div className="dialog-actions">
-            <button type="button" disabled={busy} onClick={actions.exportCurrent}>
-              Export this copy
-            </button>
+          <div className="workspace-sync-actions">
             <button
               type="button"
               className="primary"
@@ -188,11 +357,70 @@ export function WorkspaceSyncDialog({
               {choices[choice]}
             </button>
           </div>
+          <details className="workspace-sync-options">
+            <summary>Back up this device first</summary>
+            <button type="button" disabled={busy} onClick={actions.exportCurrent}>
+              Download this device’s copy
+            </button>
+          </details>
         </>
       ) : (
         <>
-          <p>Use a browser you trust. It keeps a saved workspace and sign-in session for sync.</p>
-          {sent && linkSignIn ? (
+          <p>Sign in to use your synced workspace on this device.</p>
+          {passwordSignIn && !useEmailLink ? (
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                void run(async () => {
+                  const selection = await actions.signInWithPassword(email.trim(), password);
+                  setPassword('');
+                  if (selection !== 'reauthorize') setChoice(selection);
+                }, 'Could not sign in. Check your email and password and try again.');
+              }}
+            >
+              <label>
+                Email{' '}
+                <input
+                  type="email"
+                  name="username"
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  required
+                  disabled={busy}
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                />
+              </label>
+              <label>
+                Password{' '}
+                <input
+                  type="password"
+                  name="password"
+                  autoComplete="current-password"
+                  required
+                  disabled={busy}
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                />
+              </label>
+              <div className="workspace-sync-actions">
+                <button type="submit" className="primary" disabled={busy}>
+                  {busy ? 'Signing in…' : 'Sign in'}
+                </button>
+              </div>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setPassword('');
+                  setMessage('');
+                  setUseEmailLink(true);
+                }}
+              >
+                Use a sign-in link
+              </button>
+            </form>
+          ) : sent && linkSignIn ? (
             <>
               <p role="status">
                 Open the latest sign-in link from your email in this same browser.
@@ -228,7 +456,7 @@ export function WorkspaceSyncDialog({
                   />
                 </label>
               )}
-              <div className="dialog-actions">
+              <div className="workspace-sync-actions">
                 {sent && (
                   <button
                     type="button"
@@ -247,10 +475,24 @@ export function WorkspaceSyncDialog({
               </div>
             </form>
           )}
+          {passwordSignIn && useEmailLink && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                setSent(false);
+                setMessage('');
+                setUseEmailLink(false);
+              }}
+            >
+              Use password instead
+            </button>
+          )}
           {session && (
-            <div className="dialog-actions">
+            <details className="workspace-sync-options">
+              <summary>Backups and account</summary>
               <button type="button" disabled={busy} onClick={actions.exportCurrent}>
-                Export this copy
+                Download workspace backup
               </button>
               <button
                 type="button"
@@ -259,20 +501,10 @@ export function WorkspaceSyncDialog({
               >
                 Sign out
               </button>
-            </div>
+            </details>
           )}
         </>
       )}
-      {message && (
-        <p className="quiet-message" role="alert">
-          {message}
-        </p>
-      )}
-      <div className="dialog-actions">
-        <button type="button" disabled={busy} onClick={actions.close}>
-          Close
-        </button>
-      </div>
     </>
   );
 }

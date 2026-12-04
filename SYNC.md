@@ -1,6 +1,6 @@
 # Private workspace sync plan
 
-**Status.** The opt-in app and Supabase integration are verified locally in the `hq/workspace-sync` worktree. Use the [Mac–iPhone sync card](https://trello.com/c/QcltEMM9) for priorities and the [mobile release card](https://trello.com/c/C9xrpm6H) for physical iPhone acceptance. The private pilot is live with its own hosted database. The first physical Mac–iPhone round trip is pending. The production decision is whether a recurring Mac-to-iPhone workflow justifies cloud storage and a second sign-in. Off-device JSON backups can meet a recovery-only need.
+**Status.** Sync is opt-in. The default build uses browser-local storage. The configured sync app has been verified with local Supabase. Use the [Mac–iPhone sync card](https://trello.com/c/QcltEMM9) for priorities and the [mobile release card](https://trello.com/c/C9xrpm6H) for physical iPhone acceptance. The private pilot is live with its own hosted database. Matías confirmed phone conflict review in v4 and saw task title and deletion updates on the other device after refresh in v5. Matías confirmed the v6 foreground check on iPhone and reported a scroll reset, which v7 addresses. The production decision is whether a recurring Mac-to-iPhone workflow justifies cloud storage and a second sign-in. Off-device JSON backups can meet a recovery-only need.
 
 ## Local baseline and prototype
 
@@ -32,7 +32,7 @@ The integration test provisions and removes its own synthetic Auth accounts. For
 
 Open **Account → Workspace sync** in a configured build. Enter the email code, then choose to upload the first copy, open the synced workspace, or resume saved edits on this device. HQ reopens on the device’s original local workspace after sign-out. Signing back into the same account can resume an unsynced draft. The ordinary build continues to use its existing localStorage. The isolated Sandbox uses sample data and has no sync controls.
 
-Sync saves each draft to IndexedDB before uploading. One tab at a time can edit the synced workspace in the same browser. Another device can edit in parallel. If its save wins, HQ pauses uploads, keeps the pending draft through reload, and offers to export it or open the synced copy. When you open that copy, HQ keeps the most recent recovered draft available for export. Sync checks for updates on open, resume, reconnect and **Sync now**. Incoming updates wait while the workspace has an active editor or pending edits. The configured build needs IndexedDB and Web Locks in a secure context. [Dialog and setup](src/app/workspace-sync.tsx) · [Save queue](src/persistence/workspace-sync-session.ts) · [Web Locks browser support](https://developer.mozilla.org/en-US/docs/Web/API/Web_Locks_API)
+Sync saves each draft to IndexedDB before uploading. One tab at a time can edit the synced workspace in the same browser. Another device can edit in parallel. If its save wins, HQ first checks whether this device only appended tasks to existing lists. It can rebase those additions onto the synced copy if the affected lists still contain their original tasks in order and task IDs do not collide. It waits for active editors to close before applying the combined copy. Other conflicts pause uploads and keep the pending draft through reload. In **Workspace sync → Review sync options**, you can stay on this device’s copy or open the synced copy. The review also offers an optional backup download. After you open the synced copy, use **Download recovery copy** to retrieve the most recent saved draft. Regular backups and sign-out are under **Backups and account**. Sync checks for updates on open, resume, reconnect and **Sync now**, and every 30 seconds while the synced page is visible and online. A check sends the current revision, so the backend only returns a workspace snapshot when that revision changes. Incoming updates wait while the workspace has an active editor or pending edits and preserve the page’s scroll position when the current route stays open. The configured build needs IndexedDB and Web Locks in a secure context. [Dialog and setup](src/app/workspace-sync.tsx) · [Save queue](src/persistence/workspace-sync-session.ts) · [Web Locks browser support](https://developer.mozilla.org/en-US/docs/Web/API/Web_Locks_API)
 
 To rerun the browser checkpoint, use the same environment variables and local stack from the preceding section. Run these commands before stopping the stack. They use a separate port from the daily development server. To exercise links instead of codes, set `VITE_HQ_SUPABASE_SIGN_IN=link` on the build and `HQ_SYNC_BROWSER_AUTH=link` on the test command.
 
@@ -47,7 +47,68 @@ HQ_TEST_PORT=4187 HQ_TEST_SERVER=static HQ_SYNC_BROWSER=1 node --env-file=.build
 
 The browser test provisions and removes a synthetic owner. Two disposable Chrome sessions use real local Auth and Postgres. One session has a phone viewport. The test covers a dropped save response, a reload with an offline draft, two competing versions, export and recovery, one completion in History, restore, Undo, sign-out with pending edits, and Sandbox isolation. The [hosted pilot card](https://trello.com/c/sh0l2pst) tracks the next checkpoint. Publish to a second owner-private Sites project with its own test database and URL after publication approval, then open that URL on Mac and iPhone. [Browser test](tests/browser/workspace-opt-in.spec.ts)
 
+## Password sign-in
+
+Set `VITE_HQ_SUPABASE_SIGN_IN=password` to show email and password fields with password-manager autofill. On the already-synced Mac, open **Account → Workspace sync → Backups and account → Set password** and enter a password directly in the app. The email link remains available for first-time setup or recovery. Keep the existing Supabase user ID and workspace. A successful sign-in still offers to open the existing synced workspace.
+
 ## Hosted pilot checkpoint
+
+### Preserve scroll during sync
+
+Site v7 was deployed owner-only on December 4, 2026. Incoming snapshots preserve the scroll offset on the current page while still resetting stale editor state. A 390 px browser test verified that a remote rename and deletion arrive while the receiving page stays scrolled. The physical iPhone retest is pending.
+
+| Pilot artifact | Version |
+| --- | --- |
+| Sites source commit | `dbaf478583d6b11699a9ac70217eda06eb70b8a5` |
+| Saved Site version | `appgprj_6b12dc5701888191ae2446fc43710170~appgver_1fec8ce0c0f08191b5662e60127faf15` |
+| Deployment | `appgdep_6b13308305bc81918d3953050b3ff3c5` |
+| Frontend rollback target | v6, the initial foreground-check release |
+
+### Foreground sync checks release
+
+Site v6 was deployed owner-only on December 4, 2026. HQ checks for incoming changes every 30 seconds while visible and online. The two-browser local Supabase test verifies that a rename and a deletion appear on the receiving page without a reload. The physical iPhone check of this interval is pending.
+
+| Pilot artifact | Version |
+| --- | --- |
+| Sites source commit | `bdbc02b93068914b7acc3be3b4295c482a7dda4d` |
+| Saved Site version | `appgprj_6b12dc5701888191ae2446fc43710170~appgver_dcd8ce2f4ee48191a0683435f5809c07` |
+| Deployment | `appgdep_6b132e5523d08191991cc867a51ac8b2` |
+| Frontend rollback target | v5, the automatic task-merging release |
+
+### Automatic task merging release
+
+Site v5 was deployed owner-only on December 4, 2026. Independent task additions can merge automatically. The two-browser local Supabase test verifies that both tasks appear once, that an active editor defers the merge, and that overlapping edits still enter manual review. Physical iPhone acceptance for this change is pending.
+
+| Pilot artifact | Version |
+| --- | --- |
+| Sites source commit | `8f7247a757c637b740bbd16207ca19388f969d8b` |
+| Saved Site version | `appgprj_6b12dc5701888191ae2446fc43710170~appgver_bd756a4a795c819199488bf61b59a8a5` |
+| Deployment | `appgdep_6b132440994c81918327a8e16d9e46be` |
+| Frontend rollback target | v4, the mobile conflict-review release |
+
+### Mobile sync dialog release
+
+Site v4 was deployed owner-only on December 4, 2026. The dialog puts sync status and the next action first, guides conflict review, and exposes the recovery download after switching copies. The offline overlap and recovery flow passed in two local browser sessions, including the 390 px viewport. Physical iPhone acceptance is pending.
+
+| Pilot artifact | Version |
+| --- | --- |
+| Sites source commit | `5c775e48e84c319318860cfeb43fe85bba0669f2` |
+| Saved Site version | `appgprj_6b12dc5701888191ae2446fc43710170~appgver_efcb2a367e748191a0b89d649690b26c` |
+| Deployment | `appgdep_6b13204815c88191b9e66a4ab08c8dc3` |
+| Frontend rollback target | v3, the prior password pilot at the same URL |
+
+### Password pilot release
+
+Site v3 was deployed owner-only on December 4, 2026. The Mac remains the starting point for setting the password on the existing owner account. The iPhone can then use email and password, with the existing email link available as a fallback. Hosted password setup and a physical iPhone sign-in still need owner verification.
+
+| Pilot artifact | Version |
+| --- | --- |
+| Sites source commit | `b74f360a100e24c030abff7a1388793ea224ca8c` |
+| Saved Site version | `appgprj_6b12dc5701888191ae2446fc43710170~appgver_9e95a4c2bd5c8191b50ba8330ca8917f` |
+| Deployment | `appgdep_6b13190d09408191986249f8efc3d56b` |
+| Frontend rollback target | v2, the email-link pilot at the same URL |
+
+### Email-link pilot checkpoint
 
 **December 4, 2026.** Site v2 connects the separate pilot URL to its own Free Supabase project in US East. Migration `20261204094500_private_workspace` was applied in the SQL Editor. The workspace has one designated owner, starts at revision zero, and public signup is off. Signed-out HTTP requests to both database functions were denied. The pilot homepage, sign-in callback and app bundle also require Site access. [Open the private pilot](https://matias-hq-sync-pilot.yosoymatiasn.chatgpt.site)
 
@@ -64,7 +125,7 @@ The hosted build uses Supabase’s default email links with PKCE. The browser sh
 
 ## Scope and backend choice
 
-- **First release.** One owner, one private workspace, and sync while HQ is open. Open or resume HQ on either device, see the latest saved workspace, edit it, and see the result on the other device when it opens, resumes, or refreshes. An already open session can retain edits when the connection drops. A fully offline launch and automatic merging can be considered separately if use warrants them. [Offline iPhone tracking](https://trello.com/c/U7sNZBO4)
+- **First release.** One owner, one private workspace, and sync while HQ is open. Open or resume HQ on either device, see the latest saved workspace, edit it, and see the result on the other device when it opens, resumes, or checks for updates while visible. An already open session can retain edits when the connection drops. A fully offline launch and automatic merging can be considered separately if use warrants them. [Offline iPhone tracking](https://trello.com/c/U7sNZBO4)
 - **Frontend.** Keep the production React/Vite app at its existing Sites URL. Verify owner-only access before enabling real sync. [Current Site access check](MIGRATION.md#current-release). Keep the storage decision behind the existing workspace owner in [app.js](src/runtime/app.js). A task should still go through [setTaskDone](src/runtime/daily-history.js) so Focus, Upcoming, and History agree. Feature code should only need to know whether an edit was saved on this device or synced if it displays that status.
 - **Preferred backend.** Pilot Supabase Auth and Postgres. A single v1 snapshot in a Postgres `json` column fits HQ’s existing model and lets the frontend stay a static Sites app. Postgres can atomically check which revision the edit started from and advance the workspace with one transaction. Supabase handles sign-in and gives the database its own authorization boundary. A small browser adapter, the SQL migrations, and the sync controller should explain the entire path from Save to the database. [Supabase Auth](https://supabase.com/docs/guides/auth) · [Row-level security](https://supabase.com/docs/guides/database/postgres/row-level-security) · [Database functions](https://supabase.com/docs/guides/database/functions)
 - **Alternatives.** Sites-native D1 could reuse ChatGPT sign-in through server code. It requires converting the static deployment to a Worker, and the 2 MB D1 row limit is below HQ’s 2.5 million-character Gallery preview budget before History and other data. That option would need a separate media strategy for a complete workspace. Firestore’s document size limit also makes an all-in-one v1 snapshot awkward. Portable JSON keeps both options open for a later design. [Sites data and connections](https://learn.chatgpt.com/docs/sites/data-and-connections) · [D1 limits](https://developers.cloudflare.com/d1/platform/limits/) · [Firestore limits](https://firebase.google.com/docs/firestore/quotas)
@@ -79,9 +140,9 @@ The hosted build uses Supabase’s default email links with PKCE. The browser sh
 
 **What the browser saves.** Keep the default local-only route using [the current storage codec](src/persistence/workspace-storage.ts). In opted-in mode, persist the last confirmed snapshot and write queue in IndexedDB, scoped to account and workspace. A local write must finish before HQ says “Saved on this device.” Show “Synced” when every pending edit has a server receipt. Persist each receipt, queue advance, and confirmed local copy together before sending the next write. If browser storage fails, keep the in-memory edit available for JSON export and show the failure. Keep the initial transport simple with one request in flight per editing session and durable operation IDs. Coalesce unsent inline edits, process confirmed edits in order, and advance a later edit’s base only when it actually descends from the acknowledged edit. Use an exclusive browser lock so two tabs cannot overwrite the same pending queue. On reload, a pending draft is recoverable. A backgrounded tab can resume an interrupted request safely.
 
-**Incoming changes and conflicts.** Check for a newer revision on open, resume, reconnect, or manual refresh. Fetch the full snapshot when the revision changes. Apply a validated update through the existing workspace owner when the session is clean. Defer replacing active drafts, drag sessions or pending edits, and recheck the workspace identity before applying a late response. If another device has advanced the server from the same base, pause that draft’s automatic uploads, show which copy is live, and keep the local edit exportable after reload. Let the user retain a copy, load the cloud version explicitly, and reapply the intended change there. Whole-workspace replacement belongs to the separately confirmed Restore flow with a fresh expected revision. Preserve the existing restore guard for old dialogs and undo actions. Server timestamps are for display. The expected revision decides whether a write can proceed.
+**Incoming changes and conflicts.** Check for a newer revision on open, resume, reconnect, manual refresh, and every 30 seconds while visible and online. Fetch the full snapshot when the revision changes. Apply a validated update through the existing workspace owner when the session is clean. Defer replacing active drafts, drag sessions or pending edits, and recheck the workspace identity before applying a late response. If another device has advanced the server from the same base, pause that draft’s automatic uploads, show which copy is live, and keep the local edit exportable after reload. Let the user retain a copy, load the cloud version explicitly, and reapply the intended change there. Whole-workspace replacement belongs to the separately confirmed Restore flow with a fresh expected revision. Preserve the existing restore guard for old dialogs and undo actions. Server timestamps are for display. The expected revision decides whether a write can proceed.
 
-**Network and session behavior.** Local-only is the default, with a deliberate “Set up sync” action. Make status available from the account menu. Use “Saved on this device,” “Synced,” “Sign in to resume,” and “Review both versions” where appropriate. Retry transient failures with backoff and the same operation ID. Pause on auth expiry, invalid data, storage failure or conflict and provide the appropriate recovery action. Scope cached data to a trusted browser and disclose that on sign-in. On sign-out stop the transport and hide account data. Keep pending edits in the trusted browser and offer to resume them after the same owner signs in again. A late response from an earlier account or workspace is ignored by the session that replaced it. Use local fixtures exclusively in Sandbox and ordinary preview runs. Test that the candidate can reach the backend over HTTPS under the Site’s actual browser policy before choosing a production configuration. [Startup, save, cross-tab updates](src/runtime/app.js) · [Restore and recovery](src/runtime/backup.js) · [Inline edits](src/state/inline-edit-queue.ts)
+**Network and session behavior.** Local-only is the default, with a deliberate “Set up sync” action. Make status available from the account menu. Use “Saved on this device,” “Synced,” “Sign in to resume,” and “Changes on both devices” where appropriate. Retry transient failures with backoff and the same operation ID. Pause on auth expiry, invalid data, storage failure or conflict and provide the appropriate recovery action. Scope cached data to a trusted browser and disclose that on sign-in. On sign-out stop the transport and hide account data. Keep pending edits in the trusted browser and offer to resume them after the same owner signs in again. A late response from an earlier account or workspace is ignored by the session that replaced it. Use local fixtures exclusively in Sandbox and ordinary preview runs. Test that the candidate can reach the backend over HTTPS under the Site’s actual browser policy before choosing a production configuration. [Startup, save, cross-tab updates](src/runtime/app.js) · [Restore and recovery](src/runtime/backup.js) · [Inline edits](src/state/inline-edit-queue.ts)
 
 ## Incremental delivery and acceptance
 
