@@ -2,8 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createDashboardHeaderStore } from '../src/state/dashboard-header.ts';
 const initial = {
-  date: 'Wednesday',
+  date: 'Wednesday, December 2, 2026',
   dateTime: '2026-12-02',
+  weekday: 'Wednesday',
+  monthDay: 'Dec 2',
   clock: '12:00 PM',
   clockTime: '12:00',
   city: 'New York',

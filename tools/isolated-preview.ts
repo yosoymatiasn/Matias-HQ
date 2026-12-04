@@ -61,6 +61,7 @@ export function isolatedPreview(): Plugin {
     const entry = '<script type="module" src="/src/main.tsx"></script>';
     if (!template.includes(entry)) throw new Error('Sandbox could not find the app entry.');
     return template
+      .replace(/^    <link rel="(?:manifest|icon|apple-touch-icon)"[^\n]*\n/gm, '')
       .replace(entry, `<script src="${source}"></script>`)
       .replace('</head>', `<link rel="stylesheet" href="${stylesheet}" />\n</head>`)
       .replaceAll('src="/', 'src="./')

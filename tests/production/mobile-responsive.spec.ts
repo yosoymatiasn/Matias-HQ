@@ -49,6 +49,25 @@ for (const viewport of [
     await page.goto('/#home');
     await expect(page.locator('[data-weather-current]')).toBeVisible();
     expect(await lineCount(page.locator('.weather-city'))).toBe(1);
+    const forecast = page.getByRole('button', { name: 'Open forecast for New York' });
+    const city = page.getByRole('button', { name: 'Change weather location, New York' });
+    const [forecastBox, cityBox, toolbarBox] = await Promise.all([
+      forecast.boundingBox(),
+      city.boundingBox(),
+      page.locator('.app-top-actions').boundingBox(),
+    ]);
+    if (viewport.width <= 390)
+      expect(forecastBox!.y).toBeGreaterThanOrEqual(toolbarBox!.y + toolbarBox!.height);
+    expect(forecastBox!.height).toBeGreaterThanOrEqual(44);
+    expect(cityBox!.width).toBeGreaterThanOrEqual(44);
+    expect(cityBox!.x).toBeGreaterThanOrEqual(forecastBox!.x + forecastBox!.width - 1);
+    await forecast.tap();
+    await page.getByRole('button', { name: 'Close forecast' }).tap();
+    await expect(forecast).toBeFocused();
+    await city.tap();
+    await expect(page.locator('#weather-location-dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(city).toBeFocused();
 
     const main = page.locator('#main');
     const dock = page.locator('#music-dock');

@@ -91,7 +91,7 @@ test('compact page headers retain navigation while Dashboard keeps date, clock a
   const header = () => hq.view().match(/<header[\s\S]*?<\/header>/)[0];
   assert.match(header(), /data-dashboard-clock datetime="\d{2}:\d{2}"/);
   assert.match(header(), /data-dashboard-weather/);
-  assert.match(header(), /<time datetime="\d{4}-\d{2}-\d{2}">/);
+  assert.match(header(), /<time datetime="\d{4}-\d{2}-\d{2}"[^>]*aria-label="[^"]+"/);
   assert.match(header(), /data-open-daily-history[\s\S]*?<\/svg><span class="app-toolbar-label">History<\/span>/);
   assert.equal(header().match(/data-open-daily-history/g).length, 1);
   assert.doesNotMatch(header(), /▦/);

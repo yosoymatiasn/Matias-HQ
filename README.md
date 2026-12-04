@@ -9,7 +9,9 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:4173, or the existing http://127.0.0.1:4173 address used for Spotify. Keep using the same hostname: their browser storage is separate. Both dev and preview fail if port 4173 is busy rather than silently changing origin.
+Open http://127.0.0.1:4173. If your workspace is saved at http://localhost:4173, export a backup there and import it at the new address. Dev and preview both use port 4173 and fail if it is busy.
+
+For testing on another device on your local network, run `npm run dev -- --host` and open the Network URL that Vite prints.
 
 Edit `src/` for React/TypeScript features, `src/runtime/` for retained JavaScript modules, `src/styles/index.css` for the ordered stylesheet entry, and root `index.html` for static dialog hosts. `src/app/start-runtime.ts` preserves startup order through explicit imports; `public/theme-init.js` only applies the pre-paint theme. **Edit source files and regenerate `dist/` with the build.** The [source map](AGENTS.md#source-map) gives feature entry points.
 
@@ -57,6 +59,12 @@ Dashboard, Areas, Pinboard, People profiles, and Around NYC choose a layout base
 Open **Appearance → Grid spacing** to set a default or choose a different spacing for the current page. The setting adjusts spacing in both directions and is included in backups.
 
 Open **Dev → Sandbox** to compare cards, modules, dialogs, and pages side by side. Set each preview to a preset or enter a width from 200 to 1600 px. Previews use isolated sample data and the real app styles. To add a component, register its sample renderer in `src/runtime/sandbox.js`.
+
+### Install on your phone
+
+On iPhone, open the live HQ URL in Safari and choose **Share → Add to Home Screen → Open as Web App**. In Chrome on Android, open the menu and choose **Install** under **Install and create shortcut**.
+
+On your existing device, enable **Account → Workspace sync** and upload your workspace if you haven't already. Then open HQ from the new Home Screen icon, sign in under **Account → Workspace sync**, and choose **Open synced workspace** to load the existing copy. iPhone Home Screen apps start with separate browser storage. Launch HQ while online. [Workspace sync and backups](SYNC.md#real-data-cutover-and-rollback)
 
 ### Smoke checks
 

@@ -5,8 +5,10 @@ function readDashboardHeader(host) {
   const date = host.querySelector('.app-date-time time'),
     clock = host.querySelector('[data-dashboard-clock]');
   return Object.freeze({
-    date: date.textContent,
+    date: date.getAttribute('aria-label'),
     dateTime: date.getAttribute('datetime'),
+    weekday: host.querySelector('.app-date-weekday').textContent,
+    monthDay: date.textContent,
     clock: clock.textContent,
     clockTime: clock.getAttribute('datetime'),
     city: currentWeatherLocation()?.name ?? '',

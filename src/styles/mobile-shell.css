@@ -74,37 +74,13 @@
   }
 
   html:not([data-sandbox-preview]) .app-top-bar {
+    padding-inline-start: 0;
+  }
+  html:not([data-sandbox-preview]) .app-top-bar--compact {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: 4px 8px;
-    padding-inline-start: 0;
-  }
-  :where(html:not([data-sandbox-preview])) .app-top-bar:not(.app-top-bar--compact) .app-top-content,
-  :where(html:not([data-sandbox-preview])) .app-top-bar:not(.app-top-bar--compact) .app-day-meta {
-    display: contents;
-  }
-  :where(html:not([data-sandbox-preview]))
-    .app-top-bar:not(.app-top-bar--compact)
-    .app-top-actions {
-    grid-area: 1 / 2;
-  }
-  :where(html:not([data-sandbox-preview]))
-    .app-top-bar:not(.app-top-bar--compact)
-    :is(.dashboard-weather, .app-top-content small) {
-    grid-column: 1 / -1;
-  }
-  .dashboard-weather {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0 8px;
-  }
-  .dashboard-weather-main {
-    max-width: 100%;
-  }
-  .dashboard-weather-forecast {
-    margin-inline-start: 0;
   }
   .app-page-title h1:not(.visually-hidden) {
     text-wrap: pretty;

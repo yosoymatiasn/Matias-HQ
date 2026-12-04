@@ -2,6 +2,8 @@
 export interface DashboardHeaderView {
   readonly date: string;
   readonly dateTime: string;
+  readonly weekday: string;
+  readonly monthDay: string;
   readonly clock: string;
   readonly clockTime: string;
   readonly city: string;

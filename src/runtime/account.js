@@ -158,31 +158,37 @@ export function dashboardClockLabel(now) {
 }
 export function renderDashboardHeaderDetails(now, date) {
   const city = esc(currentWeatherLocation()?.name);
+  const { weekday, monthDay } = dashboardDateParts(now);
   return `<div class="app-day-meta">
     <div class="app-date-time">
-      <time datetime="${day(now)}">${esc(date)}</time>
-      <time data-dashboard-clock datetime="${now.toTimeString().slice(0, 5)}">${dashboardClockLabel(now)}</time>
+      <span class="app-date-weekday" aria-hidden="true">${weekday}</span>
+      <div class="app-date-line">
+        <time datetime="${day(now)}" title="${esc(date)}" aria-label="${esc(date)}">${monthDay}</time>
+        <time data-dashboard-clock datetime="${now.toTimeString().slice(0, 5)}">${dashboardClockLabel(now)}</time>
+      </div>
     </div>
     <div class="dashboard-weather" data-dashboard-weather>
-      <div class="dashboard-weather-main">
-        <span class="dashboard-weather-current" data-weather-current hidden>
-          <span class="dashboard-weather-icon" data-weather-icon aria-hidden="true"></span>
-          <strong data-weather-temperature></strong>
+      <button type="button" class="dashboard-weather-forecast" data-open-weather-forecast aria-haspopup="dialog"
+        aria-label="Open forecast for ${city}" aria-describedby="dashboard-weather-reading"${city ? '' : ' hidden'}>
+        <span class="dashboard-weather-reading" id="dashboard-weather-reading">
+          <span class="dashboard-weather-current" data-weather-current hidden>
+            <span class="dashboard-weather-icon" data-weather-icon aria-hidden="true"></span>
+            <strong data-weather-temperature></strong>
+          </span>
+          <span class="dashboard-weather-forecast-label" aria-hidden="true">Forecast <span class="weather-chevron"></span></span>
+          <span data-weather-summary></span>
         </span>
-        <button type="button" class="weather-city" data-open-weather-location aria-haspopup="dialog"
-          aria-label="${city ? `Change weather location, ${city}` : 'Set weather location'}">${city || 'Set weather location'}<span class="weather-chevron" aria-hidden="true"></span></button>
-      </div>
-      ${
-        city
-          ? `<button type="button" class="dashboard-weather-forecast" data-open-weather-forecast aria-haspopup="dialog"
-        aria-label="Open forecast for ${city}" aria-describedby="dashboard-weather-summary">
-        <span id="dashboard-weather-summary" data-weather-summary></span>
-        <span class="dashboard-weather-forecast-label">Forecast <span aria-hidden="true">›</span></span>
-      </button>`
-          : ''
-      }
+      </button>
+      <button type="button" class="weather-city" data-open-weather-location aria-haspopup="dialog"
+        aria-label="${city ? `Change weather location, ${city}` : 'Set weather location'}"${city ? ` title="${city}"` : ''}><span>${city || 'Set weather location'}</span><span class="weather-chevron" aria-hidden="true"></span></button>
     </div>
   </div>`;
+}
+export function dashboardDateParts(now) {
+  return {
+    weekday: now.toLocaleDateString('en-US', { weekday: 'long' }),
+    monthDay: now.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+  };
 }
 export function dashboardDateLabel(now) {
   return now.toLocaleDateString('en-US', {

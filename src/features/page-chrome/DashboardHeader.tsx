@@ -27,53 +27,56 @@ export function DashboardHeader({
   return (
     <div className="app-day-meta" data-react-dashboard-header="" ref={host}>
       <div className="app-date-time">
-        <time dateTime={view.dateTime}>{view.date}</time>
-        <time data-dashboard-clock="" dateTime={view.clockTime}>
-          {view.clock}
-        </time>
+        <span className="app-date-weekday" aria-hidden="true">
+          {view.weekday}
+        </span>
+        <div className="app-date-line">
+          <time dateTime={view.dateTime} title={view.date} aria-label={view.date}>
+            {view.monthDay}
+          </time>
+          <time data-dashboard-clock="" dateTime={view.clockTime}>
+            {view.clock}
+          </time>
+        </div>
       </div>
       <div className="dashboard-weather" data-dashboard-weather="">
-        <div className="dashboard-weather-main">
-          <span
-            className="dashboard-weather-current"
-            data-weather-current=""
-            hidden={!view.weatherVisible}
-          >
-            <span className="dashboard-weather-icon" data-weather-icon="" aria-hidden="true">
-              {view.symbol}
+        <button
+          type="button"
+          className="dashboard-weather-forecast"
+          data-open-weather-forecast=""
+          aria-haspopup="dialog"
+          aria-label={`Open forecast for ${view.city}`}
+          aria-describedby="dashboard-weather-reading"
+          hidden={!view.city}
+        >
+          <span className="dashboard-weather-reading" id="dashboard-weather-reading">
+            <span
+              className="dashboard-weather-current"
+              data-weather-current=""
+              hidden={!view.weatherVisible}
+            >
+              <span className="dashboard-weather-icon" data-weather-icon="" aria-hidden="true">
+                {view.symbol}
+              </span>
+              <strong data-weather-temperature="">{view.temperature}</strong>
             </span>
-            <strong data-weather-temperature="">{view.temperature}</strong>
+            <span className="dashboard-weather-forecast-label" aria-hidden="true">
+              Forecast <span className="weather-chevron" />
+            </span>
+            <span data-weather-summary="">{view.summary}</span>
           </span>
-          <button
-            type="button"
-            className="weather-city"
-            data-open-weather-location=""
-            aria-haspopup="dialog"
-            aria-label={
-              view.city ? `Change weather location, ${view.city}` : 'Set weather location'
-            }
-          >
-            {view.city || 'Set weather location'}
-            <span className="weather-chevron" aria-hidden="true" />
-          </button>
-        </div>
-        {view.city ? (
-          <button
-            type="button"
-            className="dashboard-weather-forecast"
-            data-open-weather-forecast=""
-            aria-haspopup="dialog"
-            aria-label={`Open forecast for ${view.city}`}
-            aria-describedby="dashboard-weather-summary"
-          >
-            <span id="dashboard-weather-summary" data-weather-summary="">
-              {view.summary}
-            </span>
-            <span className="dashboard-weather-forecast-label">
-              Forecast <span aria-hidden="true">›</span>
-            </span>
-          </button>
-        ) : null}
+        </button>
+        <button
+          type="button"
+          className="weather-city"
+          data-open-weather-location=""
+          aria-haspopup="dialog"
+          aria-label={view.city ? `Change weather location, ${view.city}` : 'Set weather location'}
+          title={view.city || undefined}
+        >
+          <span>{view.city || 'Set weather location'}</span>
+          <span className="weather-chevron" aria-hidden="true" />
+        </button>
       </div>
     </div>
   );

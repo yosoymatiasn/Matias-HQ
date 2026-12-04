@@ -86,6 +86,7 @@ for (const width of [1440, 1001, 1000, 390])
         const c = await browser.newContext({
           viewport: { width, height: 900 },
           reducedMotion: 'reduce',
+          timezoneId: 'America/New_York',
         });
         await c.route('https://**', (r) => r.abort());
         const f = weatherFixture();
@@ -94,6 +95,11 @@ for (const width of [1440, 1001, 1000, 390])
         const p = await c.newPage();
         await p.clock.setFixedTime(new Date('2026-12-02T17:00:00Z'));
         await p.goto(`/${legacy ? '?hq-legacy=1' : ''}#home`);
+        await expect(p.locator('.app-date-weekday')).toHaveText('Wednesday');
+        await expect(p.locator('time[datetime="2026-12-02"]')).toHaveAttribute(
+          'aria-label',
+          'Wednesday, December 2, 2026',
+        );
         await p.evaluate('refreshDashboardWeather()');
         const states = [];
         for (const mode of ['loading', 'forecast', 'stale']) {

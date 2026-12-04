@@ -1,6 +1,6 @@
 import { projectNycPage } from './nyc-page.js';
 import { NYC_ROUTE } from './nyc.js';
-import { dashboardClockLabel, dashboardDateLabel } from './account.js';
+import { dashboardClockLabel, dashboardDateLabel, dashboardDateParts } from './account.js';
 import { day, state } from './app.js';
 import { edit } from './editor-routing.js';
 import { projectCardBoard } from './card-board.js';
@@ -48,6 +48,7 @@ export function projectPageView(context) {
       ? Object.freeze({
           date,
           dateTime: day(now),
+          ...dashboardDateParts(now),
           clock: dashboardClockLabel(now),
           clockTime: now.toTimeString().slice(0, 5),
           city: currentWeatherLocation()?.name ?? '',
