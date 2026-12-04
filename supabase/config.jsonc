@@ -1,0 +1,19 @@
+{
+  "project_id": "personal-hq-sync",
+  "experimental": { "stack": true },
+  "auth": {
+    "site_url": "http://127.0.0.1:4187",
+    "enable_signup": false,
+    "email": {
+      "enabled": true,
+      "enable_confirmations": true,
+      "otp_length": 6,
+      "template": {
+        "magic_link": {
+          "subject": "Your Personal HQ sign-in code",
+          "content_path": "./supabase/templates/magic_link.html",
+        },
+      },
+    },
+  },
+}

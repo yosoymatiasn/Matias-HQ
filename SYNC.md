@@ -1,6 +1,6 @@
 # Private workspace sync plan
 
-**Status.** Preliminary checks are in the `hq/workspace-sync` worktree. Use the [Mac–iPhone sync card](https://trello.com/c/QcltEMM9) for priorities and the [mobile release card](https://trello.com/c/C9xrpm6H) for physical iPhone acceptance. The hosted pilot uses sample workspaces. The production decision is whether a recurring Mac-to-iPhone workflow justifies cloud storage and a second sign-in. Off-device JSON backups can meet a recovery-only need.
+**Status.** The local prototype and Supabase integration are verified in the `hq/workspace-sync` worktree. Use the [Mac–iPhone sync card](https://trello.com/c/QcltEMM9) for priorities and the [mobile release card](https://trello.com/c/C9xrpm6H) for physical iPhone acceptance. The hosted pilot uses sample workspaces. The production decision is whether a recurring Mac-to-iPhone workflow justifies cloud storage and a second sign-in. Off-device JSON backups can meet a recovery-only need.
 
 ## Local baseline and prototype
 
@@ -8,6 +8,26 @@
 - **Local saves.** Startup can write after migrations. Task completion updates its source, Focus and History together. In-place edits use a 300 ms idle queue. Sidebar preferences and task playback bookmarks can also save the workspace. Use those paths when measuring write frequency and prefer checking a revision before asking for full Gallery data. [Save and startup](src/runtime/app.js) · [Edit queue](src/state/inline-edit-queue.ts) · [Playback bookmarks](src/runtime/music.js)
 - **Prototype.** The typed storage adapter now handles raw reads and local commits for startup, recovery and ordinary saves. In two disposable Chrome contexts, one at phone width, the test drives the normal Focus controls, sends the resulting backup-compatible snapshot to a mock HTTP transport, and reloads the winning snapshot in the second browser. The stale draft survives reload and export. A retry after a dropped acknowledgment receives the committed revision without duplicating the completion. The prototype drives the transport from the test runner. The browser’s durable cloud queue and sign-in are later phases. [Storage adapter](src/persistence/workspace-storage.ts) · [Two-browser test](tests/browser/workspace-sync.spec.ts)
 - **Next verification.** Real iPhone Safari use and the provider’s actual authentication and concurrency behavior remain separate checks. Start with a local Supabase environment and sample data for the database proof. Then publish the tested build to a second owner-private Sites project with a separate URL and dev database when that publication is approved. Open that test URL on both devices. The daily-use Site stays on its own URL and browser workspace.
+
+## Local Supabase proof
+
+The sync branch has two RPCs, an owner-only database migration, and a typed HTTP transport. The local Supabase stack runs Auth, PostgREST and PostgreSQL. A synthetic owner signs in with a code from Mailpit. A second authenticated account and an anonymous request are refused. Two simultaneous writes from the same revision advance it once. A repeat receives its original receipt even after the workspace has advanced again. The test also covers direct access, exact JSON round trips through Postgres, an invalid token, session refresh and sign-out, and invalid or oversized snapshots. [Migration](supabase/migrations/20261204094500_private_workspace.sql) · [HTTP transport](src/persistence/supabase-workspace.ts) · [Integration test](tests/workspace-supabase.test.ts)
+
+**Rerun locally.** This was verified with Supabase CLI 3.5.0 and the native Apple Silicon stack. The same CLI supports a Docker runtime on supported hosts. On macOS use a temporary path without spaces for `SUPABASE_HOME` because the bundled PostgreSQL key helper invokes its path through a shell. Keep the generated environment file in the ignored `.build` directory. [Local runtime options](https://supabase.com/docs/guides/local-development/docker-and-native-runtimes)
+
+```sh
+umask 077
+mkdir -p .build
+export SUPABASE_HOME="$(mktemp -d /tmp/hq-sync-supabase.XXXXXX)"
+export DO_NOT_TRACK=1
+export HQ_SUPABASE_TEST_CLI="$(command -v supabase)"
+supabase stack start --runtime native --stack hq-sync-check --exclude studio,analytics,realtime,storage,functions,pooler --eager > .build/sync-supabase-start.log 2>&1
+supabase stack status --stack hq-sync-check --env --output-format text > .build/sync-supabase.env
+HQ_SUPABASE_INTEGRATION=1 node --env-file=.build/sync-supabase.env --test tests/workspace-supabase.test.ts
+supabase stack stop --stack hq-sync-check
+```
+
+The integration test provisions and removes its own synthetic Auth accounts. For a future hosted pilot, the administrator pre-creates the owner account, inserts its Auth user ID into the singleton `hq_sync.workspace` row, and configures the same email-code template and disabled public signup. The migration starts with an empty workspace. The explicit setup action creates its first revision. Hosted mail delivery, browser-side opt-in and the real iPhone round trip are separate checks.
 
 ## Scope and backend choice
 

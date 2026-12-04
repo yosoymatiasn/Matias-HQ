@@ -1,0 +1,156 @@
+export interface SupabaseWorkspaceSession {
+  userId: string;
+  accessToken: string;
+  refreshToken: string;
+  expiresAt: number;
+}
+
+export interface CloudWorkspace {
+  workspaceId: string;
+  schemaVersion: number;
+  revision: number;
+  snapshot: string | null;
+  updatedAt: string | null;
+}
+
+export interface WorkspaceSave {
+  workspaceId: string;
+  schemaVersion: number;
+  expectedRevision: number;
+  operationId: string;
+  snapshot: string;
+}
+
+export interface WorkspaceSaveResult {
+  status: 'saved' | 'conflict';
+  revision: number;
+}
+
+export class SupabaseWorkspaceError extends Error {
+  readonly status: number;
+
+  constructor(status: number) {
+    super(`HQ sync request failed (HTTP ${status}).`);
+    this.status = status;
+  }
+}
+
+function sessionFrom(value: unknown): SupabaseWorkspaceSession {
+  const data = value as {
+    access_token?: unknown;
+    refresh_token?: unknown;
+    expires_at?: unknown;
+    expires_in?: unknown;
+    user?: { id?: unknown };
+  } | null;
+  if (
+    typeof data?.access_token !== 'string' ||
+    typeof data.refresh_token !== 'string' ||
+    typeof data.expires_in !== 'number' ||
+    typeof data.user?.id !== 'string'
+  ) {
+    throw new Error('Invalid Supabase sign-in response.');
+  }
+  return {
+    userId: data.user.id,
+    accessToken: data.access_token,
+    refreshToken: data.refresh_token,
+    expiresAt:
+      typeof data.expires_at === 'number'
+        ? data.expires_at
+        : Math.floor(Date.now() / 1000) + data.expires_in,
+  };
+}
+
+function workspaceFrom(value: unknown): CloudWorkspace {
+  const workspace = value as CloudWorkspace | null;
+  if (
+    typeof workspace?.workspaceId !== 'string' ||
+    !Number.isSafeInteger(workspace.schemaVersion) ||
+    !Number.isSafeInteger(workspace.revision) ||
+    workspace.revision < 0 ||
+    (workspace.snapshot !== null && typeof workspace.snapshot !== 'string') ||
+    (workspace.updatedAt !== null && typeof workspace.updatedAt !== 'string')
+  ) {
+    throw new Error('Invalid HQ workspace response.');
+  }
+  return workspace;
+}
+
+function saveResultFrom(value: unknown): WorkspaceSaveResult {
+  const result = value as WorkspaceSaveResult | null;
+  if (
+    (result?.status !== 'saved' && result?.status !== 'conflict') ||
+    !Number.isSafeInteger(result.revision) ||
+    result.revision < 0
+  ) {
+    throw new Error('Invalid HQ save response.');
+  }
+  return result;
+}
+
+// Account state and retry queues belong to the opt-in sync controller.
+export function createSupabaseWorkspaceClient(projectUrl: string, publishableKey: string) {
+  const url = new URL(projectUrl);
+  const local =
+    url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+  if ((!local && url.protocol !== 'https:') || url.username || url.password) {
+    throw new Error('HQ sync needs a secure Supabase project URL.');
+  }
+  if (!publishableKey.startsWith('sb_publishable_')) {
+    throw new Error('HQ sync needs a Supabase publishable key.');
+  }
+
+  async function post(path: string, body: object, token?: string) {
+    const headers = new Headers({ apikey: publishableKey, 'Content-Type': 'application/json' });
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+    const response = await fetch(new URL(path, url.origin), {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(body),
+    });
+    if (!response.ok) throw new SupabaseWorkspaceError(response.status);
+    return response;
+  }
+
+  return {
+    async requestEmailCode(email: string) {
+      await post('/auth/v1/otp', { email, create_user: false });
+    },
+    async verifyEmailCode(email: string, code: string) {
+      const response = await post('/auth/v1/verify', { email, token: code, type: 'email' });
+      return sessionFrom(await response.json());
+    },
+    async refreshSession(refreshToken: string) {
+      const response = await post('/auth/v1/token?grant_type=refresh_token', {
+        refresh_token: refreshToken,
+      });
+      return sessionFrom(await response.json());
+    },
+    async signOut(accessToken: string) {
+      await post('/auth/v1/logout?scope=local', {}, accessToken);
+    },
+    async read(accessToken: string, knownRevision?: number) {
+      const response = await post(
+        '/rest/v1/rpc/get_hq_workspace',
+        { p_known_revision: knownRevision },
+        accessToken,
+      );
+      return workspaceFrom(await response.json());
+    },
+    async save(accessToken: string, write: WorkspaceSave) {
+      const response = await post(
+        '/rest/v1/rpc/save_hq_workspace',
+        {
+          p_workspace_id: write.workspaceId,
+          p_operation_id: write.operationId,
+          p_expected_revision: write.expectedRevision,
+          p_schema_version: write.schemaVersion,
+          p_snapshot: write.snapshot,
+        },
+        accessToken,
+      );
+      return saveResultFrom(await response.json());
+    },
+  };
+}
