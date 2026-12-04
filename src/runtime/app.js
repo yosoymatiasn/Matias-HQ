@@ -18,9 +18,9 @@ export {
   valid,
 };
 import {
+  createWorkspaceStorage,
   workspaceStorageKey as KEY,
   parseStoredWorkspace,
-  writeStoredWorkspace,
 } from '../persistence/workspace-storage';
 import { createInlineEditQueue } from '../state/inline-edit-queue';
 export { KEY };
@@ -117,11 +117,12 @@ export let storageOK;
 export let saveStartupUpdates;
 export let startupPreferences;
 let workspaceRecovery;
+const workspaceStorage = createWorkspaceStorage(() => localStorage);
 export function writeHqState(data, { recover = false } = {}) {
   if (sandboxPreview) return;
-  if (workspaceRecovery && (!recover || localStorage.getItem(KEY) !== workspaceRecovery.raw))
+  if (workspaceRecovery && (!recover || workspaceStorage.read() !== workspaceRecovery.raw))
     throw new Error('The saved workspace is protected until recovery completes.');
-  writeStoredWorkspace(localStorage, data);
+  workspaceStorage.write(data);
 }
 export function save() {
   if (workspaceRecovery) return;
@@ -405,7 +406,7 @@ export function initializeAppModule({ deferRender = false } = {}) {
   startupPreferences = readLegacyHqPreferences();
   let raw;
   try {
-    if (!sandboxPreview) raw = localStorage.getItem(KEY);
+    if (!sandboxPreview) raw = workspaceStorage.read();
     const saved = raw === undefined ? undefined : parseStoredWorkspace(raw);
     state = sandboxPreview
       ? sandboxFixture(startupPreferences)
@@ -706,7 +707,7 @@ export function initializeAppModule({ deferRender = false } = {}) {
   window.addEventListener('storage', (event) => {
     if (sandboxPreview || event.key !== KEY || !event.newValue) return;
     try {
-      if (workspaceRecovery && localStorage.getItem(KEY) !== event.newValue) return;
+      if (workspaceRecovery && workspaceStorage.read() !== event.newValue) return;
       const incoming = JSON.parse(event.newValue);
       if (!valid(incoming)) return;
       initializeHqState(incoming, state.preferences);
