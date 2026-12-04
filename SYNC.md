@@ -1,6 +1,6 @@
 # Private workspace sync plan
 
-**Status.** The opt-in app and Supabase integration are verified locally in the `hq/workspace-sync` worktree. Use the [Mac–iPhone sync card](https://trello.com/c/QcltEMM9) for priorities and the [mobile release card](https://trello.com/c/C9xrpm6H) for physical iPhone acceptance. The upcoming hosted pilot uses sample workspaces. The production decision is whether a recurring Mac-to-iPhone workflow justifies cloud storage and a second sign-in. Off-device JSON backups can meet a recovery-only need.
+**Status.** The opt-in app and Supabase integration are verified locally in the `hq/workspace-sync` worktree. Use the [Mac–iPhone sync card](https://trello.com/c/QcltEMM9) for priorities and the [mobile release card](https://trello.com/c/C9xrpm6H) for physical iPhone acceptance. The private pilot frontend is live. The hosted database connection and physical-device sync are pending. The production decision is whether a recurring Mac-to-iPhone workflow justifies cloud storage and a second sign-in. Off-device JSON backups can meet a recovery-only need.
 
 ## Local baseline and prototype
 
@@ -46,6 +46,18 @@ HQ_TEST_PORT=4187 HQ_TEST_SERVER=static HQ_SYNC_BROWSER=1 node --env-file=.build
 ```
 
 The browser test provisions and removes a synthetic owner. Two disposable Chrome sessions use real local Auth and Postgres. One session has a phone viewport. The test covers a dropped save response, a reload with an offline draft, two competing versions, export and recovery, one completion in History, restore, Undo, sign-out with pending edits, and Sandbox isolation. The [hosted pilot card](https://trello.com/c/sh0l2pst) tracks the next checkpoint. Publish to a second owner-private Sites project with its own test database and URL after publication approval, then open that URL on Mac and iPhone. [Browser test](tests/browser/workspace-opt-in.spec.ts)
+
+## Hosted pilot checkpoint
+
+**December 4, 2026.** Site v1 publishes the HQ frontend at the separate pilot URL. The dashboard labels cloud sync as pending and links to isolated sample tasks. Edits in the regular pilot UI currently stay in that browser. Sites reports owner-only access. Signed-out requests to the homepage, sample page and app JavaScript returned access errors. The package matched the build that passed the 16 production checks. [Open the private pilot](https://matias-hq-sync-pilot.yosoymatiasn.chatgpt.site)
+
+| Pilot artifact | Version |
+| --- | --- |
+| Sites source commit | `d5feef49e402a98e92ca39347a0674a651ab6ceb` |
+| Saved Site version | `appgprj_6b12dc5701888191ae2446fc43710170~appgver_653388042208819195ff2f259eee6c9c` |
+| Deployment | `appgdep_6b12ddbab01881918d93378c0011bdd1` |
+
+Supabase dashboard sign-in is the next dependency. Use a separate test project, apply the checked-in migration, pre-create the permitted account, disable public signup, and configure the email-code template before publishing the sync-enabled build. Test the first Mac and physical iPhone Safari round trip with sample data. [Pilot checklist](https://trello.com/c/sh0l2pst)
 
 ## Scope and backend choice
 
