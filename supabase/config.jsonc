@@ -8,6 +8,7 @@
       "enabled": true,
       "enable_confirmations": true,
       "otp_length": 6,
+      "max_frequency": "1s",
       "template": {
         "magic_link": {
           "subject": "Your Personal HQ sign-in code",

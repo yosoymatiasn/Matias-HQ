@@ -1,6 +1,7 @@
 import type { PageChromeServices } from './services';
 import { usePageMenu } from '../../components/use-page-menu';
 import { DashboardHeader } from './DashboardHeader';
+import { workspaceSyncConfig } from '../../persistence/workspace-sync-config';
 import { useSyncExternalStore } from 'react';
 import type { CSSProperties } from 'react';
 
@@ -157,6 +158,19 @@ export function TopBar({
             >
               Open calendar <span aria-hidden="true">↗</span>
             </a>
+            {workspaceSyncConfig && (
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                onClick={() => {
+                  const opener = menu.current?.querySelector('summary');
+                  close();
+                  document.dispatchEvent(new CustomEvent('hq-workspace-sync', { detail: opener }));
+                }}
+              >
+                Workspace sync
+              </button>
+            )}
             <button type="button" data-toggle-theme onClick={() => action('theme')}>
               {theme}
             </button>

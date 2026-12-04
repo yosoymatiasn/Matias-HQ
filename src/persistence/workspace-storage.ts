@@ -9,6 +9,10 @@ export function parseStoredWorkspace(saved: string | null): unknown {
 export function writeStoredWorkspace(storage: Pick<Storage, 'setItem'>, data: unknown): void {
   storage.setItem(workspaceStorageKey, JSON.stringify(data));
 }
+export interface ActiveWorkspaceStorage {
+  read(): string | null;
+  write(data: unknown): void | Promise<void>;
+}
 /** Read or commit the v1 slot. Resolve browser storage lazily so access failures stay recoverable. */
 export function createWorkspaceStorage(access: () => Pick<Storage, 'getItem' | 'setItem'>) {
   return {

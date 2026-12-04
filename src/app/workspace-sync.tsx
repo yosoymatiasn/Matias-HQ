@@ -1,0 +1,255 @@
+import { flushSync } from 'react-dom';
+import { createRoot } from './react-root';
+import { WorkspaceSyncDialog } from '../features/workspace-sync/WorkspaceSyncDialog';
+import type { WorkspaceConnectChoice } from '../features/workspace-sync/WorkspaceSyncDialog';
+import {
+  createSupabaseWorkspaceClient,
+  SupabaseWorkspaceError,
+} from '../persistence/supabase-workspace';
+import type { CloudWorkspace, SupabaseWorkspaceSession } from '../persistence/supabase-workspace';
+import {
+  acquireWorkspaceSyncLock,
+  openWorkspaceSyncStore,
+} from '../persistence/workspace-sync-store';
+import type { WorkspaceSyncRecord } from '../persistence/workspace-sync-store';
+import {
+  createWorkspaceSyncSession,
+  validatedCloudSnapshot,
+} from '../persistence/workspace-sync-session';
+import {
+  applySyncedWorkspace,
+  canApplySyncedWorkspace,
+  setWorkspaceStorage,
+  validateSyncedWorkspace,
+  workspaceSnapshot,
+} from '../runtime/app.js';
+import { exportHqBackup, exportWorkspaceCopy } from '../runtime/backup.js';
+
+export async function startWorkspaceSync(config: { url: string; key: string }, start: () => void) {
+  const dialog = document.createElement('dialog');
+  dialog.dataset.workspaceSync = '';
+  dialog.setAttribute('aria-labelledby', 'workspace-sync-title');
+  document.body.append(dialog);
+  const root = createRoot(dialog);
+  let opener: HTMLElement | undefined;
+  dialog.addEventListener('close', () => {
+    root.render(null);
+    if (opener?.isConnected) opener.focus();
+  });
+
+  function blocked(message: string) {
+    flushSync(() =>
+      root.render(
+        <>
+          <h2 id="workspace-sync-title">Workspace sync</h2>
+          <p role="status">{message}</p>
+          <div className="dialog-actions">
+            <button type="button" className="primary" onClick={() => location.reload()}>
+              Reload HQ
+            </button>
+          </div>
+        </>,
+      ),
+    );
+    dialog.addEventListener('cancel', (event) => event.preventDefault());
+    dialog.showModal();
+  }
+
+  const scope = new URL(config.url).origin;
+  const client = createSupabaseWorkspaceClient(config.url, config.key);
+  const store = await openWorkspaceSyncStore(scope);
+  let cached = await store.read();
+  let release: (() => void) | null = null;
+
+  if (cached?.enabled) {
+    if (!navigator.locks) {
+      blocked('Open HQ in a secure browser that supports workspace sync.');
+      return;
+    }
+    release = await acquireWorkspaceSyncLock(scope);
+    if (!release) {
+      blocked('The synced workspace is open in another tab. Close that tab, then reload here.');
+      return;
+    }
+    cached = await store.read();
+  }
+
+  const active = cached?.enabled
+    ? createWorkspaceSyncSession({
+        initial: cached,
+        client,
+        store,
+        canReceive: canApplySyncedWorkspace,
+        receive: applySyncedWorkspace,
+      })
+    : undefined;
+
+  if (active) {
+    setWorkspaceStorage({ read: active.read, write: (data) => active.stage(JSON.stringify(data)) });
+  } else {
+    release?.();
+    release = null;
+  }
+
+  start();
+  if (active) {
+    const resume = () => {
+      if (!document.hidden) void active.sync();
+    };
+    document.addEventListener('visibilitychange', resume);
+    window.addEventListener('online', resume);
+    window.addEventListener('focus', resume);
+    window.addEventListener('pagehide', () => void active.close().finally(() => release?.()));
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted) location.reload();
+    });
+    void active.sync();
+  }
+
+  document.addEventListener('hq-workspace-sync', (event) => {
+    if (dialog.open) return;
+    opener = (event as CustomEvent<HTMLElement | undefined>).detail;
+    let selection:
+      | {
+          session: SupabaseWorkspaceSession;
+          head: CloudWorkspace;
+          choice: Exclude<WorkspaceConnectChoice, 'reauthorize'>;
+        }
+      | undefined;
+
+    async function verify(email: string, code: string): Promise<WorkspaceConnectChoice> {
+      const session = await client.verifyEmailCode(email, code);
+      if (active) {
+        await active.authorize(session);
+        return 'reauthorize';
+      }
+      const head = await client.read(session.accessToken);
+      if (head.schemaVersion !== 1) throw new Error('This workspace needs a newer version of HQ.');
+      if (head.snapshot !== null) validateSyncedWorkspace(head.snapshot);
+      const choice =
+        cached?.ownerId === session.userId &&
+        cached.workspaceId === head.workspaceId &&
+        (cached.draft || cached.inFlight)
+          ? 'resume'
+          : head.snapshot === null
+            ? 'upload'
+            : 'open';
+      selection = { session, head, choice };
+      return choice;
+    }
+
+    async function connect() {
+      if (!selection) return;
+      const { session, head, choice } = selection;
+      if (!navigator.locks)
+        throw new Error('Open HQ in a secure browser that supports workspace sync.');
+      const lock = await acquireWorkspaceSyncLock(scope);
+      if (!lock) throw new Error('Close the other sync tab first.');
+      let connected = false;
+      try {
+        cached = await store.read();
+        if (cached?.enabled) throw new Error('Sync is already set up. Reload HQ to continue.');
+        const record: WorkspaceSyncRecord = {
+          enabled: true,
+          workspaceId: head.workspaceId,
+          ownerId: session.userId,
+          revision: head.revision,
+          confirmed: head.snapshot ?? '',
+          session,
+        };
+        if (
+          choice === 'resume' &&
+          cached?.workspaceId === head.workspaceId &&
+          cached.ownerId === session.userId
+        ) {
+          await store.write({ ...cached, enabled: true, session });
+        } else if (choice === 'upload') {
+          const snapshot = workspaceSnapshot();
+          validateSyncedWorkspace(snapshot);
+          const write =
+            cached?.workspaceId === head.workspaceId &&
+            cached.ownerId === session.userId &&
+            cached.inFlight?.snapshot === snapshot
+              ? cached.inFlight
+              : {
+                  workspaceId: head.workspaceId,
+                  schemaVersion: 1,
+                  expectedRevision: 0,
+                  operationId: crypto.randomUUID(),
+                  snapshot,
+                };
+          await store.write({ ...record, enabled: false, session: null, inFlight: write });
+          const result = await client.save(session.accessToken, write);
+          const created = await client.read(session.accessToken);
+          const confirmed = validatedCloudSnapshot(created, head.workspaceId);
+          if (result.status !== 'saved' || confirmed !== snapshot)
+            throw new Error(
+              'The synced workspace changed. Close this dialog and sign in again to review it.',
+            );
+          await store.write({ ...record, revision: created.revision, confirmed });
+        } else {
+          await store.write(record);
+        }
+        connected = true;
+        window.addEventListener('pagehide', lock, { once: true });
+        location.reload();
+      } finally {
+        if (!connected) lock();
+      }
+    }
+
+    flushSync(() =>
+      root.render(
+        <WorkspaceSyncDialog
+          host={dialog}
+          session={active}
+          actions={{
+            requestCode: client.requestEmailCode,
+            verify,
+            connect,
+            exportCurrent: exportHqBackup,
+            exportRecovered: () => {
+              const raw = active?.recovered();
+              if (raw) exportWorkspaceCopy(raw);
+            },
+            refresh: async () => {
+              if (active?.status() === 'storage-error') await active.stage(workspaceSnapshot());
+              await active?.sync();
+            },
+            openLatest: async () => {
+              if (!active) return;
+              await active.stage(workspaceSnapshot());
+              await active.useLatest();
+            },
+            signOut: async () => {
+              if (!active) return;
+              workspaceSnapshot();
+              await active.signOut();
+              location.reload();
+            },
+            close: () => dialog.close(),
+          }}
+        />,
+      ),
+    );
+    dialog.showModal();
+  });
+}
+
+export function showWorkspaceSyncStartupError(error: unknown) {
+  const dialog = document.createElement('dialog');
+  const heading = document.createElement('h2');
+  heading.textContent = 'Workspace sync could not start';
+  const detail = document.createElement('p');
+  detail.textContent = 'Reload HQ to try opening this browser’s workspace again.';
+  const retry = document.createElement('button');
+  retry.textContent = 'Reload HQ';
+  retry.onclick = () => location.reload();
+  dialog.append(heading, detail, retry);
+  document.body.append(dialog);
+  dialog.addEventListener('cancel', (event) => event.preventDefault());
+  dialog.showModal();
+  // A production build keeps this notice free of server response data.
+  if (import.meta.env.DEV && error instanceof SupabaseWorkspaceError)
+    console.debug('Workspace sync startup HTTP status:', error.status);
+}

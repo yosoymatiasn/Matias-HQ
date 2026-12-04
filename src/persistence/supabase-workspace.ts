@@ -104,13 +104,20 @@ export function createSupabaseWorkspaceClient(projectUrl: string, publishableKey
   async function post(path: string, body: object, token?: string) {
     const headers = new Headers({ apikey: publishableKey, 'Content-Type': 'application/json' });
     if (token) headers.set('Authorization', `Bearer ${token}`);
-    const response = await fetch(new URL(path, url.origin), {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(body),
-    });
-    if (!response.ok) throw new SupabaseWorkspaceError(response.status);
-    return response;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 12_000);
+    try {
+      const response = await fetch(new URL(path, url.origin), {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(body),
+        signal: controller.signal,
+      });
+      if (!response.ok) throw new SupabaseWorkspaceError(response.status);
+      return response;
+    } finally {
+      clearTimeout(timeout);
+    }
   }
 
   return {

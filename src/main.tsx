@@ -1,4 +1,5 @@
 import './styles/index.css';
+import { workspaceSyncConfig } from './persistence/workspace-sync-config';
 import { comparisonRenderers, nativePreviewMarkup } from './compat/rendering-mode';
 import { initializeSandbox } from './runtime/sandbox.js';
 import { mountPage } from './compat/mount-page';
@@ -47,6 +48,17 @@ if (!nativePreviewMarkup && params.has('sandbox-preview')) {
   location.replace(preview);
 } else {
   const legacyOnly = comparisonRenderers && params.get('hq-legacy') === '1';
+  const start = () => mountApplication(legacyOnly);
+  if (workspaceSyncConfig && !legacyOnly && !params.has('sandbox-preview')) {
+    const config = workspaceSyncConfig;
+    void import('./app/workspace-sync').then(
+      ({ startWorkspaceSync, showWorkspaceSyncStartupError }) => {
+        void startWorkspaceSync(config, start).catch(showWorkspaceSyncStartupError);
+      },
+    );
+  } else start();
+}
+function mountApplication(legacyOnly: boolean) {
   initializeRuntime({ deferRender: !legacyOnly });
   if (!legacyOnly) {
     const disposeDevPanel = mountDevPanel(window.hqBridge);

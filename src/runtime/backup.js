@@ -82,6 +82,21 @@ export function exportHqBackup() {
   downloadWorkspace(serializeHqBackup(state), `personal-hq-${day()}.json`);
   toast('Backup exported.');
 }
+/** @param {string} snapshot */
+export function exportWorkspaceCopy(snapshot) {
+  const copy = JSON.parse(snapshot);
+  downloadWorkspace(serializeHqBackup(copy), `personal-hq-recovered-${day()}.json`);
+  toast('Backup exported.');
+}
+async function waitForWorkspaceWrite(write) {
+  const inert = document.body.inert;
+  document.body.inert = true;
+  try {
+    await write;
+  } finally {
+    document.body.inert = inert;
+  }
+}
 export async function importHqBackup(event, report = toast) {
   const input = event.currentTarget;
   const file = input.files[0];
@@ -106,7 +121,8 @@ export async function importHqBackup(event, report = toast) {
   // Commit content and preferences together before touching the current session.
   restored.restoreId = uid();
   try {
-    writeHqState(restored, { recover: true });
+    const write = writeHqState(restored, { recover: true });
+    if (write) await waitForWorkspaceWrite(write);
   } catch {
     report('Could not save the backup in this browser. Your saved data was kept.');
     return;
@@ -153,7 +169,8 @@ export function openWorkspaceRecovery(raw) {
     fresh.restoreId = uid();
     try {
       initializeHqState(fresh, startupPreferences);
-      writeHqState(fresh, { recover: true });
+      const write = writeHqState(fresh, { recover: true });
+      if (write) await waitForWorkspaceWrite(write);
     } catch {
       report('Could not start fresh. Reload HQ to check the saved data and try again.');
       return;

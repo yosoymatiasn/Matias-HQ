@@ -1,6 +1,6 @@
 # Matias HQ development reference
 
-Use this existing checkout. [README.md](README.md) explains setup and product behavior. [PROJECT.md](PROJECT.md) owns product principles and shared layout rules. [MIGRATION.md](MIGRATION.md) records the React migration and Site releases. [SYNC.md](SYNC.md) contains the proposed Mac–iPhone workspace sync plan. [Trello](https://trello.com/c/HXSqkQco) owns priorities and integrations, and the [Work playbook](https://trello.com/c/0fTIN1kK) owns session workflow.
+Use this existing checkout. [README.md](README.md) explains setup and product behavior. [PROJECT.md](PROJECT.md) owns product principles and shared layout rules. [MIGRATION.md](MIGRATION.md) records the React migration and Site releases. [SYNC.md](SYNC.md) records the Mac–iPhone workspace sync plan and its verified checkpoints. [Trello](https://trello.com/c/HXSqkQco) owns priorities and integrations, and the [Work playbook](https://trello.com/c/0fTIN1kK) owns session workflow.
 
 Matías delegates implementation-level decisions. Continue through verified checkpoints without repeated prompts; stop only for a genuine blocker or required deployment approval. **Deploy only with explicit approval.** Preserve behavior, data, CSS and URLs; avoid unrelated features or dependencies.
 
@@ -18,7 +18,7 @@ Record worthwhile deferred improvements on the existing Trello board with the co
 
 ## Architecture
 
-HQ is a static, hash-routed React + TypeScript + Vite application. React and React DOM are the only runtime dependencies. There is no backend, router library, state library, service worker, IndexedDB or background scheduler.
+HQ is a static, hash-routed React + TypeScript + Vite application. React and React DOM are the only runtime dependencies. The default build uses localStorage. The opt-in sync candidate adds Supabase and IndexedDB. See [SYNC.md](SYNC.md#local-opt-in-flow) for configuration and verification.
 
 - Root `index.html` supplies static shell/dialog hosts. `public/theme-init.js` applies the pre-paint theme. The ordered `src/styles/index.css` owns CSS imports; Vite generates hashed styles for both the main app and opaque previews. Preserve cascade order when editing.
 - `src/main.tsx` initializes services with the first native render deferred, attaches React renderers, mounts the first page, then opens any Sandbox dialog. `src/app/start-runtime.ts` preserves idempotent initialization order through explicit ES imports. Do not reintroduce shared classic-script globals.
