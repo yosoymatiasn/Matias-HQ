@@ -169,13 +169,15 @@ export function WorkspaceSyncDialog({
               type="password"
               name="new-password"
               autoComplete="new-password"
-              minLength={12}
+              aria-describedby="workspace-sync-password-length"
+              minLength={15}
               required
               disabled={busy}
               value={password}
               onChange={(event) => setPassword(event.target.value)}
             />
           </label>
+          <p id="workspace-sync-password-length">Use at least 15 characters.</p>
           <div className="workspace-sync-actions">
             <button
               type="button"
