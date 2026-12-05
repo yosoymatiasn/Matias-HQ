@@ -58,7 +58,7 @@ import {
 import { migrateHqMedia } from './media.js';
 import { renderMusicFavorites, validMusicFavorite } from './music.js';
 import { nycValidDate } from './nyc-schedules.js';
-import { addObsidianReferences, safePortalLink } from './obsidian-references.js';
+import { safePortalLink } from './obsidian-references.js';
 import {
   RELATIONSHIPS_ID,
   isPeopleDirectoryRoute,
@@ -348,24 +348,15 @@ export function initializePortalCards(data) {
   }
   if (!data.profile) {
     data.profile = {
-      cards: [
-        {
-          ...makePortalCard('notes', 'Fit notes'),
-          note: [
-            'Levi’s 505 · black\nTagged 34 × 36. Actual inseam about 35″.',
-            'Ben Sherman Harrington\nLarge · dark navy',
-            'David Taylor grid-knit crewneck\nLarge · 23″ pit to pit · 27¾″ long',
-          ].join('\n\n'),
-        },
-        makePortalCard('notes', 'Lately'),
-      ],
+      cards: [makePortalCard('notes', 'Fit notes'), makePortalCard('notes', 'Lately')],
     };
   }
   initializeActingTabs(data);
   migrateHqMedia(data);
   separatePhotoGalleries(data);
   arrangeProfileCards(data.profile);
-  addObsidianReferences(data);
+  // Retire the old seed step while preserving links already stored in the workspace.
+  data.obsidianReferencesAdded = true;
   return data;
 }
 export function migrateLegacyNoteCards(data) {

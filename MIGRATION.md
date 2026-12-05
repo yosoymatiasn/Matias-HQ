@@ -2,11 +2,11 @@
 
 ## Current release
 
-**Site v63** went live on December 5, 2026, at 3:35 p.m. Eastern. Workspace replacement waits for storage to commit before sync can publish it. Daily History closes when the workspace is replaced, and one-time overnight routine steps update the correct History date. The Sidebar, Around NYC, and expandable sections use a shared chevron. [Open Matias HQ](https://matias-personal-hq.yosoymatiasn.chatgpt.site)
+**Site v64** went live on December 5, 2026, at 4:19 p.m. Eastern. The public app and Sandbox no longer bundle owner-specific Obsidian seed links or seeded profile note content. Previously saved cards and links remain part of the workspace and backup format. [Open Matias HQ](https://matias-personal-hq.yosoymatiasn.chatgpt.site)
 
-**Access check.** The Site remains public. The hosted app served the tested `assets/index-DiC8hfKA.js` bundle and existing password sign-in. Desktop and 390 px checks used disposable workspaces.
+**Access check.** The Site remains public with its existing password sign-in configuration. Hosted app and Sandbox JavaScript matched the tested candidate. Both affected v63 bundle URLs returned HTTP 404 on the public Site.
 
-**Rollback target.** Use saved **v62** at the same origin with the existing sync backend and workspace format. Keep a current export before rolling back further. [Sync cutover and rollback](SYNC.md#real-data-cutover-and-rollback)
+**Rollback target.** Use v64 as the recovery baseline for subsequent releases. Earlier builds include the removed seed content. If a v64 recovery is needed, build a corrected candidate that retains the privacy fix. [Sync cutover and rollback](SYNC.md#real-data-cutover-and-rollback)
 
 **Outstanding verification.** Physical iPhone History, check-in, and Spotify playback checks remain open. Continue the existing Home Screen spacing, sync, card moves, and Checklist acceptance checks. [History](https://trello.com/c/QTl2WCKE) · [Check-ins](https://trello.com/c/GsOJax8w) · [iPhone Spotify](https://trello.com/c/1kUw0nMm) · [Mobile layout](https://trello.com/c/C9xrpm6H) · [Sync](https://trello.com/c/44M2Xy4t) · [Card moves](https://trello.com/c/ey6O3lBt) · [Checklists](https://trello.com/c/gsQxl68k)
 
@@ -14,6 +14,7 @@
 
 | Site version | Source commit | Saved version ID | Deployment ID |
 | --- | --- | --- | --- |
+| v64 | `890ff500561d514c244b5d0b7bb68ba24671fa4a` | `appgprj_6b0c5e605d908191b4cbaaa10420c11a~appgver_3e5d84d62594819191ace6109bd83b54` | `appgdep_6b147fe7e8188191a322735060586951` |
 | v63 | `4a576ac28c683f9c213fdd573b4d33a823c7f366` | `appgprj_6b0c5e605d908191b4cbaaa10420c11a~appgver_5d01f67125f0819193e8ecdd878d27cf` | `appgdep_6b147582a60481919ff2fadf264dffd0` |
 | v62 | `a83d615a7af351cace2de7f9c2a3ac5fbd9abba3` | `appgprj_6b0c5e605d908191b4cbaaa10420c11a~appgver_9f3fe93e6ce48191a01ce96a230a5e59` | `appgdep_6b146b7a5a388191a5d0b701837874e2` |
 | v61 | `6025c00024d1b2918e3d343b33e47ca4808bac15` | `appgprj_6b0c5e605d908191b4cbaaa10420c11a~appgver_cd581d7019d481918a9ff1d705aa66e8` | `appgdep_6b145b3b71488191a3902c5c0ba32d0d` |
@@ -28,6 +29,7 @@
 | v52 | `136085f65e8b08ef9a509709928041121afbd10e` | `appgprj_6b0c5e605d908191b4cbaaa10420c11a~appgver_ad0b659f76d08191bb91b0176662a4a3` | `appgdep_6b11c089a0548191b8bb4af6f5029b70` |
 | v51 | `52b27484599fabd2082b28b69831bc32bad8f7aa` | `appgprj_6b0c5e605d908191b4cbaaa10420c11a~appgver_48de58eaf8648191bf38b39342f3ec7f` | `appgdep_6b119ddde24081918f3415c226e841df` |
 
+- **v64.** Archive `../release-archives/hq-v64-privacy-candidate.tgz`. Local gzip SHA-256 `e36dd09918a1cdc2200a19b5841ba6dcefaa1fd9806e5a64cbd6facf5f4f89a9`. Sites content hash `sha256:6e33821377adeba1d058ea32fcf4e82c2e2a6efe8d65d94940eafe705845b6cc` (1,996,800 bytes). Logic, lint, and formatting passed. Browser coverage passed across 478 sync-configured checks and four local-only layout checks. All 21 production checks passed on the configured build. The v63 asset check and synthetic legacy backup round trip passed.
 - **v63.** Archive `../release-archives/hq-v63-workspace-replacement-and-disclosures-candidate.tgz`. Local gzip SHA-256 `74ea4bddb0e81f3b3da5c4266770d2f8a87f8692d4ac61f5bf41eee5ecd3cd31`. Sites content hash `sha256:bc96638d39ee38e2e086828f832d70635599513309dfa6fd9b655ba6fca6c428` (2,007,040 bytes). Passed 288 logic, 482 built-browser, 21 production, and 19 frozen style checks. The real local Supabase database and two-browser conflict, offline recovery, and backup restore checks passed separately. Hosted smoke matched the application, CSS, sync bundle, and manifest bytes and verified password mode, Sidebar and NYC chevrons, and a cross-tab restore in disposable Chrome contexts.
 - **v62.** Archive `../release-archives/hq-v62-check-in-layout-candidate.tgz`. Local gzip SHA-256 `94038951f6cba732ac66fc9b5919d396f3eec21242796a45a3ce47358ec8418d`. Sites content hash `sha256:b1b7b85d9ac715365f352a1048b2a4313147aac754b572007821e6ac117d7353` (1,996,800 bytes). Passed 283 logic, 481 built-browser, 20 production, and 19 frozen style checks. The focused Check-in layout test also passed under Vite development. The opt-in Supabase tests were skipped. Hosted smoke matched the entry, stylesheet, sync module, and manifest to the candidate and verified title wrapping and answer persistence at 480 px in a disposable Chrome workspace.
 - **v61.** Archive `../release-archives/hq-v61-history-check-ins-candidate.tgz`. Local gzip SHA-256 `6d17c231b0828b74f2aad98f501d3f58c27a6e29c7fc20ac3d42142af72d9836`. Sites content hash `sha256:cd964badc3cfce5e292803da6bad66a84e7e8cf901abf7f73ad5830d1d780c10` (1,996,800 bytes). Passed 283 logic, 480 built-browser, 20 production, and 19 frozen style checks. The opt-in Supabase tests were skipped. Hosted smoke verified exact entry, stylesheet and sync asset bytes, the app manifest, and the History, check-in note, and backfill flows in disposable desktop and phone-width browser contexts.
