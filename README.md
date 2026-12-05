@@ -1,6 +1,6 @@
 # Personal HQ
 
-A browser-local daily launchpad built with React, TypeScript and Vite, retaining tested JavaScript domain and browser services. [MIGRATION.md](MIGRATION.md) records the React migration and release checks. [SYNC.md](SYNC.md) describes the proposed Mac–iPhone workspace sync.
+A browser-local daily launchpad built with React, TypeScript and Vite, retaining tested JavaScript domain and browser services. [MIGRATION.md](MIGRATION.md) records the React migration and release checks. [SYNC.md](SYNC.md) describes opt-in Mac–iPhone workspace sync and recovery.
 
 Use Node 24.18.0 (`nvm use`), then:
 
@@ -91,5 +91,7 @@ For layout changes, use the Sandbox Pinboard page to compare wide, compact, and 
 3. Paste the app's **Client ID** into Music settings and choose **Connect Spotify**. Complete sign-in on Spotify.
 
 The default background playlist is Spotify's *Jazz for Study*. You can choose another playlist in Music settings. **Back to jazz** resumes the background playlist from its saved position in this tab. Add a Spotify track or album to a task, reminder, or routine step in any Area. The dock shows the album track number and links back to the task and its notes. It remembers whether it was open when you navigate or refresh the tab. After the last track in an album task ends, HQ stops Spotify playback and the task shows **Album finished** with **Replay**. Turn on **Keep playing after this album** in the expanded dock to let Spotify autoplay continue for that listen, including after a refresh. Further tracks play independently of the completed listen. If you finished listening elsewhere, open the task details and tick **Album finished** under its Spotify attachment. Check off the task when you're ready.
+
+**Resume** uses the saved track and timestamp from the task. HQ checks the attached album’s current Spotify track list if the original track ID has changed. For older bookmarks without track numbers, HQ looks for one matching title and duration in the attached album. If HQ can’t verify the saved position, use **Resume** to try again.
 
 Expand the player and choose **Save to Favorites** to keep the current track. On the first save, choose Dashboard or an Area for the **Favorites** card. Choose any track on the card to play it. Use **Card settings → Move to** to move Favorites to another Area. HQ backups include favorites, task attachments, listening bookmarks, and the background playlist. Spotify sign-in is stored separately in the browser, and streaming requires an internet connection.
