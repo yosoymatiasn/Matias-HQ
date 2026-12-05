@@ -486,6 +486,21 @@ export function musicAlbumTrackNumber(reference, track) {
   const indices = musicAlbumOrder.get(reference)?.indices;
   return indices?.get(track?.uri) ?? indices?.get(track?.linked_from?.uri);
 }
+function musicBookmarkAlbumTrackNumber(order, bookmark) {
+  if (!order?.complete) return;
+  return (
+    order.indices.get(bookmark.track) ??
+    (bookmark.albumTotal === order.total ? bookmark.albumTrack : undefined)
+  );
+}
+function musicBookmarkMatchesTrack(reference, bookmark, track) {
+  if (!track) return false;
+  if (track.uri === bookmark.track) return true;
+  if (!reference.startsWith('spotify:album:')) return false;
+  if (track.linked_from?.uri === bookmark.track) return true;
+  const savedTrackNumber = musicBookmarkAlbumTrackNumber(musicAlbumOrder.get(reference), bookmark);
+  return Boolean(savedTrackNumber && musicAlbumTrackNumber(reference, track) === savedTrackNumber);
+}
 export function playbackMusicBookmark(reference, previous) {
   const track = musicPlayback?.track_window?.current_track;
   const bookmark = {
@@ -575,6 +590,7 @@ export async function fetchMusicAlbumOrder(reference, order) {
   if (!order.complete) order.retryAfter = Date.now() + 60_000;
   else recoverMusicAlbumBookmarks(reference, order);
   if (musicSelection?.uri === reference) {
+    if (!musicStarting && musicPlayback) verifyMusicRestore(musicPlayback);
     rememberMusicPosition(true);
     syncPlayingTaskButtons();
     syncMusicTaskContext();
@@ -679,7 +695,11 @@ export function verifyMusicRestore(playback) {
   if (
     !restore ||
     !playbackMatchesMusic(playback, restore.selection.uri) ||
-    playback.track_window.current_track.uri !== restore.bookmark.track ||
+    !musicBookmarkMatchesTrack(
+      restore.selection.uri,
+      restore.bookmark,
+      playback.track_window.current_track,
+    ) ||
     !Number.isFinite(playback.position)
   )
     return;
@@ -856,11 +876,16 @@ export function syncMusicProgress() {
 }
 export function updateMusicPlayback(playback) {
   if (musicStarting) {
+    const { selection, bookmark } = musicStarting;
     const track = playback?.track_window?.current_track;
-    const expectedTrack = musicStarting.bookmark?.track;
+    // Keep the SDK update if the requested album's track list is still loading.
+    const waitingForAlbumTracks =
+      playback?.context?.uri === selection.uri && musicAlbumOrder.get(selection.uri)?.pending;
     if (
-      playbackMatchesMusic(playback, musicStarting.selection.uri) &&
-      (!expectedTrack || track.uri === expectedTrack)
+      track &&
+      ((waitingForAlbumTracks && !musicStarting.playback) ||
+        (playbackMatchesMusic(playback, selection.uri) &&
+          (!bookmark || musicBookmarkMatchesTrack(selection.uri, bookmark, track))))
     ) {
       musicStarting.playback = playback;
     }
@@ -1184,14 +1209,15 @@ export async function musicCommand(action, reference, label, taskId) {
     } else {
       const { uri } = selection;
       const task = findMusicTask(selection.taskId, uri);
-      const oldBookmark = task?.spotifyProgress;
-      if (oldBookmark && !oldBookmark.finished && !oldBookmark.albumTrack)
-        await loadMusicAlbumOrder(uri);
-      const taskBookmark = savedMusicTaskBookmark(task);
-      const saved =
-        requested || pending || taskBookmark?.finished
-          ? (taskBookmark ?? backgroundBookmark)
-          : (musicRestore?.bookmark ?? musicResume?.bookmark ?? taskBookmark ?? backgroundBookmark);
+      const taskProgress = task?.spotifyProgress;
+      const sessionBookmark =
+        requested || pending || taskProgress?.finished
+          ? undefined
+          : (musicRestore?.bookmark ?? musicResume?.bookmark);
+      const albumOrderLoading = loadMusicAlbumOrder(uri);
+      const progress = sessionBookmark ?? taskProgress ?? backgroundBookmark;
+      if (albumOrderLoading && progress && !progress.finished) await albumOrderLoading;
+      const saved = sessionBookmark ?? savedMusicTaskBookmark(task) ?? backgroundBookmark;
       const bookmark = saved?.finished || !albumBookmarkMatches(uri, saved) ? undefined : saved;
       const token = await spotifyAccessToken();
       if (device !== musicDevice || !device.id)
@@ -1209,10 +1235,13 @@ export async function musicCommand(action, reference, label, taskId) {
             context_uri: uri,
           };
       if (bookmark) {
-        if (body.context_uri)
-          body.offset = {
-            uri: bookmark.track,
-          };
+        if (body.context_uri) {
+          // Resolve the saved slot against this account's playable album catalog.
+          const order = musicAlbumOrder.get(uri);
+          const trackNumber = musicBookmarkAlbumTrackNumber(order, bookmark);
+          const track = order?.tracks?.find((entry) => entry.number === trackNumber);
+          body.offset = { uri: track?.uri ?? bookmark.track };
+        }
         body.position_ms = Math.min(bookmark.position, Math.max(0, bookmark.duration - 1000));
       }
       const response = await fetch(

@@ -88,6 +88,82 @@ test('Music seek previews separately, commits native change once, cancels blur a
   await expect.poll(() => page.evaluate('window.musicCalls.length')).toBe(2);
   expect(await page.evaluate('window.musicCalls[1]')).toEqual(['seek', 91000]);
 });
+test('Album resume accepts a relinked track and enables autoplay for its task', async ({
+  page,
+}) => {
+  await page.goto('/#sandbox-example');
+  await page.evaluate(setupPlayback);
+  const otherAlbum = 'spotify:album:2v6ANhWhZBUKkg6pJJBs3B';
+  const nextTrack = 'spotify:track:0000000000000000000002';
+  const lastTrack = 'spotify:track:0000000000000000000003';
+  const savedTrack = 'spotify:track:0000000000000000000004';
+  await page.evaluate(`
+    musicAlbumOrder.clear();
+    musicPlayback = undefined;
+    musicSelection = undefined;
+    state.areas[0].tasks[0].spotifyProgress.track = '${savedTrack}';
+    musicDevice.player.pause = async () => window.musicCalls.push(['pause']);
+    spotifyConnection = { ...spotifyConnection, accessToken: 'synthetic', expiresAt: Date.now() + 3600000 };
+    const albumTracks = new Promise(resolve => { window.resolveAlbumTracks = resolve; });
+    window.reportAlbumTrack = (uri, position, paused, context = '${album}') => updateMusicPlayback({
+      paused, position, duration: 180000, context: { uri: context },
+      track_window: { current_track: { uri, name: 'Album track', album: { uri: '${otherAlbum}' } } },
+    });
+    window.fetch = async (url, options) => {
+      const { pathname } = new URL(url);
+      if (pathname.endsWith('/tracks')) {
+        window.albumLookupStarted = true;
+        return albumTracks;
+      }
+      if (pathname === '/v1/me/player/play') {
+        window.albumStartRequest = JSON.parse(options.body);
+        window.reportAlbumTrack('${track}', 30000, false);
+        return new Response(null, { status: 204 });
+      }
+      throw Error('Unexpected test request: ' + pathname);
+    };
+  `);
+
+  const task = page.locator('[data-music-task="submit"]').first();
+  await task.click();
+  await expect.poll(() => page.evaluate('window.albumLookupStarted')).toBe(true);
+  expect(await page.evaluate('window.albumStartRequest')).toBeUndefined();
+  await page.evaluate(`
+    window.resolveAlbumTracks(Response.json({
+      total: 3, items: [{ uri: '${track}' }, { uri: '${nextTrack}' }, { uri: '${lastTrack}' }],
+    }));
+  `);
+  await expect(task).toHaveAttribute('data-music-playing', '');
+  expect(await page.evaluate('window.albumStartRequest')).toEqual({
+    context_uri: album,
+    offset: { uri: track },
+    position_ms: 30000,
+  });
+  await expect(page.locator('[data-music-task-context]')).toBeVisible();
+  expect(await page.evaluate('musicRestore')).toBeUndefined();
+  const autoplay = page.getByRole('checkbox', { name: 'Keep playing after this album' });
+  await autoplay.check();
+  await expect(autoplay).toBeChecked();
+
+  await page.evaluate(`window.reportAlbumTrack('${nextTrack}', 72000, true)`);
+  await expect(task).toHaveAccessibleName(/Album track at 1:12/);
+  await page.evaluate(`window.reportAlbumTrack('${nextTrack}', 100000, true, '${otherAlbum}')`);
+  expect(await page.evaluate('state.areas[0].tasks[0].spotifyProgress')).toMatchObject({
+    track: nextTrack,
+    position: 72000,
+    albumTrack: 2,
+    albumTotal: 3,
+  });
+
+  await page.evaluate(`
+    window.reportAlbumTrack('${lastTrack}', 179500, false);
+    window.reportAlbumTrack('${savedTrack}', 100, false, '${otherAlbum}');
+  `);
+  await expect(task).toHaveAccessibleName(/^Replay /);
+  expect(await page.evaluate('state.areas[0].tasks[0].spotifyProgress.finished')).toBe(true);
+  expect(await page.evaluate('musicPlayback.track_window.current_track.uri')).toBe(savedTrack);
+  expect(await page.evaluate('window.musicCalls')).toEqual([]);
+});
 test('Music task source/notes, autoplay and Favorites retain their shared workspace and session behavior', async ({
   page,
 }) => {
