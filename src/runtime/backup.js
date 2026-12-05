@@ -36,7 +36,12 @@ import {
   writeHqState,
 } from './app.js';
 import { uid } from '../domain/id';
-import { confirmHqAction, toast } from './browser-feedback.js';
+import {
+  clearWorkspaceSaveWarning,
+  confirmHqAction,
+  showWorkspaceSaveWarning,
+  toast,
+} from './browser-feedback.js';
 
 import { defaultBackgroundMusic } from './music.js';
 import { defaultObsidianSettings } from './obsidian-references.js';
@@ -127,10 +132,13 @@ export async function importHqBackup(event, report = toast) {
     const write = writeHqState(restored, { recover: true });
     if (write) await waitForWorkspaceWrite(write);
   } catch {
-    report('Could not save the backup in this browser. Your saved data was kept.');
+    const message = 'Could not save the backup in this browser. Your saved data was kept.';
+    if (report === toast) showWorkspaceSaveWarning(message);
+    else report(message);
     return;
   }
   activateWorkspace(restored);
+  clearWorkspaceSaveWarning();
   toast('Backup restored.');
 }
 
@@ -179,6 +187,7 @@ export function openWorkspaceRecovery(raw) {
       return;
     }
     activateWorkspace(fresh);
+    clearWorkspaceSaveWarning();
     toast('New workspace ready.');
   };
   if (raw === undefined) {

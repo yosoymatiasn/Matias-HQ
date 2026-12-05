@@ -374,11 +374,13 @@ test('History rejects restored targets and retains failed-save records for backu
   await page.evaluate((key) => {
     const incoming = JSON.parse(localStorage.getItem(key)!);
     incoming.dayHistory['2026-12-02'].plan.intention = 'Remote intention';
+    incoming.dayHistory['2026-12-02'].note = 'Note from the other tab';
     localStorage.setItem(key, JSON.stringify(incoming));
     window.dispatchEvent(new StorageEvent('storage', { key, newValue: JSON.stringify(incoming) }));
   }, key);
   await expect(d.locator('[data-history-date]')).toHaveValue('2026-11-01');
-  await expect(d.locator('.history-intention')).toContainText('Finish one thing');
+  await expect(d.locator('.history-intention')).toContainText('Remote intention');
+  await expect(d.locator('[data-history-note]')).toHaveValue('Note from the other tab');
   await page.evaluate((key) => {
     const note = document.querySelector<HTMLTextAreaElement>('[data-history-note]')!;
     note.value = 'Draft from the previous workspace';

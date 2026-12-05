@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import type { LinkEditorHosts, LinkEditorSession } from '../../state/link-editor';
+import { readSiteIconChoice, siteIconChoice, siteIconChoices } from '../../domain/links';
 import { Disclosure } from '../../components/editor/Disclosure';
 
 export function LinkEditor({
@@ -18,7 +19,7 @@ export function LinkEditor({
   const url = useRef<HTMLInputElement>(null);
   const icon = useRef<HTMLInputElement>(null);
   const media = useRef<HTMLSelectElement>(null);
-  const hideFavicon = useRef<HTMLInputElement>(null);
+  const siteIcon = useRef<HTMLSelectElement>(null);
   useLayoutEffect(() => {
     registerSubmit(() =>
       session.commit({
@@ -26,7 +27,7 @@ export function LinkEditor({
         url: url.current!.value,
         icon: icon.current!.value,
         mediaId: media.current?.value ?? '',
-        hideFavicon: hideFavicon.current!.checked,
+        hideFavicon: readSiteIconChoice(siteIcon.current?.value),
       }),
     );
     return () => registerSubmit(() => false);
@@ -65,14 +66,15 @@ export function LinkEditor({
             </select>
           </label>
         )}
-        <label className="link-favicon-option">
-          <input
-            ref={hideFavicon}
-            type="checkbox"
-            name="hideLinkFavicon"
-            defaultChecked={initial.hideFavicon}
-          />{' '}
-          Hide automatic icon
+        <label>
+          Site icon
+          <select ref={siteIcon} name="siteIcon" defaultValue={siteIconChoice(initial.hideFavicon)}>
+            {siteIconChoices.map(([value, title]) => (
+              <option key={value} value={value}>
+                {title}
+              </option>
+            ))}
+          </select>
         </label>
       </Disclosure>
       {opening.editing &&

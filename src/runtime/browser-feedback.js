@@ -35,6 +35,14 @@ export function confirmHqAction(message, action = 'Remove') {
 }
 export let toastTimer;
 export const pendingUndo = [];
+let saveWarning;
+export function showWorkspaceSaveWarning(message) {
+  saveWarning = { message, expires: Date.now() + 4500 };
+  toast();
+}
+export function clearWorkspaceSaveWarning() {
+  saveWarning = undefined;
+}
 export function releaseDialogToast(closedDialog) {
   const container = document.querySelector('#toast');
   if (!closedDialog.open && container.parentElement === closedDialog)
@@ -42,6 +50,7 @@ export function releaseDialogToast(closedDialog) {
 }
 export function toast(message, undo) {
   const now = Date.now();
+  if (saveWarning?.expires <= now) saveWarning = undefined;
   while (pendingUndo.length && pendingUndo[0].expires <= now) pendingUndo.shift();
   if (undo)
     pendingUndo.push({
@@ -57,7 +66,9 @@ export function toast(message, undo) {
     (dailyHistoryDialog.open ? dailyHistoryDialog : document.body);
   if (container.parentElement && container.parentElement !== toastParent)
     toastParent.append(container);
-  document.querySelector('#toast-message').textContent = notice?.message ?? message ?? '';
+  document.querySelector('#toast-message').textContent =
+    saveWarning?.message ?? notice?.message ?? message ?? '';
+  action.title = saveWarning ? (notice?.message ?? '') : '';
   action.hidden = !notice;
   action.onclick = notice
     ? () => {
@@ -66,8 +77,11 @@ export function toast(message, undo) {
         else toast();
       }
     : null;
-  const show = Boolean(notice || message);
+  const show = Boolean(saveWarning || notice || message);
   container.classList.toggle('show', show);
   clearTimeout(toastTimer);
-  if (show) toastTimer = setTimeout(() => toast(), notice ? notice.expires - now : 4500);
+  if (show) {
+    const expires = Math.min(saveWarning?.expires ?? Infinity, notice?.expires ?? Infinity);
+    toastTimer = setTimeout(() => toast(), Number.isFinite(expires) ? expires - now : 4500);
+  }
 }

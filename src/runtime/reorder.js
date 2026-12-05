@@ -13,7 +13,12 @@ export function reorderEntries(entries, sourceId, targetId, includes = () => tru
   });
   return result;
 }
-export function bindReordering(root, onMove, beginGridDrag, { findDrop, scrollContainer } = {}) {
+export function bindReordering(
+  root,
+  onMove,
+  beginGridDrag,
+  { findDrop, scrollContainer, keyboardGridMove } = {},
+) {
   const holdDelay = 320;
   const movementThreshold = 8;
   let drag;
@@ -246,6 +251,47 @@ export function bindReordering(root, onMove, beginGridDrag, { findDrop, scrollCo
         },
       );
   }
+  if (keyboardGridMove) {
+    const reorderControl = '[data-card-grid-grip], [data-reorder-button], a[data-reorder-item]';
+    root.addEventListener('keydown', (event) => {
+      if (
+        !event.altKey ||
+        event.defaultPrevented ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        event.isComposing
+      )
+        return;
+      const offset =
+        event.key === 'ArrowUp' || event.key === 'ArrowLeft'
+          ? -1
+          : event.key === 'ArrowDown' || event.key === 'ArrowRight'
+            ? 1
+            : 0;
+      const control = event.target.closest(reorderControl);
+      const item = control?.closest('[data-reorder-item]');
+      const group = item?.closest('[data-reorder-group]');
+      if (!offset || !item || !group) return;
+      if (group.hasAttribute('data-reorder-open-slots')) {
+        if (!control.hasAttribute('data-card-grid-grip')) return;
+        event.preventDefault();
+        keyboardGridMove(item, group, offset);
+      } else {
+        const items = [...group.querySelectorAll('[data-reorder-item]')].filter(
+          (candidate) => candidate.closest('[data-reorder-group]') === group && !candidate.hidden,
+        );
+        event.preventDefault();
+        const target = items[items.indexOf(item) + offset];
+        if (!target) return;
+        onMove(item.dataset.reorderItem, target.dataset.reorderItem, group, {
+          edge: offset < 0 ? 'before' : 'after',
+        });
+      }
+      if (control.isConnected) control.focus({ preventScroll: true });
+    });
+  }
+
   root.addEventListener('pointerdown', (event) => {
     if (event.pointerType !== 'touch' && event.isPrimary && event.button === 0) {
       begin(event.target, event.pointerId, event.clientX, event.clientY);

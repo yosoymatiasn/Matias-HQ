@@ -100,6 +100,32 @@ for (const width of [1440, 1001, 1000, 390])
     }
   });
 
+test('keyboard card movement updates reading order without CSS reading-flow', async ({
+  context,
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await context.route('https://**', (route) => route.abort());
+  await context.addInitScript((fixture) => {
+    if (!localStorage.getItem('personal-hq-v1'))
+      localStorage.setItem('personal-hq-v1', JSON.stringify(fixture));
+    const supports = CSS.supports.bind(CSS);
+    CSS.supports = (condition: string, value?: string) => {
+      if (condition === 'reading-flow') return false;
+      return value === undefined ? supports(condition) : supports(condition, value);
+    };
+  }, galleryFixture());
+  await page.goto('/#sandbox-example');
+  const cards = page.locator('[data-react-card-board] > [data-reorder-item]:not([hidden])');
+  const first = (await cards.nth(0).getAttribute('data-reorder-item'))!;
+  const second = (await cards.nth(1).getAttribute('data-reorder-item'))!;
+  const grip = cards.nth(1).locator('[data-card-grid-grip]');
+  await grip.press('Alt+ArrowUp');
+  await expect(cards.nth(0)).toHaveAttribute('data-reorder-item', second);
+  await expect(cards.nth(1)).toHaveAttribute('data-reorder-item', first);
+  await expect(cards.nth(0).locator('[data-card-grid-grip]')).toBeFocused();
+});
+
 test('board projections are immutable and distinguish source identity from pin placement', async ({
   context,
   page,

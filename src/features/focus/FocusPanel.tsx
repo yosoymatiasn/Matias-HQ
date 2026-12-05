@@ -19,7 +19,11 @@ export function FocusPanel({
         className="card-grid-grip"
         data-reorder-handle=""
         data-card-grid-grip=""
-        aria-hidden="true"
+        tabIndex={0}
+        role="group"
+        aria-label="Card position"
+        aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
+        title="Move card with Alt + arrow"
       />
       <div className="panel-head portal-card-head">
         <h2 id="focus-title">Today’s focus</h2>

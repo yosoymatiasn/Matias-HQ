@@ -56,6 +56,8 @@ export function createWorkspaceSyncSession({
   let deferredWrites = 0;
   let replacementWrite: Promise<void> | undefined;
   let storageError = false;
+  let pullStorageError = false;
+  let pendingPull: { revision: number; activate(): void } | undefined;
   let connection: 'offline' | 'invalid' | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let failures = 0;
@@ -69,6 +71,7 @@ export function createWorkspaceSyncSession({
     if (storageError) return 'storage-error';
     if (!record.session) return 'sign-in';
     if (record.conflict) return 'conflict';
+    if (pullStorageError) return 'storage-error';
     if (writeCount) return 'saving';
     if (connection) return connection;
     return hasPending(record) ? 'pending' : 'synced';
@@ -76,7 +79,7 @@ export function createWorkspaceSyncSession({
 
   function persist(
     update: (current: WorkspaceSyncRecord) => WorkspaceSyncRecord,
-    { durable = false } = {},
+    { durable = false, replacement = durable }: { durable?: boolean; replacement?: boolean } = {},
   ) {
     // A replacement is invisible until committed. Updates already awaiting a network response
     // must derive their records after the replacement settles, so they cannot publish it early.
@@ -109,7 +112,7 @@ export function createWorkspaceSyncSession({
     });
     if (optimistic) latestWrite = written;
     queuedWrites = written.catch(() => {});
-    if (durable) {
+    if (replacement) {
       replacementWrite = written;
       const clearReplacement = () => {
         if (replacementWrite === written) replacementWrite = undefined;
@@ -142,8 +145,18 @@ export function createWorkspaceSyncSession({
         () => {},
         () => stage(snapshot),
       );
-    if (!storageError && !deferredWrites && deviceSnapshot(record) === snapshot) return latestWrite;
-    return scheduleAfterWrite(persist((current) => ({ ...current, draft: snapshot })));
+    const unapplied = pendingPull;
+    if (unapplied) pendingPull = undefined;
+    if (!unapplied && !storageError && !deferredWrites && deviceSnapshot(record) === snapshot)
+      return latestWrite;
+    return scheduleAfterWrite(
+      persist((current) => ({
+        ...current,
+        draft: snapshot,
+        // The edit was made on the earlier visible revision. Keep it for conflict review.
+        conflict: current.conflict || (unapplied && current.revision === unapplied.revision),
+      })),
+    );
   }
 
   async function withAccessToken(action: (token: string) => Promise<void>) {
@@ -256,6 +269,11 @@ export function createWorkspaceSyncSession({
   async function pull(token: string) {
     if (closed || replacementWrite || hasPending(record) || record.conflict || !canReceive())
       return;
+    if (pendingPull) {
+      const { activate } = pendingPull;
+      pendingPull = undefined;
+      activate();
+    }
     const revision = record.revision;
     const head = await client.read(token, revision);
     if (
@@ -274,16 +292,36 @@ export function createWorkspaceSyncSession({
       connection = 'invalid';
       return;
     }
-    if (head.revision === revision) return;
+    if (head.revision === revision) {
+      pullStorageError = false;
+      return;
+    }
     let snapshot;
+    let activate;
     try {
       snapshot = validatedCloudSnapshot(head, record.workspaceId);
-      receive(snapshot);
+      activate = prepareReceive(snapshot);
     } catch {
       connection = 'invalid';
       return;
     }
-    await persist((current) => ({ ...current, revision: head.revision, confirmed: snapshot }));
+    const incoming = { revision: head.revision, activate };
+    pendingPull = incoming;
+    try {
+      await persist((current) => ({ ...current, revision: head.revision, confirmed: snapshot }), {
+        durable: true,
+        replacement: false,
+      });
+      pullStorageError = false;
+    } catch {
+      if (pendingPull === incoming) pendingPull = undefined;
+      pullStorageError = true;
+      return;
+    }
+    if (pendingPull === incoming && !closed && !replacementWrite && canReceive()) {
+      pendingPull = undefined;
+      activate();
+    }
   }
 
   function sync() {
@@ -327,6 +365,7 @@ export function createWorkspaceSyncSession({
   return {
     read: () => deviceSnapshot(record),
     status,
+    needsLocalSave: () => storageError,
     subscribe(listener: () => void) {
       listeners.add(listener);
       return () => {
@@ -338,9 +377,12 @@ export function createWorkspaceSyncSession({
       if (closed) return Promise.reject(new Error('The sync session ended.'));
       if (replacementWrite)
         return Promise.reject(new Error('A workspace replacement is already being saved.'));
+      const unapplied = pendingPull;
       return scheduleAfterWrite(
         persist((current) => ({ ...current, draft: snapshot }), { durable: true }),
-      );
+      ).then(() => {
+        if (pendingPull === unapplied) pendingPull = undefined;
+      });
     },
     sync,
     async setPassword(password: string) {

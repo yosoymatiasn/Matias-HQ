@@ -322,11 +322,6 @@ a:hover {
 .link-visual-grid .nyc-entry-link {
   flex: 1 0 100%;
 }
-.link-favicon-option input[type='checkbox'] {
-  display: inline-block;
-  width: auto;
-  vertical-align: middle;
-}
 .progress {
   height: 4px;
   margin-top: 20px;

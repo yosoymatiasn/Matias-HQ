@@ -12,6 +12,6 @@ export interface MediaLibrarySession {
   invalidate(): void;
 }
 export interface MediaLibraryRenderer {
-  mount(host: HTMLElement, session: MediaLibrarySession): void;
+  mount(host: HTMLElement, session: MediaLibrarySession, focusUpload: boolean): void;
   unmount(): void;
 }

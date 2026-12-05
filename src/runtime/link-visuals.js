@@ -1,3 +1,4 @@
+import { readSiteIconChoice, siteIconChoice, siteIconChoices } from '../domain/links';
 import { esc, safeURL, state } from './app.js';
 import { hqMediaAsset } from './media.js';
 import { editorDisclosure } from './portal-cards.js';
@@ -30,7 +31,7 @@ export function linkVisualFields(visual, automatic = false, label = 'Appearance'
     </select></label>`
         : ''
     }
-    ${automatic ? `<label class="link-favicon-option"><input type="checkbox" name="hideLinkFavicon"${visual?.hideFavicon ? ' checked' : ''}> Hide automatic icon</label>` : ''}
+    ${automatic ? `<label>Site icon<select name="siteIcon">${siteIconChoices.map(([value, title]) => `<option value="${value}"${value === siteIconChoice(visual?.hideFavicon) ? ' selected' : ''}>${title}</option>`).join('')}</select></label>` : ''}
   `,
     visual ? 'Custom' : '',
   );
@@ -40,13 +41,13 @@ export function readLinkVisual(fields, current) {
   return linkVisualFromDraft(
     fields.linkIcon.value,
     fields.linkMedia?.value,
-    fields.hideLinkFavicon?.checked,
+    fields.siteIcon ? readSiteIconChoice(fields.siteIcon.value) : current?.hideFavicon,
   );
 }
 export function linkVisualFromDraft(rawIcon, mediaId, hideFavicon) {
   const icon = rawIcon.trim().slice(0, 12);
   const media = hqMediaAsset(mediaId);
-  return icon || media || hideFavicon
+  return icon || media || hideFavicon !== undefined
     ? {
         ...(icon
           ? {
@@ -58,9 +59,9 @@ export function linkVisualFromDraft(rawIcon, mediaId, hideFavicon) {
               mediaId: media.id,
             }
           : {}),
-        ...(hideFavicon
+        ...(hideFavicon !== undefined
           ? {
-              hideFavicon: true,
+              hideFavicon,
             }
           : {}),
       }
@@ -80,7 +81,10 @@ export function linkVisualMarkup(visual, url, name) {
     return `<span class="link-visual" aria-hidden="true">${esc(visual.icon)}</span>`;
   if (!url || visual?.hideFavicon) return '';
   const fallback = Array.from(name.trim())[0]?.toUpperCase() || '↗';
-  const favicon = safeURL(url) ? new URL('/favicon.ico', new URL(url).origin).href : '';
+  const favicon =
+    visual?.hideFavicon === false && safeURL(url)
+      ? new URL('/favicon.ico', new URL(url).origin).href
+      : '';
   return `<span class="link-visual" aria-hidden="true"><span>${esc(fallback)}</span>${favicon ? `<img data-link-favicon src="${esc(favicon)}" alt="" loading="lazy" referrerpolicy="no-referrer" draggable="false">` : ''}</span>`;
 }
 let initialized = false;

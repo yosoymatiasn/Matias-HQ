@@ -125,12 +125,22 @@ export function CardBoard({
   bridge,
   view,
   drafts,
+  readingOrder = [],
 }: {
   bridge: BoardsServices;
   view: CardBoardView;
   drafts: ReadonlyMap<string, CardDraft>;
+  readingOrder?: readonly string[];
 }) {
-  return view.cards.map((card) =>
+  const positions = new Map(readingOrder.map((id, index) => [id, index]));
+  const cards = view.cards.map((card, layoutOrder) => ({ card, layoutOrder }));
+  if (positions.size)
+    cards.sort(
+      (a, b) =>
+        (positions.get(a.card.placementId) ?? cards.length + a.layoutOrder) -
+        (positions.get(b.card.placementId) ?? cards.length + b.layoutOrder),
+    );
+  return cards.map(({ card, layoutOrder }) =>
     card.kind === 'focus' ? (
       <section
         key={card.placementId}
@@ -139,6 +149,7 @@ export function CardBoard({
         data-react-focus-panel=""
         data-react-card-frame=""
         data-reorder-item={card.placementId}
+        data-grid-layout-order={layoutOrder}
         data-reorder-handle-only=""
         data-card-default-column="left"
         aria-labelledby="focus-title"
@@ -149,6 +160,7 @@ export function CardBoard({
       <CardFrame
         key={JSON.stringify([card.placementId, card.kind, card.source, card.restoreId])}
         card={card}
+        layoutOrder={layoutOrder}
       >
         {!card.upcoming.fixed && (
           <div

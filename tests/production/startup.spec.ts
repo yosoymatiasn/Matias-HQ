@@ -69,3 +69,14 @@ for (const width of [1440, 390])
     expect(requests.some((url) => url.includes('/legacy/'))).toBe(false);
     expect(errors).toEqual([]);
   });
+
+test('a missing production sync chunk opens a reload dialog', async ({ context, page }) => {
+  test.skip(
+    !process.env.VITE_HQ_SUPABASE_URL || !process.env.VITE_HQ_SUPABASE_PUBLISHABLE_KEY,
+    'Requires a sync-configured production build',
+  );
+  await context.route('**/assets/workspace-sync-*.js', (route) => route.abort());
+  await page.goto('/#home');
+  await expect(page.getByRole('heading', { name: 'Workspace sync could not start' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Reload HQ', exact: true })).toBeVisible();
+});

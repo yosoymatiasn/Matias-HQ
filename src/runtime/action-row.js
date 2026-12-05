@@ -32,8 +32,7 @@ export function actionRowTarget(host) {
     upcoming: upcoming ? Object.freeze(upcoming) : undefined,
   });
 }
-export function cacheActionRowProjection(cache, key, next) {
-  const serialized = JSON.stringify(next);
+export function cacheActionRowProjection(cache, key, next, serialized = JSON.stringify(next)) {
   const previous = cache.get(key);
   if (previous?.serialized === serialized) return previous.value;
   const freeze = (value) => {

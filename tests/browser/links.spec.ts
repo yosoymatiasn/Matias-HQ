@@ -163,7 +163,7 @@ test('React link rows retain drag ordering and Escape cancellation', async ({ pa
   ]);
 });
 
-test('cross-tab link edits update React roots and favicon failure leaves a working fallback', async ({
+test('link rows use initials until the user opts into the website icon', async ({
   page,
   context,
 }) => {
@@ -181,6 +181,33 @@ test('cross-tab link edits update React roots and favicon failure leaves a worki
   await expect(first.locator('.link-visual')).toHaveText('F');
   await expect(first.locator('a')).toHaveAttribute('target', '_blank');
   await expect(first.locator('a')).toHaveAttribute('rel', 'noopener noreferrer');
+
+  await page.evaluate(() => {
+    const main = document.querySelector<HTMLElement>('#main')!;
+    new MutationObserver((records) => {
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          if (!(node instanceof HTMLElement)) continue;
+          const image = node.matches('[data-link-favicon]')
+            ? node
+            : node.querySelector('[data-link-favicon]');
+          if (image) main.dataset.observedSiteIcon = image.getAttribute('src') ?? '';
+        }
+      }
+    }).observe(main, { childList: true, subtree: true });
+  });
+  await page.getByRole('button', { name: 'Edit From second tab', exact: true }).press('Enter');
+  const editor = page.locator('#editor');
+  await editor.getByText('Appearance', { exact: true }).click();
+  await editor.getByLabel('Site icon').selectOption('website');
+  await editor.getByRole('button', { name: 'Save changes', exact: true }).click();
+  expect((await storedLinks(page))[0].visual).toEqual({ hideFavicon: false });
+  await first.scrollIntoViewIfNeeded();
+  await expect(page.locator('#main')).toHaveAttribute(
+    'data-observed-site-icon',
+    'https://example.org/favicon.ico',
+  );
+  await expect(first.locator('.link-visual')).toHaveText('F');
   expect(errors).toEqual([]);
 });
 

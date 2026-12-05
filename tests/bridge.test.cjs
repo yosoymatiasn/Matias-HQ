@@ -1855,7 +1855,7 @@ test('Link editor resolves media at commit, retains IDs/other fields and creates
   const hq = linkEditorFixture();
   const id = hq.state().areas[0].links[0].id;
   hq.run(
-    "state.areas[0].links[0].extra='Retained';linkDraft.mediaId=state.media[0].id;state.media=[];linkDraft.icon='';linkDraft.hideFavicon=false",
+    "state.areas[0].links[0].extra='Retained';linkDraft.mediaId=state.media[0].id;state.media=[];linkDraft.icon='';linkDraft.hideFavicon=undefined",
   );
   assert.equal(hq.run('linkSession.commit(linkDraft)'), true);
   assert.deepEqual(hq.state().areas[0].links[0], {

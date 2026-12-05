@@ -41,6 +41,7 @@ export function FocusRow({
               className="task-row-title"
               data-task-open=""
               data-reorder-button=""
+              aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight"
               data-react-action-button=""
               aria-haspopup="dialog"
               onClick={(event) => {

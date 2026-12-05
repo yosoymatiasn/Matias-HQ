@@ -79,6 +79,10 @@ export function WorkspaceSyncDialog({
     if (reviewing) reviewHeading.current?.focus();
   }, [reviewing]);
   const [choice, setChoice] = useState(initialChoice);
+  const nextStep = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (choice) nextStep.current?.focus();
+  }, [choice]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(initialMessage);
   const signInLabel = linkSignIn ? 'sign-in link' : 'sign-in code';
@@ -340,7 +344,7 @@ export function WorkspaceSyncDialog({
         </>
       ) : choice ? (
         <>
-          <p>
+          <p ref={nextStep} tabIndex={-1}>
             {choice === 'upload'
               ? 'This uploads your HQ workspace, including notes, saved references, settings, and photo previews, to your private account.'
               : choice === 'resume'

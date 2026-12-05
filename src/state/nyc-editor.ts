@@ -16,7 +16,7 @@ export interface NycEditorDraft {
   schedules: readonly NycScheduleDraft[];
   icon: string;
   mediaId: string;
-  hideFavicon: boolean;
+  hideFavicon?: boolean;
 }
 export type NycEditorResult =
   { ok: true } | { ok: false; field: 'source' | 'url' | 'schedule'; error?: string };

@@ -6,8 +6,10 @@ export const hqBackupVersion = 1;
 export function parseStoredWorkspace(saved: string | null): unknown {
   return saved ? JSON.parse(saved) : undefined;
 }
-export function writeStoredWorkspace(storage: Pick<Storage, 'setItem'>, data: unknown): void {
-  storage.setItem(workspaceStorageKey, JSON.stringify(data));
+export function writeStoredWorkspace(storage: Pick<Storage, 'setItem'>, data: unknown): string {
+  const snapshot = JSON.stringify(data);
+  storage.setItem(workspaceStorageKey, snapshot);
+  return snapshot;
 }
 export interface ActiveWorkspaceStorage {
   read(): string | null;
@@ -17,7 +19,9 @@ export interface ActiveWorkspaceStorage {
 export function createWorkspaceStorage(access: () => Pick<Storage, 'getItem' | 'setItem'>) {
   return {
     read: () => access().getItem(workspaceStorageKey),
-    write: (data: unknown) => writeStoredWorkspace(access(), data),
+    write(data: unknown): void {
+      writeStoredWorkspace(access(), data);
+    },
   };
 }
 export function serializeHqBackup<T extends { restoreId?: unknown }>(data: T): string {

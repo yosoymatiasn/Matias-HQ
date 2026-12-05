@@ -160,10 +160,8 @@ export function galleryPhotoCrop(item, single) {
   );
 }
 export function galleryPhotoFrame(card, item, single) {
-  return {
-    shape: galleryFrameShape(card, single),
-    ...galleryPhotoCrop(item, single),
-  };
+  const { x, y } = galleryPhotoCrop(item, single);
+  return { shape: galleryFrameShape(card, single), x, y };
 }
 export function galleryTilePosition(item) {
   const { x, y } = galleryPhotoCrop(item, false);

@@ -6,7 +6,7 @@ export interface LinkEditorDraft {
   url: string;
   icon: string;
   mediaId: string;
-  hideFavicon: boolean;
+  hideFavicon?: boolean;
 }
 export interface LinkEditorSession {
   readonly opening: Readonly<{

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { HistoryProps } from '../../state/history-view';
 import { HistoryCheckIns } from './HistoryCheckIns';
@@ -26,6 +26,11 @@ export function HistoryLog({
   );
   const canShowUnlogged = !today && inputs.some((input) => !input.hidden && !recorded(input));
   const { note, noteURL, editingNote } = data.log;
+  const noteField = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => {
+    const field = noteField.current;
+    if (field && field.value !== note) field.value = note;
+  }, [note]);
   const mode = (editing: boolean) => bridge.historyLogAction(data, { kind: 'mode', editing });
   return (
     <>
@@ -87,6 +92,7 @@ export function HistoryLog({
         </div>
         {today || editingNote ? (
           <textarea
+            ref={noteField}
             className="history-note portal-note"
             rows={2}
             aria-label="Note for this day"

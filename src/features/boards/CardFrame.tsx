@@ -2,7 +2,15 @@ import type { ReactNode } from 'react';
 import type { BoardCardView } from '../../state/card-board';
 
 /** React owns the element; the shared grid controller owns measured position and drag styles. */
-export function CardFrame({ card, children }: { card: BoardCardView; children: ReactNode }) {
+export function CardFrame({
+  card,
+  layoutOrder,
+  children,
+}: {
+  card: BoardCardView;
+  layoutOrder: number;
+  children: ReactNode;
+}) {
   return (
     <section
       className={card.className}
@@ -13,6 +21,7 @@ export function CardFrame({ card, children }: { card: BoardCardView; children: R
       data-card-compact={card.compact ? '' : undefined}
       data-gallery-fill={card.fill ? '' : undefined}
       data-reorder-item={card.placementId}
+      data-grid-layout-order={layoutOrder}
       data-reorder-handle-only=""
       data-card-default-column={card.column}
       data-dashboard-pin={card.pinId}
@@ -29,7 +38,11 @@ export function CardFrame({ card, children }: { card: BoardCardView; children: R
         className="card-grid-grip"
         data-reorder-handle=""
         data-card-grid-grip=""
-        aria-hidden="true"
+        tabIndex={0}
+        role="group"
+        aria-label="Card position"
+        aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
+        title="Move card with Alt + arrow"
       />
       {children}
     </section>

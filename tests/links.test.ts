@@ -6,7 +6,7 @@ test('web and Obsidian links retain their distinct opening and icon behavior', (
   assert.deepEqual(describeLink({ id: 'web', name: 'Example', url: 'https://example.org/path' }), {
     external: true,
     subtitle: 'example.org',
-    visual: { kind: 'automatic', text: 'E', favicon: 'https://example.org/favicon.ico' },
+    visual: { kind: 'automatic', text: 'E', favicon: undefined },
   });
   assert.deepEqual(
     describeLink({
@@ -35,7 +35,7 @@ test('link visuals retain image, custom icon, hidden icon and automatic fallback
   assert.deepEqual(describeLink({ ...link, visual: { hideFavicon: true } }).visual, {
     kind: 'none',
   });
-  assert.deepEqual(describeLink(link).visual, {
+  assert.deepEqual(describeLink({ ...link, visual: { hideFavicon: false } }).visual, {
     kind: 'automatic',
     text: '↗',
     favicon: 'https://example.org/favicon.ico',

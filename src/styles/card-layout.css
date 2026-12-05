@@ -144,6 +144,7 @@
     height: 28px;
   }
 }
+.card-grid-grip:focus-visible::before,
 .card-grid-grip:active::before,
 .reorder-dragging > .card-grid-grip::before {
   opacity: 0.92;
@@ -214,6 +215,9 @@
 }
 .portal-grid[data-grid-mode='single'] {
   --grid-gap: var(--grid-small-gap);
+}
+.portal-grid[data-grid-mode] {
+  reading-flow: grid-rows;
 }
 .portal-grid[data-grid-mode] > .panel {
   grid-column: var(--portal-card-column, span 2);

@@ -50,7 +50,7 @@ test('Link creation retains required fields, invalid-address drafts and custom a
   await appearance(page);
   await fields(page).locator('[name="linkIcon"]').fill('  ★  ');
   await fields(page).locator('[name="linkMedia"]').selectOption('editor-media');
-  await fields(page).getByLabel('Hide automatic icon').check();
+  await fields(page).getByLabel('Site icon').selectOption('hidden');
   const before = await stored(page);
   await page.locator('#edit-form [type="submit"]').click();
   await expect(fields(page)).toBeVisible();
@@ -75,7 +75,7 @@ test('Link creation retains required fields, invalid-address drafts and custom a
   await appearance(page);
   await fields(page).locator('[name="linkIcon"]').fill('');
   await fields(page).locator('[name="linkMedia"]').selectOption('');
-  await fields(page).getByLabel('Hide automatic icon').uncheck();
+  await fields(page).getByLabel('Site icon').selectOption('initial');
   await page.locator('#edit-form [type="submit"]').click();
   expect((await stored(page)).areas[0].links.at(-1).visual).toBeUndefined();
 });

@@ -3,6 +3,7 @@ import { render } from './page-render.js';
 import { NYC_ROUTE } from './nyc.js';
 import { DASHBOARD_PORTAL_ID, portalById, syncLiveCardWidthNote } from './portal-cards.js';
 export let cardGridLayouts;
+const boardReadingOrders = new WeakMap();
 export const gridSpacingOptions = {
   compact: 'Compact',
   standard: 'Standard',
@@ -644,6 +645,23 @@ export function moveCardGridItem(sourceId, group, next) {
   document.querySelector('#list-order-status').textContent =
     `${cards[source].label ?? 'Card'} moved`;
 }
+export function moveCardGridByOffset(item, group, offset) {
+  const layout = cardGridLayouts.get(group);
+  if (!layout) return;
+  const order = gridReadingOrder(layout.placements);
+  const active = order.findIndex(
+    ({ index }) => layout.cards[index].id === item.dataset.reorderItem,
+  );
+  const next = order[active + offset];
+  if (active < 0 || !next) return;
+  const placements = planCardGridDrop(
+    layout,
+    order[active].index,
+    next.index,
+    offset < 0 ? 'before' : 'after',
+  );
+  if (placements) moveCardGridItem(item.dataset.reorderItem, group, placements);
+}
 export function removeCardGridSlot(owner, id) {
   for (const columns of Object.keys(owner?.slots ?? {})) {
     owner.slots[columns] = owner.slots[columns].filter((position) => position.id !== id);
@@ -741,7 +759,11 @@ export function refreshPortalLayout() {
   if (typeof ResizeObserver === 'undefined') return;
   const grids = [...document.querySelectorAll(gridSelector)].map((grid) => ({
     grid,
-    elements: [...grid.children].filter((child) => child.matches('.panel[data-reorder-item]')),
+    elements: [...grid.children]
+      .filter((child) => child.matches('.panel[data-reorder-item]'))
+      .sort(
+        (a, b) => Number(a.dataset.gridLayoutOrder ?? 0) - Number(b.dataset.gridLayoutOrder ?? 0),
+      ),
   }));
   if (!grids.length) {
     syncLiveCardWidthNote?.();
@@ -823,6 +845,15 @@ export function refreshPortalLayout() {
       wideSlots: wide,
     });
     applyCardGridPlacements(visible, placements);
+    // CSS follows visual order where supported. Other browsers reconcile the React card order.
+    if (grid.hasAttribute('data-react-card-board') && !CSS.supports('reading-flow', 'grid-rows')) {
+      const order = gridReadingOrder(placements).map(({ index }) => cards[index].id);
+      const previous = boardReadingOrders.get(grid);
+      if (order.length !== previous?.length || order.some((id, index) => id !== previous[index])) {
+        boardReadingOrders.set(grid, order);
+        grid.dispatchEvent(new CustomEvent('hq-board-reading-order', { detail: order }));
+      }
+    }
   }
   const measure = () => {
     portalLayoutFrame = undefined;

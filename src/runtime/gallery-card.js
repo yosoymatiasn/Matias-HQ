@@ -50,7 +50,7 @@ export function readGalleryCard(target) {
   const { owner, card } = current;
   const items = portalCardItems(owner, card);
   const featured = galleryHasSinglePreview(items);
-  return cacheActionRowProjection(galleryCardSnapshots, JSON.stringify(target), {
+  const next = {
     label: profileItemName(card),
     title: card.title,
     cardLabel: portalCardLabel(card),
@@ -68,7 +68,17 @@ export function readGalleryCard(target) {
           frame: galleryPhotoFrame(card, item, featured),
         }))
       : null,
+  };
+  const key = JSON.stringify(target);
+  const previous = galleryCardSnapshots.get(key)?.value;
+  if (next.items?.some(({ preview }, index) => preview !== previous?.items?.[index]?.preview))
+    galleryCardSnapshots.delete(key);
+  // Preview data URLs can be megabytes. Compare them directly and serialize only metadata.
+  const signature = JSON.stringify({
+    ...next,
+    items: next.items?.map(({ preview, ...item }) => item) ?? null,
   });
+  return cacheActionRowProjection(galleryCardSnapshots, key, next, signature);
 }
 /** @type {typeof import('../compat/runtime-contracts').openGalleryItem} */
 export function openGalleryItem(target, itemId, action) {

@@ -1,6 +1,7 @@
 import { useLayoutEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { NycEditorHosts, NycEditorSession } from '../../state/nyc-editor';
+import { readSiteIconChoice, siteIconChoice, siteIconChoices } from '../../domain/links';
 import { Disclosure } from '../../components/editor/Disclosure';
 import { NycScheduleFields } from './NycScheduleFields';
 import { readRecurrenceDraft } from '../../components/schedule/read-recurrence';
@@ -35,7 +36,7 @@ export function NycEditor({
           .map((f) => f.value),
         icon: value('linkIcon'),
         mediaId: value('linkMedia'),
-        hideFavicon: scope.querySelector<HTMLInputElement>('[name=hideLinkFavicon]')!.checked,
+        hideFavicon: readSiteIconChoice(value('siteIcon')),
         schedules: [...scope.querySelectorAll('.nyc-schedule-rule')].map((rule) => {
           const v = (name: string) =>
             rule.querySelector<HTMLInputElement>(`[name="schedule-${name}"]`)!.value;
@@ -152,9 +153,15 @@ export function NycEditor({
             </select>
           </label>
         )}
-        <label className="link-favicon-option">
-          <input type="checkbox" name="hideLinkFavicon" defaultChecked={initial.hideFavicon} /> Hide
-          automatic icon
+        <label>
+          Site icon
+          <select name="siteIcon" defaultValue={siteIconChoice(initial.hideFavicon)}>
+            {siteIconChoices.map(([value, title]) => (
+              <option key={value} value={value}>
+                {title}
+              </option>
+            ))}
+          </select>
         </label>
       </Disclosure>
       {opening.editing &&

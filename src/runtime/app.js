@@ -2,7 +2,7 @@ import { edit } from './editor-routing.js';
 import { setSidebarMarkup, render } from './page-render.js';
 import { pageScrollContainer, phoneLayoutQuery } from './page-scroll.js';
 
-import { releaseDialogToast, toast } from './browser-feedback.js';
+import { releaseDialogToast, showWorkspaceSaveWarning, toast } from './browser-feedback.js';
 
 import { portalStarters, linkKey, addPortalStarters } from '../persistence/legacy-starters';
 import { emptyHqState } from '../persistence/workspace-defaults';
@@ -21,6 +21,7 @@ import {
   createWorkspaceStorage,
   workspaceStorageKey as KEY,
   parseStoredWorkspace,
+  writeStoredWorkspace,
 } from '../persistence/workspace-storage';
 import { createInlineEditQueue } from '../state/inline-edit-queue';
 export { KEY };
@@ -38,10 +39,11 @@ import {
   openWorkspaceRecovery,
   readLegacyHqPreferences,
 } from './backup.js';
-import { beginCardGridDrag, moveCardGridItem } from './card-layout.js';
+import { beginCardGridDrag, moveCardGridByOffset, moveCardGridItem } from './card-layout.js';
 import {
   closeHistoryAfterWorkspaceReplacement,
   openDailyHistory,
+  refreshOpenHistoryFromStorage,
   updateOpenHistoryPlanning,
 } from './daily-history.js';
 
@@ -124,26 +126,37 @@ let workspaceRecovery;
 const browserWorkspaceStorage = createWorkspaceStorage(() => localStorage);
 /** @type {import('../persistence/workspace-storage').ActiveWorkspaceStorage} */
 let workspaceStorage = browserWorkspaceStorage;
+let savedLocalSnapshot;
+let localSaveConflict = false;
 /** @param {import('../persistence/workspace-storage').ActiveWorkspaceStorage} storage */
 export function setWorkspaceStorage(storage) {
   workspaceStorage = storage;
 }
 export function writeHqState(data, { recover = false } = {}) {
   if (sandboxPreview) return;
-  if (workspaceRecovery && (!recover || workspaceStorage.read() !== workspaceRecovery.raw))
-    throw new Error('The saved workspace is protected until recovery completes.');
-  if (workspaceStorage === browserWorkspaceStorage && !workspaceRecovery) {
-    const saved = parseStoredWorkspace(workspaceStorage.read());
-    if ((saved && saved.version !== 1) || saved?.restoreId !== state.restoreId) {
+  if (workspaceStorage === browserWorkspaceStorage) {
+    const raw = workspaceStorage.read();
+    if (workspaceRecovery) {
+      if (!recover || raw !== workspaceRecovery.raw)
+        throw new Error('The saved workspace is protected until recovery completes.');
+    } else if (raw !== savedLocalSnapshot) {
+      const saved = parseStoredWorkspace(raw);
+      // An ordinary update must never discard a rejected draft while the user exports it.
+      localSaveConflict ||= saved?.version === 1 && saved.restoreId === state.restoreId;
       throw new WorkspaceReplacedError();
     }
+    savedLocalSnapshot = writeStoredWorkspace(localStorage, data);
+    localSaveConflict = false;
+    return;
   }
+  if (workspaceRecovery && (!recover || workspaceStorage.read() !== workspaceRecovery.raw))
+    throw new Error('The saved workspace is protected until recovery completes.');
   return workspaceStorage.write(data, recover ? { replace: true } : undefined);
 }
 class WorkspaceReplacedError extends Error {}
 function reportWorkspaceSaveFailure(error) {
   storageOK = false;
-  toast(
+  showWorkspaceSaveWarning(
     error instanceof WorkspaceReplacedError
       ? 'The saved workspace changed in another tab. Export a backup to keep the edits shown here.'
       : 'Browser storage is unavailable. Export a backup to keep your changes.',
@@ -499,6 +512,7 @@ export function initializeAppModule({ deferRender = false } = {}) {
   let raw;
   try {
     if (!sandboxPreview) raw = workspaceStorage.read();
+    if (workspaceStorage === browserWorkspaceStorage) savedLocalSnapshot = raw;
     const saved = raw === undefined ? undefined : parseStoredWorkspace(raw);
     state = sandboxPreview
       ? sandboxFixture(startupPreferences)
@@ -804,12 +818,16 @@ export function initializeAppModule({ deferRender = false } = {}) {
     )
       return;
     try {
-      if (workspaceRecovery && workspaceStorage.read() !== event.newValue) return;
+      const raw = workspaceStorage.read();
+      if ((event.isTrusted || workspaceRecovery) && raw !== event.newValue) return;
       const incoming = JSON.parse(event.newValue);
       if (!valid(incoming)) return;
       initializeHqState(incoming, state.preferences);
       const replaced = Boolean(workspaceRecovery) || incoming.restoreId !== state.restoreId;
+      if (localSaveConflict) return;
       if (replaced) cancelInlineEditSave();
+      savedLocalSnapshot = raw;
+      localSaveConflict = false;
       replaceWorkspace(incoming);
       if (dialog.open && dialog.dataset.liveCardSettings) dialog.close();
       if (!replaced) restorePendingInlineEdits();
@@ -818,7 +836,7 @@ export function initializeAppModule({ deferRender = false } = {}) {
       if (replaced) renderWorkspaceReplacement();
       else {
         render();
-        updateOpenHistoryPlanning();
+        refreshOpenHistoryFromStorage();
       }
     } catch {}
   });
@@ -827,6 +845,10 @@ export function initializeAppModule({ deferRender = false } = {}) {
     if (!document.hidden) refreshTimeSensitiveContent();
   });
   sidebarMobile = window.matchMedia(phoneLayoutQuery);
+  document.querySelector('.skip-to-content')?.addEventListener('click', (event) => {
+    event.preventDefault();
+    document.querySelector('#main').focus();
+  });
   sidebar = document.querySelector('#sidebar');
   sidebarToggle = document.querySelector('#sidebar-toggle');
   sidebarPin = document.querySelector('#sidebar-pin');
@@ -922,6 +944,7 @@ export function initializeAppModule({ deferRender = false } = {}) {
       else if (location.hash === NYC_ROUTE) moveNycLink(sourceId, targetId);
     },
     beginCardGridDrag,
+    { keyboardGridMove: moveCardGridByOffset },
   );
   if (saveStartupUpdates) save();
   if (workspaceRecovery) openWorkspaceRecovery(workspaceRecovery.raw);

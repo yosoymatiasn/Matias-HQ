@@ -1575,7 +1575,8 @@ test('link appearance reuses media and preserves compact and grid layouts throug
   hq.run("render(); editNycCategory()");
   hq.submitEditor({name: 'Venues', linkLayout: 'grid', linkIcon: '♫', linkMedia: ''});
   assert.equal(hq.state().nycCategories[0].linkLayout, 'grid');
-  assert.match(hq.run("linkVisualMarkup(undefined, 'https://example.com/private/path', 'Venue')"), /https:\/\/example\.com\/favicon\.ico/);
+  assert.doesNotMatch(hq.run("linkVisualMarkup(undefined, 'https://example.com/private/path', 'Venue')"), /<img/);
+  assert.match(hq.run("linkVisualMarkup({hideFavicon: false}, 'https://example.com/private/path', 'Venue')"), /https:\/\/example\.com\/favicon\.ico/);
   assert.doesNotMatch(hq.run("linkVisualMarkup({hideFavicon: true}, 'https://example.com', 'Venue')"), /<img/);
   const restored = openHq(new Map(), '#' + area);
   await restored.restore(await hq.export());

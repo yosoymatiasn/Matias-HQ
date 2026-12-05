@@ -62,6 +62,8 @@ test('Search keyboard navigation, composition guard and Enter reveal the exact r
 }) => {
   await page.goto('/#pinboard');
   await page.keyboard.press('/');
+  await expect(page.locator('#hq-search')).not.toBeVisible();
+  await page.keyboard.press('Control+/');
   await expect(input(page)).toBeFocused();
   await input(page).fill('match');
   await input(page).press('ArrowDown');

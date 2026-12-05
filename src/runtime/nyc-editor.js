@@ -107,7 +107,7 @@ export function createNycEditorSession(id, categoryId, renderer) {
       })),
       icon: entry?.visual?.icon ?? '',
       mediaId: hqMediaAsset(entry?.visual?.mediaId)?.id ?? '',
-      hideFavicon: Boolean(entry?.visual?.hideFavicon),
+      hideFavicon: entry?.visual?.hideFavicon,
     },
   });
   let submit;

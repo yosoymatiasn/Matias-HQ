@@ -1,3 +1,4 @@
+import { readSiteIconChoice } from '../domain/links';
 import { comparisonRenderers } from '../compat/rendering-mode';
 import { cacheActionRowProjection } from './action-row.js';
 import { dialog, removeListItem, state } from './app.js';
@@ -42,7 +43,7 @@ function editPortalLink(portalId, cardId, id) {
           url: fields.url.value,
           icon: fields.linkIcon?.value,
           mediaId: fields.linkMedia?.value,
-          hideFavicon: fields.hideLinkFavicon?.checked,
+          hideFavicon: readSiteIconChoice(fields.siteIcon?.value),
         },
       );
     },
@@ -125,7 +126,7 @@ export function createLinkEditorSession(source, id, renderer) {
       url: link?.url ?? 'https://',
       icon: link?.visual?.icon ?? '',
       mediaId: link?.visual?.mediaId ?? '',
-      hideFavicon: link?.visual?.hideFavicon ?? false,
+      hideFavicon: link?.visual?.hideFavicon,
     },
     media: (state.media ?? []).map((photo, index) => ({
       value: photo.id,

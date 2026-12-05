@@ -725,18 +725,15 @@ export function openHistoryCheckRows() {
     (row) => row.dataset.historyCheckRow,
   );
 }
-export function renderDailyHistory({ editingNote = false, showUnlogged } = {}) {
+function projectOpenHistory(today, { editingNote = false, showUnlogged } = {}) {
   showUnlogged ??=
     historyViewSnapshot?.date === historyDate &&
     Boolean(dailyHistoryDialog.querySelector('[data-history-unlogged][aria-pressed="true"]'));
-  const reviewOpen = dailyHistoryDialog.querySelector('.history-week-review')?.open;
   const openActivity = openHistoryCompletionGroups();
   const completedOpen =
     historyViewSnapshot?.date === historyDate &&
     Boolean(dailyHistoryDialog.querySelector('.history-completed-module[open]'));
   const openChecks = historyViewSnapshot?.date === historyDate ? openHistoryCheckRows() : [];
-  window.hqBridge?.unmountHistoryView();
-  const today = day();
   const obsidian = state.preferences.obsidian;
   const noteURL =
     obsidian &&
@@ -744,17 +741,23 @@ export function renderDailyHistory({ editingNote = false, showUnlogged } = {}) {
       [obsidian.dailyFolder, historyDate + '.md'].filter(Boolean).join('/'),
       obsidian.vault,
     );
-  setHistoryViewSnapshot(
-    createHistoryViewSnapshot(today, {
-      editingNote,
-      noteURL,
-      showUnlogged,
-      openActivity,
-      completedOpen,
-      openChecks,
-    }),
-  );
-  if (window.hqBridge?.mountHistoryView(historyViewSnapshot, reviewOpen)) return;
+  return createHistoryViewSnapshot(today, {
+    editingNote,
+    noteURL,
+    showUnlogged,
+    openActivity,
+    completedOpen,
+    openChecks,
+  });
+}
+export function renderDailyHistory(options) {
+  const today = day();
+  const reviewOpen = dailyHistoryDialog.querySelector('.history-week-review')?.open;
+  const next = projectOpenHistory(today, options);
+  const { editingNote, noteURL, showUnlogged } = next.log;
+  window.hqBridge?.unmountHistoryView();
+  setHistoryViewSnapshot(next);
+  if (window.hqBridge?.mountHistoryView(next, reviewOpen)) return;
   if (!comparisonRenderers) return;
   const isToday = historyDate === today;
   const entry = state.dayHistory?.[historyDate];
@@ -826,6 +829,18 @@ export function updateOpenHistoryPlanning(today = day()) {
   if (!dailyHistoryDialog?.open || !historyViewSnapshot?.planning) return;
   if (historyDate <= today) renderDailyHistory();
   else refreshHistoryFocus(today);
+}
+export function refreshOpenHistoryFromStorage() {
+  if (!dailyHistoryDialog?.open || historyViewSnapshot?.date !== historyDate) return;
+  const { editingNote, inputsVersion } = historyViewSnapshot.log;
+  if (!dailyHistoryDialog.querySelector('[data-react-history-region]'))
+    return renderDailyHistory({ editingNote });
+  const next = projectOpenHistory(day(), { editingNote });
+  setHistoryViewSnapshot({
+    ...next,
+    log: { ...next.log, inputsVersion },
+  });
+  window.hqBridge?.updateHistoryView(historyViewSnapshot);
 }
 export function selectHistoryDate(date, focusSelector, allowFuture = false) {
   if (!nycValidDate(date) || (!allowFuture && date > day())) return;

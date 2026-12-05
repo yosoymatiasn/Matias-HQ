@@ -160,7 +160,15 @@ export function collectHqSearchResults() {
       });
     }
   }
-  return results;
+  return results.map((entry) => ({ ...entry, search: normalizedSearchFields(entry) }));
+}
+function normalizedSearchFields(entry) {
+  return {
+    title: hqSearchText(entry.title),
+    keywords: hqSearchText(entry.keywords ?? ''),
+    context: hqSearchText(entry.context),
+    owner: entry.owner ? hqSearchText(entry.owner) : '',
+  };
 }
 export function currentHqSearchScope() {
   if (location.hash === PINBOARD_ROUTE)
@@ -195,12 +203,9 @@ export function matchHqSearchResults(entries, query, scope) {
     .flatMap((entry) => {
       if (scope && entry.scope !== scope && !(scope === RELATIONSHIPS_ID && entry.person))
         return [];
-      const title = hqSearchText(entry.title);
-      const keywords = hqSearchText(entry.keywords ?? '');
-      const context = hqSearchText(entry.context);
+      const { title, keywords, context, owner } = entry.search ?? normalizedSearchFields(entry);
       const matchesItem = (term) => title.includes(term) || keywords.includes(term);
-      if (entry.owner && scope !== entry.scope) {
-        const owner = hqSearchText(entry.owner);
+      if (owner && scope !== entry.scope) {
         if (!terms.some((term) => !matchesItem(term) && owner.includes(term))) return [];
       }
       // Breadcrumbs can narrow a match, but must not make every item on a page match its name.
@@ -381,7 +386,7 @@ export function initializeSearchModule() {
       event.isComposing ||
       event.repeat ||
       event.metaKey ||
-      event.ctrlKey ||
+      !event.ctrlKey ||
       event.altKey ||
       document.querySelector('dialog[open]') ||
       event.target.closest(

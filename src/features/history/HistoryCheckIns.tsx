@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react';
 import { CheckInAnswer, CheckInNote } from '../check-ins/CheckInResponse';
 import type { HistoryProps } from '../../state/history-view';
 
@@ -10,6 +11,55 @@ export function CheckInStatus({ value }: { value?: boolean }) {
       {value !== undefined && <span aria-hidden="true">{value ? '✓' : '×'} </span>}
       {value === undefined ? 'Not logged' : value ? 'Yes' : 'No'}
     </span>
+  );
+}
+
+function HistoryNumberField({
+  id,
+  value,
+  change,
+}: {
+  id: string;
+  value: number | boolean | undefined;
+  change(value: number | undefined): void;
+}) {
+  const field = useRef<HTMLInputElement>(null);
+  const text = typeof value === 'number' ? String(value) : '';
+  useLayoutEffect(() => {
+    const input = field.current;
+    if (
+      input &&
+      !input.validity.badInput &&
+      document.activeElement !== input &&
+      input.value !== text
+    )
+      input.value = text;
+  }, [text]);
+  return (
+    <input
+      ref={field}
+      type="number"
+      step="any"
+      data-history-input={id}
+      data-react-history-control=""
+      defaultValue={text}
+      placeholder="—"
+      onInput={(event) => {
+        event.stopPropagation();
+        const input = event.currentTarget;
+        if (input.validity.valid) change(input.value ? input.valueAsNumber : undefined);
+      }}
+      onBlur={(event) => {
+        const input = event.currentTarget;
+        if (!input.validity.badInput && input.value !== text) input.value = text;
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') {
+          event.stopPropagation();
+          event.currentTarget.blur();
+        }
+      }}
+    />
   );
 }
 
@@ -111,29 +161,10 @@ export function HistoryCheckIns({
             ) : (
               <label key={id} className="history-input">
                 {label}
-                <input
-                  type="number"
-                  step="any"
-                  data-history-input={id}
-                  data-react-history-control=""
-                  defaultValue={typeof value === 'number' ? value : ''}
-                  placeholder="—"
-                  onInput={(event) => {
-                    event.stopPropagation();
-                    const field = event.currentTarget;
-                    if (field.validity.valid)
-                      bridge.historyLogAction(data, {
-                        kind: 'number',
-                        id,
-                        value: field.value ? field.valueAsNumber : undefined,
-                      });
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') {
-                      event.stopPropagation();
-                      event.currentTarget.blur();
-                    }
-                  }}
+                <HistoryNumberField
+                  id={id}
+                  value={value}
+                  change={(value) => bridge.historyLogAction(data, { kind: 'number', id, value })}
                 />
               </label>
             );

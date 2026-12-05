@@ -71,6 +71,7 @@ function TextField({
         className={note ? 'task-note-preview' : 'task-row-title'}
         data-edit-task-text=""
         data-reorder-button={note ? undefined : ''}
+        aria-keyshortcuts={note ? undefined : 'Alt+ArrowUp Alt+ArrowDown'}
         aria-label={`Edit ${note ? 'note for' : 'title of'} ${data.text}`}
         onClick={(event) => {
           event.stopPropagation();

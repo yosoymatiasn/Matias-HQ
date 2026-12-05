@@ -51,11 +51,9 @@ if (!nativePreviewMarkup && params.has('sandbox-preview')) {
   const start = () => mountApplication(legacyOnly);
   if (workspaceSyncConfig && !legacyOnly && !params.has('sandbox-preview')) {
     const config = workspaceSyncConfig;
-    void import('./app/workspace-sync').then(
-      ({ startWorkspaceSync, showWorkspaceSyncStartupError }) => {
-        void startWorkspaceSync(config, start).catch(showWorkspaceSyncStartupError);
-      },
-    );
+    void import('./app/workspace-sync')
+      .then(({ startWorkspaceSync }) => startWorkspaceSync(config, start))
+      .catch(showWorkspaceSyncStartupError);
   } else start();
 }
 function mountApplication(legacyOnly: boolean) {
@@ -131,4 +129,19 @@ function mountApplication(legacyOnly: boolean) {
       disposePage();
     });
   }
+}
+
+function showWorkspaceSyncStartupError() {
+  const dialog = document.createElement('dialog');
+  const heading = document.createElement('h2');
+  heading.textContent = 'Workspace sync could not start';
+  const detail = document.createElement('p');
+  detail.textContent = 'Reload HQ to try opening this browser’s workspace again.';
+  const retry = document.createElement('button');
+  retry.textContent = 'Reload HQ';
+  retry.onclick = () => location.reload();
+  dialog.append(heading, detail, retry);
+  document.body.append(dialog);
+  dialog.addEventListener('cancel', (event) => event.preventDefault());
+  dialog.showModal();
 }

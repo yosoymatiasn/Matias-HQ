@@ -17,7 +17,7 @@ export default defineConfig(({ mode }) => ({
         codeSplitting: {
           groups: [
             { name: 'react', test: /node_modules/, priority: 20 },
-            { name: 'ui', test: /src\/(features|components)\//, priority: 10 },
+            { name: 'ui', test: /src\/(features\/(?!media\/)|components\/)/, priority: 10 },
           ],
         },
       },

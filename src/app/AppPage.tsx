@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState } from 'react';
 import type { AppServices } from './services';
 import { NycPage } from '../features/nyc/NycPage';
 
@@ -23,6 +24,30 @@ export function AppPage({
   archiveOpen: boolean;
 }) {
   const { topBar } = view;
+  const grid = useRef<HTMLDivElement>(null);
+  const [readingOrder, setReadingOrder] = useState<string[]>([]);
+  const boardOwner = view.board?.ownerId;
+  useLayoutEffect(() => {
+    const host = grid.current;
+    if (!host) return;
+    let frame: number | undefined;
+    function update(event: Event) {
+      const active = document.activeElement;
+      setReadingOrder((event as CustomEvent<string[]>).detail);
+      if (active instanceof HTMLElement && host?.contains(active)) {
+        if (frame !== undefined) cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(() => {
+          if (active.isConnected && document.activeElement === document.body)
+            active.focus({ preventScroll: true });
+        });
+      }
+    }
+    host.addEventListener('hq-board-reading-order', update);
+    return () => {
+      host.removeEventListener('hq-board-reading-order', update);
+      if (frame !== undefined) cancelAnimationFrame(frame);
+    };
+  }, [boardOwner]);
   return (
     <>
       <header
@@ -75,8 +100,14 @@ export function AppPage({
             data-reorder-portal={view.board.ownerId}
             data-grid-spacing={view.spacing}
             data-react-card-board=""
+            ref={grid}
           >
-            <CardBoard bridge={bridge} view={view.board} drafts={drafts} />
+            <CardBoard
+              bridge={bridge}
+              view={view.board}
+              drafts={drafts}
+              readingOrder={readingOrder}
+            />
           </div>
           <AddCardTile bridge={bridge} target={view.target} dashboard={topBar.dashboard} />
         </>

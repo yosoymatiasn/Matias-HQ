@@ -128,8 +128,17 @@ test('settings, title edits and undo preserve the React note contents', async ({
   );
 });
 
-test('failed saves keep the note exportable without replacing stored data', async ({ page }) => {
+test('a failed save remains visible alongside Undo and keeps the note exportable', async ({
+  page,
+}) => {
   const note = await openNotes(page);
+  await page
+    .getByRole('button', { name: 'Options for Rehearsal notes', exact: true })
+    .press('Enter');
+  await page.locator('#editor').getByText('Compact', { exact: true }).click();
+  await page.locator('#editor').getByRole('button', { name: 'Done', exact: true }).click();
+  const undo = page.locator('#toast-undo');
+  await expect(undo).toBeVisible();
   await page.evaluate(() => {
     const original = Storage.prototype.setItem;
     Storage.prototype.setItem = function (key, value) {
@@ -140,6 +149,7 @@ test('failed saves keep the note exportable without replacing stored data', asyn
   });
   await note.fill('Keep this unsaved text');
   await expect(page.locator('#toast-message')).toContainText('Browser storage is unavailable');
+  await expect(undo).toBeVisible();
   expect(await storedNote(page)).toBe(initialNote);
   await expect(note).toHaveValue('Keep this unsaved text');
   await page.locator('#sidebar-backups summary').click();
@@ -224,6 +234,42 @@ test('an old tab cannot save over a restore before its storage event arrives', a
   await expect(staleNote).toHaveValue('Restored by the first tab');
   await page.reload();
   expect(await storedNote(page)).toBe('Restored by the first tab');
+});
+
+test('a stale ordinary save keeps both the newer stored workspace and the exportable local edit', async ({
+  page,
+  context,
+}) => {
+  await openNotes(page);
+  const stale = await context.newPage();
+  await stale.addInitScript(() => {
+    window.addEventListener(
+      'storage',
+      (event) => {
+        if (event.isTrusted) event.stopImmediatePropagation();
+      },
+      { capture: true },
+    );
+  });
+  const staleNote = await openNotes(stale);
+
+  await page.evaluate((key) => {
+    const workspace = JSON.parse(localStorage.getItem(key)!);
+    workspace.future = 'Newer independent edit';
+    localStorage.setItem(key, JSON.stringify(workspace));
+  }, workspaceKey);
+  await staleNote.fill('Unsaved edit from the stale tab');
+  await stale.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+  await expect(stale.locator('#toast-message')).toContainText('changed in another tab');
+
+  await stale.evaluate((key) => {
+    window.dispatchEvent(new StorageEvent('storage', { key, newValue: localStorage.getItem(key) }));
+  }, workspaceKey);
+  await expect(staleNote).toHaveValue('Unsaved edit from the stale tab');
+  expect(await storedNote(page)).toBe(initialNote);
+  expect(
+    await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).future, workspaceKey),
+  ).toBe('Newer independent edit');
 });
 
 test('startup recovery preserves an invalid workspace, downloads its exact contents and restores a valid backup', async ({

@@ -1,3 +1,4 @@
+import { readSiteIconChoice } from '../domain/links';
 import { comparisonRenderers } from '../compat/rendering-mode';
 import { dialog, esc, linkKey, removeListItem, safeURL, save, state, storageOK } from './app.js';
 import { render } from './page-render.js';
@@ -902,7 +903,7 @@ export function editNyc(id, categoryId) {
         schedules: readNycScheduleDrafts(editor),
         icon: fields.linkIcon?.value,
         mediaId: fields.linkMedia?.value,
-        hideFavicon: fields.hideLinkFavicon?.checked,
+        hideFavicon: readSiteIconChoice(fields.siteIcon?.value),
       });
       if (!result.ok && result.field === 'url') {
         fields.url.setCustomValidity(result.error);

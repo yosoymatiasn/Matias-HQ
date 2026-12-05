@@ -38,6 +38,7 @@ function deferred<T>() {
 function openSession(
   settings: Partial<WorkspaceSyncRecord> = {},
   network: Partial<Pick<WorkspaceSyncClient, 'read' | 'refreshSession' | 'save'>> = {},
+  canReceive = () => false,
 ) {
   const starting = { ...initial, ...settings };
   let stored = structuredClone(starting);
@@ -78,7 +79,7 @@ function openSession(
         saved.push(stored);
       },
     },
-    canReceive: () => false,
+    canReceive,
     receive,
     prepareReceive: (snapshot) => () => receive(snapshot),
   });
@@ -238,6 +239,44 @@ test('opening the synced copy changes view and recovery state only after a durab
   assert.equal(session.recovered(), localEdit);
   assert.equal(stored().draft, undefined);
   assert.equal(session.status(), 'synced');
+});
+
+test('a background pull activates only after storage commits and retries a failed commit', async (t) => {
+  const { session, holdWrite, stored, applied } = openSession({}, {}, () => true);
+  t.after(() => session.close());
+
+  const rejected = holdWrite((record) => record.confirmed === cloud);
+  const first = session.sync();
+  await rejected.started;
+  assert.equal(session.read(), confirmed);
+  assert.equal(applied.length, 0);
+  rejected.abort();
+  await first;
+  assert.equal(session.status(), 'storage-error');
+  assert.equal(stored().confirmed, confirmed);
+  assert.equal(applied.length, 0);
+
+  await session.sync();
+  assert.equal(applied.length, 1);
+  assert.equal(applied[0].stored.confirmed, cloud);
+  assert.equal(session.status(), 'synced');
+});
+
+test('a local edit that starts during a pull is retained for review', async (t) => {
+  const { session, holdWrite, stored, applied } = openSession({}, {}, () => true);
+  t.after(() => session.close());
+
+  const transaction = holdWrite((record) => record.confirmed === cloud);
+  const syncing = session.sync();
+  await transaction.started;
+  const saving = session.stage(localEdit);
+  transaction.commit();
+  await Promise.all([syncing, saving]);
+  assert.equal(applied.length, 0);
+  assert.equal(session.read(), localEdit);
+  assert.equal(stored().confirmed, cloud);
+  assert.equal(stored().draft, localEdit);
+  assert.equal(session.status(), 'conflict');
 });
 
 test('ordinary saves remain optimistic and a failed draft is available for retry', async (t) => {

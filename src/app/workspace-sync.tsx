@@ -286,7 +286,7 @@ export async function startWorkspaceSync(
               if (raw) exportWorkspaceCopy(raw);
             },
             refresh: async () => {
-              if (active?.status() === 'storage-error') await active.stage(workspaceSnapshot());
+              if (active?.needsLocalSave()) await active.stage(workspaceSnapshot());
               await active?.sync();
             },
             openLatest: async () => {
@@ -313,22 +313,4 @@ export async function startWorkspaceSync(
     void openDialog((event as CustomEvent<HTMLElement | undefined>).detail);
   });
   if (emailReturn) void openDialog(undefined, emailReturn);
-}
-
-export function showWorkspaceSyncStartupError(error: unknown) {
-  const dialog = document.createElement('dialog');
-  const heading = document.createElement('h2');
-  heading.textContent = 'Workspace sync could not start';
-  const detail = document.createElement('p');
-  detail.textContent = 'Reload HQ to try opening this browser’s workspace again.';
-  const retry = document.createElement('button');
-  retry.textContent = 'Reload HQ';
-  retry.onclick = () => location.reload();
-  dialog.append(heading, detail, retry);
-  document.body.append(dialog);
-  dialog.addEventListener('cancel', (event) => event.preventDefault());
-  dialog.showModal();
-  // A production build keeps this notice free of server response data.
-  if (import.meta.env.DEV && error instanceof SupabaseWorkspaceError)
-    console.debug('Workspace sync startup HTTP status:', error.status);
 }

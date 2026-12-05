@@ -67,7 +67,6 @@ function createMediaLibrarySession(renderer) {
       active = false;
     },
   };
-  renderer.mount(fields, session);
-  if (replacing) fields.querySelector('input')?.focus();
+  renderer.mount(fields, session, replacing);
   return session;
 }

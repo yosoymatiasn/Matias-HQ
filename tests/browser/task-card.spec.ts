@@ -125,6 +125,18 @@ test('People and Pinboard Task containers retain reminder identities and details
   ).toBe(true);
   expect(data.pinboard.cards.find((c: any) => c.id === 'board-tasks').items).toHaveLength(1);
 });
+test('keyboard reordering moves an active task and keeps its title focused', async ({ page }) => {
+  await page.goto('/#sandbox-example');
+  const items = body(page).locator('[data-task-done-group="false"] > [data-reorder-item]');
+  const id = (await items.first().getAttribute('data-reorder-item'))!;
+  const title = row(page, id).locator('.task-row-title');
+  await title.press('Alt+ArrowDown');
+  await expect(items.nth(1)).toHaveAttribute('data-reorder-item', id);
+  await expect(title).toBeFocused();
+  await page.reload();
+  await expect(items.nth(1)).toHaveAttribute('data-reorder-item', id);
+});
+
 test('Task drag preserves group order, Escape and transfer into an empty list with Focus identity', async ({
   page,
 }) => {

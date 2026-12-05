@@ -51,7 +51,7 @@ test('NYC creation retains address focus, URL validation, fallback name, categor
   await page.locator('[name=free]').check();
   await reveal(page, 'Appearance');
   await page.locator('[name=linkIcon]').fill(' N ');
-  await page.locator('[name=hideLinkFavicon]').check();
+  await page.getByLabel('Site icon').selectOption('hidden');
   await save(page);
   const entry = (await stored(page)).nyc.at(-1);
   expect(entry).toMatchObject({

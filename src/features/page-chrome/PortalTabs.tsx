@@ -42,6 +42,7 @@ export function PortalTabs({
               draggable={false}
               aria-current={link.current ? 'page' : undefined}
               data-reorder-item={link.reorderId}
+              aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight"
             >
               {link.title}
             </a>

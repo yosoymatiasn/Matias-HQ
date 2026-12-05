@@ -98,9 +98,9 @@ export function TopBar({
           className="app-toolbar-button"
           data-open-hq-search
           aria-label="Search HQ"
-          aria-keyshortcuts="/"
+          aria-keyshortcuts="Control+/"
           aria-haspopup="dialog"
-          title="Search HQ (/)"
+          title="Search HQ (Ctrl+/)"
           onClick={() => action('search')}
         >
           <svg aria-hidden="true" viewBox="0 0 24 24">

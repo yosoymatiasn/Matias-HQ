@@ -385,6 +385,19 @@ dialog textarea {
   gap: 14px;
   margin-top: 24px;
 }
+.skip-to-content {
+  position: fixed;
+  z-index: 110;
+  inset-block-start: 8px;
+  inset-inline-start: 8px;
+  padding: 8px 12px;
+  background: var(--card);
+  color: var(--text);
+}
+.skip-to-content:not(:focus) {
+  clip-path: inset(50%);
+}
+
 #toast {
   position: fixed;
   bottom: 25px;

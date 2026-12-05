@@ -232,7 +232,7 @@ export function renderTopBar({
       </svg><span class="app-toolbar-label">History</span>
     </button>
     <button type="button" class="app-toolbar-button" data-open-hq-search
-      aria-label="Search HQ" aria-keyshortcuts="/" aria-haspopup="dialog" title="Search HQ (/)">
+      aria-label="Search HQ" aria-keyshortcuts="Control+/" aria-haspopup="dialog" title="Search HQ (Ctrl+/)">
       <svg aria-hidden="true" viewBox="0 0 24 24">
         <circle cx="10.5" cy="10.5" r="6.5"/>
         <path d="m15.1 15.1 4.4 4.4"/>
