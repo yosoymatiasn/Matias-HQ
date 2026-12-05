@@ -1,5 +1,6 @@
 import type { CardSource } from '../domain/cards';
 import type { CheckInStreak } from '../domain/check-ins';
+import type { HistoryTarget } from './history-view';
 import type { FocusPanelTarget } from './focus-panel';
 import type { UpcomingViewTarget } from './upcoming-view';
 
@@ -47,7 +48,14 @@ export interface CardBoardView {
   readonly cards: readonly (BoardCardView | BoardFocusView)[];
 }
 
-export interface CheckInCardSnapshot {
-  readonly rows: readonly CheckInStreak[];
-  readonly canChoose: boolean;
+export type CheckInCardRow = Omit<CheckInStreak, 'recent'> & {
+  readonly recent: readonly (CheckInStreak['recent'][number] & {
+    readonly value?: boolean;
+    readonly note: string;
+  })[];
+};
+export interface CheckInCardSnapshot extends HistoryTarget {
+  readonly rows: readonly CheckInCardRow[];
+  readonly hasCheckIn: boolean;
+  readonly paused: boolean;
 }

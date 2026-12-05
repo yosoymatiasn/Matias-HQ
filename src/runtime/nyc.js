@@ -671,7 +671,7 @@ export function nycSectionContents(category, entries, filtered) {
         ${
           editable
             ? `<button type="button" class="portal-icon-button" data-nyc-collapse="${id}" aria-expanded="${!collapsed}"
-          aria-label="Toggle ${esc(category.name)}" aria-controls="nyc-card-${id}"${filtered ? ' hidden' : ''}>${collapsed ? '▸' : '▾'}</button>
+          aria-label="Toggle ${esc(category.name)}" aria-controls="nyc-card-${id}"${filtered ? ' hidden' : ''}><span class="disclosure-chevron" aria-hidden="true"></span></button>
           <button type="button" class="portal-icon-button card-options" data-edit="nyc-category" data-id="${id}" aria-label="Options for ${esc(category.name)}">⋯</button>`
             : ''
         }

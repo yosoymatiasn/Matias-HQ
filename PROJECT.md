@@ -10,8 +10,16 @@ Product principles and shared layout rules for Personal HQ. See [README.md](READ
 - Keep the interface quiet. Use plain labels, keep optional actions out of the way, and put longer reflections in Obsidian. Judge success by whether HQ helped you start something that mattered.
 - Lead with the fields and actions people need for the usual workflow. Group specialized settings in a clearly labeled disclosure, and open it when a hidden field needs attention.
 - Put recurrence and date controls behind Schedule in general-purpose editors. Show the saved date or repeat pattern in the collapsed row when it helps.
-- Use plain field labels across dialogs. Let fields be blank when the workflow allows it. Keep delete and remove actions visible in the footer. Use the shared line chevron for expandable settings.
+- Use plain field labels across dialogs. Let fields be blank when the workflow allows it. Keep delete and remove actions visible in the footer. Use the shared line chevron for expand and collapse controls.
 - Use a pencil to edit an individual item. Use the ellipsis for card and section settings. Give icon controls accessible names. Prefer in-place editing for simple changes and use dialogs for actions with multiple fields.
+
+## Card types and pages
+
+Dashboard, Pinboard, and Areas can own any general HQ card. Pinboard is a place to work across topics. Areas organize work by subject. Favorites first appears through the music player and can live on any of these boards.
+
+Dashboard’s built-in Focus and Coming up cards belong to Dashboard. A custom Upcoming card can move with its filters. Around NYC keeps its own categories, places, and event schedules. People profiles keep the general cards they already support and can own a person’s own Checklists.
+
+Moving a card changes where it lives. A Dashboard pin shows the same card without moving it. Moving a pinned card onto Dashboard replaces its pin with the card in the same position.
 
 ## Shared card layout
 

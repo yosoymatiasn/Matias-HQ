@@ -250,7 +250,13 @@ test('photo drafts survive board and cross-tab refreshes while restored or delet
   await expect(title).toHaveValue('Unsaved local draft');
   await page.evaluate('render()');
   await expect(title).toHaveValue('Unsaved local draft');
-  await page.evaluate("state.restoreId='replacement-workspace'");
+  await page.evaluate((key) => {
+    const replacement = JSON.parse(localStorage.getItem(key)!);
+    replacement.restoreId = 'replacement-workspace';
+    const raw = JSON.stringify(replacement);
+    localStorage.setItem(key, raw);
+    window.dispatchEvent(new StorageEvent('storage', { key, newValue: raw }));
+  }, key);
   await submit(page).click();
   await expect(editor(page)).toBeVisible();
   expect(card(await stored(page)).items[0].title).toBe('A <photo> & caption');

@@ -43,7 +43,7 @@ function CardBody({
     case 'check-ins':
       return (
         <div {...host} data-check-in-body="">
-          <CheckInCard bridge={bridge} source={source} pinId={card.pinId} />
+          <CheckInCard bridge={bridge} source={source} />
         </div>
       );
     case 'notes':

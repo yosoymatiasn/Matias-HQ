@@ -1,4 +1,4 @@
-import { checkInChoices, checkInSelection, validCheckInIds } from '../domain/check-ins';
+import { createCheckIn } from '../domain/check-ins';
 import { cacheActionRowProjection } from './action-row.js';
 import { dialog, state } from './app.js';
 import { describeUpcomingSettings } from './card-settings.js';
@@ -37,8 +37,10 @@ function commitPortalCardCreation(portalId, draft) {
     next.upcoming = structuredClone(draft.upcoming);
   }
   if (checkIns) {
-    if (!validCheckInIds(draft.checkInIds)) return false;
-    next.checkInIds = checkInSelection(state.dailyInputs, [], draft.checkInIds);
+    const input = createCheckIn(draft.title);
+    if (!input) return false;
+    state.dailyInputs.push(input);
+    next.checkInIds = [input.id];
   }
   if (Object.hasOwn(portalCardTints, draft.tint)) next.tint = draft.tint;
   if (draft.tab !== undefined) next.tabId = draft.tab;
@@ -72,7 +74,6 @@ export function createCardCreationSession(portalId, renderer) {
     })),
     selectedTab: tabs.length ? (activePortalTab(owner)?.id ?? tabs[0].id) : undefined,
     upcoming: projectUpcomingSettings(defaultUpcomingSettings(portalId)),
-    checkInOptions: checkInChoices(state.dailyInputs),
   });
   let submit;
   const replacing = dialog.open;

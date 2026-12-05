@@ -2,19 +2,18 @@ import { save, state } from './app.js';
 import { dashboardCardPin, editDashboardRoutine } from './dashboard.js';
 import { hqMediaAsset } from './media.js';
 import {
+  cardBoardHref,
+  cardBoardLabel,
   editPortalCard,
+  galleryCardSource,
+  isDashboardPinBoard,
   portalById,
   portalCardItems,
   portalCardLabel,
+  renameCardTitle,
   taskCardProgress,
 } from './portal-cards.js';
-import { portalTabURL, tabForCard } from './portal-tabs.js';
-import {
-  editProfileItem,
-  galleryHasSinglePreview,
-  personalPhotoPortal,
-  profileItemName,
-} from './profile.js';
+import { editProfileItem, galleryHasSinglePreview, profileItemName } from './profile.js';
 import { isCheckInCard } from '../domain/check-ins';
 export let reactHeaderCardTypes;
 export let reactCardSettingsOpeners;
@@ -41,7 +40,7 @@ export function cardHeaderData(source, pinId, variant = 'standard') {
   if (pinId && pin?.id !== pinId) return null;
   if (
     variant === 'scheduled-routine' &&
-    (card.type !== 'routine' || pinId || !state.areas.includes(owner))
+    (card.type !== 'routine' || pinId || !isDashboardPinBoard(source.ownerId))
   )
     return null;
   const items = card.type === 'photos' ? portalCardItems(owner, card) : undefined;
@@ -65,8 +64,8 @@ export function cardHeaderData(source, pinId, variant = 'standard') {
     origin:
       pin || variant === 'scheduled-routine'
         ? {
-            label: owner.name,
-            href: portalTabURL(source.ownerId, tabForCard(owner, card)?.id),
+            label: cardBoardLabel(source.ownerId, owner),
+            href: cardBoardHref(source.ownerId, owner, card),
           }
         : undefined,
   };
@@ -78,8 +77,7 @@ export function renameSourceCard(source, text, restoreId) {
   const card = owner?.cards.find((card) => card.id === source.cardId);
   if (!card) return;
   const title = text.replace(/[\r\n]+/g, ' ').trim();
-  if (card.title === title) return;
-  card.title = title;
+  if (!renameCardTitle(card, title)) return;
   // The outer panel still belongs to legacy layout; React owns the header/body.
   for (const header of document.querySelectorAll('[data-react-header]')) {
     if (header.dataset.owner !== source.ownerId || header.dataset.card !== source.cardId) continue;
@@ -120,18 +118,14 @@ export function openSourceCardPhoto(source, pinId) {
     (pinId && dashboardCardPin(source.ownerId, source.cardId)?.id !== pinId)
   )
     return;
-  const photoOwner = card.sharedPhotoId ? personalPhotoPortal() : owner;
-  const photoCard = card.sharedPhotoId
-    ? photoOwner?.cards.find((item) => item.type === 'photos' && item.id === card.sharedPhotoId)
-    : card;
-  if (!photoCard) return;
-  editProfileItem(card.sharedPhotoId ? photoOwner.id : source.ownerId, photoCard, undefined, card);
+  const gallery = galleryCardSource(source.ownerId, card);
+  if (gallery) editProfileItem(gallery.ownerId, gallery.card, undefined, card);
 }
 /** @type {typeof import('../compat/runtime-contracts').openSourceRoutineSchedule} */
 export function openSourceRoutineSchedule(source, opener) {
   const owner = portalById(source.ownerId);
   const card = owner?.cards.find((card) => card.id === source.cardId);
-  if (!state.areas.includes(owner) || card?.type !== 'routine') return;
+  if (!isDashboardPinBoard(source.ownerId) || card?.type !== 'routine') return;
   if (opener)
     reactCardSettingsOpeners.set(opener, {
       ...source,

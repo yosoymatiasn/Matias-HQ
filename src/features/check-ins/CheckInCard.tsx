@@ -1,101 +1,174 @@
-import { useCallback, useState, useSyncExternalStore } from 'react';
+import { useCallback, useId, useRef, useState, useSyncExternalStore } from 'react';
 import type { CardSource } from '../../domain/cards';
 import { checkInMark } from '../../domain/check-ins';
-import type { CheckInStreak } from '../../domain/check-ins';
 import type { HqBridge } from '../../state/contracts';
+import type { CheckInCardRow } from '../../state/card-board';
+import type { CheckInCardAction } from '../../state/history-log';
 
-function RecentCheckIns({ id, name, recent }: CheckInStreak) {
-  const [active, setActive] = useState(recent.length - 1);
+function CheckInRow({
+  row,
+  today,
+  showPrompt,
+  change,
+}: {
+  row: CheckInCardRow;
+  today: string;
+  showPrompt: boolean;
+  change(date: string, action: CheckInCardAction): void;
+}) {
+  const [activeDay, setActiveDay] = useState<string>();
+  const [noteDate, setNoteDate] = useState<string>();
+  const { recent } = row;
+  const tabbableDay = recent.some(({ date }) => date === activeDay) ? activeDay : today;
+  const todayNote = recent.at(-1)!.note;
+  const hasNote = Boolean(todayNote.trim());
+  const noteOpen = noteDate === today;
+  const noteButton = useRef<HTMLButtonElement>(null);
+  const noteLabel = hasNote ? 'Edit today’s note' : 'Add today’s note';
+  const noteId = useId();
+  const instructionsId = useId();
   return (
-    <ol className="check-in-recent" aria-label={`${name}, last seven days`}>
-      {recent.map(({ date, label, state, weekday }, index) => (
-        <li key={date}>
-          <button
-            type="button"
-            data-open-daily-history="check-in"
-            data-check-in-date={date}
-            data-check-in-id={id}
-            tabIndex={index === active ? 0 : -1}
-            aria-haspopup="dialog"
-            aria-label={`${name}, ${label}`}
-            title={label}
-            onFocus={() => setActive(index)}
+    <li data-check-in-streak={row.id}>
+      {showPrompt && <div className="check-in-prompt">{row.name}</div>}
+      <div className="check-in-line">
+        <span className="visually-hidden" id={instructionsId}>
+          Activate to cycle through Yes, No, and Not logged.
+        </span>
+        <ol className="check-in-recent" aria-label="Last 7 days">
+          {recent.map(({ date, label, state, weekday, note }, index) => (
+            <li key={date}>
+              <button
+                type="button"
+                data-check-in-date={date}
+                data-check-in-id={row.id}
+                tabIndex={date === tabbableDay ? 0 : -1}
+                aria-current={date === today ? 'date' : undefined}
+                aria-label={`${row.name}, ${label}${note.trim() ? ', has a note' : ''}`}
+                aria-describedby={instructionsId}
+                title={label}
+                onClick={() => change(date, { kind: 'cycle', id: row.id })}
+                onFocus={() => setActiveDay(date)}
+                onKeyDown={(event) => {
+                  let next = index;
+                  if (event.key === 'ArrowLeft') next--;
+                  else if (event.key === 'ArrowRight') next++;
+                  else if (event.key === 'Home') next = 0;
+                  else if (event.key === 'End') next = recent.length - 1;
+                  else return;
+                  event.preventDefault();
+                  event.currentTarget
+                    .closest('ol')
+                    ?.querySelectorAll('button')
+                    [Math.max(0, Math.min(next, recent.length - 1))]?.focus();
+                }}
+              >
+                <span className="check-in-weekday" aria-hidden="true">
+                  {weekday}
+                </span>
+                <time
+                  dateTime={date}
+                  data-check-in-day={state}
+                  data-check-in-has-note={date !== today && note.trim() ? '' : undefined}
+                  aria-hidden="true"
+                >
+                  {checkInMark[state]}
+                </time>
+              </button>
+            </li>
+          ))}
+        </ol>
+        <button
+          type="button"
+          ref={noteButton}
+          className="text-button check-in-note-button"
+          aria-label={`${noteLabel} for ${row.name}`}
+          title={noteLabel}
+          aria-expanded={noteOpen}
+          aria-controls={noteId}
+          onClick={() => setNoteDate(noteOpen ? undefined : today)}
+        >
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+            <path
+              d="M4 2.5h5.5l3 3v7a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1Zm5.5 0v3h3M5.5 8h4M5.5 10.5H8"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            {hasNote && (
+              <circle cx="12.4" cy="12.4" r="2.3" fill="currentColor" stroke="var(--card)" />
+            )}
+          </svg>
+        </button>
+        <small className="check-in-streak-count" aria-label={`Streak: ${row.days} days`}>
+          {row.days} {row.days === 1 ? 'day' : 'days'}
+        </small>
+      </div>
+      <div className="check-in-note check-in-card-note" id={noteId} hidden={!noteOpen}>
+        {noteOpen && (
+          <textarea
+            rows={1}
+            maxLength={2000}
+            autoFocus
+            aria-label={`Today’s check-in note for ${row.name}`}
+            data-check-in-note={row.id}
+            placeholder="Add a note…"
+            value={todayNote}
+            onChange={(event) =>
+              change(today, {
+                kind: 'checkInNote',
+                id: row.id,
+                value: event.currentTarget.value,
+              })
+            }
             onKeyDown={(event) => {
-              let next = index;
-              if (event.key === 'ArrowLeft') next--;
-              else if (event.key === 'ArrowRight') next++;
-              else if (event.key === 'Home') next = 0;
-              else if (event.key === 'End') next = recent.length - 1;
-              else return;
-              event.preventDefault();
-              event.currentTarget
-                .closest('ol')
-                ?.querySelectorAll('button')
-                [Math.max(0, Math.min(next, recent.length - 1))]?.focus();
+              if (event.key !== 'Escape') return;
+              event.stopPropagation();
+              setNoteDate(undefined);
+              noteButton.current?.focus();
             }}
-          >
-            <span className="check-in-weekday" aria-hidden="true">
-              {weekday}
-            </span>
-            <time dateTime={date} data-check-in-day={state} aria-hidden="true">
-              {checkInMark[state]}
-            </time>
-          </button>
-        </li>
-      ))}
-    </ol>
+          />
+        )}
+      </div>
+    </li>
   );
 }
 
 export function CheckInCard({
   bridge,
   source,
-  pinId,
 }: {
-  bridge: Pick<HqBridge, 'subscribe' | 'getCheckInCard' | 'openCardSettings'>;
+  bridge: Pick<HqBridge, 'subscribe' | 'getCheckInCard' | 'checkInCardAction'>;
   source: CardSource;
-  pinId?: string;
 }) {
   const read = useCallback(() => bridge.getCheckInCard(source), [bridge, source]);
   const card = useSyncExternalStore(bridge.subscribe, read);
   if (!card) return null;
 
   if (!card.rows.length)
-    return card.canChoose ? (
-      <button
-        type="button"
-        className="text-button check-in-empty-action"
-        aria-haspopup="dialog"
-        onClick={(event) => {
-          event.stopPropagation();
-          bridge.openCardSettings(source, pinId, event.currentTarget);
-        }}
-      >
-        Choose check-ins
-      </button>
-    ) : (
-      <button
-        type="button"
-        className="text-button check-in-empty-action"
-        data-open-daily-history="check-in-setup"
-        aria-haspopup="dialog"
-      >
-        Set up a check-in
-      </button>
+    return (
+      <p className="check-in-empty-action">
+        {card.paused
+          ? 'Check-in paused.'
+          : card.hasCheckIn
+            ? 'No active check-in.'
+            : 'Name this card to start checking in.'}
+      </p>
     );
 
   return (
-    <ul className="check-in-streaks">
+    <ul className="check-in-streaks" role="list">
       {card.rows.map((row) => (
-        <li key={row.id} data-check-in-streak={row.id}>
-          <div className="check-in-streak-heading">
-            <span>{row.name}</span>
-            <strong>
-              {row.days} {row.days === 1 ? 'day' : 'days'}
-            </strong>
-          </div>
-          <RecentCheckIns {...row} />
-        </li>
+        <CheckInRow
+          key={card.restoreId + ':' + row.id}
+          row={row}
+          today={card.date}
+          showPrompt={card.rows.length > 1}
+          change={(date, action) =>
+            bridge.checkInCardAction(source, { date, restoreId: card.restoreId }, action)
+          }
+        />
       ))}
     </ul>
   );

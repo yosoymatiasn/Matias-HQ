@@ -5,7 +5,13 @@ import { field } from './editor-routing.js';
 import { render } from './page-render.js';
 import { nycValidDate } from './nyc-schedules.js';
 import { safePortalLink } from './obsidian-references.js';
-import { optionalField, portalById, portalCardLabel, portalEditor } from './portal-cards.js';
+import {
+  optionalField,
+  portalById,
+  portalCardLabel,
+  portalEditor,
+  workspaceCardBoards,
+} from './portal-cards.js';
 import { commitReadingDraft } from './reading-dialog.js';
 export const spanishReadingRounds = [
   [
@@ -619,19 +625,19 @@ export function validRoutineReading(item) {
   );
 }
 export function readingRotationOptions() {
-  return state.areas.flatMap((area) => {
-    const rotations = area.cards
+  return workspaceCardBoards().flatMap(({ board, id, label }) => {
+    const rotations = board.cards
       .filter((card) => card.type === 'reading')
       .map((card) => ({
-        value: JSON.stringify([area.id, card.id]),
-        areaId: area.id,
+        value: JSON.stringify([id, card.id]),
+        areaId: id,
         cardId: card.id,
         title: portalCardLabel(card),
       }));
     return rotations.length
       ? [
           {
-            name: area.name,
+            name: label,
             rotations,
           },
         ]

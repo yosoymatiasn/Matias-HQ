@@ -3,8 +3,7 @@ import { cacheActionRowProjection } from './action-row.js';
 import { addForm, taskCardGroups, taskCardRows } from './task-view.js';
 import { addTaskFromInlineForm, esc, state } from './app.js';
 import { PERSON_TASK_TYPE, RELATIONSHIPS_ID, isPersonPortal, personReminderId } from './people.js';
-import { PINBOARD_ROUTE } from './pinboard.js';
-import { DASHBOARD_PORTAL_ID, portalById, portalCardItems } from './portal-cards.js';
+import { portalById, portalCardItems } from './portal-cards.js';
 import { setTaskDetailsExpanded } from './task-dates.js';
 /** @type {typeof import('../compat/runtime-contracts').taskCardSnapshots} */
 export let taskCardSnapshots;
@@ -38,12 +37,7 @@ export function taskCardIdentity(ownerId, card) {
     areaId,
     cardId,
     disclosureKey: JSON.stringify(['completed', type, areaId, cardId]),
-    prompt:
-      person || ownerId === PINBOARD_ROUTE
-        ? 'Add a reminder…'
-        : ownerId === DASHBOARD_PORTAL_ID
-          ? 'Add a task…'
-          : 'Add a next action…',
+    prompt: 'Add an item…',
   };
 }
 /** @type {typeof import('../compat/runtime-contracts').readTaskCard} */

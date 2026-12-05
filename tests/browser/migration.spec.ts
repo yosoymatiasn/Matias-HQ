@@ -185,6 +185,47 @@ test('backup restore replaces React content only after a successful write', asyn
   expect(await storedNote(page)).toBe('Restored content');
 });
 
+test('an old tab cannot save over a restore before its storage event arrives', async ({
+  page,
+  context,
+}) => {
+  await openNotes(page);
+  const stale = await context.newPage();
+  await stale.addInitScript(() => {
+    window.addEventListener(
+      'storage',
+      (event) => {
+        if (event.isTrusted) event.stopImmediatePropagation();
+      },
+      { capture: true },
+    );
+  });
+  const staleNote = await openNotes(stale);
+
+  const fixture = migrationFixture();
+  fixture.areas[0].notes = 'Restored by the first tab';
+  await page.locator('#file').setInputFiles({
+    name: 'backup.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(fixture)),
+  });
+  await page.getByRole('button', { name: 'Restore backup', exact: true }).click();
+  await expect.poll(() => storedNote(page)).toBe('Restored by the first tab');
+  await expect(staleNote).toHaveValue(initialNote);
+
+  await staleNote.fill('Stale edit after the restore');
+  await stale.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+  await expect(stale.locator('#toast-message')).toContainText('changed in another tab');
+  expect(await storedNote(page)).toBe('Restored by the first tab');
+
+  await stale.evaluate((key) => {
+    window.dispatchEvent(new StorageEvent('storage', { key, newValue: localStorage.getItem(key) }));
+  }, workspaceKey);
+  await expect(staleNote).toHaveValue('Restored by the first tab');
+  await page.reload();
+  expect(await storedNote(page)).toBe('Restored by the first tab');
+});
+
 test('startup recovery preserves an invalid workspace, downloads its exact contents and restores a valid backup', async ({
   page,
 }) => {

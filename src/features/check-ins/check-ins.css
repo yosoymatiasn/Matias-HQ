@@ -1,31 +1,68 @@
+.panel.check-ins-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  padding: 10px 14px;
+}
+.check-ins-card > .portal-card-head {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+}
+.check-ins-card .inline-card-heading {
+  font:
+    600 1rem/1.35 'DM Sans',
+    system-ui,
+    sans-serif;
+}
+.check-ins-card .dashboard-card-origin {
+  overflow-wrap: anywhere;
+}
 .check-in-streaks,
 .check-in-recent {
   padding: 0;
   margin: 0;
   list-style: none;
 }
+.check-in-streaks {
+  flex: 1 1 255px;
+  min-width: 0;
+}
+.check-in-streaks:has(> li:only-child),
+.check-in-streaks > li:only-child {
+  display: contents;
+}
+.check-in-streaks:has(> li + li) {
+  flex-basis: 100%;
+}
 .check-in-streaks > li + li {
-  margin-top: 12px;
-  padding-top: 12px;
+  margin-top: 5px;
+  padding-top: 5px;
   border-top: 1px solid var(--divider);
 }
-.check-in-streak-heading {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
+.check-in-prompt {
   overflow-wrap: anywhere;
+  font-size: 13px;
 }
-.check-in-streak-heading strong {
-  flex-shrink: 0;
-  font-variant-numeric: tabular-nums;
+.check-in-line {
+  display: grid;
+  flex: 1 1 255px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 232px) auto auto;
+  justify-content: start;
+  align-items: center;
+  gap: 5px;
 }
 .check-in-recent {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 4px;
-  max-width: 250px;
-  margin-top: 6px;
+  gap: 2px;
 }
 .check-in-recent button {
   display: grid;
@@ -40,13 +77,19 @@
 .check-in-recent button:hover {
   background: var(--hover);
 }
-.check-in-weekday {
+.check-in-weekday,
+.check-in-streak-count {
   color: var(--muted);
   font-size: 11px;
 }
+.check-in-streak-count {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 .check-in-recent time {
+  position: relative;
   display: grid;
-  width: min(100%, 25px);
+  width: min(100%, 23px);
   min-height: 23px;
   place-items: center;
   border: 1px solid var(--line);
@@ -61,48 +104,39 @@
 .check-in-recent time[data-check-in-day='missing'] {
   border-style: dashed;
 }
-.check-in-empty-action {
+.check-in-recent [data-check-in-has-note]::after {
+  position: absolute;
+  inset-block-start: -1px;
+  inset-inline-end: -1px;
+  width: 5px;
+  height: 5px;
+  border: solid currentColor;
+  border-width: 0 0 1px 1px;
+  border-radius: 0 0 0 2px;
+  background: var(--card);
+  content: '';
+}
+.check-in-line .check-in-note-button {
+  display: grid;
+  place-items: center;
+  min-width: 30px;
   min-height: 44px;
-  margin-top: 5px;
-  padding-inline: 0;
+  padding: 14px 0 0;
 }
-.panel.check-ins-card[data-card-compact] {
-  padding: calc(var(--compact-control-height) + 2px) 10px 8px;
+.check-in-note-button[aria-expanded='true'] {
+  color: var(--green);
 }
-@media (max-width: 600px) {
-  .panel.check-ins-card[data-card-compact] {
-    /* Clear the floating Dev launcher along the viewport edge. */
-    padding-inline-end: 26px;
-  }
-}
-.check-ins-card[data-card-compact] .check-in-streaks > li {
+.check-in-card-note:not([hidden]) {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 12px;
+  margin-block: 4px 0;
+  padding-block-start: 5px;
+  border-top: 1px solid var(--divider);
 }
-.check-ins-card[data-card-compact] .check-in-streaks > li + li {
-  margin-top: 5px;
-  padding-top: 5px;
-}
-.check-ins-card[data-card-compact] .check-in-streak-heading {
-  min-inline-size: 0;
-  flex: 1 1 160px;
-  font-size: 13px;
-}
-.check-ins-card[data-card-compact] .check-in-recent {
-  min-inline-size: 0;
-  flex: 0 1 208px;
-  margin-top: 0;
-}
-.check-ins-card[data-card-compact] .check-in-recent time {
-  width: min(100%, 22px);
-  min-height: 19px;
-}
-@media (hover: hover) and (pointer: fine) {
-  .check-ins-card[data-card-compact] .check-in-recent button {
-    min-height: 34px;
-  }
+.check-in-empty-action {
+  flex-basis: 100%;
+  margin: 2px 0;
+  color: var(--muted);
+  font-size: 12px;
 }
 .dashboard-check-in-nudge {
   display: flex;
@@ -115,44 +149,66 @@
 .dashboard-check-in-nudge button {
   min-height: 44px;
 }
-.check-in-choices {
+.check-in-note,
+.check-in-saved-note {
+  flex-basis: 100%;
   min-inline-size: 0;
-  margin: 0 0 16px;
-  padding: 0;
-  border: 0;
 }
-.check-in-choices legend {
-  margin-block-end: 6px;
-  padding: 0;
+.check-in-note summary {
+  width: fit-content;
+  max-width: 100%;
+  min-height: 36px;
+  padding-block: 8px;
+  color: var(--green);
   font-size: 12px;
-}
-.check-in-choices label {
-  display: grid;
-  grid-template-columns: 16px minmax(0, 1fr);
-  align-items: center;
-  gap: 10px;
-  min-block-size: 44px;
-  margin: 0;
-  padding: 6px 8px;
-  border-radius: 6px;
-  font-size: 13px;
-  cursor: pointer;
-}
-.check-in-choices label:hover {
-  background: var(--hover);
-}
-.check-in-choices label:has(:checked) {
-  background: var(--highlight);
-}
-.check-in-choices label span {
   overflow-wrap: anywhere;
 }
-.check-in-choices input[type='checkbox'] {
-  inline-size: 16px;
-  block-size: 16px;
-  min-block-size: 0;
+.check-in-note-preview {
+  margin-inline-start: 8px;
+  color: var(--muted);
+}
+.check-in-note[open] .check-in-note-preview {
+  display: none;
+}
+.check-in-note textarea {
+  display: block;
+  width: 100%;
   margin: 0;
-  padding: 0;
-  accent-color: var(--green);
-  cursor: inherit;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--field);
+  color: var(--ink);
+  resize: vertical;
+}
+.check-in-card-note textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 36px;
+  padding: 7px 6px;
+  border: 0;
+  background: transparent;
+  field-sizing: content;
+  resize: none;
+}
+.check-in-card-note textarea:focus-visible {
+  outline-offset: -1px;
+}
+.check-in-saved-note {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (pointer: coarse) {
+  .check-in-line .check-in-note-button {
+    min-width: 44px;
+    padding-inline-end: 8px;
+  }
+  .check-in-note summary,
+  .check-in-card-note textarea {
+    min-height: 44px;
+  }
+  .check-in-card-note textarea {
+    font-size: 16px;
+  }
 }

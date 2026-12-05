@@ -5,7 +5,6 @@ import type {
   CardCreationSession,
 } from '../../state/card-creation';
 import { UpcomingSettings } from './UpcomingSettings';
-import { CheckInChoices } from '../check-ins/CheckInChoices';
 
 export function CardCreation({
   hosts,
@@ -20,31 +19,31 @@ export function CardCreation({
   const [type, setType] = useState(initial.choices[0]!.value);
   const [width, setWidth] = useState('full');
   const [upcoming, setUpcoming] = useState(initial.upcoming);
-  const [checkInIds, setCheckInIds] = useState<string[]>([]);
+  const [title, setTitle] = useState('');
   const draft = useRef<CardCreationDraft>({
     type,
     width,
-    title: '',
+    title,
     tint: 'neutral',
     tab: initial.selectedTab,
     sources: upcoming.sources,
     days: upcoming.days,
-    checkInIds,
   });
   draft.current = {
     ...draft.current,
+    title,
     type,
     width,
     sources: upcoming.sources,
     days: upcoming.days,
-    checkInIds,
   };
   registerSubmit(() => session.create(draft.current));
   const selected = initial.choices.find((choice) => choice.value === type)!;
   useLayoutEffect(() => {
     hosts.submit.disabled =
-      type === 'upcoming' && upcoming.sources.tasks === null && upcoming.sources.nyc === null;
-  }, [hosts.submit, type, upcoming]);
+      (type === 'upcoming' && upcoming.sources.tasks === null && upcoming.sources.nyc === null) ||
+      (type === 'check-ins' && !title.trim());
+  }, [hosts.submit, title, type, upcoming]);
   return (
     <div className="card-editor-fields">
       <label>
@@ -72,18 +71,12 @@ export function CardCreation({
         <input
           name="cardTitle"
           maxLength={250}
-          onChange={(event) => {
-            draft.current.title = event.currentTarget.value;
-          }}
+          required={type === 'check-ins'}
+          value={title}
+          placeholder={type === 'tasks' ? selected.label : undefined}
+          onChange={(event) => setTitle(event.currentTarget.value)}
         />
       </label>
-      {type === 'check-ins' && (
-        <CheckInChoices
-          options={initial.checkInOptions}
-          selected={checkInIds}
-          onChange={setCheckInIds}
-        />
-      )}
       {initial.choices.some((choice) => choice.value === 'upcoming') && (
         <fieldset
           className="upcoming-config"

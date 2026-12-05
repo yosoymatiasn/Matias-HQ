@@ -413,9 +413,14 @@ test('Task and Favorites settings expose only their supported controls and comma
   const tasks = settingsFixture('tasks');
   assert.equal(tasks.run('settingsSession.initial.compactAvailable'), false);
   assert.equal(tasks.run('settingsSession.initial.widthOptions.length'), 2);
-  assert.equal(tasks.run('settingsSession.initial.destinations.length'), 0);
+  assert.equal(
+    tasks.run(`settingsSession.initial.destinations.some(o=>o.value==='spanish')`),
+    true,
+  );
   const before = tasks.storage.get(stateKey);
-  tasks.run(`settingsSession.change('cardView','compact');settingsSession.move('spanish');`);
+  tasks.run(
+    `settingsSession.change('cardView','compact');settingsSession.move('sandbox-example');`,
+  );
   assert.equal(tasks.storage.get(stateKey), before);
   const favorites = settingsFixture('favorites');
   assert.equal(favorites.run('settingsSession.initial.compactAvailable'), false);
@@ -429,6 +434,85 @@ test('Task and Favorites settings expose only their supported controls and comma
     `settingsSession.change('cardWidth','half');settingsSession.close();settingsSession.move('spanish');`,
   );
   assert.equal(favorites.storage.get(stateKey), saved);
+});
+
+test('Moving legacy Note and Links cards makes them independent and restorable', () => {
+  const hq = settingsFixture('notes');
+  const before = hq.state().areas[0];
+  hq.run(`
+    settingsSession.move('spanish');
+    window.hqBridge.tryCardSettings({ownerId:'sandbox-example', cardId:'links'});
+    settingsSession.move('spanish');
+  `);
+  const restored = openHq(hq.storage).state();
+  const [source, target] = restored.areas;
+  assert.equal(source.notes, '');
+  assert.deepEqual(source.links, []);
+  const note = target.cards.find((c) => c.type === 'notes');
+  const links = target.cards.find((c) => c.type === 'links');
+  assert.notEqual(note.id, 'notes');
+  assert.notEqual(links.id, 'links');
+  assert.equal(note.note, before.notes);
+  assert.deepEqual(links.items, before.links);
+});
+
+test('Pinboard and Dashboard accept portable routines, reading rotations and Favorites', () => {
+  const hq = openFixture();
+  hq.run(`
+    const [creative, spanish, , routines] = state.areas;
+    const reading = spanish.cards.find(card => card.type === 'reading');
+    const morning = routines.cards.find(card => card.type === 'routine');
+    const favorites = creative.cards.find(card => card.type === 'music-favorites');
+    const readingStep = morning.items.find(item => item.readingRotation?.cardId === reading.id);
+    movePortalCard(reading, spanish, state.pinboard);
+    movePortalCard(morning, routines, state.pinboard);
+    movePortalCard(favorites, creative, state.pinboard);
+  `);
+  assert.equal(hq.run('valid(state)'), true);
+  assert.equal(hq.run('readingStep.readingRotation.areaId'), '#pinboard');
+  assert.equal(hq.run('musicFavoritesCard() === favorites'), true);
+  assert.equal(
+    hq.run("scheduledDashboardRoutines().some(r => r.id === '#pinboard' && r.card === morning)"),
+    true,
+  );
+  hq.run(`
+    for (const card of [reading, morning, favorites]) movePortalCard(card, state.pinboard, state.dashboard);
+    save();
+  `);
+  const restored = openHq(hq.storage);
+  assert.equal(restored.run('valid(state)'), true);
+  assert.equal(
+    restored
+      .state()
+      .dashboard.cards.filter((c) => ['routine', 'reading', 'music-favorites'].includes(c.type))
+      .length,
+    3,
+  );
+  assert.equal(hq.run('readingStep.readingRotation.areaId'), '#home');
+});
+
+test('Moving a gallery source and its linked view keeps the gallery editable across boards', () => {
+  const { galleryFixture } = require('./helpers/fixtures.cjs');
+  const hq = openHq(new Map([[stateKey, JSON.stringify(galleryFixture())]]));
+  hq.run(`
+    const area = state.areas[0];
+    const source = area.cards.find(card => card.id === 'gallery');
+    const alias = area.cards.find(card => card.id === 'linked-gallery');
+    movePortalCard(source, area, state.pinboard);
+    movePortalCard(alias, area, state.dashboard);
+    save();
+  `);
+  const restored = openHq(hq.storage);
+  assert.equal(restored.run('valid(state)'), true);
+  assert.equal(
+    restored.run(`
+    const alias = state.dashboard.cards.find(card => card.id === 'linked-gallery');
+    galleryCardSource('#home', alias).ownerId;
+  `),
+    '#pinboard',
+  );
+  assert.ok(restored.run('portalCardItems(state.dashboard, alias).length') > 0);
+  assert.equal(restored.run('portalCardItems(state.dashboard, alias)[0].galleryCrop.x'), 22);
 });
 
 test('Favorites settings moves preserve tracks and pin identity through ID collisions', () => {
@@ -1358,7 +1442,7 @@ test('Task-card projections preserve source groups without freezing live tasks',
   const first = hq.run('readTaskCard(taskTarget)');
   assert.equal(hq.run('readTaskCard(taskTarget)'), first);
   assert.equal(first.type, 'area-task');
-  assert.equal(first.prompt, 'Add a next action…');
+  assert.equal(first.prompt, 'Add an item…');
   assert.equal(first.completed[0].source.itemId, 'print');
   assert.ok(Object.isFrozen(first.active[0].source));
   assert.equal(hq.run('Object.isFrozen(state.areas[0].tasks[0])'), false);
@@ -1378,13 +1462,13 @@ test('Task-card identity retains People legacy lists and independent owners', ()
   assert.equal(person.type, 'person-task');
   assert.equal(person.areaId, 'relationships');
   assert.equal(person.cardId, 'sample-person');
-  assert.equal(person.prompt, 'Add a reminder…');
+  assert.equal(person.prompt, 'Add an item…');
   assert.equal(hq.run("addCardTask(personTarget,'  New reminder  ')"), true);
   assert.equal(hq.run("personReminderList('sample-person').items.at(-1).text"), 'New reminder');
   hq.run(
     "state.pinboard.cards.push({id:'independent-tasks',type:'tasks',title:'Reminders',items:[]});const boardTarget=taskCardTarget({dataset:{owner:'#pinboard',card:'independent-tasks'}});",
   );
-  assert.equal(hq.run('readTaskCard(boardTarget).prompt'), 'Add a reminder…');
+  assert.equal(hq.run('readTaskCard(boardTarget).prompt'), 'Add an item…');
   assert.equal(hq.run("addCardTask(boardTarget,'Board only')"), true);
   assert.equal(hq.run('state.pinboard.cards.at(-1).items[0].text'), 'Board only');
   assert.equal(hq.run('valid(state)'), true);
@@ -1422,10 +1506,35 @@ test('History projections keep saved versus live Focus, groups and immutable det
   assert.equal(hq.run("Object.isFrozen(state.dayHistory['2026-12-01'].plan.priorities[0])"), false);
   hq.run("historyDate='2026-12-02'");
   const current = hq.run("createHistoryViewSnapshot('2026-12-02')");
-  assert.equal(current.activity[0].groups[0].texts.length, 2);
+  assert.equal(current.activity.count, 4);
+  assert.equal(current.activity.boards.find((board) => board.title === 'Practice').count, 2);
   assert.equal(current.review.length, 3);
   assert.equal(current.review[0].active, true);
   assert.equal(current.review.at(-1).available, false);
+});
+
+test('new completion names survive moving or renaming a card and restoring an older day from backup', async () => {
+  const hq = openFixture();
+  hq.run(`
+    const board = state.areas[0];
+    const original = board.cards.find(card => card.id === 'tasks');
+    historyDate = localDateOffset(day(), -2);
+    rememberCompletion('area-task', board.id, original.id, board.tasks[0], true, historyDate);
+    movePortalCard(original, board, state.pinboard);
+    original.title = 'Renamed checklist';
+    board.name = 'Renamed area';
+    save();
+  `);
+  const restored = openHq();
+  await restored.restore(await hq.export());
+  const data = restored.run(
+    'historyDate = localDateOffset(day(), -2); createHistoryViewSnapshot(day())',
+  );
+  assert.equal(data.activity.count, 1);
+  assert.equal(data.activity.boards[0].title, 'Creative practice');
+  assert.equal(data.activity.boards[0].cards[0].title, 'Next actions');
+  assert.equal(data.activity.boards[0].collapsed, false);
+  assert.equal(data.activity.boards[0].cards[0].collapsed, false);
 });
 
 test('History marker updates publish only explicitly and commands reject closed, restored and old-date targets', () => {
@@ -1487,15 +1596,20 @@ test('History log projections detach scalar fields and commands preserve No, zer
     'spanish-speaking': 0,
     'voice-work': false,
   });
+  assert.equal(hq.run("historyLogAction(logTarget,{kind:'add',name:'Stretch'})"), false);
+  assert.equal(hq.state().dailyInputs.length, 2);
+  hq.run(`state.pinboard.cards.push({id:'stretch-card',type:'notes',title:'Voice work',
+    items:[],checkInIds:['voice-work']});renderDailyHistory();`);
   assert.equal(
-    hq.run("historyLogAction(logTarget,{kind:'add',name:'   ',type:'number',unit:''})"),
+    hq.run("historyViewSnapshot.log.inputs.find(input=>input.id==='voice-work').legacy"),
     false,
   );
-  hq.run(
-    "historyLogAction(logTarget,{kind:'add',name:'  Stretch  ',type:'check',unit:'discard'});",
+  assert.equal(
+    hq.run(
+      "historyLogAction(historyViewSnapshot,{kind:'visibility',id:'voice-work',visible:false})",
+    ),
+    false,
   );
-  assert.equal(hq.state().dailyInputs.at(-1).name, 'Stretch');
-  assert.equal(hq.state().dailyInputs.at(-1).unit, '');
   hq.run(
     "state.dailyInputs.push({id:'note',name:'Note count',type:'number',unit:''});renderDailyHistory();historyLogAction(historyViewSnapshot,{kind:'number',id:'note',value:3})",
   );
@@ -1511,6 +1625,25 @@ test('History log projections detach scalar fields and commands preserve No, zer
   assert.equal(hq.run('Object.isFrozen(Object.prototype)'), false);
   hq.run("historyLogAction(historyViewSnapshot,{kind:'number',id:'__proto__',value:2})");
   assert.equal(hq.run("dailyEntry(day()).inputs['__proto__']"), 2);
+  assert.equal(
+    hq.run(
+      "historyLogAction(historyViewSnapshot,{kind:'checkInNote',id:'spanish-speaking',value:'Legacy number'})",
+    ),
+    false,
+  );
+  hq.run(
+    "historyLogAction(historyViewSnapshot,{kind:'checkInNote',id:'voice-work',value:'  Read it aloud  '});saveInlineEdits();",
+  );
+  assert.equal(
+    hq.state().dayHistory[hq.run('day()')].checkInNotes['voice-work'],
+    '  Read it aloud  ',
+  );
+  assert.equal(
+    hq.run("historyViewSnapshot.log.inputs.find(input=>input.id==='voice-work').note"),
+    '  Read it aloud  ',
+  );
+  hq.run("historyLogAction(historyViewSnapshot,{kind:'checkInNote',id:'voice-work',value:''})");
+  assert.equal(hq.run('dailyEntry(day()).checkInNotes'), undefined);
 });
 
 test('History pending edits keep their original date and cannot replay into a restored workspace', () => {
@@ -1672,7 +1805,7 @@ test('Card creation uses explicit owners, retains ordinary board updates and rej
 });
 test('Card creation renderer replacement and disposal invalidate only their own session and retain fallback', () => {
   const hq = cardCreationFixture('#home');
-  assert.equal(hq.run("creationSession.opening.choices.some(c=>c.value==='routine')"), false);
+  assert.equal(hq.run("creationSession.opening.choices.some(c=>c.value==='routine')"), true);
   hq.run(
     'const disposeNewCreation=window.hqBridge.attachCardCreationRenderer({mount(){return ()=>false},unmount(){}})',
   );

@@ -51,7 +51,7 @@ export function renderSidebar(area, nyc, sandbox = false) {
     .map(
       (group) => `<div class="nav-area-group">
     <button class="nav-area-group-toggle" type="button" data-toggle-area-group="${esc(group.id)}"
-      aria-controls="sidebar-group-${esc(group.id)}"><span aria-hidden="true">▸</span><span>${esc(group.name)}</span></button>
+      aria-controls="sidebar-group-${esc(group.id)}"><span class="disclosure-chevron" aria-hidden="true"></span><span>${esc(group.name)}</span></button>
     <div id="sidebar-group-${esc(group.id)}">${group.areas.map(areaLink).join('')}</div>
   </div>`,
     )

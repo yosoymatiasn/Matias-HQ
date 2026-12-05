@@ -209,7 +209,10 @@ export function createActionDetailsSession(type, areaId, cardId, id, renderer) {
   const opening = actionDetailsOpening(type, areaId, cardId, id);
   if (!opening) return null;
   let submit;
-  const fields = portalEditor(opening.title, '', () => submit?.() ?? false);
+  const focusHeading = type !== 'routine';
+  const fields = portalEditor(opening.title, '', () => submit?.() ?? false, 'Save changes', {
+    focusHeading,
+  });
   let active = true;
   const session = {
     opening,
@@ -247,6 +250,6 @@ export function createActionDetailsSession(type, areaId, cardId, id, renderer) {
     },
     session,
   );
-  fields.querySelector('[name="taskText"]')?.focus();
+  if (!focusHeading) fields.querySelector('[name="taskText"]')?.focus();
   return session;
 }

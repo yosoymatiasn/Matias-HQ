@@ -1,4 +1,5 @@
 import { localDateOffset } from './calendar.ts';
+import { uid } from './id.ts';
 
 export interface DailyInput {
   readonly id: string;
@@ -8,7 +9,13 @@ export interface DailyInput {
 }
 
 export type CheckInHistory = Readonly<
-  Record<string, { readonly inputs: Readonly<Record<string, boolean | number>> }>
+  Record<
+    string,
+    {
+      readonly inputs: Readonly<Record<string, boolean | number>>;
+      readonly checkInNotes?: Readonly<Record<string, string>>;
+    }
+  >
 >;
 export type CheckInDayState = 'met' | 'other' | 'missing';
 export interface CheckInDay {
@@ -30,6 +37,10 @@ const dateLabel = new Intl.DateTimeFormat('en-US', {
   timeZone: 'UTC',
 });
 const weekdayLabel = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'UTC' });
+export function nextCheckInAnswer(value: boolean | undefined) {
+  return value === undefined ? true : value === true ? false : undefined;
+}
+
 export const checkInMark = { met: '✓', other: '×', missing: '·' } as const;
 
 export function validCheckInIds(ids: unknown): ids is string[] {
@@ -43,29 +54,23 @@ export function validCheckInIds(ids: unknown): ids is string[] {
 export function isCheckInCard(card?: { type: string; checkInIds?: unknown }) {
   return card?.type === 'notes' && validCheckInIds(card.checkInIds);
 }
+export function createCheckIn(name: string) {
+  const trimmed = name.trim();
+  if (!trimmed || name.length > 250) return undefined;
+  return { id: uid(), name: trimmed, type: 'check' as const, unit: '' };
+}
 export function activeCheckIns(inputs: readonly DailyInput[]) {
   return inputs.filter(({ type, hidden }) => type === 'check' && !hidden);
-}
-export function checkInChoices(inputs: readonly DailyInput[]) {
-  return activeCheckIns(inputs).map(({ id, name }) => ({ value: id, label: name }));
-}
-export function checkInSelection(
-  inputs: readonly DailyInput[],
-  previous: readonly string[],
-  next: readonly string[],
-) {
-  const active = activeCheckIns(inputs);
-  const activeIds = new Set(active.map(({ id }) => id));
-  // Keep dormant references so unhiding or undoing deletion reconnects the card.
-  return [
-    ...active.filter(({ id }) => next.includes(id)).map(({ id }) => id),
-    ...previous.filter((id) => !activeIds.has(id)),
-  ];
 }
 export function checkInAnswer(history: CheckInHistory | undefined, date: string, id: string) {
   const value = history?.[date]?.inputs[id];
   return typeof value === 'boolean' ? value : undefined;
 }
+export function checkInNote(history: CheckInHistory | undefined, date: string, id: string) {
+  const notes = history?.[date]?.checkInNotes;
+  return notes && Object.hasOwn(notes, id) ? notes[id]! : '';
+}
+
 export function checkInStreaks(
   inputs: readonly DailyInput[],
   history: CheckInHistory | undefined,

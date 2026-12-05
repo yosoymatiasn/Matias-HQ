@@ -102,6 +102,37 @@ test('production card settings, creation, links, reading and gallery dialogs rem
   );
 });
 
+test('production moves an Area checklist and keeps it in the destination after reload', async ({
+  page,
+}) => {
+  await page.goto('/#sandbox-example');
+  const source = page.locator(
+    '[data-react-header][data-owner="sandbox-example"][data-card="tasks"]',
+  );
+  const options = source.getByRole('button', { name: 'Options for Next actions' });
+  await options.focus();
+  await options.press('Enter');
+  await owns(page, 'settings');
+  await page
+    .getByRole('combobox', { name: 'Move to', exact: true })
+    .selectOption({ label: 'Spanish' });
+  await page.getByRole('button', { name: 'Move card', exact: true }).click();
+
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+  await expect(source).toHaveCount(0);
+  await expect(page.locator('#toast-message')).toHaveText('Moved to Spanish.');
+
+  await page.goto('/#spanish');
+  const movedTask = page.getByRole('checkbox', { name: 'Complete Call the rehearsal space' });
+  await expect(movedTask).toBeVisible();
+  await page.reload();
+  await expect(movedTask).toBeVisible();
+
+  await page.goto('/#sandbox-example');
+  await expect(page.getByRole('heading', { name: 'Creative practice', exact: true })).toBeVisible();
+  await expect(source).toHaveCount(0);
+});
+
 test('production action editing, Focus and History persist through reload', async ({ page }) => {
   await page.goto('/#sandbox-example');
   const details = page.locator('[data-react-task-body] [data-inline-task-details]').first();

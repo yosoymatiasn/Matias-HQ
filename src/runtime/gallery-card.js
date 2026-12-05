@@ -3,7 +3,7 @@ import { cacheActionRowProjection } from './action-row.js';
 import { safeURL, state } from './app.js';
 import { dashboardCardPin } from './dashboard.js';
 import { photoPreview } from './media.js';
-import { portalById, portalCardItems, portalCardLabel } from './portal-cards.js';
+import { galleryCardSource, portalById, portalCardItems, portalCardLabel } from './portal-cards.js';
 import {
   editProfileItem,
   galleryBodyContents,
@@ -11,7 +11,6 @@ import {
   galleryHasSinglePreview,
   galleryPhotoFrame,
   galleryUsesStrip,
-  personalPhotoPortal,
   profileItemName,
   viewGalleryPhoto,
 } from './profile.js';
@@ -75,20 +74,13 @@ export function readGalleryCard(target) {
 export function openGalleryItem(target, itemId, action) {
   const current = currentGalleryCard(target);
   if (!current) return;
-  const { owner, card } = current;
-  const photoOwner = card.sharedPhotoId ? personalPhotoPortal() : owner;
-  const photoCard = card.sharedPhotoId
-    ? photoOwner?.cards.find((entry) => entry.type === 'photos' && entry.id === card.sharedPhotoId)
-    : card;
-  if (!photoCard) return;
-  const item = photoCard.items.find((entry) => entry.id === itemId);
+  const { card } = current;
+  const gallery = galleryCardSource(target.ownerId, card);
+  if (!gallery) return;
+  const item = gallery.card.items.find((entry) => entry.id === itemId);
   if (itemId !== undefined && !item) return;
-  if (action === 'view') {
-    if (item)
-      viewGalleryPhoto(photoCard, item, card.sharedPhotoId ? photoOwner.id : target.ownerId);
-  } else if (action === 'edit') {
-    editProfileItem(card.sharedPhotoId ? photoOwner.id : target.ownerId, photoCard, item, card);
-  }
+  if (action === 'view' && item) viewGalleryPhoto(gallery.card, item, gallery.ownerId);
+  else if (action === 'edit') editProfileItem(gallery.ownerId, gallery.card, item, card);
 }
 /** @type {typeof import('../compat/runtime-contracts').restoreGalleryCard} */
 export function restoreGalleryCard(host, target) {

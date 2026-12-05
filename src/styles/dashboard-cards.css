@@ -406,32 +406,6 @@
   text-decoration: underline;
   text-underline-offset: 2px;
 }
-dialog details > summary,
-.roundup-disclosure > summary {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  list-style: none;
-  cursor: pointer;
-}
-dialog details > summary::-webkit-details-marker,
-.roundup-disclosure > summary::-webkit-details-marker {
-  display: none;
-}
-dialog details > summary::before,
-.roundup-disclosure > summary::before {
-  content: '';
-  flex: none;
-  width: 6px;
-  height: 6px;
-  border: solid currentColor;
-  border-width: 1px 1px 0 0;
-  transform: rotate(45deg);
-}
-dialog details[open] > summary::before,
-.roundup-disclosure[open] > summary::before {
-  transform: rotate(135deg);
-}
 #edit-title:focus {
   outline: none;
 }

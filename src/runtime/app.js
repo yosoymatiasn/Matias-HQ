@@ -39,7 +39,11 @@ import {
   readLegacyHqPreferences,
 } from './backup.js';
 import { beginCardGridDrag, moveCardGridItem } from './card-layout.js';
-import { openDailyHistory, updateOpenHistoryPlanning } from './daily-history.js';
+import {
+  closeHistoryAfterWorkspaceReplacement,
+  openDailyHistory,
+  updateOpenHistoryPlanning,
+} from './daily-history.js';
 
 import {
   pruneDashboardPins,
@@ -128,11 +132,22 @@ export function writeHqState(data, { recover = false } = {}) {
   if (sandboxPreview) return;
   if (workspaceRecovery && (!recover || workspaceStorage.read() !== workspaceRecovery.raw))
     throw new Error('The saved workspace is protected until recovery completes.');
-  return workspaceStorage.write(data);
+  if (workspaceStorage === browserWorkspaceStorage && !workspaceRecovery) {
+    const saved = parseStoredWorkspace(workspaceStorage.read());
+    if ((saved && saved.version !== 1) || saved?.restoreId !== state.restoreId) {
+      throw new WorkspaceReplacedError();
+    }
+  }
+  return workspaceStorage.write(data, recover ? { replace: true } : undefined);
 }
-function reportWorkspaceSaveFailure() {
+class WorkspaceReplacedError extends Error {}
+function reportWorkspaceSaveFailure(error) {
   storageOK = false;
-  toast('Browser storage is unavailable. Export a backup to keep your changes.');
+  toast(
+    error instanceof WorkspaceReplacedError
+      ? 'The saved workspace changed in another tab. Export a backup to keep the edits shown here.'
+      : 'Browser storage is unavailable. Export a backup to keep your changes.',
+  );
 }
 export function save() {
   if (workspaceRecovery) return;
@@ -149,14 +164,14 @@ export function save() {
             window.hqBridge?.notify();
           }
         },
-        () => {
-          reportWorkspaceSaveFailure();
+        (error) => {
+          reportWorkspaceSaveFailure(error);
           window.hqBridge?.notify();
         },
       );
     } else storageOK = true;
-  } catch {
-    reportWorkspaceSaveFailure();
+  } catch (error) {
+    reportWorkspaceSaveFailure(error);
   }
   window.hqBridge?.notify();
 }
@@ -412,6 +427,13 @@ export function replaceWorkspace(next) {
   }
   return state;
 }
+export function renderWorkspaceReplacement() {
+  render();
+  closeHistoryAfterWorkspaceReplacement();
+}
+export function workspaceUsesSync() {
+  return workspaceStorage !== browserWorkspaceStorage;
+}
 /** @param {string} snapshot */
 export function validateSyncedWorkspace(snapshot) {
   const next = JSON.parse(snapshot);
@@ -437,23 +459,28 @@ export function workspaceSnapshot() {
   return JSON.stringify(state);
 }
 /** @param {string} snapshot */
-export function applySyncedWorkspace(snapshot) {
+export function prepareSyncedWorkspace(snapshot) {
   const next = validateSyncedWorkspace(snapshot);
-  const scroller = pageScrollContainer() ?? document.scrollingElement;
-  const scrollTop = scroller?.scrollTop ?? 0;
-  const route = location.hash;
   initializeHqState(next, state.preferences);
   next.restoreId = uid();
-  cancelInlineEditSave();
-  replaceWorkspace(next);
-  storageOK = true;
-  applyHqPreferences();
-  render();
-  updateOpenHistoryPlanning();
-  // Hydrating a synced snapshot remounts the page to clear stale editor state.
-  if (scroller && location.hash === route && scroller.scrollTop !== scrollTop) {
-    scroller.scrollTo({ top: scrollTop, behavior: 'instant' });
-  }
+  return () => {
+    const scroller = pageScrollContainer() ?? document.scrollingElement;
+    const scrollTop = scroller?.scrollTop ?? 0;
+    const route = location.hash;
+    cancelInlineEditSave();
+    replaceWorkspace(next);
+    storageOK = true;
+    applyHqPreferences();
+    renderWorkspaceReplacement();
+    // Hydrating a synced snapshot remounts the page to clear stale editor state.
+    if (scroller && location.hash === route && scroller.scrollTop !== scrollTop) {
+      scroller.scrollTo({ top: scrollTop, behavior: 'instant' });
+    }
+  };
+}
+/** @param {string} snapshot */
+export function applySyncedWorkspace(snapshot) {
+  prepareSyncedWorkspace(snapshot)();
 }
 export function setStorageAvailable(next) {
   return (storageOK = next);
@@ -588,7 +615,6 @@ export function initializeAppModule({ deferRender = false } = {}) {
       const destination = button.dataset.openDailyHistory;
       openDailyHistory({
         yesterday: destination === 'yesterday',
-        checkInSetup: destination === 'check-in-setup',
         date: destination === 'check-in' ? button.dataset.checkInDate : undefined,
         checkInId: destination === 'check-in' ? button.dataset.checkInId : undefined,
         opener: button,
@@ -783,14 +809,17 @@ export function initializeAppModule({ deferRender = false } = {}) {
       if (!valid(incoming)) return;
       initializeHqState(incoming, state.preferences);
       const replaced = Boolean(workspaceRecovery) || incoming.restoreId !== state.restoreId;
+      if (replaced) cancelInlineEditSave();
       replaceWorkspace(incoming);
       if (dialog.open && dialog.dataset.liveCardSettings) dialog.close();
-      if (replaced) cancelInlineEditSave();
-      else restorePendingInlineEdits();
+      if (!replaced) restorePendingInlineEdits();
       storageOK = true;
       applyHqPreferences();
-      render();
-      updateOpenHistoryPlanning();
+      if (replaced) renderWorkspaceReplacement();
+      else {
+        render();
+        updateOpenHistoryPlanning();
+      }
     } catch {}
   });
   if (!deferRender) render();

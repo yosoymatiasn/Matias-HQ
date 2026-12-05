@@ -567,14 +567,6 @@ button[aria-pressed='true'] > .pin-icon::before {
   background: var(--hover);
   opacity: 1;
 }
-.nav-area-group-toggle [aria-hidden] {
-  flex: 0 0 10px;
-  font-size: 14px;
-  text-align: center;
-}
-.nav-area-group-toggle[aria-expanded='true'] [aria-hidden] {
-  transform: rotate(90deg);
-}
 .nav-area-group:has([aria-current='page']) .nav-area-group-toggle[aria-expanded='false'] {
   color: var(--green);
   background: var(--selected);

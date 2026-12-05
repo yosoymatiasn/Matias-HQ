@@ -49,10 +49,10 @@ for (const [route, owner, first] of [
         .evaluateAll((els) => els.map((e) => (e as HTMLOptionElement).value)),
     ).toEqual(
       first === 'notes'
-        ? ['notes', 'tasks', 'links', 'photos', 'upcoming', 'check-ins']
-        : owner === 'sandbox-example'
-          ? ['tasks', 'links', 'notes', 'photos', 'upcoming', 'check-ins', 'routine', 'reading']
-          : ['tasks', 'links', 'notes', 'photos', 'upcoming', 'check-ins'],
+        ? ['notes', 'tasks', 'links', 'photos', 'upcoming', 'check-ins', 'routine', 'reading']
+        : owner.startsWith('#relationships/person/')
+          ? ['tasks', 'links', 'notes', 'photos', 'upcoming', 'check-ins']
+          : ['tasks', 'links', 'notes', 'photos', 'upcoming', 'check-ins', 'routine', 'reading'],
     );
     await type.selectOption('notes');
     await radio(page, 'Half');
@@ -80,6 +80,21 @@ for (const [route, owner, first] of [
       ),
     ).toEqual(card);
   });
+test('an untitled Checklist displays its default title and item prompt after reload', async ({
+  page,
+}) => {
+  await page.goto('/#pinboard');
+  await open(page);
+  await fields(page).getByRole('combobox', { name: 'Type' }).selectOption({ label: 'Checklist' });
+  await expect(fields(page).getByPlaceholder('Checklist')).toHaveValue('');
+  await page.locator('#edit-form [type="submit"]').click();
+  await expect(page.locator('#editor')).toBeHidden();
+  const checklist = page.getByRole('heading', { name: 'Checklist', exact: true }).locator('../..');
+  await expect(checklist.getByRole('textbox', { name: 'Add an item…' })).toBeVisible();
+  await page.reload();
+  await expect(checklist.getByRole('textbox', { name: 'Add an item…' })).toBeVisible();
+});
+
 test('All Area creation types retain defaults, width transitions, tab destination and trimmed titles', async ({
   page,
 }) => {
@@ -122,7 +137,11 @@ test('All Area creation types retain defaults, width transitions, tab destinatio
     );
     if (type === 'photos') expect(card.galleryFrame).toBe('auto');
     if (type === 'reading') expect(card.readingPickId).toBe('');
-    if (type === 'check-ins') expect(card.checkInIds).toEqual([]);
+    if (type === 'check-ins') {
+      const checkIn = (await stored(page)).dailyInputs.at(-1);
+      expect(checkIn).toMatchObject({ name: card.title, type: 'check' });
+      expect(card.checkInIds).toEqual([checkIn.id]);
+    }
     if (type === 'upcoming')
       expect(card.upcoming).toEqual({
         days: 7,

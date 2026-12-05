@@ -2,7 +2,6 @@ import { comparisonRenderers } from '../compat/rendering-mode';
 import { dashboardGreetingView } from '../domain/dashboard-greeting';
 import { day, dialog, esc, state } from './app.js';
 import { uid } from '../domain/id';
-import { toast } from './browser-feedback.js';
 import {
   cardGridAttributes,
   cardGridGripMarkup,
@@ -10,13 +9,12 @@ import {
   refreshPortalLayout,
   removeCardGridSlot,
 } from './card-layout.js';
-import { taskLogId } from './daily-history.js';
 import {
   DASHBOARD_PORTAL_ID,
+  cardBoardHref,
   finishLiveCardSettings,
   halfCardAttributes,
   liveCardEditor,
-  movePortalCard,
   portalById,
   portalCardLabel,
   portalCardMarkup,
@@ -24,8 +22,8 @@ import {
   portalCardTitle,
   renderAddCardTile,
   sameCardSetting,
+  workspaceCardBoards,
 } from './portal-cards.js';
-import { portalTabURL, tabForCard } from './portal-tabs.js';
 import { routineBodyMarkup } from './routine-card.js';
 import { localDateOffset } from './task-dates.js';
 import { focusPanel } from './today-plan.js';
@@ -145,8 +143,8 @@ export function routineDate(portalId, cardId, now = new Date()) {
 }
 export function routineDaySignature(now) {
   return JSON.stringify(
-    state.areas.flatMap(({ id, cards }) =>
-      cards
+    workspaceCardBoards().flatMap(({ id, board }) =>
+      board.cards
         .filter((card) => card.type === 'routine' && routineResetTime(card))
         .map((card) => [id, card.id, routineDate(id, card.id, now)]),
     ),
@@ -315,31 +313,31 @@ export function dashboardRoutineAttributes(areaId, card, time) {
   const visible = dashboardRoutineVisible(dashboardRoutineSettings(areaId, card), time);
   return ` data-dashboard-routine="${esc(areaId)}" data-routine-card="${esc(card.id)}"${visible ? '' : ' hidden'}`;
 }
-export function renderDashboardRoutines(time) {
-  const routines = state.areas.flatMap((portal) =>
-    portal.cards
-      .filter(
-        (card) =>
-          card.type === 'routine' &&
-          card.dashboardRoutine &&
-          card.dashboardRoutine.mode !== 'off' &&
-          !dashboardCardPin(portal.id, card.id),
-      )
-      .map((card) => ({
-        portal,
-        card,
-      })),
+export function scheduledDashboardRoutines() {
+  return workspaceCardBoards().flatMap(({ id, label, board }) =>
+    id === DASHBOARD_PORTAL_ID
+      ? []
+      : board.cards
+          .filter(
+            (card) =>
+              card.type === 'routine' &&
+              card.dashboardRoutine &&
+              card.dashboardRoutine.mode !== 'off' &&
+              !dashboardCardPin(id, card.id),
+          )
+          .map((card) => ({ id, label, board, card })),
   );
-  return routines
-    .map(({ portal, card }) => {
-      const { id } = portal;
-      const href = portalTabURL(id, tabForCard(portal, card)?.id);
+}
+export function renderDashboardRoutines(time) {
+  return scheduledDashboardRoutines()
+    .map(({ board, id, label, card }) => {
+      const href = cardBoardHref(id, board, card);
       return `<section class="panel"${portalCardTint(card)}${halfCardAttributes(card)}
       ${cardGridItemAttributes(dashboardRoutineGridId(id, card.id), 'right')}${dashboardRoutineAttributes(id, card, time)}>
       ${cardGridGripMarkup()}
       <div class="panel-head portal-card-head" data-react-header data-owner="${esc(id)}" data-card="${esc(card.id)}" data-header-variant="scheduled-routine">
         <div class="portal-card-heading">${portalCardTitle(card, id)}
-          <a class="dashboard-card-origin" href="${href}" data-no-reorder>${esc(portal.name)} <span aria-hidden="true">›</span></a>
+          <a class="dashboard-card-origin" href="${href}" data-no-reorder>${esc(label)} <span aria-hidden="true">›</span></a>
         </div>
         ${dashboardRoutineButton(id, card)}
       </div>
@@ -371,7 +369,8 @@ export function dashboardGridCardId(id) {
   return 'dashboard:card:' + id;
 }
 export function dashboardPinSource(pin, data = state) {
-  const area = data.areas.find((item) => item.id === pin.areaId);
+  if (pin.areaId === DASHBOARD_PORTAL_ID) return;
+  const area = workspaceCardBoards(data).find(({ id }) => id === pin.areaId)?.board;
   const card = area?.cards?.find((item) => item.id === pin.cardId);
   if (card)
     return {
@@ -464,23 +463,4 @@ export function renderDashboard() {
   </section>
   ${renderDashboardBoard(now)}
   ${renderAddCardTile('new-card', 'Add card', 'dashboard-add-card')}`;
-}
-export function moveDashboardCard(card, target) {
-  const oldId = card.id;
-  movePortalCard(card, state.dashboard, target);
-  if (card.type === 'tasks') {
-    const entry = state.dayHistory?.[day()];
-    const logIds = new Map(
-      card.items.map(({ id }) => [
-        taskLogId('area-task', DASHBOARD_PORTAL_ID, oldId, id),
-        taskLogId('area-task', target.id, card.id, id),
-      ]),
-    );
-    for (const item of entry?.tasks ?? []) {
-      if (!logIds.has(item.id)) continue;
-      item.id = logIds.get(item.id);
-      item.area = target.name;
-    }
-  }
-  toast(`Moved to ${target.name}.`);
 }

@@ -6,6 +6,10 @@ const { historyFixture } = require('../helpers/fixtures.cjs');
 const key = 'personal-hq-v1';
 const stored = (page: Page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), key);
 const log = (page: Page) => page.locator('[data-react-history-region="log"]');
+async function expandCheck(page: Page, id = 'voice-work') {
+  const row = log(page).locator(`[data-history-check-row="${id}"]`);
+  if ((await row.getAttribute('open')) === null) await row.locator(':scope > summary').click();
+}
 async function open(page: Page) {
   await page.goto('/#home');
   await page.locator('[data-open-daily-history]').click();
@@ -55,6 +59,7 @@ test('Check-ins distinguish zero, negative decimals, No and clearing while prese
   const number = l.locator('[data-history-input="spanish-speaking"]');
   await number.fill('-2.5');
   await number.press('Enter');
+  await expandCheck(page);
   await expect(number).not.toBeFocused();
   await l.getByRole('button', { name: 'No · Voice work', exact: true }).click();
   expect((await stored(page)).dayHistory['2026-12-02'].inputs).toEqual({
@@ -77,52 +82,74 @@ test('Check-ins distinguish zero, negative decimals, No and clearing while prese
   await page.locator('[data-history-today]').click();
   await expect(number).toHaveValue('3.25');
 });
-test('Input management adds once, trims fields, keeps type-specific units and focuses the new control', async ({
+test('History keeps legacy numeric records editable and leaves new setup to cards', async ({
   page,
 }) => {
   await open(page);
   const l = log(page);
   await l.locator('.history-manage summary').click();
-  const name = l.locator('[name="metricName"]');
-  await name.fill('   ');
-  await name.press('Enter');
-  await expect(name).toHaveValue('');
-  expect((await stored(page)).dailyInputs).toHaveLength(2);
-  await name.fill('  Practice time  ');
-  await l.locator('[name="metricUnit"]').fill('  minutes  ');
-  await name.press('Enter');
-  const added = (await stored(page)).dailyInputs.at(-1);
-  expect(added.name).toBe('Practice time');
-  expect(added.unit).toBe('minutes');
-  expect((await stored(page)).dailyInputs).toHaveLength(3);
-  await expect(l.locator(`[data-history-input="${added.id}"]`)).toBeFocused();
-  await l.locator('.history-manage summary').click();
-  await name.fill('Stretch');
-  await l.locator('[name="metricUnit"]').fill('ignored');
-  await l.locator('[name="metricType"]').selectOption('check');
-  await expect(l.locator('[data-history-unit]')).toBeHidden();
-  await l.getByRole('button', { name: 'Add input', exact: true }).click();
-  await expect(l.getByRole('button', { name: 'Yes · Stretch', exact: true })).toBeFocused();
-  expect((await stored(page)).dailyInputs.at(-1).unit).toBe('');
-  expect((await stored(page)).dailyInputs).toHaveLength(4);
+  await expect(l.getByRole('textbox', { name: 'Check-in prompt' })).toHaveCount(0);
+  await expect(l.getByRole('button', { name: 'Add check-in', exact: true })).toHaveCount(0);
+  await expect(l.getByRole('heading', { name: 'Numeric records' })).toBeVisible();
+  await expect(l.locator('[data-history-input="spanish-speaking"]')).toBeEditable();
+});
+
+test('Past days show recorded answers and notes and can reveal active unlogged check-ins', async ({
+  page,
+}) => {
+  await page.goto('/#home');
+  await page.evaluate((key) => {
+    const data = JSON.parse(localStorage.getItem(key)!);
+    data.dailyInputs.push(
+      { id: 'writing', name: 'Morning pages', type: 'check', unit: '' },
+      { id: 'stretch', name: 'Stretch', type: 'check', unit: '' },
+      { id: 'paused', name: 'Paused sample', type: 'check', unit: '', hidden: true },
+    );
+    data.dayHistory['2026-12-01'].checkInNotes = { writing: 'Wrote on the train.' };
+    localStorage.setItem(key, JSON.stringify(data));
+  }, key);
   await page.reload();
   await page.locator('[data-open-daily-history]').click();
-  await expect(
-    l.getByRole('button', { name: 'Not logged · Stretch', exact: true }),
-  ).toHaveAttribute('aria-pressed', 'true');
+  const l = log(page);
+  await expect(l.locator('[data-history-check-row="stretch"]')).toBeVisible();
+  await expect(l.locator('[data-history-check-row="paused"]')).toHaveCount(0);
+  await page.locator('[data-history-day="2026-12-01"]').click();
+  await expect(l.locator('[data-history-check-row="voice-work"]')).toContainText('No');
+  const writing = l.locator('[data-history-check-row="writing"]');
+  await expect(writing).toContainText('Wrote on the train.');
+  await expandCheck(page, 'writing');
+  await writing.locator('summary[aria-label="Edit note for Morning pages"]').click();
+  const note = writing.getByRole('textbox', { name: 'Note for Morning pages' });
+  await note.fill('');
+  await expect(note).toBeFocused();
+  await note.fill('Revised train note.');
+  await writing.getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(l.locator('[data-history-check-row="stretch"]')).toHaveCount(0);
+  await l.getByRole('button', { name: 'Show unlogged' }).click();
+  await expect(l.locator('[data-history-check-row="paused"]')).toHaveCount(0);
+  await expandCheck(page, 'stretch');
+  await l.getByRole('button', { name: 'Yes · Stretch', exact: true }).click();
+  await page.locator('[data-history-day="2026-12-02"]').click();
+  await page.locator('[data-history-day="2026-12-01"]').click();
+  await expect(l.locator('[data-history-check-row="stretch"]')).toContainText('Yes');
+  await expect(l.getByRole('button', { name: 'Hide unlogged' })).toHaveCount(0);
+  expect((await stored(page)).dayHistory['2026-12-01'].inputs.stretch).toBe(true);
 });
-test('Hide, delete, cancel and undo preserve all dated values and the input form draft', async ({
+
+test('Legacy hide, delete, cancel and undo preserve dated values and an open daily note', async ({
   page,
 }) => {
   await open(page);
   const l = log(page);
+  await expandCheck(page);
   await l.getByRole('button', { name: 'No · Voice work', exact: true }).click();
   await l.locator('[data-history-input="spanish-speaking"]').fill('0');
   await l.locator('.history-manage summary').click();
-  await l.locator('[name="metricName"]').fill('Still drafting');
+  const note = l.locator('[data-history-note]');
+  await note.fill('Still drafting');
   await l.locator('[data-history-visibility="spanish-speaking"]').uncheck();
   await expect(l.locator('.history-input-value')).toHaveText('0');
-  await expect(l.locator('[name="metricName"]')).toHaveValue('Still drafting');
+  await expect(note).toHaveValue('Still drafting');
   await l.getByRole('button', { name: 'Delete Voice work', exact: true }).click();
   const confirm = page.locator('#hq-confirm');
   await expect(confirm).toContainText('saved values from all dates');
@@ -133,8 +160,9 @@ test('Hide, delete, cancel and undo preserve all dated values and the input form
   await expect(l.locator('.history-manage summary')).toBeFocused();
   await expect(l.getByRole('group', { name: 'Voice work', exact: true })).toHaveCount(0);
   expect((await stored(page)).dayHistory['2026-12-01'].inputs['voice-work']).toBeUndefined();
-  await expect(l.locator('[name="metricName"]')).toHaveValue('Still drafting');
+  await expect(note).toHaveValue('Still drafting');
   await page.locator('#toast-undo').click();
+  await expandCheck(page);
   await expect(l.getByRole('button', { name: 'No · Voice work', exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',
@@ -167,13 +195,17 @@ test('Restoring during delete confirmation rejects the old transaction and pendi
     localStorage.setItem(key, JSON.stringify(incoming));
     window.dispatchEvent(new StorageEvent('storage', { key, newValue: JSON.stringify(incoming) }));
   }, key);
+  await expect(page.locator('#daily-history-dialog')).toBeHidden();
   await page.locator('#hq-confirm').getByRole('button', { name: 'Delete', exact: true }).click();
   expect((await stored(page)).dailyInputs).toHaveLength(2);
-  await l.getByRole('button', { name: 'Yes · Voice work', exact: true }).click();
   expect((await stored(page)).dayHistory['2026-12-02'].inputs['voice-work']).toBeUndefined();
+  await page.locator('[data-open-daily-history]').click();
+  await expandCheck(page);
+  await l.getByRole('button', { name: 'Yes · Voice work', exact: true }).click();
+  expect((await stored(page)).dayHistory['2026-12-02'].inputs['voice-work']).toBe(true);
 });
 
-test('Hidden values remain readable on past days and deleting the last input keeps Add and Undo usable', async ({
+test('Paused legacy values remain readable and deleting the last input can be undone', async ({
   page,
 }) => {
   await open(page);
@@ -181,7 +213,7 @@ test('Hidden values remain readable on past days and deleting the last input kee
   await l.locator('.history-manage summary').click();
   await l.locator('[data-history-visibility="voice-work"]').uncheck();
   await page.locator('[data-history-day="2026-12-01"]').click();
-  await expect(l.locator('.history-input-value')).toHaveText('No');
+  await expect(l.locator('.history-check-status')).toHaveText('× No');
   await expect(l.getByRole('group', { name: 'Voice work', exact: true })).toHaveCount(0);
   await page.locator('[data-history-today]').click();
   await l.locator('.history-manage summary').click();
@@ -190,11 +222,9 @@ test('Hidden values remain readable on past days and deleting the last input kee
     await page.locator('#hq-confirm').getByRole('button', { name: 'Delete', exact: true }).click();
   }
   await expect(l.locator('.history-check-ins')).toHaveCount(0);
-  await expect(l.locator('.history-manage summary')).toHaveText('Add an input');
-  await expect(l.locator('.history-manage summary')).toBeFocused();
-  await l.locator('[name="metricName"]').fill('Draft after removal');
+  await expect(l.locator('.history-manage')).toHaveCount(0);
+  await expect(l.getByRole('heading', { name: 'Check-ins', exact: true })).toBeFocused();
   await page.locator('#toast-undo').click();
-  await expect(l.locator('.history-manage summary')).toHaveText('Manage inputs');
-  await expect(l.locator('[name="metricName"]')).toHaveValue('Draft after removal');
+  await expect(l.locator('.history-manage summary')).toHaveText('Manage legacy inputs');
   expect((await stored(page)).dayHistory['2026-12-01'].inputs['spanish-speaking']).toBe(0);
 });

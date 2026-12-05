@@ -360,8 +360,13 @@ export function snapshotTodayTask(task, type, area, card, completedDate) {
   // An overnight routine can still belong to yesterday after the calendar rolls over.
   if (completedDate && completedDate !== today) {
     const previous = todayPriorityFor(source, todayPlan(completedDate) ?? null);
-    if (previous?.source.occurrence === completedDate)
+    if (
+      previous &&
+      (previous.source.occurrence === completedDate ||
+        (type === 'routine' && actionRepeat(task, type) === 'once' && !previous.source.occurrence))
+    ) {
       previous.status = priorityStatus(previous, linked);
+    }
   }
 }
 export function setTodayPriority(id, done, shortVersion = false) {
@@ -591,7 +596,7 @@ export function todayPlanHistoryEntries(plan, date) {
 export function renderTodayPlanHistory(plan, date) {
   const entries = todayPlanHistoryEntries(plan, date);
   if (!entries.length) return '';
-  return `<section class="history-plan"><h3>Focus priorities</h3>
+  return `<section class="history-plan history-section"><h3>Focus priorities</h3>
     <ul class="history-actions">${entries
       .map(
         ({ id, linked, status, text }) =>

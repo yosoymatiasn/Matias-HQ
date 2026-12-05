@@ -97,7 +97,7 @@ import {
   restoreGalleryCard,
 } from './gallery-card.js';
 
-import { historyLogAction } from './history-log.js';
+import { checkInCardAction, historyLogAction } from './history-log.js';
 import { historyViewAction } from './history-view.js';
 
 import {
@@ -229,6 +229,7 @@ export function initializeReactBridgeModule() {
     refreshCardLayout: refreshPortalLayout,
     getCardBoard: readCardBoard,
     getCheckInCard: readCheckInCard,
+    checkInCardAction,
     getMissingYesterdayCheckIns: readMissingYesterdayCheckIns,
     restoreCardBoard,
     getTaskCardTarget: taskCardTarget,

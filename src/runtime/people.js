@@ -177,6 +177,7 @@ export function personTaskLists(data) {
         cardId: personReminderId(card),
         name: person.name,
         cardName: portalCardLabel(card),
+        showCompletionsInHistory: card.showCompletionsInHistory,
         href: personURL(person.id),
         items: card.items,
       })),

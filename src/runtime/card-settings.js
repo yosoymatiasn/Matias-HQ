@@ -1,12 +1,7 @@
 import { confirmHqAction } from './browser-feedback.js';
 import { dialog, save, state } from './app.js';
 import { uid } from '../domain/id';
-import {
-  checkInChoices,
-  checkInSelection,
-  isCheckInCard,
-  validCheckInIds,
-} from '../domain/check-ins';
+import { isCheckInCard } from '../domain/check-ins';
 import { render } from './page-render.js';
 import {
   cardGridLayouts,
@@ -28,19 +23,23 @@ import { photoPreview } from './media.js';
 import { isPersonPortal } from './people.js';
 import {
   DASHBOARD_PORTAL_ID,
-  canMoveCardToArea,
   canSpanColumns,
   cardWidths,
   findCardSettingsOpener,
   finishLiveCardSettings,
+  isDashboardPinBoard,
   legacyCardTypes,
+  linkedCheckIn,
+  linkedGalleryCards,
   liveCardEditor,
+  moveCardDestinations,
   moveCardFromSettings,
   portalById,
   portalCardItems,
   portalCardLabel,
   portalCardTints,
   portalCardWidth,
+  removeLinkedGalleryCards,
   setLiveCardWidthNote,
   supportsCardWidth,
   supportsCompactCard,
@@ -96,18 +95,18 @@ export function createCardSettingsSession(source, pinId, opener) {
       ? portalById(ownerId)?.cards.find((item) => item.id === source.cardId)
       : undefined;
   const dashboard = ownerId === DASHBOARD_PORTAL_ID;
-  const canMove = canMoveCardToArea(owner, ownerId, card);
   const tabs = isPersonPortal(owner) ? [] : portalCardTabs(owner);
   const pinSource = {
     areaId: ownerId,
     cardId: card.id,
   };
-  const canScheduleRoutine = card.type === 'routine' && state.areas.includes(owner);
-  const canPin = !canScheduleRoutine && state.areas.includes(owner);
+  const canScheduleRoutine = card.type === 'routine' && isDashboardPinBoard(ownerId);
+  const canPin = !canScheduleRoutine && isDashboardPinBoard(ownerId);
   const items = portalCardItems(owner, card);
   const singlePhoto = card.type === 'photos' && galleryHasSinglePreview(items);
   const checkIns = isCheckInCard(card);
-  const compactAvailable = supportsCompactCard(card);
+  const checkIn = linkedCheckIn(card);
+  const compactAvailable = !checkIns && supportsCompactCard(card);
   const compactMenu = compactAvailable && !singlePhoto;
   const upcomingConfig =
     card.type === 'upcoming' ? (card.upcoming ?? defaultUpcomingSettings(ownerId)) : null;
@@ -140,12 +139,8 @@ export function createCardSettingsSession(source, pinId, opener) {
         : null,
     gallery: projectGallerySettings(owner, card),
     upcoming: upcomingConfig ? projectUpcomingSettings(upcomingConfig) : null,
-    checkIns: checkIns
-      ? Object.freeze({
-          options: Object.freeze(checkInChoices(state.dailyInputs)),
-          selected: Object.freeze([...(card.checkInIds ?? [])]),
-        })
-      : null,
+    showCompletionsInHistory: card.showCompletionsInHistory !== false,
+    checkInActive: checkIn ? !checkIn.hidden : null,
     widthOptions: Object.freeze(
       supportsCardWidth(card)
         ? Object.entries({
@@ -190,10 +185,7 @@ export function createCardSettingsSession(source, pinId, opener) {
       ),
     ),
     tabs: options(tabs, (tab) => tab.title),
-    destinations: options(
-      canMove ? state.areas.filter((area) => area !== owner) : [],
-      (area) => area.name,
-    ),
+    destinations: options(moveCardDestinations(owner, card), (location) => location.label),
     media: options(state.media ?? [], (photo, index) => photo.title || `Photo ${index + 1}`),
   });
   const { editor, apply, isCurrent } = liveCardEditor('Card settings', '', currentCard, {
@@ -222,7 +214,12 @@ export function createCardSettingsSession(source, pinId, opener) {
     change(name, value) {
       const current = activeCard();
       if (!current) return;
-      if (name === 'cardView' && supportsCompactCard(current) && (!value || value === 'compact'))
+      if (
+        name === 'cardView' &&
+        compactAvailable &&
+        supportsCompactCard(current) &&
+        (!value || value === 'compact')
+      )
         apply({
           appearance: value || undefined,
         });
@@ -230,6 +227,12 @@ export function createCardSettingsSession(source, pinId, opener) {
         apply({
           title: value.trim(),
         });
+      else if (name === 'showCompletionsInHistory' && current.type === 'tasks')
+        apply({
+          showCompletionsInHistory: value === 'false' ? false : undefined,
+        });
+      else if (name === 'checkInActive' && linkedCheckIn(current))
+        apply({}, undefined, value === 'true');
       else if (name === 'cardTint' && Object.hasOwn(portalCardTints, value))
         apply({
           tint: value,
@@ -293,12 +296,6 @@ export function createCardSettingsSession(source, pinId, opener) {
         apply,
       );
     },
-    changeCheckIns(ids) {
-      const current = activeCard();
-      if (!isCheckInCard(current) || !validCheckInIds(ids)) return false;
-      apply({ checkInIds: checkInSelection(state.dailyInputs, current.checkInIds ?? [], ids) });
-      return true;
-    },
     describeUpcoming(sources, days) {
       return describeUpcomingSettings(sources, ownerId, days);
     },
@@ -347,10 +344,7 @@ export function createCardSettingsSession(source, pinId, opener) {
     },
     async remove() {
       if (!activeCard() || pin) return;
-      const linked =
-        owner.id === state.profile.areaId &&
-        card.type === 'photos' &&
-        state.areas.some((area) => area.cards.some((item) => item.sharedPhotoId === card.id));
+      const linked = card.type === 'photos' && linkedGalleryCards(ownerId, card.id).length > 0;
       const label = portalCardLabel(activeCard());
       const message = card.sharedPhotoId
         ? `Remove “${label}” from this portal?`
@@ -366,9 +360,7 @@ export function createCardSettingsSession(source, pinId, opener) {
         currentOwner[card.id] = card.type === 'notes' ? '' : [];
       currentOwner.cards = currentOwner.cards.filter((item) => item.id !== card.id);
       removeCardGridSlot(currentOwner, dashboard ? dashboardGridCardId(card.id) : card.id);
-      if (linked)
-        for (const area of state.areas)
-          area.cards = area.cards.filter((item) => item.sharedPhotoId !== card.id);
+      if (current.type === 'photos') removeLinkedGalleryCards(ownerId, current.id);
       save();
       dialog.close();
       render();

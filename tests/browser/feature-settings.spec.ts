@@ -303,7 +303,7 @@ test('Gallery removal keeps linked sources safe and confirms removal of their de
   expect(await card(page, 'gallery')).toBeUndefined();
 });
 
-test('Upcoming settings on Pinboard retain independent filters without Area pinning', async ({
+test('Upcoming settings on Pinboard retain independent filters and support Dashboard pinning', async ({
   page,
 }) => {
   await page.goto('/#pinboard');
@@ -322,7 +322,14 @@ test('Upcoming settings on Pinboard retain independent filters without Area pinn
   await button.focus();
   await button.press('Enter');
   await expect(page.locator('#fields')).toHaveAttribute('data-react-settings', '');
-  await expect(page.locator('[data-card-dashboard-pin]')).toHaveCount(0);
+  const pin = page.getByRole('button', { name: 'Pin to Dashboard', exact: true });
+  await expect(pin).toBeVisible();
+  await pin.click();
+  expect((await stored(page)).dashboard.cards).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ type: 'pinned', areaId: '#pinboard', cardId: 'local-upcoming' }),
+    ]),
+  );
   await page.locator('[data-upcoming-source-picker] > summary').click();
   await page.locator('[name="upcomingDays"][value="30"]').locator('..').click();
   await page.locator('#cancel').click();

@@ -10,6 +10,19 @@
 .card-editor-fields > :is(label, .upcoming-config) {
   margin: 0 0 16px;
 }
+.card-history-setting {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 44px;
+}
+.card-history-setting input[type='checkbox'] {
+  inline-size: 16px;
+  block-size: 16px;
+  min-block-size: 0;
+  margin: 0;
+  accent-color: var(--green);
+}
 .card-colors legend,
 .card-icon-field legend {
   padding: 0;

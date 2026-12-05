@@ -19,6 +19,7 @@ import {
 import {
   applySyncedWorkspace,
   canApplySyncedWorkspace,
+  prepareSyncedWorkspace,
   setWorkspaceStorage,
   validateSyncedWorkspace,
   workspaceSnapshot,
@@ -88,11 +89,18 @@ export async function startWorkspaceSync(
         store,
         canReceive: canApplySyncedWorkspace,
         receive: applySyncedWorkspace,
+        prepareReceive: prepareSyncedWorkspace,
       })
     : undefined;
 
   if (active) {
-    setWorkspaceStorage({ read: active.read, write: (data) => active.stage(JSON.stringify(data)) });
+    setWorkspaceStorage({
+      read: active.read,
+      write: (data, options) => {
+        const snapshot = JSON.stringify(data);
+        return options?.replace ? active.stageReplacement(snapshot) : active.stage(snapshot);
+      },
+    });
   } else {
     release?.();
     release = null;

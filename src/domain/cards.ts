@@ -1,3 +1,5 @@
+export const checklistTitle = 'Checklist';
+
 /** Existing v1 fields used by migrated cards. These are not a new storage schema. */
 export interface CardSource {
   readonly ownerId: string;

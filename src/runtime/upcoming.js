@@ -6,6 +6,7 @@ import { nycEntries, nycUnsorted } from './nyc.js';
 import { PERSON_TASK_TYPE, renderUpcomingBirthdays } from './people.js';
 import {
   DASHBOARD_PORTAL_ID,
+  workspaceCardBoards,
   finishLiveCardSettings,
   liveCardEditor,
   portalById,
@@ -129,9 +130,9 @@ export function upcomingNycCategories(config) {
   return config.nycCategories ?? (config.nycCategory ? [config.nycCategory] : []);
 }
 export function upcomingTaskOptions(scopes, portalId) {
-  const options = state.areas
-    .filter((area) => area.id !== portalId)
-    .map((area) => [[area.id], area.name]);
+  const options = workspaceCardBoards()
+    .filter(({ id }) => id !== portalId)
+    .map(({ id, label }) => [[id], label]);
   if (portalId !== DASHBOARD_PORTAL_ID) options.unshift([[portalId], 'This area']);
   const lists = taskLists(state);
   for (const scope of scopes ?? []) {

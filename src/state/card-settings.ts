@@ -14,7 +14,9 @@ export type CardSetting =
   | 'cardTab'
   | 'galleryFrame'
   | 'galleryThumbnailSize'
-  | 'routineNote';
+  | 'routineNote'
+  | 'showCompletionsInHistory'
+  | 'checkInActive';
 export interface CardSettingsSession {
   readonly initial: Readonly<{
     kind:
@@ -33,7 +35,8 @@ export interface CardSettingsSession {
     routine: Readonly<{ note: string; schedule: RoutineSchedule | null }> | null;
     gallery: GallerySettings | null;
     upcoming: UpcomingSettings | null;
-    checkIns: Readonly<{ options: readonly SettingsOption[]; selected: readonly string[] }> | null;
+    showCompletionsInHistory: boolean;
+    checkInActive: boolean | null;
     widthOptions: readonly SettingsOption[];
     title: string;
     compact: boolean;
@@ -57,7 +60,6 @@ export interface CardSettingsSession {
   change(name: CardSetting, value: string): void;
   changeRoutine(schedule: RoutineSchedule): string;
   changeUpcoming(sources: UpcomingSources, days: number): boolean;
-  changeCheckIns(ids: readonly string[]): boolean;
   describeUpcoming(sources: UpcomingSources, days: number): UpcomingDescription;
   getGallery(): GallerySettings | null;
   addPhoto(): void;

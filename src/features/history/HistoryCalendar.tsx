@@ -1,16 +1,96 @@
+import { useEffect, useRef } from 'react';
 import type { HistoryProps } from '../../state/history-view';
+
+function HistoryDatePicker({
+  data,
+  bridge,
+  initialOpen = false,
+  initialDate = data.date,
+}: HistoryProps & { initialOpen?: boolean; initialDate?: string }) {
+  const week = data.mode === 'week';
+  const picker = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const closeOutside = (event: PointerEvent) => {
+      const details = picker.current;
+      if (details?.open && event.target instanceof Node && !details.contains(event.target))
+        details.open = false;
+    };
+    document.addEventListener('pointerdown', closeOutside);
+    return () => document.removeEventListener('pointerdown', closeOutside);
+  }, []);
+  const label = week
+    ? data.calendar.weekRange
+    : [data.relative, data.dateLabel].filter(Boolean).join(' · ');
+  return (
+    <details
+      className="history-jump history-date-picker"
+      ref={picker}
+      open={initialOpen}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape' || !event.currentTarget.open) return;
+        event.preventDefault();
+        event.stopPropagation();
+        event.currentTarget.open = false;
+        event.currentTarget.querySelector('summary')?.focus();
+      }}
+    >
+      <summary
+        aria-label={`Choose date: ${label}`}
+        onClick={(event) => {
+          event.preventDefault();
+          const details = event.currentTarget.parentElement as HTMLDetailsElement;
+          details.open = !details.open;
+          if (details.open) details.querySelector('input')?.focus();
+        }}
+      >
+        <span className="history-date-icon" aria-hidden="true" />
+        <span className="history-calendar-label">{label}</span>
+      </summary>
+      <form
+        className="history-jump-form"
+        data-history-jump=""
+        data-react-history-control=""
+        onSubmit={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          const date = new FormData(event.currentTarget).get('selectedDate') as string;
+          bridge.historyViewAction(data, { historyDay: date });
+        }}
+      >
+        <input
+          type="date"
+          aria-label="Date to open"
+          name="selectedDate"
+          data-history-date=""
+          defaultValue={initialDate}
+          max="9999-12-31"
+          required
+        />
+        <button type="submit" className="primary">
+          Go
+        </button>
+      </form>
+    </details>
+  );
+}
 
 export function HistoryCalendar({
   bridge,
   data,
-  initialOpen = false,
-  initialDate = data.date,
+  initialOpen,
+  initialDate,
 }: HistoryProps & { initialOpen?: boolean; initialDate?: string }) {
   const act = (action: Parameters<typeof bridge.historyViewAction>[1]) =>
     bridge.historyViewAction(data, action);
   return (
     <nav className="history-calendar" aria-label="History calendar">
       <div className="history-week-nav">
+        <HistoryDatePicker
+          bridge={bridge}
+          data={data}
+          initialOpen={initialOpen}
+          initialDate={initialDate}
+        />
         <button
           type="button"
           className="portal-icon-button"
@@ -26,7 +106,6 @@ export function HistoryCalendar({
         >
           ‹
         </button>
-        <span className="history-week-range">{data.calendar.weekRange}</span>
         <button
           type="button"
           className="portal-icon-button"
@@ -77,51 +156,22 @@ export function HistoryCalendar({
           </button>
         ))}
       </div>
-      <div className="history-calendar-links">
-        <span className="history-calendar-key">
-          <span aria-hidden="true" /> Saved entry
-        </span>
-        {data.date !== data.today && (
+      {data.date !== data.today && (
+        <div className="history-calendar-links">
           <button
             type="button"
             className="text-button"
             data-history-today=""
             data-react-history-control=""
-            onClick={(e) => {
-              e.stopPropagation();
+            onClick={(event) => {
+              event.stopPropagation();
               act({ historyToday: '' });
             }}
           >
             Back to today
           </button>
-        )}
-        <details className="history-jump" open={initialOpen}>
-          <summary>Jump to date</summary>
-          <form
-            className="history-jump-form"
-            data-history-jump=""
-            data-react-history-control=""
-            onSubmit={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              act({ historyDay: new FormData(e.currentTarget).get('selectedDate') as string });
-            }}
-          >
-            <input
-              type="date"
-              aria-label="Date to open"
-              name="selectedDate"
-              data-history-date=""
-              defaultValue={initialDate}
-              max="9999-12-31"
-              required
-            />
-            <button type="submit" className="primary">
-              Go
-            </button>
-          </form>
-        </details>
-      </div>
+        </div>
+      )}
     </nav>
   );
 }

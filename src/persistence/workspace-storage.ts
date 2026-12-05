@@ -11,7 +11,7 @@ export function writeStoredWorkspace(storage: Pick<Storage, 'setItem'>, data: un
 }
 export interface ActiveWorkspaceStorage {
   read(): string | null;
-  write(data: unknown): void | Promise<void>;
+  write(data: unknown, options?: { replace?: boolean }): void | Promise<void>;
 }
 /** Read or commit the v1 slot. Resolve browser storage lazily so access failures stay recoverable. */
 export function createWorkspaceStorage(access: () => Pick<Storage, 'getItem' | 'setItem'>) {

@@ -92,7 +92,7 @@ export function Sidebar({
                   aria-expanded={!section.collapsed}
                   onClick={() => bridge.toggleSidebarGroup(section.id)}
                 >
-                  <span aria-hidden="true">▸</span>
+                  <span className="disclosure-chevron" aria-hidden="true" />
                   <span>{section.label}</span>
                 </button>
                 <div id={`sidebar-group-${section.id}`} hidden={section.collapsed}>

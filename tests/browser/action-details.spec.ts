@@ -16,7 +16,11 @@ async function openDetails(page: Page, row: Locator) {
   await button.focus();
   await button.press('Enter');
   await expect(fields(page)).toHaveAttribute('data-react-action-details', '');
-  await expect(fields(page).locator('[name="taskText"]')).toBeFocused();
+  const focusTarget =
+    (await row.getAttribute('data-task-row')) === 'routine'
+      ? fields(page).locator('[name="taskText"]')
+      : page.locator('#edit-title');
+  await expect(focusTarget).toBeFocused();
 }
 async function save(page: Page) {
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
@@ -262,6 +266,22 @@ test('details draft survives another tab and failed saves remain exportable', as
   let text = '';
   for await (const chunk of stream!) text += chunk.toString();
   expect(JSON.parse(text).data.areas[0].tasks[0].text).toBe('In-memory title');
+});
+
+test.describe('checklist settings on touch', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  for (const prefix of ['/', '/?hq-legacy=1'])
+    test(`opening a checklist item leaves its text input idle on ${prefix}`, async ({ page }) => {
+      await page.goto(prefix + '#pinboard');
+      const item = page.locator('[data-task-row][data-id="pinboard-reminder"]');
+      await item.locator('[data-inline-task-details]').tap();
+      await expect(page.locator('#edit-title')).toBeFocused();
+      const text = fields(page).locator('[name="taskText"]');
+      await expect(text).toHaveValue('Pinboard reminder');
+      await text.tap();
+      await expect(text).toBeFocused();
+    });
 });
 
 test('Sandbox details edits remain isolated', async ({ page }) => {

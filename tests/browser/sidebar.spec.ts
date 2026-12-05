@@ -44,14 +44,30 @@ test('sidebar links stay mounted across routes and group changes while preservin
   await expect(spanish).toHaveAttribute('aria-current', 'page');
   expect(await node!.evaluate((element) => element.isConnected)).toBe(true);
   const group = page.locator('[data-toggle-area-group="practice"]');
+  const groupLine = group.locator('.disclosure-chevron');
+  const groupAngle = () =>
+    groupLine.evaluate((line) => getComputedStyle(line, '::before').transform);
+  const expanded = await groupAngle();
+  expect(expanded).not.toBe('none');
   await group.click();
+  await expect.poll(groupAngle).not.toBe(expanded);
   await expect(group).toHaveAttribute('aria-expanded', 'false');
   await expect(spanish).not.toBeVisible();
   expect((await stored(page)).areaGroups[0].collapsed).toBe(true);
   await group.press('Enter');
   await expect(group).toHaveAttribute('aria-expanded', 'true');
   expect(await node!.evaluate((element) => element.isConnected)).toBe(true);
-  await page.locator('#sidebar-backups summary').click();
+  const backups = page.locator('#sidebar-backups summary');
+  const closedChevron = await backups.evaluate((summary) => ({
+    marker: getComputedStyle(summary).listStyleType,
+    line: getComputedStyle(summary, '::before').borderRightStyle,
+    angle: getComputedStyle(summary, '::before').transform,
+  }));
+  expect(closedChevron).toMatchObject({ marker: 'none', line: 'solid' });
+  await backups.click();
+  await expect
+    .poll(() => backups.evaluate((summary) => getComputedStyle(summary, '::before').transform))
+    .not.toBe(closedChevron.angle);
   await page.locator('#nav a[href="#pinboard"]').click();
   await expect(page.locator('#sidebar-backups')).toHaveAttribute('open', '');
   await page.goto('/#relationships/person/sample-person');

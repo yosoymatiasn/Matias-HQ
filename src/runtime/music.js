@@ -15,7 +15,12 @@ import {
   copyMusicRedirect,
   disconnectMusicSettings,
 } from './music-settings.js';
-import { DASHBOARD_PORTAL_ID, portalById, portalEditor } from './portal-cards.js';
+import {
+  DASHBOARD_PORTAL_ID,
+  portalById,
+  portalEditor,
+  workspaceCardBoards,
+} from './portal-cards.js';
 import { sandboxPreview } from './sandbox.js';
 import {
   beginSpotifySignIn,
@@ -108,8 +113,8 @@ export function favoriteFromPlayback(playback) {
   };
 }
 export function musicFavoritesCard() {
-  for (const portal of [state.dashboard, ...state.areas]) {
-    const card = portal.cards.find((card) => card.type === 'music-favorites');
+  for (const { board } of workspaceCardBoards()) {
+    const card = board.cards.find((card) => card.type === 'music-favorites');
     if (card) return card;
   }
 }
@@ -121,8 +126,12 @@ export function placeMusicFavorites(track) {
     'Place Favorites',
     `<label>Add the Favorites card to
     <select name="favoriteDestination">
-      <option value="${DASHBOARD_PORTAL_ID}">Dashboard</option>
-      ${state.areas.map((area) => `<option value="${esc(area.id)}"${area.id === currentArea ? ' selected' : ''}>${esc(area.name)}</option>`).join('')}
+      ${workspaceCardBoards()
+        .map(
+          ({ id, label }) =>
+            `<option value="${esc(id)}"${id === currentArea ? ' selected' : ''}>${esc(label)}</option>`,
+        )
+        .join('')}
     </select>
   </label>`,
     (fields) => commitFavoritePlacement(track, fields.favoriteDestination.value),
@@ -147,8 +156,8 @@ export function removeMusicFavorite(card, id, areaId) {
       ? portalById(areaId)?.cards.find(
           (entry) => entry.id === card.id && entry.type === 'music-favorites',
         )
-      : [state.dashboard, ...state.areas]
-          .flatMap((portal) => portal.cards)
+      : workspaceCardBoards()
+          .flatMap(({ board }) => board.cards)
           .find((entry) => entry.id === card.id && entry.type === 'music-favorites');
   return removeListItem(() => findCard()?.items, id, 'Track', {
     removed: 'Removed from Favorites.',

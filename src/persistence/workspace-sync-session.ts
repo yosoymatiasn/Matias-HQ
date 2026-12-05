@@ -1,5 +1,5 @@
-import { mergeWorkspaceTaskAdditions } from './workspace-task-merge';
-import { SupabaseWorkspaceError } from './supabase-workspace';
+import { mergeWorkspaceTaskAdditions } from './workspace-task-merge.ts';
+import { SupabaseWorkspaceError } from './supabase-workspace.ts';
 import type {
   CloudWorkspace,
   SupabaseWorkspaceSession,
@@ -24,6 +24,7 @@ interface WorkspaceSyncOptions {
   initial: WorkspaceSyncRecord;
   canReceive(): boolean;
   receive(snapshot: string): void;
+  prepareReceive(snapshot: string): () => void;
 }
 
 export function deviceSnapshot(record: WorkspaceSyncRecord) {
@@ -46,11 +47,14 @@ export function createWorkspaceSyncSession({
   initial,
   canReceive,
   receive,
+  prepareReceive,
 }: WorkspaceSyncOptions) {
   let record = initial;
   let queuedWrites = Promise.resolve();
   let latestWrite = queuedWrites;
   let writeCount = 0;
+  let deferredWrites = 0;
+  let replacementWrite: Promise<void> | undefined;
   let storageError = false;
   let connection: 'offline' | 'invalid' | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -70,30 +74,76 @@ export function createWorkspaceSyncSession({
     return hasPending(record) ? 'pending' : 'synced';
   }
 
-  function persist(next: WorkspaceSyncRecord) {
-    record = next;
+  function persist(
+    update: (current: WorkspaceSyncRecord) => WorkspaceSyncRecord,
+    { durable = false } = {},
+  ) {
+    // A replacement is invisible until committed. Updates already awaiting a network response
+    // must derive their records after the replacement settles, so they cannot publish it early.
+    const defer = durable || deferredWrites > 0;
+    const optimistic = defer ? undefined : update(record);
+    if (optimistic) record = optimistic;
+    if (defer) deferredWrites++;
     writeCount++;
-    notify();
     const written = queuedWrites.then(async () => {
       try {
+        const next = optimistic ?? update(record);
+        if (!durable && !optimistic) {
+          record = next;
+          latestWrite = written;
+        }
         await store.write(next);
+        if (durable) {
+          record = next;
+          latestWrite = written;
+        }
         storageError = false;
       } catch (error) {
-        storageError = true;
+        if (!durable) storageError = true;
         throw error;
       } finally {
+        if (defer) deferredWrites--;
         writeCount--;
         notify();
       }
     });
-    latestWrite = written;
+    if (optimistic) latestWrite = written;
     queuedWrites = written.catch(() => {});
+    if (durable) {
+      replacementWrite = written;
+      const clearReplacement = () => {
+        if (replacementWrite === written) replacementWrite = undefined;
+      };
+      void written.then(clearReplacement, clearReplacement);
+    }
+    notify();
     return written;
   }
 
   function schedule(delay = 350) {
     clearTimeout(timer);
     if (!closed) timer = setTimeout(() => void sync(), delay);
+  }
+
+  function scheduleAfterWrite(saved: Promise<void>) {
+    void saved.then(
+      () => schedule(),
+      () => {},
+    );
+    return saved;
+  }
+
+  function stage(snapshot: string): Promise<void> {
+    if (closed) return Promise.reject(new Error('The sync session ended.'));
+    // A timer may flush an edit from the still-visible workspace while a backup is being saved.
+    // Retry that edit only if the replacement failed and the original workspace stays active.
+    if (replacementWrite)
+      return replacementWrite.then(
+        () => {},
+        () => stage(snapshot),
+      );
+    if (!storageError && !deferredWrites && deviceSnapshot(record) === snapshot) return latestWrite;
+    return scheduleAfterWrite(persist((current) => ({ ...current, draft: snapshot })));
   }
 
   async function withAccessToken(action: (token: string) => Promise<void>) {
@@ -105,17 +155,17 @@ export function createWorkspaceSyncSession({
         renewed = await client.refreshSession(session.refreshToken);
       } catch (error) {
         if (error instanceof SupabaseWorkspaceError && [400, 401, 403].includes(error.status)) {
-          if (!closed) await persist({ ...record, session: null });
+          if (!closed) await persist((current) => ({ ...current, session: null }));
           return;
         }
         throw error;
       }
       if (closed) return;
       if (renewed.userId !== record.ownerId) {
-        await persist({ ...record, session: null });
+        await persist((current) => ({ ...current, session: null }));
         return;
       }
-      await persist({ ...record, session: renewed });
+      await persist((current) => ({ ...current, session: renewed }));
       if (!closed) await action(renewed.accessToken);
     };
     if (session.expiresAt <= Date.now() / 1000 + 20) {
@@ -132,16 +182,18 @@ export function createWorkspaceSyncSession({
 
   async function resolveSaveConflict(token: string) {
     const head = await client.read(token);
+    if (replacementWrite) await queuedWrites;
     if (closed || storageError) return;
+    const { snapshot } = head;
     const merged =
       head.workspaceId === record.workspaceId &&
       head.schemaVersion === 1 &&
       head.revision > record.revision &&
-      head.snapshot !== null
-        ? mergeWorkspaceTaskAdditions(record.confirmed, deviceSnapshot(record), head.snapshot)
+      snapshot !== null
+        ? mergeWorkspaceTaskAdditions(record.confirmed, deviceSnapshot(record), snapshot)
         : undefined;
-    if (!merged || head.snapshot === null) {
-      await persist({ ...record, conflict: true });
+    if (!merged || snapshot === null) {
+      await persist((current) => ({ ...current, conflict: true }));
       return;
     }
     if (!canReceive()) {
@@ -151,16 +203,16 @@ export function createWorkspaceSyncSession({
     try {
       receive(merged);
     } catch {
-      await persist({ ...record, conflict: true });
+      await persist((current) => ({ ...current, conflict: true }));
       return;
     }
-    await persist({
-      ...record,
+    await persist((current) => ({
+      ...current,
       revision: head.revision,
-      confirmed: head.snapshot,
+      confirmed: snapshot,
       inFlight: undefined,
       draft: merged,
-    });
+    }));
   }
 
   async function send(token: string) {
@@ -168,17 +220,17 @@ export function createWorkspaceSyncSession({
     waitingForEditor = false;
     while (!closed && !storageError && hasPending(record) && !record.conflict) {
       if (!record.inFlight) {
-        await persist({
-          ...record,
+        await persist((current) => ({
+          ...current,
           draft: undefined,
           inFlight: {
-            workspaceId: record.workspaceId,
+            workspaceId: current.workspaceId,
             schemaVersion: 1,
-            expectedRevision: record.revision,
+            expectedRevision: current.revision,
             operationId: crypto.randomUUID(),
-            snapshot: record.draft!,
+            snapshot: current.draft!,
           },
-        });
+        }));
       }
       if (closed) return;
       const write = record.inFlight!;
@@ -192,20 +244,28 @@ export function createWorkspaceSyncSession({
         connection = 'invalid';
         return;
       }
-      await persist({
-        ...record,
+      await persist((current) => ({
+        ...current,
         revision: result.revision,
         confirmed: write.snapshot,
         inFlight: undefined,
-      });
+      }));
     }
   }
 
   async function pull(token: string) {
-    if (closed || hasPending(record) || record.conflict || !canReceive()) return;
+    if (closed || replacementWrite || hasPending(record) || record.conflict || !canReceive())
+      return;
     const revision = record.revision;
     const head = await client.read(token, revision);
-    if (closed || hasPending(record) || record.revision !== revision || !canReceive()) return;
+    if (
+      closed ||
+      replacementWrite ||
+      hasPending(record) ||
+      record.revision !== revision ||
+      !canReceive()
+    )
+      return;
     if (
       head.workspaceId !== record.workspaceId ||
       head.schemaVersion !== 1 ||
@@ -223,7 +283,7 @@ export function createWorkspaceSyncSession({
       connection = 'invalid';
       return;
     }
-    await persist({ ...record, revision: head.revision, confirmed: snapshot });
+    await persist((current) => ({ ...current, revision: head.revision, confirmed: snapshot }));
   }
 
   function sync() {
@@ -273,15 +333,14 @@ export function createWorkspaceSyncSession({
         listeners.delete(listener);
       };
     },
-    stage(snapshot: string) {
+    stage,
+    stageReplacement(snapshot: string) {
       if (closed) return Promise.reject(new Error('The sync session ended.'));
-      if (!storageError && deviceSnapshot(record) === snapshot) return latestWrite;
-      const saved = persist({ ...record, draft: snapshot });
-      void saved.then(
-        () => schedule(),
-        () => {},
+      if (replacementWrite)
+        return Promise.reject(new Error('A workspace replacement is already being saved.'));
+      return scheduleAfterWrite(
+        persist((current) => ({ ...current, draft: snapshot }), { durable: true }),
       );
-      return saved;
     },
     sync,
     async setPassword(password: string) {
@@ -303,26 +362,32 @@ export function createWorkspaceSyncSession({
     async authorize(session: SupabaseWorkspaceSession) {
       if (session.userId !== record.ownerId)
         throw new Error('Sign in with the workspace owner’s account.');
-      await persist({ ...record, session });
+      await persist((current) => ({ ...current, session }));
       schedule(0);
     },
     async useLatest() {
       if (!record.conflict || !record.session) return;
       await withAccessToken(async (token) => {
         const head = await client.read(token);
-        if (closed) return;
+        if (closed || !record.conflict) return;
+        if (replacementWrite) throw new Error('A workspace replacement is already being saved.');
         const snapshot = validatedCloudSnapshot(head, record.workspaceId);
-        const recovered = deviceSnapshot(record);
-        receive(snapshot);
-        await persist({
-          ...record,
-          revision: head.revision,
-          confirmed: snapshot,
-          draft: undefined,
-          inFlight: undefined,
-          conflict: false,
-          recovered,
-        });
+        if (head.revision < record.revision)
+          throw new Error('HQ could not open the synced workspace.');
+        const activate = prepareReceive(snapshot);
+        await persist(
+          (current) => ({
+            ...current,
+            revision: head.revision,
+            confirmed: snapshot,
+            draft: undefined,
+            inFlight: undefined,
+            conflict: false,
+            recovered: deviceSnapshot(current),
+          }),
+          { durable: true },
+        );
+        if (!closed) activate();
       });
     },
     recovered: () => record.recovered,
@@ -334,9 +399,12 @@ export function createWorkspaceSyncSession({
     async signOut() {
       closed = true;
       clearTimeout(timer);
-      const previous = record;
+      let previous = record;
       try {
-        await persist({ ...previous, enabled: false, session: null });
+        await persist((current) => {
+          previous = current;
+          return { ...current, enabled: false, session: null };
+        });
       } catch (error) {
         record = previous;
         closed = false;

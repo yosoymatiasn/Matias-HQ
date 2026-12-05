@@ -31,6 +31,8 @@ test('History calendar navigates Monday weeks, keyboard dates and explicit jumps
     'data-history-day',
     '2026-11-30',
   );
+  await expect(d.locator('.history-calendar-links')).toHaveCount(0);
+  await expect(d.locator('[data-history-day="2026-12-02"] .history-day-dot')).toBeVisible();
   await d.locator('[data-history-week="1"]').click();
   await expect(d.locator('[data-history-day][aria-pressed="true"]')).toHaveAttribute(
     'data-history-day',
@@ -40,7 +42,7 @@ test('History calendar navigates Monday weeks, keyboard dates and explicit jumps
   await d.locator('[data-history-today]').click();
   await d.locator('[data-history-day="2026-12-02"]').press('ArrowLeft');
   await expect(d.locator('[data-history-day="2026-12-01"]')).toBeFocused();
-  await expect(d.locator('.history-day-heading h3')).toHaveText('Yesterday');
+  await expect(d.locator('.history-calendar-label')).toHaveText('Yesterday · Tue, Dec 1');
   await d.locator('[data-history-week="-1"]').click();
   await expect(d.locator('[data-history-day][aria-pressed="true"]')).toHaveAttribute(
     'data-history-day',
@@ -48,19 +50,38 @@ test('History calendar navigates Monday weeks, keyboard dates and explicit jumps
   );
   await expect(d.locator('[data-history-week="-1"]')).toBeFocused();
   await d.locator('[data-history-today]').click();
-  await d.locator('.history-jump summary').click();
+  const calendar = d.getByRole('navigation', { name: 'History calendar' });
+  const chooseDate = calendar.locator('.history-jump summary');
+  await expect(chooseDate).toHaveAccessibleName('Choose date: Today · Wed, Dec 2');
+  await expect(d.locator('.history-day-heading')).toHaveCount(0);
+  await chooseDate.click();
+  await expect(d.locator('[data-history-date]')).toBeFocused();
+  await d.locator('[data-history-date]').press('Escape');
+  await expect(d).toBeVisible();
+  await expect(chooseDate).toBeFocused();
+  await chooseDate.click();
   await d.locator('[data-history-date]').fill('2025-12-31');
-  await expect(d.locator('.history-day-heading h3')).toHaveText('Today');
+  await expect(d.locator('.history-calendar-label')).toHaveText('Today · Wed, Dec 2');
   await d.getByRole('button', { name: 'Go', exact: true }).click();
-  await expect(d.locator('.history-week-range')).toContainText('2025');
-  await expect(d.locator('.history-week-range')).toContainText('2026');
-  await d.locator('.history-jump summary').click();
+  await expect(chooseDate).toContainText('Dec 31, 2025');
+  await d.getByRole('button', { name: 'Week', exact: true }).click();
+  await expect(chooseDate).toContainText('2025');
+  await expect(chooseDate).toContainText('2026');
+  await chooseDate.click();
   await d.locator('[data-history-date]').fill('2026-12-03');
   await d.getByRole('button', { name: 'Go', exact: true }).click();
   await expect(d.locator('[data-history-day][aria-pressed="true"]')).toHaveAttribute(
     'data-history-day',
     '2026-12-03',
   );
+  await expect(d.getByRole('button', { name: 'Week', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(chooseDate).toContainText('Nov 30');
+  await expect(chooseDate).toContainText('Dec 6');
+  await d.getByRole('button', { name: 'Day', exact: true }).click();
+  await expect(chooseDate).toContainText('Thu, Dec 3');
   await expect(d.getByRole('heading', { name: 'Plan your focus' })).toBeVisible();
 });
 
@@ -159,9 +180,14 @@ test('History keeps grouped activity, historical snapshots, intention and legacy
 }) => {
   await open(page);
   const d = history(page);
-  await expect(d.locator('#history-activity-title')).toHaveText('What you did');
-  await expect(d.locator('.history-completions').first().locator('.history-count')).toHaveText('2');
-  await expect(d.locator('h5').filter({ hasText: /^Practice$/ })).toHaveCount(1);
+  await expect(d.locator('#history-activity-title')).toHaveText('Completed · 4 items');
+  await expect(d.locator('.history-completed-module')).not.toHaveAttribute('open', '');
+  await d.locator('#history-activity-title').click();
+  const practice = d.locator('summary').filter({ hasText: /^Practice · 2 items$/ });
+  await expect(practice).toHaveCount(1);
+  await expect(d.getByText('First routine', { exact: true })).toBeHidden();
+  await practice.click();
+  await expect(d.getByText('First routine', { exact: true })).toBeVisible();
   await expect(d.locator('.history-completed-list li')).toHaveText([
     '✓First routine',
     '✓Second routine',
@@ -178,6 +204,45 @@ test('History keeps grouped activity, historical snapshots, intention and legacy
   await d.getByRole('button', { name: 'Go', exact: true }).click();
   await expect(d.locator('.history-legacy-focus')).toHaveText('Legacy FocusDone');
 });
+test('busy past dates group items by their saved board and recoverable card, with item-only counts', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#home');
+  await page.evaluate(`
+    const old = dailyEntry('2026-12-01');
+    const grocery = state.pinboard.cards.find(card => card.id === 'groceries');
+    grocery.title = 'Groceries';
+    const items = (amount, label, area, id) => Array.from({length:amount}, (_, n) => ({
+      id: id(n), text: label + ' ' + n, area,
+    }));
+    old.tasks = [
+      ...items(12, 'Grocery', 'Pinboard', n => taskLogId('area-task', '#pinboard', grocery.id, 'g' + n)),
+      ...items(9, 'Errand', 'Pinboard', n => 'old-pin-' + n),
+      ...items(15, 'Acting item', 'Acting', n => 'old-acting-' + n),
+      ...items(11, 'Home item', 'Home', n => 'old-home-' + n),
+    ];
+    old.tasks.push({...old.tasks[0]});
+    save();
+  `);
+  const before = await stored(page);
+  await page.locator('[data-open-daily-history]').click();
+  const d = history(page);
+  await d.locator('[data-history-day="2026-12-01"]').click();
+  await expect(d.locator('#history-activity-title')).toHaveText('Completed · 47 items');
+  await d.locator('#history-activity-title').click();
+  const pinboard = d.locator('summary').filter({ hasText: /^Pinboard · 21 items$/ });
+  const grocery = d.locator('summary').filter({ hasText: /^Groceries · 12 items$/ });
+  await expect(grocery).toBeHidden();
+  await expect(d.getByText('Grocery 0', { exact: true })).toBeHidden();
+  await pinboard.click();
+  await expect(grocery).toBeVisible();
+  await expect(d.getByText('Errand 0', { exact: true })).toBeVisible();
+  await grocery.click();
+  await expect(d.getByText('Grocery 0', { exact: true })).toBeVisible();
+  expect(await stored(page)).toEqual(before);
+});
+
 test('Unfinished review deduplicates sources and carries one standalone priority with focus', async ({
   page,
 }) => {
@@ -221,7 +286,7 @@ test('History task editing returns to the same saved date and opener', async ({ 
   await d.locator('[data-history-today]').click();
   await expect(d.locator('.history-plan [data-history-task]')).toHaveText('Edited current source');
 });
-test('Log edits update React markers without replacing jump and manage drafts', async ({
+test('Log edits update React markers without replacing the date draft or closing legacy settings', async ({
   page,
 }) => {
   await open(page);
@@ -229,13 +294,14 @@ test('Log edits update React markers without replacing jump and manage drafts', 
   await d.locator('.history-jump summary').click();
   await d.locator('[data-history-date]').fill('2026-11-01');
   await d.locator('.history-manage summary').click();
-  await d.locator('[name="metricName"]').fill('Draft check-in');
+  const manager = d.locator('.history-manage');
   await d.locator('[data-history-note]').evaluate((el) => ((window as any).historyNoteNode = el));
   await d.locator('[data-history-note]').fill('  Raw daily note  ');
+  await d.locator('[data-history-check-row="voice-work"] > summary').click();
   await d.getByRole('button', { name: 'No · Voice work', exact: true }).click();
   await d.locator('[data-history-input="spanish-speaking"]').fill('0');
   await expect(d.locator('[data-history-date]')).toHaveValue('2026-11-01');
-  await expect(d.locator('[name="metricName"]')).toHaveValue('Draft check-in');
+  await expect(manager).toHaveAttribute('open', '');
   expect(
     await d.locator('[data-history-note]').evaluate((el) => el === (window as any).historyNoteNode),
   ).toBe(true);
@@ -243,6 +309,7 @@ test('Log edits update React markers without replacing jump and manage drafts', 
   await page.reload();
   await page.locator('[data-open-daily-history]').click();
   await expect(d.locator('[data-history-note]')).toHaveValue('  Raw daily note  ');
+  await d.locator('[data-history-check-row="voice-work"] > summary').click();
   await expect(d.getByRole('button', { name: 'No · Voice work', exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',
@@ -252,6 +319,8 @@ test('Log edits update React markers without replacing jump and manage drafts', 
   await d.locator('[data-history-date]').fill('2026-11-28');
   await d.getByRole('button', { name: 'Go', exact: true }).click();
   await expect(d.locator('[data-history-empty]')).toBeVisible();
+  await d.getByRole('button', { name: 'Show unlogged' }).click();
+  await d.locator('[data-history-check-row="voice-work"] > summary').click();
   await d.getByRole('button', { name: 'No · Voice work', exact: true }).click();
   await expect(d.locator('[data-history-empty]')).toBeHidden();
   await expect(d.locator('[data-history-day="2026-11-28"]')).toHaveAttribute(
@@ -311,7 +380,11 @@ test('History rejects restored targets and retains failed-save records for backu
   await expect(d.locator('[data-history-date]')).toHaveValue('2026-11-01');
   await expect(d.locator('.history-intention')).toContainText('Finish one thing');
   await page.evaluate((key) => {
+    const note = document.querySelector<HTMLTextAreaElement>('[data-history-note]')!;
+    note.value = 'Draft from the previous workspace';
+    note.dispatchEvent(new Event('input', { bubbles: true }));
     const incoming = JSON.parse(localStorage.getItem(key)!);
+    incoming.dayHistory['2026-12-02'].note = 'Restored note';
     incoming.restoreId = 'replacement-workspace';
     localStorage.setItem(key, JSON.stringify(incoming));
     window.dispatchEvent(new StorageEvent('storage', { key, newValue: JSON.stringify(incoming) }));
@@ -320,11 +393,14 @@ test('History rejects restored targets and retains failed-save records for backu
     (target) => window.hqBridge.historyViewAction(target, { historyDay: '2026-12-01' }),
     target,
   );
-  await expect(d.locator('.history-day-heading h3')).toHaveText('Today');
-  // Reopening explicitly refreshes History, as in the original controller.
-  await d.getByRole('button', { name: 'Close daily history' }).click();
-  await page.locator('[data-open-daily-history]').click();
+  await expect(d).toBeHidden();
+  const opener = page.locator('[data-open-daily-history]');
+  await expect(opener).toBeFocused();
+  await opener.click();
+  await expect(d.locator('.history-calendar-label')).toHaveText('Today · Wed, Dec 2');
   await expect(d.locator('.history-intention')).toContainText('Remote intention');
+  await expect(d.locator('[data-history-note]')).toHaveValue('Restored note');
+  expect((await stored(page)).dayHistory['2026-12-02'].note).toBe('Restored note');
   await page.evaluate((key) => {
     const original = Storage.prototype.setItem;
     Storage.prototype.setItem = function (k, v) {
@@ -380,4 +456,66 @@ test('History composes directly without native HTML and retains review disclosur
   await page.locator('[data-open-daily-history]').click();
   await expect(history(page).locator('.history-week-review')).toHaveAttribute('open', '');
   expect(await page.evaluate('window.historyHtmlWritesForTest')).toEqual([]);
+});
+
+test('Modular History saves highlights and links weekly and check-in records back to their day', async ({
+  page,
+}) => {
+  await open(page);
+  const d = history(page);
+  const highlight = d.locator('.history-highlights');
+  await highlight.getByRole('button', { name: 'Add highlight' }).click();
+  await highlight.getByRole('textbox', { name: 'Highlight' }).fill('Finished the rehearsal.');
+  await highlight.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(highlight).toContainText('Finished the rehearsal.');
+
+  await d.locator('#history-activity-title').click();
+  await d
+    .locator('summary')
+    .filter({ hasText: /^Practice · 2 items$/ })
+    .click();
+  await d.getByRole('button', { name: 'Highlight First routine', exact: true }).click();
+  await expect(highlight).toContainText('First routine');
+  await expect(d.getByRole('button', { name: 'Highlighted: First routine' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  expect((await stored(page)).dayHistory['2026-12-02'].highlights).toHaveLength(2);
+  await highlight.getByRole('button', { name: 'Edit highlight: Finished the rehearsal.' }).click();
+  await highlight.getByRole('textbox', { name: 'Highlight' }).fill('Finished the run-through.');
+  await highlight.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(highlight).toContainText('Finished the run-through.');
+
+  await d.getByRole('button', { name: 'Week', exact: true }).click();
+  await expect(d.getByRole('region', { name: 'Weekly highlights' })).toContainText(
+    'Finished the run-through.',
+  );
+  await d
+    .getByRole('region', { name: 'Weekly check-ins' })
+    .getByRole('button', { name: 'Voice work', exact: true })
+    .click();
+  const timeline = d.getByRole('list', { name: 'Past check-ins' });
+  await expect(timeline).toContainText('No');
+  await timeline.getByRole('button', { name: 'Tue, Dec 1' }).click();
+  await expect(d.getByRole('button', { name: 'Day', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  const check = d.locator('[data-history-check-row="voice-work"]');
+  await expect(check).toHaveAttribute('open', '');
+  await expect(check.getByRole('button', { name: 'No · Voice work' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+
+  await page.reload();
+  await page.locator('[data-open-daily-history]').click();
+  await expect(highlight).toContainText('Finished the run-through.');
+  await highlight
+    .getByRole('button', { name: 'Edit highlight: Finished the run-through.' })
+    .click();
+  await highlight.getByRole('button', { name: 'Remove highlight' }).click();
+  await expect(highlight).not.toContainText('Finished the run-through.');
+  await page.locator('#toast-undo').click();
+  await expect(highlight).toContainText('Finished the run-through.');
 });

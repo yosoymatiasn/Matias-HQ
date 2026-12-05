@@ -188,7 +188,7 @@ test('editable empty cards go directly to Add and ordinary forms opt out of save
   const hq = openHq();
   createArea(hq, 'Studio');
   const view = hq.view();
-  assert.match(view, /Add a next action…/);
+  assert.match(view, /Add an item…/);
   assert.match(view, /Add a routine step…/);
   assert.match(view, /Add link…/);
   assert.doesNotMatch(view, /No (tasks|steps|links) yet|0\/0 complete/);
@@ -290,7 +290,9 @@ test('the shared card picker creates untitled half-column notes on each card pag
     for (const value of ['tasks', 'notes', 'links', 'photos', 'upcoming']) {
       assert.match(markup, new RegExp(`<option value="${value}">`));
     }
-    assert.equal(/<option value="routine">/.test(markup), portalId === area);
+    const generalBoard = !portalId.startsWith('#relationships/person/');
+    assert.equal(/<option value="routine">/.test(markup), generalBoard);
+    assert.equal(/<option value="reading">/.test(markup), generalBoard);
     hq.submitEditor({cardType: 'notes', cardTitle: '', cardWidth: 'half', cardTint: 'sage'});
     const card = JSON.parse(hq.run(`JSON.stringify(portalById(${JSON.stringify(portalId)}).cards.at(-1))`));
     assert.deepEqual([card.type, card.title, card.width, card.tint], ['notes', '', 'half', 'sage']);
@@ -762,7 +764,7 @@ test('inline title edits save on blur or Enter, cancel on Escape, and can clear 
   hq.run("beginTitleEdit(); titleInput.value = ''; titleKey('Enter')");
   assert.equal(name(), '');
   hq.run('render()');
-  assert.match(hq.view(), /aria-label="Options for Task list"/);
+  assert.match(hq.view(), /aria-label="Options for Checklist"/);
 
   hq.run("beginTitleEdit(); titleInput.value = 'Prep'; document.dispatch('focusout', {target: titleInput})");
   assert.equal(name(), 'Prep');
@@ -1830,7 +1832,7 @@ test('past and current Focus follow a task through card and Area moves, includin
     dailyEntry(yesterday).plan = structuredClone(todayPlan());
     setTaskDone('area-task', DASHBOARD_PORTAL_ID, dashboardCard.id, movedTask, true);
 
-    moveDashboardCard(dashboardCard, destinationArea);
+    movePortalCard(dashboardCard, state.dashboard, destinationArea);
     moveAreaTask(destinationArea.id, dashboardCard.id, targetCard.id, movedTask.id);
     movedTask.text = 'Updated title';
     save();
@@ -2692,9 +2694,9 @@ test('Daily History groups completed activity without dropping an item or repeat
     renderDailyHistory();
   `);
   const markup = hq.select('[data-history-content]').innerHTML;
-  assert.equal(markup.match(/<h5>Morning<\/h5>/g)?.length, 1);
-  assert.match(markup, /<h5>Morning<\/h5>[\s\S]*?Read a chapter[\s\S]*?Make coffee[\s\S]*?<h5>Evening<\/h5>[\s\S]*?Reflect on the day/);
-  assert.match(markup, /Completed tasks[\s\S]*?<h5>Acting<\/h5>[\s\S]*?Send the tape/);
+  assert.equal(markup.match(/<summary>Morning /g)?.length, 1);
+  assert.match(markup, /<summary>Morning [\s\S]*?Read a chapter[\s\S]*?Make coffee[\s\S]*?<summary>Evening [\s\S]*?Reflect on the day/);
+  assert.match(markup, /Completed · 4 items[\s\S]*?<summary>Acting [\s\S]*?Send the tape/);
   assert.match(markup, /history-activity[\s\S]*?history-log[\s\S]*?A good day\.[\s\S]*?history-week-review/);
 
   hq.run('historyDate = localDateOffset(historyDate, -2); renderDailyHistory()');
@@ -2770,7 +2772,7 @@ test('Daily History distinguishes No and zero from an unlogged input and keeps h
   assert.equal(openHq(hq.storage).state().dailyInputs[0].hidden, true);
 });
 
-test('Deleting a History check-in requires confirmation and Undo restores its values on every date', async () => {
+test('Deleting a History check-in requires confirmation and Undo restores its values and notes on every date', async () => {
   const hq = openHq();
   hq.run(`
     state.dailyInputs = structuredClone(defaultDailyInputs);
@@ -2780,6 +2782,8 @@ test('Deleting a History check-in requires confirmation and Undo restores its va
     writeHistoryInput(yesterday, 'voice-work', true);
     writeHistoryInput(yesterday, 'spanish-speaking', 0);
     dailyEntry(yesterday).note = 'Practice notes';
+    writeCheckInNote(today, 'voice-work', 'Accent warm-up');
+    writeCheckInNote(yesterday, 'voice-work', 'Paced the read');
     save();
   `);
   const confirm = hq.select('#hq-confirm');
@@ -2795,11 +2799,15 @@ test('Deleting a History check-in requires confirmation and Undo restores its va
   assert.deepEqual(removed.dayHistory[today].inputs, {});
   assert.deepEqual(removed.dayHistory[yesterday].inputs, {'spanish-speaking': 0});
   assert.equal(removed.dayHistory[yesterday].note, 'Practice notes');
+  assert.equal(removed.dayHistory[today].checkInNotes, undefined);
+  assert.equal(removed.dayHistory[yesterday].checkInNotes, undefined);
   hq.select('#toast-undo').onclick();
   const restored = openHq(hq.storage).state();
   assert.deepEqual(restored.dailyInputs.map(input => input.id), ['spanish-speaking', 'voice-work']);
   assert.equal(restored.dayHistory[today].inputs['voice-work'], false);
   assert.equal(restored.dayHistory[yesterday].inputs['voice-work'], true);
+  assert.deepEqual(restored.dayHistory[today].checkInNotes, {'voice-work': 'Accent warm-up'});
+  assert.deepEqual(restored.dayHistory[yesterday].checkInNotes, {'voice-work': 'Paced the read'});
 });
 
 test('the Dashboard daily flow preserves Focus and History across an overnight routine', () => {
@@ -2820,6 +2828,7 @@ test('the Dashboard daily flow preserves Focus and History across an overnight r
       id: 'morning-step', text: 'Read in Spanish', links: [{name: 'Read', url: 'https://example.com/read'}],
     });
     const evening = routine('evening-test', 'Evening', '21:00', '01:00', {id: 'evening-step', text: 'Close out the day'});
+    evening.items.push({id: 'evening-once', text: 'Pack for tomorrow', schedule: {repeat: 'once'}});
     const routines = {...makeArea('routines', 'Routines', '↻', ''), cards: [morning, evening]};
     state.areas.push(routines);
     state.preferences.obsidian = {vault: 'Notes', dailyFolder: '02 Daily'};
@@ -2843,6 +2852,7 @@ test('the Dashboard daily flow preserves Focus and History across an overnight r
   hq.run(`
     clock = new NativeDate(2026, 10, 30, 23, 55);
     addTodayTask({type: 'routine', area: routines.id, card: evening.id, id: 'evening-step'});
+    addTodayTask({type: 'routine', area: routines.id, card: evening.id, id: 'evening-once'});
     refreshTimeSensitiveContent();
   `);
   assert.match(hq.view(), /data-routine-card="evening-test">[\s\S]*?data-action-date="2026-11-30"/);
@@ -2861,11 +2871,20 @@ test('the Dashboard daily flow preserves Focus and History across an overnight r
   hq.change(eveningCheckbox, false);
   assert.equal(hq.run("todayPlan('2026-11-30').priorities[1].status"), 'pending');
   hq.change(eveningCheckbox, true);
+  const oneTimeCheckbox = {...eveningCheckbox, id: 'evening-once'};
+  const previousDay = () => openHq(hq.storage).state().dayHistory['2026-11-30'];
+  hq.change(oneTimeCheckbox, true);
+  assert.equal(previousDay().plan.priorities[2].status, 'done');
+  assert.equal(previousDay().routines.some((step) => step.id === 'evening-once'), true);
+  hq.change(oneTimeCheckbox, false);
+  assert.equal(previousDay().plan.priorities[2].status, 'pending');
+  assert.equal(previousDay().routines.some((step) => step.id === 'evening-once'), false);
+  hq.change(oneTimeCheckbox, true);
   hq.run("historyDate = '2026-11-30'; renderDailyHistory()");
   const history = hq.select('[data-history-content]').innerHTML;
   assert.match(history, /obsidian:\/\/open\?vault=Notes&amp;file=02%20Daily%2F2026-11-30\.md/);
   assert.match(history, /Make time to speak Spanish[\s\S]*?Close out the day<\/button>\s*<small[^>]+data-status="done"/);
-  assert.match(history, /Routine steps[\s\S]*?Close out the day/);
+  assert.match(history, /Completed · [\s\S]*?Close out the day/);
 
   hq.run('clock = new NativeDate(2026, 11, 1, 21, 5); refreshTimeSensitiveContent()');
   assert.match(hq.view(), /data-routine-card="evening-test">[\s\S]*?data-action-date="2026-12-01"[^>]*>/);

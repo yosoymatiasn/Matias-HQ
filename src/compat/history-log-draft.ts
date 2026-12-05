@@ -9,7 +9,9 @@ export function captureHistoryLogDraft(host: HTMLElement) {
       ? `[name="${CSS.escape(field.name)}"]`
       : field.hasAttribute('data-history-note')
         ? '[data-history-note]'
-        : `[data-history-input="${CSS.escape(field.dataset.historyInput!)}"]`,
+        : field.dataset.checkInNote !== undefined
+          ? `[data-check-in-note="${CSS.escape(field.dataset.checkInNote)}"]`
+          : `[data-history-input="${CSS.escape(field.dataset.historyInput!)}"]`,
     value: field.value,
     start:
       field instanceof HTMLTextAreaElement ||
@@ -36,7 +38,4 @@ export function restoreHistoryLogDraft(
     if (item.start !== null && item.end !== null && !(field instanceof HTMLSelectElement))
       field.setSelectionRange(item.start, item.end);
   }
-  const type = host.querySelector<HTMLSelectElement>('[name="metricType"]');
-  const unit = host.querySelector<HTMLElement>('[data-history-unit]');
-  if (type && unit) unit.hidden = type.value !== 'number';
 }

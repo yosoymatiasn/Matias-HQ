@@ -1,15 +1,17 @@
 import { comparisonRenderers } from '../compat/rendering-mode';
+import { checkInAnswer, checkInNote } from '../domain/check-ins';
 import { cacheActionRowProjection } from './action-row.js';
 import { day, queueInlineEdit, save, state } from './app.js';
 import {
+  changeHistoryHighlight,
   dailyHistoryDialog,
   formatHistoryDate,
-  historyActionGroups,
+  historyActivity,
   historyCalendarView,
   historyDate,
   historyHasEntry,
-  routineHistory,
   runHistoryAction,
+  selectHistoryDate,
   updateHistoryDayMarker,
   weeklyFocusReviewRows,
 } from './daily-history.js';
@@ -25,41 +27,115 @@ import {
 } from './today-plan.js';
 export let historyViewSnapshot;
 export let historyViewProjections;
+let mode = 'day';
+let checkInReturn = 'day';
+let checkInId = null;
+let openCheckIn = null;
+export function resetHistoryNavigation() {
+  mode = 'day';
+  checkInReturn = 'day';
+  checkInId = null;
+  openCheckIn = null;
+}
+const shortDate = (date, includeYear = false) =>
+  formatHistoryDate(date, {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: includeYear ? 'numeric' : undefined,
+  });
+function historyModules(calendar, today) {
+  const history = state.dayHistory ?? {};
+  const highlightsFor = (date) =>
+    (history[date]?.highlights ?? []).map(({ id, text, source }) => ({
+      id,
+      text,
+      source: source && { ...source },
+    }));
+  const selected =
+    mode === 'check-in'
+      ? state.dailyInputs.find(({ id, type }) => id === checkInId && type === 'check')
+      : undefined;
+  return {
+    mode,
+    checkInReturn,
+    openCheckIn,
+    highlights: highlightsFor(historyDate),
+    week:
+      mode === 'week'
+        ? {
+            checks: state.dailyInputs
+              .filter(
+                ({ id, type, hidden }) =>
+                  type === 'check' &&
+                  (!hidden ||
+                    calendar.days.some(
+                      ({ date }) =>
+                        checkInAnswer(history, date, id) !== undefined ||
+                        checkInNote(history, date, id).trim(),
+                    )),
+              )
+              .map(({ id, name }) => ({
+                id,
+                name,
+                answers: calendar.days.map(({ date }) => checkInAnswer(history, date, id)),
+              })),
+            highlights: calendar.days.flatMap(({ date }) =>
+              highlightsFor(date).map((highlight) => ({
+                date,
+                label: shortDate(date),
+                highlight,
+              })),
+            ),
+          }
+        : null,
+    checkInHistory: selected
+      ? {
+          id: selected.id,
+          name: selected.name,
+          entries: Object.keys(history)
+            .filter((date) => date <= today)
+            .sort((a, b) => b.localeCompare(a))
+            .flatMap((date) => {
+              const answer = checkInAnswer(history, date, selected.id);
+              const note = checkInNote(history, date, selected.id);
+              return answer === undefined && !note.trim()
+                ? []
+                : [{ date, label: shortDate(date), answer, note }];
+            }),
+        }
+      : null,
+  };
+}
 export function historyViewRegion(kind, markup) {
   return `<div data-history-region="${kind}" style="display: contents">${markup}</div>`;
 }
 export function createHistoryViewSnapshot(
   today,
-  { editingNote = false, noteURL = '', checkInSetup = false } = {},
+  {
+    editingNote = false,
+    noteURL = '',
+    showUnlogged = false,
+    openActivity = new Set(),
+    completedOpen = false,
+    openChecks = [],
+  } = {},
 ) {
   const entry = state.dayHistory?.[historyDate];
   const planning = historyDate > today;
-  const activity = [
-    ['Routine steps', routineHistory(historyDate, entry?.routines ?? [])],
-    ['Completed tasks', entry?.tasks ?? []],
-  ]
-    .filter(([, items]) => items.length)
-    .map(([title, items]) => ({
-      title,
-      count: items.length,
-      groups: historyActionGroups(items).map(({ source, entries }) => ({
-        source,
-        texts: entries.map((item) => item.text),
-      })),
-    }));
+  const activity = planning ? null : historyActivity(historyDate, entry, openActivity);
+  const calendar = historyCalendarView(today);
   return cacheActionRowProjection(historyViewProjections, 'view', {
-    log: historyLogProjection(editingNote, noteURL, checkInSetup),
+    ...historyModules(calendar, today),
+    completedOpen,
+    openChecks,
+    log: historyLogProjection(editingNote, noteURL, showUnlogged),
     date: historyDate,
     today,
     restoreId: state.restoreId,
-    calendar: historyCalendarView(today),
+    calendar,
     logged: historyHasEntry(historyDate),
-    dateLabel: formatHistoryDate(historyDate, {
-      weekday: 'long',
-      month: 'long',
-      day: 'numeric',
-      year: 'numeric',
-    }),
+    dateLabel: shortDate(historyDate, historyDate.slice(0, 4) !== today.slice(0, 4)),
     relative:
       historyDate === today
         ? 'Today'
@@ -89,14 +165,16 @@ export function createHistoryViewSnapshot(
     review: historyDate === today ? weeklyFocusReviewRows(today) : null,
   });
 }
-export function updateHistoryViewMarker(date, logged) {
+export function updateHistoryViewMarker(date, logged, activity) {
   if (!historyViewSnapshot || historyViewSnapshot.date !== historyDate) return;
   historyViewSnapshot = cacheActionRowProjection(historyViewProjections, 'view', {
     ...historyViewSnapshot,
-    logged: logged,
+    ...historyModules(historyViewSnapshot.calendar, historyViewSnapshot.today),
+    logged: date === historyDate ? logged : historyViewSnapshot.logged,
+    activity: activity === undefined ? historyViewSnapshot.activity : activity,
     planning: historyViewSnapshot.planning && {
       ...historyViewSnapshot.planning,
-      intention: todayPlan(date)?.intention ?? '',
+      intention: todayPlan(historyDate)?.intention ?? '',
     },
     calendar: {
       ...historyViewSnapshot.calendar,
@@ -137,6 +215,60 @@ export function historyViewAction(target, action) {
     target.restoreId !== state.restoreId
   )
     return;
+  if ('historyMode' in action || 'historyCheckIn' in action) {
+    if ('historyCheckIn' in action) {
+      if (
+        !state.dailyInputs.some(({ id, type }) => id === action.historyCheckIn && type === 'check')
+      )
+        return;
+      if (mode !== 'check-in') checkInReturn = mode;
+      checkInId = action.historyCheckIn;
+      mode = 'check-in';
+    } else {
+      mode = action.historyMode === 'back' ? checkInReturn : action.historyMode;
+    }
+    openCheckIn = null;
+    if (historyViewSnapshot) {
+      setHistoryViewSnapshot(
+        cacheActionRowProjection(historyViewProjections, 'view', {
+          ...historyViewSnapshot,
+          ...historyModules(historyViewSnapshot.calendar, historyViewSnapshot.today),
+        }),
+      );
+      window.hqBridge?.updateHistoryView(historyViewSnapshot);
+    }
+    const focus =
+      mode === 'check-in'
+        ? '[data-history-check-back]'
+        : 'historyCheckIn' in action || action.historyMode === 'back'
+          ? `[data-history-series="${CSS.escape(checkInId ?? '')}"]`
+          : '';
+    if (focus) dailyHistoryDialog.querySelector(focus)?.focus();
+    return;
+  }
+  if ('historyOpenDay' in action) {
+    mode = 'day';
+    openCheckIn = action.checkInId ?? null;
+    selectHistoryDate(
+      action.historyOpenDay,
+      openCheckIn ? `[data-history-check-row="${CSS.escape(openCheckIn)}"] > summary` : undefined,
+      true,
+    );
+    return;
+  }
+  if (
+    'historySaveHighlight' in action ||
+    'historyHighlightCompletion' in action ||
+    'historyRemoveHighlight' in action
+  ) {
+    if (
+      target.date <= day() &&
+      changeHistoryHighlight(target, action, historyViewSnapshot?.activity)
+    )
+      updateHistoryDayMarker(target.date);
+    return;
+  }
+  if (!('kind' in action)) openCheckIn = null;
   if ('kind' in action) {
     const today = day();
     if (target.date <= today) return;

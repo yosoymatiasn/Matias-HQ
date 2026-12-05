@@ -1,16 +1,18 @@
 import type { HistoryProps } from '../../state/history-view';
 import { HistoryCalendar } from './HistoryCalendar';
 import { HistoryFocus } from './HistoryFocus';
-import { HistoryHeading, HistoryWork } from './HistoryRecord';
+import { HistoryCompleted, HistoryPriorities } from './HistoryRecord';
+import { HistoryHighlights } from './HistoryHighlights';
+import { HistoryCheckInTimeline, HistoryWeek } from './HistoryPeriods';
 import { HistoryLog } from './HistoryLog';
 import { HistoryReview } from './HistoryReview';
 import type { ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 
 export interface HistoryInitialState {
   calendarOpen?: boolean;
   calendarDate?: string;
   logOpen?: boolean;
-  logType?: 'number' | 'check';
   reviewOpen?: boolean;
 }
 function Region({ kind, children }: { kind: string; children: ReactNode }) {
@@ -30,44 +32,77 @@ export function HistoryView({
   data,
   bridge,
   initial,
-}: HistoryProps & { initial: HistoryInitialState }) {
-  const work = data.activity.length > 0 || data.priorities.length > 0 || Boolean(data.legacyFocus);
+  navigationHost,
+}: HistoryProps & { initial: HistoryInitialState; navigationHost: HTMLElement }) {
   const props = { data, bridge };
+  const activePeriod = data.mode === 'check-in' ? data.checkInReturn : data.mode;
   return (
-    <>
-      <Region kind="calendar">
-        <HistoryCalendar
-          {...props}
-          initialOpen={initial.calendarOpen}
-          initialDate={initial.calendarDate}
-        />
-      </Region>
-      <Region kind="heading">
-        <HistoryHeading data={data} />
-      </Region>
-      {data.planning ? (
-        <Region kind="plan">
-          <HistoryFocus {...props} key={data.date} />
+    <div className="history-modular">
+      {createPortal(
+        <nav className="history-mode-switch" aria-label="History view">
+          {(['day', 'week'] as const).map((mode) => (
+            <button
+              type="button"
+              aria-pressed={activePeriod === mode}
+              key={mode}
+              onClick={() => bridge.historyViewAction(data, { historyMode: mode })}
+            >
+              {mode === 'day' ? 'Day' : 'Week'}
+            </button>
+          ))}
+        </nav>,
+        navigationHost,
+      )}
+      <div hidden={data.mode === 'check-in'}>
+        <Region kind="calendar">
+          <HistoryCalendar
+            {...props}
+            initialOpen={initial.calendarOpen}
+            initialDate={initial.calendarDate}
+          />
         </Region>
-      ) : (
-        <div className={'history-body' + (work ? ' history-body-split' : '')}>
-          {work && (
-            <div className="history-work">
-              <Region kind="work">
-                <HistoryWork {...props} />
-              </Region>
-            </div>
+        <Region kind="heading">
+          {data.mode === 'day' && !data.planning && (
+            <p className="history-empty" data-history-empty="" hidden={data.logged}>
+              Nothing logged in HQ for this day.
+            </p>
           )}
-          <Region kind="log">
-            <HistoryLog {...props} initialOpen={initial.logOpen} initialType={initial.logType} />
-          </Region>
-        </div>
-      )}
-      {data.review !== null && (
-        <Region kind="review">
-          <HistoryReview {...props} initialOpen={initial.reviewOpen} />
         </Region>
-      )}
-    </>
+      </div>
+      {data.mode === 'week' && <HistoryWeek {...props} />}
+      {data.mode === 'check-in' && <HistoryCheckInTimeline {...props} />}
+      <div hidden={data.mode !== 'day'}>
+        {data.planning ? (
+          <div className="history-module history-planning-module">
+            <Region kind="plan">
+              <HistoryFocus {...props} key={data.date} />
+            </Region>
+          </div>
+        ) : (
+          <div className="history-modules">
+            <HistoryHighlights {...props} />
+            <Region kind="log">
+              <HistoryLog
+                {...props}
+                initialOpen={initial.logOpen}
+                focus={
+                  <Region kind="work">
+                    <HistoryPriorities {...props} />
+                  </Region>
+                }
+              />
+            </Region>
+            <Region kind="activity">
+              <HistoryCompleted {...props} />
+            </Region>
+          </div>
+        )}
+        {data.review !== null && (
+          <Region kind="review">
+            <HistoryReview {...props} initialOpen={initial.reviewOpen} />
+          </Region>
+        )}
+      </div>
+    </div>
   );
 }

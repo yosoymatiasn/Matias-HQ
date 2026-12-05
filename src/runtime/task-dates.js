@@ -586,6 +586,7 @@ export function editTaskDate(type, areaId, cardId, id) {
     'Save changes',
     {
       secondaryAction: deleteAction,
+      focusHeading: !routine,
     },
   );
   const deleteButton = dialog.querySelector('[data-delete-edited-task]');

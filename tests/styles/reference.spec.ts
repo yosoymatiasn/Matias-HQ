@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
 const require = createRequire(import.meta.url);
 const { galleryFixture } = require('../helpers/fixtures.cjs');
 
@@ -100,7 +101,10 @@ const editor = [
 ];
 for (const palette of ['forest', 'cafe', 'orbit', 'dusk', 'harbor', 'graphite']) {
   for (const mode of ['light', 'dark']) {
-    test(`${palette}-${mode} shared styles and interactions`, async ({ page, context }) => {
+    test(`${palette}-${mode} shared styles and interactions`, async ({
+      page,
+      context,
+    }, testInfo) => {
       await page.setViewportSize({ width: 1440, height: 900 });
       await context.route('https://**', (route) => route.abort());
       const fixture = galleryFixture(fixtureTime);
@@ -141,26 +145,46 @@ for (const palette of ['forest', 'cafe', 'orbit', 'dusk', 'harbor', 'graphite'])
       samples.devEnabled = await capture(page, ['.dev-capture button']);
       await page.keyboard.press('Escape');
       await page.locator('[data-open-daily-history]').click();
-      if (process.env.HQ_STYLE_REFERENCE !== '1') {
-        const nextWeek = page.getByRole('button', { name: 'Next week', exact: true });
+      const reference = process.env.HQ_STYLE_REFERENCE === '1';
+      if (reference) {
+        samples.history = await capture(page, [
+          '#daily-history-dialog',
+          '.history-calendar',
+          '#daily-history-dialog textarea',
+          '#daily-history-dialog input',
+          '#daily-history-dialog button',
+        ]);
+      } else {
+        const dialog = page.locator('#daily-history-dialog');
+        const nextWeek = dialog.getByRole('button', { name: 'Next week', exact: true });
         await expect(nextWeek).toBeEnabled();
         await expect(nextWeek).toHaveCSS('opacity', '1');
-        // V50 ended at today. Exercise the same disabled control style for the frozen comparison.
-        await nextWeek.evaluate((button: HTMLButtonElement) => {
-          button.disabled = true;
-        });
+        const panels = ['.history-highlights', '.history-check-module', '.history-daily-note'];
+        const fills = await Promise.all(
+          panels.map(async (selector) => {
+            const panel = dialog.locator(selector);
+            await expect(panel).toBeVisible();
+            await expect(panel).toHaveCSS('border-radius', '15px');
+            return panel.evaluate((element) => getComputedStyle(element).backgroundColor);
+          }),
+        );
+        expect(new Set(fills).size).toBe(panels.length);
+        await dialog.getByRole('button', { name: 'Week', exact: true }).click();
+        await expect(dialog.getByRole('region', { name: 'Weekly check-ins' })).toBeVisible();
       }
-      samples.history = await capture(page, [
-        '#daily-history-dialog',
-        '.history-calendar',
-        '#daily-history-dialog textarea',
-        '#daily-history-dialog input',
-        '#daily-history-dialog button',
-      ]);
       await page.keyboard.press('Escape');
       await settings(page);
       samples.settings = await capture(page, editor);
-      expect(JSON.stringify(samples, null, 2)).toMatchSnapshot(`${palette}-${mode}.json`);
+      const snapshotName = `${palette}-${mode}.json`;
+      if (reference) expect(JSON.stringify(samples, null, 2)).toMatchSnapshot(snapshotName);
+      else {
+        // History deliberately changed. Keep the original comparison for the shared surfaces.
+        const v50: Record<string, unknown> = JSON.parse(
+          readFileSync(testInfo.snapshotPath(snapshotName), 'utf8'),
+        );
+        delete v50.history;
+        expect(samples).toEqual(v50);
+      }
     });
   }
 }
@@ -184,6 +208,15 @@ for (const width of referenceWidths)
       await expect(page.locator('#main[data-react-page]')).toHaveCount(1);
       const samples: Record<string, unknown> = { board: await capture(page, board, true) };
       await settings(page);
+      if (process.env.HQ_STYLE_REFERENCE !== '1') {
+        // The task settings browser tests exercise these controls added after the reference.
+        // Omit them only for the frozen comparison of the original dialog geometry.
+        const fields = page.locator('.card-settings-fields');
+        await fields
+          .getByRole('checkbox', { name: 'Show new completions in History' })
+          .evaluate((control) => control.closest('.card-settings-group')?.remove());
+        await fields.locator('.card-move').evaluate((control) => control.remove());
+      }
       samples.settings = await capture(page, editor, true);
       expect(JSON.stringify(samples, null, 2)).toMatchSnapshot(`layout-${width}-${pinned}.json`);
     });

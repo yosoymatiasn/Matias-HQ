@@ -28,14 +28,15 @@ import {
   emptyHqState,
   initializeHqState,
   replaceWorkspace,
+  renderWorkspaceReplacement,
   setStorageAvailable,
   state,
   startupPreferences,
+  workspaceUsesSync,
   writeHqState,
 } from './app.js';
 import { uid } from '../domain/id';
 import { confirmHqAction, toast } from './browser-feedback.js';
-import { render } from './page-render.js';
 
 import { defaultBackgroundMusic } from './music.js';
 import { defaultObsidianSettings } from './obsidian-references.js';
@@ -112,7 +113,9 @@ export async function importHqBackup(event, report = toast) {
   }
   if (
     !(await confirmHqAction(
-      'Replace your current Matias HQ data with this backup? Export first if you want to keep it.',
+      workspaceUsesSync()
+        ? 'Replace your synced Matias HQ workspace with this backup? The restored data will sync to your other devices. Export your current workspace first if you want to keep it.'
+        : 'Replace your current Matias HQ data with this backup? Export first if you want to keep it.',
       'Restore backup',
     ))
   )
@@ -136,7 +139,7 @@ function activateWorkspace(next) {
   replaceWorkspace(next);
   setStorageAvailable(true);
   applyHqPreferences();
-  render();
+  renderWorkspaceReplacement();
 }
 
 export function openWorkspaceRecovery(raw) {

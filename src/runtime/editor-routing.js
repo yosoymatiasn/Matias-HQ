@@ -5,18 +5,14 @@ import {
   DASHBOARD_PORTAL_ID,
   portalById,
   editPortalCard,
+  galleryCardSource,
   optionalField,
   portalEditor,
 } from './portal-cards.js';
 import { editPerson, currentPerson, personURL, relationshipsArea } from './people.js';
 import { editNyc, editNycCategory, NYC_ROUTE } from './nyc.js';
 import { chooseTodayTask } from './today-plan.js';
-import {
-  editProfileAvatar,
-  personalPhotoPortal,
-  viewGalleryPhoto,
-  editProfileItem,
-} from './profile.js';
+import { editProfileAvatar, viewGalleryPhoto, editProfileItem } from './profile.js';
 import { openMediaLibrary } from './media.js';
 import {
   addPortalTab,
@@ -65,16 +61,12 @@ export function edit(type, id, cardId, pin, opener) {
     return;
   }
   if ((type === 'profile-item' || type === 'view-gallery-photo') && card?.type === 'photos') {
-    const owner = card.sharedPhotoId ? personalPhotoPortal() : portal;
-    const source = card.sharedPhotoId
-      ? owner?.cards.find((item) => item.id === card.sharedPhotoId && item.type === 'photos')
-      : card;
-    if (!source) return;
-    const item = source.items.find((item) => item.id === id);
+    const gallery = galleryCardSource(portalId, card);
+    if (!gallery) return;
+    const item = gallery.card.items.find((item) => item.id === id);
     if (id && !item) return;
-    if (type === 'view-gallery-photo')
-      return viewGalleryPhoto(source, item, card.sharedPhotoId ? owner.id : portalId);
-    return editProfileItem(card.sharedPhotoId ? owner.id : portalId, source, item, card);
+    if (type === 'view-gallery-photo') return viewGalleryPhoto(gallery.card, item, gallery.ownerId);
+    return editProfileItem(gallery.ownerId, gallery.card, item, card);
   }
   if (type === 'area' || type === 'new-area') {
     if (type === 'new-area') dismissSidebarDrawer();

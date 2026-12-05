@@ -58,7 +58,6 @@ export function toggleNycCategory(id) {
   );
   if (!button?.closest('[data-react-nyc-view]')) {
     button?.setAttribute('aria-expanded', String(!category.collapsed));
-    if (button) button.textContent = category.collapsed ? '▸' : '▾';
     const body = document.getElementById(`nyc-card-${id}`);
     if (body) body.hidden = category.collapsed;
   }

@@ -97,6 +97,11 @@ export interface HqBridge {
   refreshCardLayout(): void;
   getCardBoard(host: HTMLElement): import('./card-board').CardBoardView | null;
   getCheckInCard(source: CardSource): import('./card-board').CheckInCardSnapshot | null;
+  checkInCardAction(
+    source: CardSource,
+    target: import('./history-view').HistoryTarget,
+    action: import('./history-log').CheckInCardAction,
+  ): boolean;
   getMissingYesterdayCheckIns(): number;
   restoreCardBoard(host: HTMLElement, view: import('./card-board').CardBoardView): void;
   getTaskCardTarget(host: HTMLElement): import('./task-card').TaskCardTarget;

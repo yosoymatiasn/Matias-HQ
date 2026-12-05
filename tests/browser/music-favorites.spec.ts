@@ -90,6 +90,17 @@ test('Favorites placement cancels cleanly then saves to active Area tab with pla
   await page.reload();
   await expect(body(page).locator('strong')).toHaveText('Scene <soundtrack>');
 });
+test('Favorites can be created on Pinboard and found again after a reload', async ({ page }) => {
+  await page.goto('/#pinboard');
+  await openPlacement(page);
+  await expect(page.locator('[name=favoriteDestination]')).toHaveValue('#pinboard');
+  await page.locator('#edit-form [type=submit]').click();
+  await expect(page.locator('#editor')).toBeHidden();
+  await page.reload();
+  expect(await page.evaluate('state.pinboard.cards.includes(musicFavoritesCard())')).toBe(true);
+  const favorites = page.locator('[data-music-favorites-body][data-owner="#pinboard"]');
+  await expect(favorites.getByText('Scene <soundtrack>', { exact: true })).toBeVisible();
+});
 test('Favorites placement keeps local selection across refresh and rejects a restored workspace', async ({
   page,
 }) => {

@@ -1,0 +1,35 @@
+details:not(:where(.account-menu, .portal-tab-menu)) > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+  cursor: pointer;
+}
+details:not(:where(.account-menu, .portal-tab-menu)) > summary::-webkit-details-marker {
+  display: none;
+}
+details:not(:where(.account-menu, .portal-tab-menu)) > summary::marker {
+  content: '';
+}
+.disclosure-chevron {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 10px;
+  height: 10px;
+}
+details:not(:where(.account-menu, .portal-tab-menu)) > summary::before,
+.disclosure-chevron::before {
+  content: '';
+  display: block;
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 1px 1px 0 0;
+  transform: rotate(45deg);
+}
+details[open]:not(:where(.account-menu, .portal-tab-menu)) > summary::before,
+[aria-expanded='true'] > .disclosure-chevron::before {
+  transform: rotate(135deg);
+}

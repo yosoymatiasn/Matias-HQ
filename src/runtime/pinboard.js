@@ -1,6 +1,6 @@
 import { validCardGridSlots } from './card-layout.js';
 import { taskLogId } from './daily-history.js';
-import { commonPortalCardTypes, portalCardTints, validPortalCards } from './portal-cards.js';
+import { portalCardTints, portalTypes, validPortalCards } from './portal-cards.js';
 import { validTaskItem } from './task-dates.js';
 export const PINBOARD_ROUTE = '#pinboard';
 export const legacyPinboardTask = 'pinboard-task';
@@ -12,7 +12,7 @@ export function validPinboard(board) {
       Array.isArray(board.cards) &&
       validPortalCards(board.cards, true) &&
       validCardGridSlots(board.slots) &&
-      board.cards.every((card) => commonPortalCardTypes.includes(card.type))
+      board.cards.every((card) => Object.hasOwn(portalTypes, card.type))
     );
   }
   // Early backups stored canvas pieces. Validate their content before converting it.

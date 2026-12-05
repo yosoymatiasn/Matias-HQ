@@ -6,7 +6,6 @@ import { GallerySettings } from './GallerySettings';
 import { UpcomingSettings } from './UpcomingSettings';
 import type { CardSetting } from '../../state/card-settings';
 import { ChoiceField } from './ChoiceField';
-import { CheckInChoices } from '../check-ins/CheckInChoices';
 
 /** Draft controls survive board rerenders; commands retain the existing save/undo rules. */
 export function CardSettings({
@@ -18,7 +17,6 @@ export function CardSettings({
 }) {
   const initial = session.initial;
   const [gallery, setGallery] = useState(initial.gallery);
-  const [checkInIds, setCheckInIds] = useState(initial.checkIns?.selected ?? []);
   const changeDisplay = (name: CardSetting, value: string) => {
     session.change(name, value);
     if (initial.gallery) setGallery(session.getGallery());
@@ -115,19 +113,40 @@ export function CardSettings({
             )}
           </div>
         )}
-        {(initial.routine || initial.upcoming || initial.checkIns) && (
+        {(initial.routine || initial.upcoming) && (
           <div className="card-settings-group">
             {initial.routine && <RoutineSettings session={session} />}
             {initial.upcoming && <UpcomingSettings session={session} />}
-            {initial.checkIns && (
-              <CheckInChoices
-                options={initial.checkIns.options}
-                selected={checkInIds}
-                onChange={(next) => {
-                  if (session.changeCheckIns(next)) setCheckInIds(next);
-                }}
+          </div>
+        )}
+        {initial.kind === 'tasks' && (
+          <div className="card-settings-group">
+            <label className="card-history-setting">
+              <input
+                type="checkbox"
+                name="showCompletionsInHistory"
+                defaultChecked={initial.showCompletionsInHistory}
+                onChange={(event) =>
+                  session.change('showCompletionsInHistory', String(event.currentTarget.checked))
+                }
               />
-            )}
+              Show new completions in History
+            </label>
+          </div>
+        )}
+        {initial.checkInActive !== null && (
+          <div className="card-settings-group">
+            <label className="card-history-setting">
+              <input
+                type="checkbox"
+                name="checkInActive"
+                defaultChecked={initial.checkInActive}
+                onChange={(event) =>
+                  session.change('checkInActive', String(event.currentTarget.checked))
+                }
+              />
+              Check-in active
+            </label>
           </div>
         )}
         {initial.kind === 'reading' && (

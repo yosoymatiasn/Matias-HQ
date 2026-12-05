@@ -1,30 +1,44 @@
 import { comparisonRenderers } from '../compat/rendering-mode';
 import { cacheActionRowProjection } from './action-row.js';
 import { day, queueInlineEdit, save, state } from './app.js';
-import { uid } from '../domain/id';
+import { checkInAnswer, checkInNote, isCheckInCard, nextCheckInAnswer } from '../domain/check-ins';
+import { hqCardOwners } from '../persistence/media-validation';
 import {
   dailyEntry,
   dailyHistoryDialog,
   deleteHistoryInput,
   historyDate,
+  openHistoryCheckRows,
   refreshHistoryInputs,
-  renderDailyHistory,
   renderHistoryLog,
   runHistoryAction,
   updateHistoryDayMarker,
   writeHistoryInput,
+  writeCheckInNote,
 } from './daily-history.js';
 import {
   historyViewProjections,
   historyViewSnapshot,
   setHistoryViewSnapshot,
 } from './history-view.js';
-export // Dated log commands share the retained inline queue, v1 records and undo transaction.
-function historyLogProjection(editingNote = false, noteURL = '', checkInSetup = false) {
+function standaloneCheckInIds() {
+  const ids = new Set();
+  for (const owner of hqCardOwners(state))
+    for (const card of owner.cards ?? [])
+      if (isCheckInCard(card) && card.checkInIds.length === 1) ids.add(card.checkInIds[0]);
+  return ids;
+}
+export function legacyHistoryInputs(inputs = state.dailyInputs) {
+  const ids = standaloneCheckInIds();
+  return inputs.filter(({ id, type }) => type === 'number' || !ids.has(id));
+}
+// Dated log commands share the retained inline queue, v1 records and undo transaction.
+export function historyLogProjection(editingNote = false, noteURL = '', showUnlogged = false) {
   const entry = state.dayHistory?.[historyDate];
+  const ids = standaloneCheckInIds();
   return {
     editingNote,
-    checkInSetup,
+    showUnlogged,
     noteURL: noteURL || '',
     note: entry?.note ?? '',
     inputsVersion: 0,
@@ -34,11 +48,13 @@ function historyLogProjection(editingNote = false, noteURL = '', checkInSetup = 
       unit,
       type,
       hidden,
+      legacy: type === 'number' || !ids.has(id),
       value: Object.hasOwn(entry?.inputs ?? {}, id) ? entry.inputs[id] : undefined,
+      note: checkInNote(state.dayHistory, historyDate, id),
     })),
   };
 }
-export function updateHistoryLogValue(date, field, value) {
+export function updateHistoryLogValue(date, field, value, property = 'value') {
   if (!historyViewSnapshot || historyViewSnapshot.date !== date) return;
   const log = historyViewSnapshot.log;
   setHistoryViewSnapshot(
@@ -56,7 +72,7 @@ export function updateHistoryLogValue(date, field, value) {
                 input.id === field
                   ? {
                       ...input,
-                      value,
+                      [property]: value,
                     }
                   : input,
               ),
@@ -70,6 +86,7 @@ export function refreshHistoryLogProjection() {
   setHistoryViewSnapshot(
     cacheActionRowProjection(historyViewProjections, 'view', {
       ...historyViewSnapshot,
+      openChecks: openHistoryCheckRows(),
       log: {
         ...log,
         inputs: historyLogProjection().inputs,
@@ -111,7 +128,54 @@ export function chooseHistoryInput(date, id, value) {
   updateHistoryLogValue(date, id, value);
   updateHistoryDayMarker(date);
 }
+export function respondToCheckIn(date, action) {
+  const metric = state.dailyInputs.find((input) => input.id === action.id);
+  if (date > day() || !metric || metric.hidden || metric.type !== 'check') return false;
+  if (action.kind === 'choice') {
+    if (action.value !== undefined && typeof action.value !== 'boolean') return false;
+    chooseHistoryInput(date, action.id, action.value);
+    return true;
+  }
+  const { id, value } = action;
+  if (typeof value !== 'string' || value.length > 2000) return false;
+  const restoreId = state.restoreId;
+  queueInlineEdit(JSON.stringify(['check-in-note', date, id]), () => {
+    if (
+      state.restoreId !== restoreId ||
+      !state.dailyInputs.some((input) => input.id === id && input.type === 'check')
+    )
+      return false;
+    writeCheckInNote(date, id, value.trim() ? value : undefined);
+    return true;
+  });
+  updateHistoryLogValue(date, id, value, 'note');
+  updateHistoryDayMarker(date);
+  return true;
+}
+/** @type {import('../state/contracts').HqBridge['checkInCardAction']} */
+export function checkInCardAction(source, target, action) {
+  const card = window.hqBridge?.getCheckInCard(source);
+  if (
+    target.restoreId !== state.restoreId ||
+    (action.kind === 'checkInNote' && target.date !== card?.date) ||
+    !card?.rows.some(
+      ({ id, recent }) => id === action.id && recent.some(({ date }) => date === target.date),
+    )
+  )
+    return false;
+  return respondToCheckIn(
+    target.date,
+    action.kind === 'cycle'
+      ? {
+          kind: 'choice',
+          id: action.id,
+          value: nextCheckInAnswer(checkInAnswer(state.dayHistory, target.date, action.id)),
+        }
+      : action,
+  );
+}
 export function setHistoryInputVisibility(id, visible) {
+  if (!legacyHistoryInputs().some((input) => input.id === id)) return false;
   state.dailyInputs = state.dailyInputs.map((metric) =>
     metric.id === id
       ? {
@@ -122,22 +186,7 @@ export function setHistoryInputVisibility(id, visible) {
   );
   save();
   refreshHistoryInputs();
-}
-export function addHistoryInput({ name, type, unit }) {
-  const id = uid();
-  state.dailyInputs.push({
-    id,
-    name: name.trim(),
-    type,
-    unit: type === 'number' ? unit.trim() : '',
-  });
-  save();
-  renderDailyHistory();
-  dailyHistoryDialog
-    .querySelector(
-      `[data-history-input="${id}"], [data-history-choice="${id}"][data-history-value="yes"]`,
-    )
-    ?.focus();
+  return true;
 }
 export function historyLogCurrent(target) {
   return (
@@ -163,43 +212,32 @@ export function historyLogAction(target, action) {
       queueHistoryNumber(target.date, action.id, action.value);
       return true;
     case 'choice':
-      if (!metric || metric.hidden || metric.type !== 'check') return false;
-      chooseHistoryInput(target.date, action.id, action.value);
-      return true;
+    case 'checkInNote':
+      return respondToCheckIn(target.date, action);
     case 'visibility':
       if (!metric || target.date !== day()) return false;
-      setHistoryInputVisibility(action.id, action.visible);
-      return true;
+      return setHistoryInputVisibility(action.id, action.visible);
     case 'mode':
       runHistoryAction({
         historyNoteMode: action.editing ? 'edit' : 'read',
       });
-      return true;
-    case 'add':
-      if (
-        target.date !== day() ||
-        !action.name.trim() ||
-        action.name.length > 250 ||
-        action.unit.length > 500 ||
-        !['number', 'check'].includes(action.type)
-      )
-        return false;
-      addHistoryInput(action);
       return true;
   }
   return false;
 }
 export async function removeHistoryLogInput(target, id) {
   if (!historyLogCurrent(target) || target.date !== day()) return false;
-  const metric = state.dailyInputs.find((input) => input.id === id);
+  const metric = legacyHistoryInputs().find((input) => input.id === id);
+  if (!metric) return false;
   const removed = await deleteHistoryInput(
     id,
-    () => historyLogCurrent(target) && state.dailyInputs.includes(metric),
+    () => historyLogCurrent(target) && legacyHistoryInputs().includes(metric),
   );
   if (removed && historyLogCurrent(target))
-    dailyHistoryDialog.querySelector('.history-manage > summary')?.focus({
-      preventScroll: true,
-    });
+    (
+      dailyHistoryDialog.querySelector('.history-manage > summary') ??
+      dailyHistoryDialog.querySelector('#history-check-ins-title')
+    )?.focus({ preventScroll: true });
   return removed;
 }
 /** @type {typeof import('../compat/runtime-contracts').restoreHistoryLog} */
@@ -214,11 +252,12 @@ export function restoreHistoryLog(host, data) {
     {
       note: data.log.note,
       inputs,
+      checkInNotes: Object.fromEntries(data.log.inputs.map(({ id, note }) => [id, note])),
     },
     data.log.inputs,
     data.date === data.today,
     data.log.editingNote,
     data.log.noteURL,
-    data.log.checkInSetup,
+    data.log.showUnlogged,
   );
 }

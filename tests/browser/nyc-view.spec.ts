@@ -40,7 +40,17 @@ test('Filters intersect without changing storage and temporarily expand collapse
   page,
 }) => {
   await page.goto('/#around-nyc');
-  await page.locator('[data-nyc-collapse=live]').click();
+  const toggle = page.locator('[data-nyc-collapse=live]');
+  const chevron = toggle.locator('.disclosure-chevron');
+  const readLine = () =>
+    chevron.evaluate((line) => {
+      const style = getComputedStyle(line, '::before');
+      return { angle: style.transform, border: style.borderRightStyle };
+    });
+  const openLine = await readLine();
+  expect(openLine.border).toBe('solid');
+  await toggle.click();
+  await expect.poll(readLine).not.toEqual(openLine);
   await expect(page.locator('#nyc-card-live')).toBeHidden();
   const before = await stored(page);
   await page.locator('[data-nyc-filter=free]').click();

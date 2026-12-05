@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { linksFixture } = require('../helpers/fixtures.cjs');
@@ -51,9 +52,8 @@ test('Task settings save width and color with grouped undo that preserves later 
     (c: { id: string }) => c.id === 'tasks',
   );
   await options(page, 'tasks');
-  await expect(
-    page.locator('[name="cardView"], [name="linkLayout"], [name="cardDestination"]'),
-  ).toHaveCount(0);
+  await expect(page.locator('[name="cardView"], [name="linkLayout"]')).toHaveCount(0);
+  await expect(page.locator('[name="cardDestination"]')).toBeVisible();
   await page.locator('#editor').getByText('Half', { exact: true }).click();
   await page.locator('#editor').getByText('Sage', { exact: true }).click();
   expect(
@@ -140,6 +140,174 @@ test('Dashboard Task settings move completed tasks with their saved history', as
   await expect(header(page, 'dashboard-tasks').locator('small')).toHaveText('1/1 complete');
   await page.reload();
   await expect(header(page, 'dashboard-tasks').locator('small')).toHaveText('1/1 complete');
+});
+
+test('Area moves carry legacy tasks, Focus, completion history, Upcoming filters and pins', async ({
+  page,
+}) => {
+  await page.goto('/#sandbox-example');
+  await page.evaluate(`
+    const area = state.areas[0];
+    const item = area.tasks.find(({text}) => text === 'Call the rehearsal space');
+    const yesterday = localDateOffset(day(), -1);
+    item.dueDate = day();
+    dailyEntry(yesterday).plan = {intention: '', priorities: [{
+      id: 'move-focus', text: item.text, area: area.name, status: 'pending',
+      source: {type: 'area-task', area: area.id, card: 'tasks', id: item.id}
+    }]};
+    setTaskDone('area-task', area.id, 'tasks', item, true);
+    state.dashboard.upcoming = { ...defaultUpcomingSettings(DASHBOARD_PORTAL_ID), taskScopes: [[area.id, 'tasks', 'area-task']] };
+    save();
+    render();
+  `);
+  const before = await stored(page);
+  await options(page, 'tasks');
+  await page.getByRole('combobox', { name: 'Move to', exact: true }).selectOption('spanish');
+  await page.getByRole('button', { name: 'Move card', exact: true }).click();
+  await expect(page.locator('#toast-message')).toHaveText('Moved to Spanish.');
+  const data = await stored(page);
+  const pin = data.dashboard.cards.find((card: { id: string }) => card.id === 'tasks-pin');
+  const moved = data.areas[1].cards.find((card: { id: string }) => card.id === pin.cardId);
+  expect(pin.areaId).toBe('spanish');
+  expect(moved.id).not.toBe('tasks');
+  expect(moved.items).toEqual(before.areas[0].tasks);
+  expect(data.areas[0].tasks).toEqual([]);
+  expect(data.areas[0].cards.some((card: { id: string }) => card.id === 'tasks')).toBe(false);
+  expect(data.dashboard.upcoming.taskScopes).toEqual([['spanish', moved.id, 'area-task']]);
+  await page.goto('/#spanish');
+  await page.reload();
+  await expect(header(page, moved.id, 'spanish')).toBeVisible();
+  expect(
+    await page.evaluate(
+      `resolveTodayTask(todayPlan(localDateOffset(day(), -1)).priorities[0].source).list.areaId`,
+    ),
+  ).toBe('spanish');
+  expect(
+    await page.evaluate(
+      `dailyEntry(day()).tasks.find(item => item.text === 'Call the rehearsal space').area`,
+    ),
+  ).toBe('Spanish');
+  const panel = header(page, moved.id, 'spanish').locator('..');
+  await panel.getByText(/^Completed \(/).click();
+  await panel
+    .getByRole('checkbox', { name: 'Complete Call the rehearsal space', exact: true })
+    .uncheck();
+  expect(
+    await page.evaluate(
+      `dailyEntry(day()).tasks.some(item => item.text === 'Call the rehearsal space')`,
+    ),
+  ).toBe(false);
+});
+
+test.describe('touch card moves', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+  test('moving a Gallery on a narrow screen keeps the original on disk after a failed save and restores the moved copy from backup', async ({
+    page,
+  }) => {
+    await page.goto('/#sandbox-example/tab/references');
+    await page.evaluate(`
+    state.areas[1].tabs = [{id:'start',title:'Start'}, {id:'extras',title:'Extras'}];
+    state.areas[0].cards.find(card => card.id === 'gallery').items[0].galleryCrop = {x:22,y:73};
+    save();
+    const originalSetItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'personal-hq-v1') throw new DOMException('Synthetic quota error', 'QuotaExceededError');
+      return originalSetItem.call(this, key, value);
+    };
+  `);
+    const before = await stored(page);
+    const gallery = before.areas[0].cards.find((card: { id: string }) => card.id === 'gallery');
+    await header(page, 'gallery').locator('.card-options').tap();
+    await page.getByRole('combobox', { name: 'Move to', exact: true }).selectOption('spanish');
+    await page.getByRole('button', { name: 'Move card', exact: true }).click();
+    await expect(page.locator('#toast-message')).toContainText('Browser storage is unavailable');
+    expect(await stored(page)).toEqual(before);
+    await expect(header(page, 'gallery')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Show sidebar', exact: true }).click();
+    await page.locator('#sidebar-backups summary').click();
+    const downloading = page.waitForEvent('download');
+    await page.locator('#export').click();
+    const download = await downloading;
+    const path = (await download.path())!;
+    const backup = JSON.parse(readFileSync(path, 'utf8'));
+    expect(backup.data.areas[0].cards.some((card: { id: string }) => card.id === 'gallery')).toBe(
+      false,
+    );
+    expect(
+      backup.data.areas[1].cards.find((card: { id: string }) => card.id === 'gallery'),
+    ).toEqual({
+      ...gallery,
+      tabId: 'start',
+    });
+    await page.goto('/#spanish');
+    await page.reload();
+    await page.locator('#file').setInputFiles({
+      name: 'moved-workspace.json',
+      mimeType: 'application/json',
+      buffer: readFileSync(path),
+    });
+    await page.getByRole('button', { name: 'Restore backup', exact: true }).click();
+    await expect(header(page, 'gallery', 'spanish')).toBeVisible();
+    await page.reload();
+    await expect(header(page, 'gallery', 'spanish')).toBeVisible();
+    await page.getByRole('link', { name: 'Extras', exact: true }).click();
+    await expect(header(page, 'gallery', 'spanish')).toHaveCount(0);
+  });
+});
+
+test('Pinboard reminders move through an Area and Dashboard without duplicating their pin', async ({
+  page,
+}) => {
+  await page.goto('/#pinboard');
+  await options(page, 'groceries', '#pinboard');
+  const move = page.getByRole('combobox', { name: 'Move to', exact: true });
+  await expect(move.getByRole('option', { name: 'Around NYC' })).toHaveCount(0);
+  await expect(move.getByRole('option', { name: 'Pinboard' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Pin to Dashboard', exact: true }).click();
+  const before = await stored(page);
+  const original = before.pinboard.cards.find((card: { id: string }) => card.id === 'groceries');
+  const pin = before.dashboard.cards.find(
+    (card: { cardId?: string }) => card.cardId === 'groceries',
+  );
+  expect(pin.areaId).toBe('#pinboard');
+
+  await move.selectOption('spanish');
+  await page.getByRole('button', { name: 'Move card', exact: true }).click();
+  await expect(header(page, 'groceries', '#pinboard')).toHaveCount(0);
+  await page.goto('/#home');
+  await expect(header(page, 'groceries', 'spanish').locator('.dashboard-card-origin')).toHaveText(
+    'Spanish ›',
+  );
+  await options(page, 'groceries', 'spanish');
+  await move.selectOption('#home');
+  await page.getByRole('button', { name: 'Move card', exact: true }).click();
+  await expect(header(page, 'groceries', '#home')).toBeVisible();
+  const dashboard = (await stored(page)).dashboard.cards;
+  expect(dashboard.some((card: { id: string }) => card.id === pin.id)).toBe(false);
+  expect(dashboard.find((card: { id: string }) => card.id === 'groceries').items).toEqual(
+    original.items,
+  );
+  await page.reload();
+  await options(page, 'groceries', '#home');
+  await move.selectOption('#pinboard');
+  await page.getByRole('button', { name: 'Move card', exact: true }).click();
+  await page.goto('/#pinboard');
+  await page.reload();
+  await expect(header(page, 'groceries', '#pinboard')).toBeVisible();
+  expect(
+    (await stored(page)).pinboard.cards.find((card: { id: string }) => card.id === 'groceries')
+      .items,
+  ).toEqual(original.items);
+});
+
+test('the built-in Coming up card has filters instead of a Move control', async ({ page }) => {
+  await page.goto('/#home');
+  const filters = page.getByRole('button', { name: 'Coming up filters', exact: true });
+  await filters.focus();
+  await filters.press('Enter');
+  await expect(page.locator('[data-react-upcoming-filters]')).toBeVisible();
+  await expect(page.locator('[name="cardDestination"]')).toHaveCount(0);
 });
 
 test('People and Pinboard task settings stay source-bound and removal preserves other lists', async ({

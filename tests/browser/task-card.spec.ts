@@ -31,7 +31,7 @@ test('Task Add retains source/pin ownership, empty lists, trim and one submissio
   page,
 }) => {
   await page.goto('/#sandbox-example');
-  const input = body(page).getByRole('textbox', { name: 'Add a next action…' });
+  const input = body(page).getByRole('textbox', { name: 'Add an item…' });
   const before = (await stored(page)).areas[0].tasks.length;
   await input.fill('   ');
   await input.press('Enter');
@@ -55,7 +55,7 @@ test('Task Add retains source/pin ownership, empty lists, trim and one submissio
   await expect(input).toBeFocused();
   expect((await stored(page)).areas[0].tasks).toHaveLength(before + 2);
   const home = body(page, 'home-tasks', '#home');
-  await home.getByRole('textbox', { name: 'Add a task…' }).fill('Dashboard task');
+  await home.getByRole('textbox', { name: 'Add an item…' }).fill('Dashboard task');
   await home.locator('input').press('Enter');
   await page.reload();
   await expect(
@@ -99,7 +99,7 @@ test('People and Pinboard Task containers retain reminder identities and details
 }) => {
   await page.goto('/#relationships/person/sample-person');
   const person = body(page, 'reminders', '#relationships/person/sample-person');
-  await person.getByRole('textbox', { name: 'Add a reminder…' }).fill('Ask about the venue');
+  await person.getByRole('textbox', { name: 'Add an item…' }).fill('Ask about the venue');
   await person.locator('.add input').press('Enter');
   const reminder = person.locator('[data-task-row]').last();
   await expect(reminder).toHaveAttribute('data-task-row', 'person-task');
@@ -112,7 +112,7 @@ test('People and Pinboard Task containers retain reminder identities and details
   await expect(person.locator('.completed-tasks')).toContainText('Ask about the venue');
   await page.goto('/#pinboard');
   const board = body(page, 'board-tasks', '#pinboard');
-  await board.getByRole('textbox', { name: 'Add a reminder…' }).fill('Pick up coffee');
+  await board.getByRole('textbox', { name: 'Add an item…' }).fill('Pick up coffee');
   await board.locator('.add input').press('Enter');
   await page.reload();
   await expect(board).toContainText('Pick up coffee');
@@ -237,4 +237,79 @@ test('Sandbox Task additions and completion remain isolated from saved data', as
   expect(await stored(page)).toEqual(before);
   await page.reload();
   await expect(host).not.toContainText('Sandbox task');
+});
+
+test('History visibility keeps dated checklist completions and Focus checked', async ({ page }) => {
+  await page.goto('/#sandbox-example');
+  await page.evaluate(`
+    const area = state.areas.find((entry) => entry.id === 'sandbox-example');
+    area.tasks.push(
+      { id: 'tracked', taskKey: 'tracked', text: 'Tracked rehearsal', schedule: { repeat: 'daily' } },
+      { id: 'quiet', taskKey: 'quiet', text: 'Quiet rehearsal', schedule: { repeat: 'daily' } },
+    );
+    dailyEntry('2026-12-02').tasks = [];
+    dailyEntry('2026-12-02').routines = [];
+    dailyEntry('2026-12-01').tasks.push({
+      id: taskLogId('area-task', area.id, 'tasks', 'earlier'),
+      area: area.name,
+      text: 'Earlier checkoff',
+    });
+    addTodayTask({ type: 'area-task', area: area.id, card: 'tasks', id: 'tracked', taskKey: 'tracked' });
+    save();
+    render();
+  `);
+  await row(page, 'tracked').getByRole('checkbox').click();
+  const openHistory = () => page.locator('[data-open-daily-history]').click();
+  const history = page.locator('#daily-history-dialog');
+  const closeHistory = () => history.getByRole('button', { name: 'Close daily history' }).click();
+  const tracked = history.getByRole('button', { name: 'Remove from History: Tracked rehearsal' });
+  await openHistory();
+  await history.locator('#history-activity-title').click();
+  await expect(tracked).toBeVisible();
+  const note = history.locator('[data-history-note]');
+  await note.fill('A note for today');
+  await tracked.click();
+  await expect(tracked).toHaveCount(0);
+  await expect(note).toHaveValue('A note for today');
+  await expect(
+    history.locator('.history-plan li').filter({ hasText: 'Tracked rehearsal' }),
+  ).toContainText('Done');
+  await history.locator('#toast-undo').click();
+  if ((await history.locator('.history-completed-module').getAttribute('open')) === null)
+    await history.locator('#history-activity-title').click();
+  await expect(tracked).toBeVisible();
+  await tracked.click();
+  await closeHistory();
+
+  await page
+    .locator('[data-react-header][data-owner="sandbox-example"][data-card="tasks"] .card-options')
+    .press('Enter');
+  const preference = page.getByRole('checkbox', { name: 'Show new completions in History' });
+  await expect(preference).toBeChecked();
+  await preference.uncheck();
+  await page.keyboard.press('Escape');
+  await row(page, 'quiet').getByRole('checkbox').click();
+  await openHistory();
+  await expect(history.locator('#history-activity-title')).toHaveCount(0);
+  await closeHistory();
+
+  await page.reload();
+  const data = await stored(page);
+  expect(data.dayHistory['2026-12-02'].tasks).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ id: 'repeat:tracked', hiddenFromHistory: true }),
+      expect.objectContaining({ id: 'repeat:quiet', hiddenFromHistory: true }),
+    ]),
+  );
+  const completed = body(page).locator('.completed-tasks');
+  await completed.locator('summary').click();
+  await expect(row(page, 'tracked').getByRole('checkbox')).toBeChecked();
+  await expect(row(page, 'quiet').getByRole('checkbox')).toBeChecked();
+  await openHistory();
+  await expect(history.locator('#history-activity-title')).toHaveCount(0);
+  await history.locator('[data-history-day="2026-12-01"]').click();
+  await history.locator('#history-activity-title').click();
+  await expect(
+    history.getByRole('button', { name: 'Remove from History: Earlier checkoff' }),
+  ).toBeVisible();
 });

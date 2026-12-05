@@ -8,7 +8,11 @@ import {
   useSyncExternalStore,
 } from 'react';
 import type { CardFeatureProps } from '../../state/contracts';
-import type { CardHeaderSnapshot, CardHeaderVariant } from '../../domain/cards';
+import {
+  checklistTitle,
+  type CardHeaderSnapshot,
+  type CardHeaderVariant,
+} from '../../domain/cards';
 import { LinkVisual } from '../links/LinkVisual';
 
 interface HeaderProps extends CardFeatureProps<CardsServices> {
@@ -42,15 +46,17 @@ function CardTitle({
       focusAfterEdit.current = Boolean(restoreFocus);
       setEditing(false);
     });
-    input.current!.value = card.title;
+    input.current!.value = card.kind === 'check-ins' ? card.label : card.title;
     setEditing(true);
   };
-  const empty = !card.title.trim();
+  const checklist = card.kind === 'tasks';
+  const title = checklist || card.kind === 'check-ins' ? card.label : card.title;
+  const empty = !title.trim();
   return (
     <h2
       className="inline-card-heading"
       role={empty ? 'presentation' : undefined}
-      aria-label={empty ? undefined : card.title}
+      aria-label={empty ? undefined : title}
     >
       {card.image ? (
         <LinkVisual visual={{ kind: 'photo', src: card.image }} />
@@ -69,13 +75,13 @@ function CardTitle({
           type="button"
           className="inline-card-title-text"
           data-edit-card-title=""
-          aria-label={empty ? 'Add card title' : `Rename ${card.title}`}
+          aria-label={empty ? 'Add card title' : `Rename ${title}`}
           onClick={(event) => {
             event.stopPropagation();
             begin();
           }}
         >
-          {empty ? 'Add title…' : card.title}
+          {empty ? 'Add title…' : title}
         </button>
         <textarea
           ref={input}
@@ -83,7 +89,7 @@ function CardTitle({
           aria-label="Card title"
           rows={1}
           maxLength={250}
-          placeholder="Add title…"
+          placeholder={checklist ? checklistTitle : 'Add title…'}
           hidden={!editing}
           onBlur={() => {
             if (editing) bridge.finishTitleEdit();

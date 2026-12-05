@@ -285,7 +285,7 @@ export function separatePhotoGalleries(data) {
   const profile = data.profile;
   const acting = data.areas.find((area) => area.id === 'acting');
   if (acting) {
-    const shared = acting.cards.filter((card) => card.sharedPhotoId);
+    const shared = acting.cards.filter((card) => card.sharedPhotoId && !card.sharedPhotoOwnerId);
     const profileShots = profile.cards.find(
       (card) => card.type === 'photos' && /^headshots$/i.test(card.title.trim()),
     );
@@ -325,7 +325,9 @@ export function separatePhotoGalleries(data) {
         );
       profile.cards = profile.cards.filter((card) => card !== source);
       for (const area of data.areas)
-        area.cards = area.cards.filter((card) => card.sharedPhotoId !== source.id);
+        area.cards = area.cards.filter(
+          (card) => card.sharedPhotoOwnerId || card.sharedPhotoId !== source.id,
+        );
     }
   }
   if (!profile.cards.some((card) => card.type === 'photos'))

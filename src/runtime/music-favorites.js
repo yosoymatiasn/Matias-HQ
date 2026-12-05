@@ -10,7 +10,13 @@ import {
   showMusicDock,
   spotifyReference,
 } from './music.js';
-import { DASHBOARD_PORTAL_ID, makePortalCard, portalById, portalEditor } from './portal-cards.js';
+import {
+  DASHBOARD_PORTAL_ID,
+  makePortalCard,
+  portalById,
+  portalEditor,
+  workspaceCardBoards,
+} from './portal-cards.js';
 import { activePortalTab, portalCardTabs } from './portal-tabs.js';
 /** @type {typeof import('../compat/runtime-contracts').musicFavoritesSnapshots} */
 export let musicFavoritesSnapshots;
@@ -84,8 +90,8 @@ export function restoreMusicFavorites(host, target) {
   host.innerHTML = card ? renderMusicFavorites(card, target.ownerId) : '';
 }
 export function commitFavoritePlacement(track, destination) {
-  const portal = portalById(destination);
-  if (destination !== DASHBOARD_PORTAL_ID && !state.areas.includes(portal)) return false;
+  const portal = workspaceCardBoards().find(({ id }) => id === destination)?.board;
+  if (!portal) return false;
   const existing = musicFavoritesCard();
   if (existing) {
     if (!existing.items.some((item) => item.id === track.id))
@@ -111,20 +117,10 @@ export function createFavoritePlacementSession(renderer, track) {
   const savedTrack = {
     ...track,
   };
+  const choices = workspaceCardBoards().map(({ id, label }) => ({ id, name: label }));
   const opening = cacheActionRowProjection(new Map(), 'opening', {
-    choices: [
-      {
-        id: DASHBOARD_PORTAL_ID,
-        name: 'Dashboard',
-      },
-      ...state.areas.map(({ id, name }) => ({
-        id,
-        name,
-      })),
-    ],
-    selected: state.areas.some((area) => area.id === currentPortalId())
-      ? currentPortalId()
-      : DASHBOARD_PORTAL_ID,
+    choices,
+    selected: choices.find(({ id }) => id === currentPortalId())?.id ?? DASHBOARD_PORTAL_ID,
   });
   let submit;
   const replacing = dialog.open;

@@ -44,7 +44,7 @@ export function NycCategory({
                 hidden={data.filtered}
                 onClick={() => act('collapse')}
               >
-                {data.collapsed ? '▸' : '▾'}
+                <span className="disclosure-chevron" aria-hidden="true" />
               </button>
               <button
                 type="button"

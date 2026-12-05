@@ -81,6 +81,7 @@ export type WorkspaceCardV1 =
   | (CardFieldsV1 & {
       type: 'tasks' | 'routine';
       items?: TaskV1[];
+      showCompletionsInHistory?: boolean;
       dashboardRoutine?: RoutineWindowV1;
       routineResetAt?: string;
       legacyRoutineId?: string;
@@ -94,12 +95,19 @@ export type WorkspaceCardV1 =
       visual?: LinkVisualV1;
       linkLayout?: 'list' | 'grid';
     })
-  | (CardFieldsV1 & { type: 'notes'; items?: ExtensionsV1[]; checkInIds?: string[] })
+  | (CardFieldsV1 & {
+      type: 'notes';
+      items?: ExtensionsV1[];
+      checkInIds?: string[];
+      /** @deprecated Older backups may contain this field. Cards always show seven days. */
+      checkInView?: 'day' | 'week';
+    })
   | (CardFieldsV1 & { type: 'reading'; items?: ReadingItemV1[]; readingPickId?: string })
   | (CardFieldsV1 & {
       type: 'photos';
       items?: PhotoV1[];
       sharedPhotoId?: string;
+      sharedPhotoOwnerId?: string;
       photoUse?: 'headshots';
       photoLayout?: 'single';
       photoWidth?: 'half' | 'full' | 'wide';
@@ -184,10 +192,29 @@ export interface PriorityV1 extends ExtensionsV1 {
   links?: { name: string; url: string }[];
   carriedFrom?: { date: string; id: string };
 }
+export interface CompletionV1 {
+  id: string;
+  text: string;
+  area: string;
+  hiddenFromHistory?: boolean;
+  completionSource?: {
+    boardId: string;
+    boardName: string;
+    cardId?: string;
+    cardName?: string;
+  };
+}
+export interface HistoryHighlightV1 extends ExtensionsV1 {
+  id: string;
+  text: string;
+  source?: { id: string; kind: 'task' | 'routine'; label: string };
+}
 export interface DayEntryV1 extends ExtensionsV1 {
-  routines: { id: string; text: string; area: string }[];
-  tasks: { id: string; text: string; area: string }[];
+  routines: CompletionV1[];
+  tasks: CompletionV1[];
   inputs: Record<string, boolean | number>;
+  checkInNotes?: Record<string, string>;
+  highlights?: HistoryHighlightV1[];
   note?: string;
   plan?: { intention: string; priorities: PriorityV1[] };
   focus?: { text: string; status: 'pending' | 'done' | 'short' };

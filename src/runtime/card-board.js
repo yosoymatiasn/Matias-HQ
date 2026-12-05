@@ -1,13 +1,18 @@
 import { comparisonRenderers } from '../compat/rendering-mode';
 import { localDateOffset } from '../domain/calendar';
-import { activeCheckIns, checkInAnswer, checkInStreaks, isCheckInCard } from '../domain/check-ins';
+import {
+  activeCheckIns,
+  checkInAnswer,
+  checkInNote,
+  checkInStreaks,
+  isCheckInCard,
+} from '../domain/check-ins';
 import { hqCardOwners } from '../persistence/media-validation';
 import { cacheActionRowProjection } from './action-row.js';
 import { expandedTaskDetails } from './task-dates.js';
 import { taskCardIdentity } from './task-card.js';
 import { day, state } from './app.js';
 import {
-  dashboardCardPin,
   dashboardGridCardId,
   dashboardPinSource,
   dashboardRoutineGridId,
@@ -15,6 +20,7 @@ import {
   dashboardRoutineTime,
   dashboardRoutineVisible,
   renderDashboardBoard,
+  scheduledDashboardRoutines,
 } from './dashboard.js';
 import { isPersonPortal } from './people.js';
 import { PINBOARD_ROUTE } from './pinboard.js';
@@ -46,9 +52,24 @@ const checkInSnapshots = new WeakMap();
 export function readCheckInCard(source) {
   const card = portalById(source.ownerId)?.cards.find(({ id }) => id === source.cardId);
   if (!isCheckInCard(card)) return null;
+  const date = day();
   return cacheActionRowProjection(checkInSnapshots, card, {
-    rows: checkInStreaks(state.dailyInputs, state.dayHistory, card.checkInIds ?? [], day()),
-    canChoose: activeCheckIns(state.dailyInputs).length > 0,
+    date,
+    restoreId: state.restoreId,
+    rows: checkInStreaks(state.dailyInputs, state.dayHistory, card.checkInIds ?? [], date).map(
+      (row) => ({
+        ...row,
+        recent: row.recent.map((item) => ({
+          ...item,
+          value: checkInAnswer(state.dayHistory, item.date, row.id),
+          note: checkInNote(state.dayHistory, item.date, row.id),
+        })),
+      }),
+    ),
+    hasCheckIn: Boolean(card.checkInIds.length),
+    paused: state.dailyInputs.some(
+      ({ id, hidden, type }) => type === 'check' && hidden && card.checkInIds.includes(id),
+    ),
   });
 }
 /** @type {import('../state/contracts').HqBridge['getMissingYesterdayCheckIns']} */
@@ -75,7 +96,7 @@ function projectCard(owner, ownerId, card, now, options = {}) {
   const reading = card.type === 'reading';
   const legacyReading = reading && ownerId === 'spanish' && card.id === 'reading';
   const checkIns = isCheckInCard(card);
-  const compact = card.appearance === 'compact';
+  const compact = !checkIns && card.appearance === 'compact';
   const fill =
     compact && card.type === 'photos' && galleryHasSinglePreview(portalCardItems(owner, card));
   const availability = scheduled || Boolean(pin && card.type === 'routine');
@@ -147,23 +168,13 @@ export function projectCardBoard(ownerId, now = new Date()) {
   if (!owner) return null;
   let cards;
   if (ownerId === DASHBOARD_PORTAL_ID) {
-    const routines = state.areas.flatMap((area) =>
-      area.cards
-        .filter(
-          (card) =>
-            card.type === 'routine' &&
-            card.dashboardRoutine &&
-            card.dashboardRoutine.mode !== 'off' &&
-            !dashboardCardPin(area.id, card.id),
-        )
-        .map((card) =>
-          projectCard(area, area.id, card, now, {
-            scheduled: true,
-            placementId: dashboardRoutineGridId(area.id, card.id),
-            column: 'right',
-            dashboard: true,
-          }),
-        ),
+    const routines = scheduledDashboardRoutines().map(({ board, id, card }) =>
+      projectCard(board, id, card, now, {
+        scheduled: true,
+        placementId: dashboardRoutineGridId(id, card.id),
+        column: 'right',
+        dashboard: true,
+      }),
     );
     const entries = owner.cards.flatMap((entry, index) => {
       const source = entry.type === 'pinned' ? dashboardPinSource(entry) : undefined;

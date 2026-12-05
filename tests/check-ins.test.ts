@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { checkInSelection, checkInStreaks, isCheckInCard } from '../src/domain/check-ins.ts';
+import { checkInStreaks, isCheckInCard, nextCheckInAnswer } from '../src/domain/check-ins.ts';
 import type { DailyInput } from '../src/domain/check-ins.ts';
 
 const inputs: DailyInput[] = [
@@ -46,11 +46,10 @@ test('only Yes extends a streak, including today’s answer as soon as it is log
   assert.equal(checkInStreaks(inputs, history, ['late'], '2024-03-04')[0]?.days, 0);
 });
 
-test('editing a card preserves dormant check-in references and ignores unsupported selections', () => {
-  assert.deepEqual(
-    checkInSelection(inputs, ['hidden', 'practice', 'deleted'], ['late', 'number', 'missing']),
-    ['late', 'hidden', 'deleted'],
-  );
+test('date boxes cycle answers and old check-in cards retain their recognized shape', () => {
+  assert.equal(nextCheckInAnswer(undefined), true);
+  assert.equal(nextCheckInAnswer(true), false);
+  assert.equal(nextCheckInAnswer(false), undefined);
   assert.equal(isCheckInCard({ type: 'notes', checkInIds: [] }), true);
   assert.equal(isCheckInCard({ type: 'notes' }), false);
   assert.equal(isCheckInCard({ type: 'notes', checkInIds: ['late', 'late'] }), false);

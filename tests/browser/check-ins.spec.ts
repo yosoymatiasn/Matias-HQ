@@ -13,14 +13,40 @@ const card = (page: Page, title: string) =>
   page
     .locator('.panel')
     .filter({ has: page.getByRole('button', { name: 'Options for ' + title }) });
-async function createCard(page: Page, title: string, names: string[]) {
+async function startCheckIn(page: Page) {
   await page.getByRole('button', { name: 'Add card', exact: true }).click();
   await editor(page).getByRole('combobox', { name: 'Type', exact: true }).selectOption('check-ins');
+}
+async function createCard(page: Page, title: string) {
+  await startCheckIn(page);
   await editor(page).getByLabel('Title', { exact: true }).fill(title);
-  for (const name of names) await editor(page).getByRole('checkbox', { name, exact: true }).check();
   await editor(page).getByRole('button', { name: 'Add card', exact: true }).click();
   await expect(editor(page)).toBeHidden();
   await expect(card(page, title)).toBeVisible();
+}
+async function savedCard(
+  page: Page,
+  board: 'pinboard' | 'dashboard' | 'area',
+  title: string,
+  ids: string[],
+) {
+  await page.evaluate(
+    ({ key, board, title, ids }) => {
+      const fixture = JSON.parse(localStorage.getItem(key)!);
+      const owner = board === 'area' ? fixture.areas[0] : fixture[board];
+      owner.cards.push({
+        id: 'saved-' + title,
+        type: 'notes',
+        title,
+        items: [],
+        checkInIds: ids,
+        appearance: 'compact',
+      });
+      localStorage.setItem(key, JSON.stringify(fixture));
+    },
+    { key, board, title, ids },
+  );
+  await page.reload();
 }
 async function settings(page: Page, title: string) {
   await card(page, title)
@@ -57,295 +83,336 @@ test.beforeEach(async ({ context, page }) => {
   );
 });
 
-for (const width of [980, 320]) {
-  test(`Check-ins pickers keep checkboxes next to their names at ${width}px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 900 });
-    await page.goto('/#pinboard');
-    await page.evaluate((name) => {
-      const fixture = JSON.parse(localStorage.getItem(name)!);
-      fixture.preferences.appearance = { palette: 'cafe', mode: 'light' };
-      fixture.dailyInputs.find((input: { id: string }) => input.id === 'voice-work').name =
-        'Spanish reading/practice';
-      localStorage.setItem(name, JSON.stringify(fixture));
-    }, key);
-    await page.reload();
-
-    const picker = editor(page).getByRole('group', { name: 'Check-ins to show', exact: true });
-    async function checkLayout() {
-      const rows = await picker.locator('label').evaluateAll((labels) =>
-        labels.map((label) => {
-          const control = label.querySelector('input')!.getBoundingClientRect();
-          const range = document.createRange();
-          range.selectNodeContents(label.querySelector('span') ?? label);
-          const textLines = Array.from(range.getClientRects()).filter(({ width }) => width > 0);
-          return {
-            controlWidth: control.width,
-            controlLeft: control.left,
-            edge: textLines[0]!.left - control.right,
-            textLineCount: textLines.length,
-          };
-        }),
-      );
-      expect(rows).toHaveLength(2);
-      for (const row of rows) {
-        expect(row.controlWidth).toBeLessThanOrEqual(24);
-        expect(row.controlLeft).toBeCloseTo(rows[0]!.controlLeft, 1);
-        expect(row.edge).toBeGreaterThanOrEqual(4);
-        expect(row.edge).toBeLessThanOrEqual(16);
-        expect(row.textLineCount).toBe(1);
-      }
-      await expect(picker).toHaveCSS('border-top-width', '0px');
-    }
-
-    await page.getByRole('button', { name: 'Add card', exact: true }).click();
-    await editor(page)
-      .getByRole('combobox', { name: 'Type', exact: true })
-      .selectOption('check-ins');
-    await checkLayout();
-    await editor(page).getByLabel('Title', { exact: true }).fill('Picker layout');
-    await picker.getByText('Late scrolling', { exact: true }).click();
-    await expect(picker.getByRole('checkbox', { name: 'Late scrolling' })).toBeChecked();
-    await editor(page).getByRole('button', { name: 'Add card', exact: true }).click();
-
-    await settings(page, 'Picker layout');
-    await checkLayout();
-    await expect(picker.getByRole('checkbox', { name: 'Late scrolling' })).toBeChecked();
-    await picker.getByText('Spanish reading/practice', { exact: true }).click();
-    await expect(picker.getByRole('checkbox', { name: 'Spanish reading/practice' })).toBeChecked();
-    await page.keyboard.press('Escape');
-    await expect(card(page, 'Picker layout').locator('[data-check-in-streak]')).toHaveCount(2);
-  });
-}
-
 for (const width of [1440, 320]) {
-  test.describe(`Check-ins layout at ${width}px`, () => {
+  test.describe(`Check-in cards at ${width}px`, () => {
     test.use({ viewport: { width, height: 900 }, hasTouch: width < 600 });
-    test('Compact keeps multiple check-ins usable and survives a reload', async ({ page }) => {
+    test('cards previously set to Day show seven directly editable dates', async ({ page }) => {
       await page.goto('/#pinboard');
-      await createCard(page, 'Daily habits', ['Voice work', 'Late scrolling']);
-      const checkIns = card(page, 'Daily habits');
-      const standard = (await checkIns.boundingBox())!;
-      const tile = checkIns.getByRole('button', { name: 'Voice work, Dec 1: Yes', exact: true });
-      await expect(checkIns.getByRole('button', { name: /Daily log/ })).toHaveCount(0);
-      await expect(checkIns.getByText('· Not logged', { exact: true })).toHaveCount(0);
-
-      await settings(page, 'Daily habits');
-      const display = editor(page).getByRole('group', { name: 'View', exact: true });
-      await display.getByText('Compact', { exact: true }).click();
-      await page.keyboard.press('Escape');
-      await expect(checkIns).toHaveAttribute('data-card-compact', '');
-      await expect
-        .poll(async () => (await checkIns.boundingBox())!.height)
-        .toBeLessThan(standard.height - 12);
-      await expect(checkIns.locator('[data-check-in-streak]')).toHaveCount(2);
-      await expect(checkIns.locator('.check-in-recent button')).toHaveCount(14);
-      await expect(checkIns.getByText('· Not logged', { exact: true })).toHaveCount(0);
-      const row = checkIns.locator('[data-check-in-streak="voice-work"]');
-      const heading = (await row.locator('.check-in-streak-heading').boundingBox())!;
-      const strip = (await row.locator('.check-in-recent').boundingBox())!;
-      if (width > 600) expect(strip.x).toBeGreaterThanOrEqual(heading.x + heading.width);
-      else {
-        expect(strip.y).toBeGreaterThanOrEqual(heading.y + heading.height);
-        await expect(page.locator('#dev-open')).toBeHidden();
-        expect(heading.x + heading.width).toBeLessThanOrEqual(width);
-        await expect(tile).toHaveCSS('min-height', '44px');
-        expect(
-          await checkIns.evaluate((element) => element.scrollWidth <= element.clientWidth),
-        ).toBe(true);
-      }
-
+      await savedCard(page, 'pinboard', 'Old card title', ['voice-work']);
+      await page.evaluate((name) => {
+        const workspace = JSON.parse(localStorage.getItem(name)!);
+        workspace.pinboard.cards.at(-1).checkInView = 'day';
+        workspace.dayHistory['2026-12-01'].checkInNotes = { 'voice-work': 'Evening warm-up' };
+        localStorage.setItem(name, JSON.stringify(workspace));
+      }, key);
       await page.reload();
-      await expect(checkIns).toHaveAttribute('data-card-compact', '');
-      if (width < 600) await tile.tap();
-      else await tile.click();
-      await expect(
-        history(page).getByRole('group', { name: 'Voice work', exact: true }),
-      ).toBeFocused();
-      await closeHistory(page);
 
-      await settings(page, 'Daily habits');
-      await expect(display.getByRole('radio', { name: 'Compact', exact: true })).toBeChecked();
-      await display.getByText('Standard', { exact: true }).click();
+      const checkIn = card(page, 'Voice work');
+      const strip = checkIn.getByRole('list', { name: 'Last 7 days' });
+      await expect(strip.getByRole('button')).toHaveCount(7);
+      const yesterday = strip.locator('[data-check-in-date="2026-12-01"]');
+      await expect(yesterday.locator('time')).toHaveAttribute('data-check-in-day', 'met');
+      await expect(yesterday.locator('[data-check-in-has-note]')).toHaveCount(1);
+
+      await settings(page, 'Voice work');
+      await expect(editor(page).getByRole('group', { name: 'View', exact: true })).toHaveCount(0);
       await page.keyboard.press('Escape');
-      await expect(checkIns).not.toHaveAttribute('data-card-compact');
-      expect((await stored(page)).pinboard.cards.at(-1).checkInIds).toEqual([
-        'voice-work',
-        'late-scrolling',
-      ]);
+
+      const today = strip.locator('[data-check-in-date="2026-12-02"]');
+      await expect(today).toHaveCSS('min-height', '44px');
+      await expect(today.locator('time')).toHaveAttribute('data-check-in-day', 'missing');
+      const noteButton = checkIn.getByRole('button', { name: 'Add today’s note for Voice work' });
+      const note = checkIn.getByRole('textbox', { name: 'Today’s check-in note for Voice work' });
+      const todayBounds = (await today.boundingBox())!;
+      const noteBounds = (await noteButton.boundingBox())!;
+      expect(noteBounds.x).toBeGreaterThanOrEqual(todayBounds.x + todayBounds.width);
+      expect(noteBounds.x - todayBounds.x - todayBounds.width).toBeLessThan(8);
+      if (width < 600) {
+        expect(noteBounds.width).toBeGreaterThanOrEqual(44);
+        await noteButton.tap();
+      } else await noteButton.click();
+      await expect(note).toBeFocused();
+      await expect(note).toBeEmpty();
+      await expect(checkIn.getByRole('combobox', { name: 'Note date' })).toHaveCount(0);
+      await expect(today.locator('time')).toHaveAttribute('data-check-in-day', 'missing');
+      await note.fill('Today’s warm-up');
+      await note.press('Escape');
+      await expect(note).toHaveCount(0);
+      await expect(
+        checkIn.getByRole('button', { name: 'Edit today’s note for Voice work' }),
+      ).toBeFocused();
+
+      if (width < 600) await today.tap();
+      else await today.click();
+      await expect(today.locator('time')).toHaveAttribute('data-check-in-day', 'met');
+      await expect(history(page)).toBeHidden();
+      await expect(
+        checkIn.evaluate((element) => element.scrollWidth <= element.clientWidth),
+      ).resolves.toBe(true);
+
+      const records = (await stored(page)).dayHistory;
+      expect(records['2026-12-02'].checkInNotes['voice-work']).toBe('Today’s warm-up');
+      expect(records['2026-12-01'].checkInNotes['voice-work']).toBe('Evening warm-up');
+      await page.reload();
+      await checkIn.getByRole('button', { name: 'Edit today’s note for Voice work' }).click();
+      await expect(note).toHaveValue('Today’s warm-up');
+      expect((await stored(page)).pinboard.cards.at(-1).checkInIds).toEqual(['voice-work']);
     });
   });
 }
 
-test('Area, Pinboard and Dashboard read shared streaks with one prompt for yesterday', async ({
-  page,
-}) => {
+test.describe('Check-in title layout', () => {
+  test.use({ viewport: { width: 320, height: 844 }, isMobile: true, hasTouch: true });
+
+  test('long titles get their own row while short titles fit beside the dates when there is room', async ({
+    page,
+  }) => {
+    const title = 'Did I do a quiet vocal warm-up before opening my messages or starting work?';
+    await page.goto('/#pinboard');
+    await page.evaluate(
+      ({ key, title }) => {
+        const fixture = JSON.parse(localStorage.getItem(key)!);
+        fixture.dailyInputs.find(({ id }: { id: string }) => id === 'voice-work').name = title;
+        localStorage.setItem(key, JSON.stringify(fixture));
+      },
+      { key, title },
+    );
+    await savedCard(page, 'pinboard', 'Long prompt', ['voice-work']);
+    await savedCard(page, 'pinboard', 'Short prompt', ['late-scrolling']);
+
+    const longCard = card(page, title);
+    const titleButton = longCard.getByRole('button', { name: 'Rename ' + title });
+    const dates = longCard.getByRole('list', { name: 'Last 7 days' });
+    const options = longCard.getByRole('button', { name: 'Options for ' + title });
+    await expect(titleButton).toHaveCSS('font-size', '16px');
+    await expect(dates.getByRole('button')).toHaveCount(7);
+    for (const width of [320, 390, 480, 600]) {
+      await page.setViewportSize({ width, height: 844 });
+      await expect
+        .poll(async () => {
+          const [headingBox, datesBox] = await Promise.all([
+            titleButton.boundingBox(),
+            dates.boundingBox(),
+          ]);
+          return (
+            datesBox!.y >= headingBox!.y + headingBox!.height &&
+            Math.abs(datesBox!.x - headingBox!.x) <= 1
+          );
+        })
+        .toBe(true);
+      expect(await longCard.evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(
+        await longCard.evaluate((element) => element.clientWidth),
+      );
+    }
+
+    const shortCard = card(page, 'Late scrolling');
+    const shortTitle = await shortCard
+      .getByRole('heading', { name: 'Late scrolling' })
+      .boundingBox();
+    const shortDates = await shortCard.getByRole('list', { name: 'Last 7 days' }).boundingBox();
+    expect(shortDates!.y).toBeLessThan(shortTitle!.y + shortTitle!.height);
+
+    await options.tap();
+    await expect(editor(page)).toBeVisible();
+  });
+});
+
+test('the card edits today’s note and History edits past notes', async ({ page }) => {
   await page.goto('/#sandbox-example');
-  await createCard(page, 'Creative habits', ['Voice work', 'Late scrolling']);
-  const areaCard = card(page, 'Creative habits');
-  await expect(areaCard.locator('[data-check-in-streak="voice-work"] strong')).toHaveText('2 days');
-  await expect(
-    areaCard.locator('[data-check-in-streak="late-scrolling"] time[datetime="2026-12-01"]'),
-  ).toHaveAttribute('data-check-in-day', 'missing');
-  await settings(page, 'Creative habits');
+  await savedCard(page, 'area', 'Creative habits', ['voice-work']);
+  const checkIn = card(page, 'Voice work');
+  await expect(checkIn.locator('.check-in-streak-count')).toHaveText('2 days');
+  await settings(page, 'Voice work');
   await editor(page).getByRole('button', { name: 'Pin to Dashboard', exact: true }).click();
+  await page.keyboard.press('Escape');
+  await page.goto('/#home');
+  await expect(checkIn).toHaveAttribute('data-dashboard-pin', /.+/);
+
+  const today = checkIn.locator('[data-check-in-date="2026-12-02"]');
+  const yesterday = checkIn.locator('[data-check-in-date="2026-12-01"]');
+  const noteButton = checkIn.getByRole('button', { name: /today’s note for Voice work/ });
+  const note = checkIn.getByRole('textbox', { name: 'Today’s check-in note for Voice work' });
+  for (const state of ['met', 'other', 'missing', 'met']) {
+    await today.click();
+    await expect(today.locator('time')).toHaveAttribute('data-check-in-day', state);
+    await expect(note).toHaveCount(0);
+  }
+  await expect(checkIn.locator('.check-in-streak-count')).toHaveText('3 days');
+  await yesterday.click();
+  await expect(yesterday.locator('time')).toHaveAttribute('data-check-in-day', 'other');
+  await expect(history(page)).toBeHidden();
+  const title = checkIn.getByRole('heading', { name: 'Voice work' });
+  const closedTitle = (await title.boundingBox())!;
+  const closedLine = (await today.boundingBox())!;
+  await noteButton.click();
+  await expect(note).toBeFocused();
+  const openTitle = (await title.boundingBox())!;
+  const openLine = (await today.boundingBox())!;
+  const noteRow = (await checkIn.locator('.check-in-card-note').boundingBox())!;
+  expect(Math.abs(openTitle.y - closedTitle.y)).toBeLessThan(2);
+  expect(Math.abs(openLine.y - closedLine.y)).toBeLessThan(2);
+  expect(noteRow.y).toBeGreaterThanOrEqual(openLine.y + openLine.height);
+  await note.fill('Warm-up before the audition');
+  await expect(noteButton).toHaveAccessibleName('Edit today’s note for Voice work');
+
+  await page.locator('.app-top-bar [data-open-daily-history]').click();
+  const dialog = history(page);
+  await dialog.locator('[data-history-day="2026-12-01"]').click();
+  await dialog.locator('[data-history-check-row="voice-work"] > summary').click();
   await expect(
-    editor(page).getByRole('button', { name: 'Pin to Dashboard', exact: true }),
+    dialog.getByRole('button', { name: 'No · Voice work', exact: true }),
   ).toHaveAttribute('aria-pressed', 'true');
-  await page.keyboard.press('Escape');
-
-  await page.goto('/#pinboard');
-  await createCard(page, 'A few habits', ['Voice work']);
-  const pinboardCard = card(page, 'A few habits');
-  await expect(pinboardCard.locator('[data-check-in-streak]')).toHaveCount(1);
-  await settings(page, 'A few habits');
-  await editor(page).getByRole('checkbox', { name: 'Late scrolling', exact: true }).check();
-  await page.keyboard.press('Escape');
-  await expect(pinboardCard.locator('[data-check-in-streak]')).toHaveCount(2);
-  await expect(pinboardCard.getByRole('button', { name: /Daily log/ })).toHaveCount(0);
-  const yesterdayVoice = pinboardCard.getByRole('button', {
-    name: 'Voice work, Dec 1: Yes',
-    exact: true,
-  });
-  await yesterdayVoice.click();
-  await expect(history(page).locator('.history-day-heading h3')).toHaveText('Yesterday');
-  await expect(history(page).getByRole('group', { name: 'Voice work', exact: true })).toBeFocused();
-  await closeHistory(page);
-  await yesterdayVoice.press('ArrowLeft');
-  const mondayVoice = pinboardCard.getByRole('button', {
-    name: 'Voice work, Nov 30: Yes',
-    exact: true,
-  });
-  await expect(mondayVoice).toBeFocused();
-  await mondayVoice.press('Enter');
-  await expect(history(page).locator('[data-history-day][aria-pressed="true"]')).toHaveAttribute(
-    'data-history-day',
-    '2026-11-30',
-  );
-  await expect(history(page).getByRole('group', { name: 'Voice work', exact: true })).toBeFocused();
-  await closeHistory(page);
-  await expect(mondayVoice).toBeFocused();
-
-  await page.goto('/#home');
-  await createCard(page, 'Daily view', ['Late scrolling']);
-  await expect(areaCard).toHaveAttribute('data-dashboard-pin', /.+/);
-  const logYesterday = page.getByRole('button', { name: 'Log yesterday', exact: true });
-  await expect(logYesterday).toHaveCount(1);
-  await expect(logYesterday.locator('..')).toContainText('1 check-in is missing');
-
-  const dailyCard = card(page, 'Daily view');
-  const dailyStreak = dailyCard.locator('[data-check-in-streak="late-scrolling"] strong');
-  await expect(dailyStreak).toHaveText('1 day');
-  const dialog = history(page);
-  await logYesterday.click();
-  await expect(dialog.locator('.history-day-heading h3')).toHaveText('Yesterday');
-  await dialog.getByRole('button', { name: 'No · Late scrolling', exact: true }).click();
-  await closeHistory(page);
-  await expect(logYesterday).toHaveCount(0);
-  await expect(dailyStreak).toHaveText('1 day');
-  await expect(areaCard.locator('[data-check-in-streak="late-scrolling"] strong')).toHaveText(
-    '1 day',
-  );
-  await expect(
-    stored(page).then((data) => data.dayHistory['2026-12-02'].inputs['late-scrolling']),
-  ).resolves.toBe(true);
-
-  await areaCard
-    .getByRole('button', { name: 'Voice work, Dec 2: Not logged', exact: true })
-    .click();
-  await expect(dialog.locator('.history-day-heading h3')).toHaveText('Today');
-  const voiceStreak = page.locator(
-    '[data-dashboard-pin] [data-check-in-streak="voice-work"] strong',
-  );
-  await dialog.getByRole('button', { name: 'Yes · Voice work', exact: true }).click();
-  await expect(voiceStreak).toHaveText('3 days');
-  await dialog.getByRole('button', { name: 'No · Voice work', exact: true }).click();
-  await expect(voiceStreak).toHaveText('0 days');
+  const noteControl = dialog.locator('summary[aria-label="Add note for Voice work"]');
+  await noteControl.click();
+  const historyNote = dialog.getByRole('textbox', { name: 'Note for Voice work' });
+  await expect(historyNote).toBeFocused();
+  await historyNote.fill('Rested my voice');
+  await historyNote.press('Escape');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('summary[aria-label="Edit note for Voice work"]')).toBeFocused();
   await dialog.getByRole('button', { name: 'Not logged · Voice work', exact: true }).click();
-  await expect(voiceStreak).toHaveText('2 days');
-  await dialog.locator('.history-manage summary').click();
-  await expect(dialog.getByRole('combobox', { name: /Streak/ })).toHaveCount(0);
   await closeHistory(page);
+  await expect(yesterday.locator('time')).toHaveAttribute('data-check-in-day', 'missing');
+  await expect(yesterday.locator('[data-check-in-has-note]')).toHaveCount(1);
+  await expect(note).toHaveValue('Warm-up before the audition');
+  expect((await stored(page)).dayHistory['2026-12-01'].checkInNotes['voice-work']).toBe(
+    'Rested my voice',
+  );
 
-  await page.goto('/#pinboard');
-  await expect(pinboardCard.locator('[data-check-in-streak="late-scrolling"] strong')).toHaveText(
-    '1 day',
-  );
-  await page.reload();
-  await expect(pinboardCard.locator('[data-check-in-streak="voice-work"] strong')).toHaveText(
-    '2 days',
-  );
-  await expect(
-    pinboardCard.getByText(/Streaks through yesterday|Yes counts|No counts/),
-  ).toHaveCount(0);
-  await expect(
-    pinboardCard
-      .getByRole('button', { name: 'Late scrolling, Dec 1: No', exact: true })
-      .locator('time'),
-  ).toHaveAttribute('data-check-in-day', 'other');
-  expect((await stored(page)).pinboard.cards.at(-1)).toMatchObject({
-    type: 'notes',
-    checkInIds: ['voice-work', 'late-scrolling'],
-  });
+  await noteButton.click();
+  await expect(note).toHaveCount(0);
+  await noteButton.click();
+  await expect(note).toHaveValue('Warm-up before the audition');
+  await yesterday.press('ArrowLeft');
+  const monday = checkIn.locator('[data-check-in-date="2026-11-30"]');
+  await expect(monday).toBeFocused();
+  await monday.press('Enter');
+  await expect(monday.locator('time')).toHaveAttribute('data-check-in-day', 'other');
+  await expect(history(page)).toBeHidden();
 });
 
-test('hiding and unhiding a check-in reconnects the card without losing its selection', async ({
+test('old grouped and compact cards retain their saved answers and have no picker', async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/#home');
-  await createCard(page, 'My check-ins', ['Voice work', 'Late scrolling']);
-  const checkInCard = card(page, 'My check-ins');
-  await page.locator('.app-top-bar [data-open-daily-history]').click();
-  await history(page).locator('.history-manage summary').click();
-  await history(page).getByRole('checkbox', { name: 'Late scrolling', exact: true }).uncheck();
-  await closeHistory(page);
-  await expect(checkInCard.locator('[data-check-in-streak="late-scrolling"]')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Log yesterday', exact: true })).toHaveCount(0);
-  await settings(page, 'My check-ins');
-  await editor(page).getByRole('checkbox', { name: 'Voice work', exact: true }).uncheck();
+  await savedCard(page, 'dashboard', 'Legacy habits', ['voice-work', 'late-scrolling']);
+  const checkIn = card(page, 'Legacy habits');
+  await expect(checkIn.locator('[data-check-in-streak]')).toHaveCount(2);
+  await settings(page, 'Legacy habits');
+  await expect(editor(page).getByRole('group', { name: 'Check-in to show' })).toHaveCount(0);
+  await expect(editor(page).getByRole('button', { name: 'Create check-in' })).toHaveCount(0);
   await page.keyboard.press('Escape');
-  await expect(checkInCard.locator('[data-check-in-streak]')).toHaveCount(0);
-  expect((await stored(page)).dashboard.cards.at(-1).checkInIds).toEqual(['late-scrolling']);
-
-  await page.locator('.app-top-bar [data-open-daily-history]').click();
-  await history(page).locator('.history-manage summary').click();
-  await history(page).getByRole('checkbox', { name: 'Late scrolling', exact: true }).check();
-  await closeHistory(page);
-  await expect(checkInCard.locator('[data-check-in-streak="late-scrolling"]')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Log yesterday', exact: true })).toHaveCount(1);
-  expect(await checkInCard.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
-    true,
-  );
+  await expect(checkIn.locator('[data-check-in-streak]')).toHaveCount(2);
+  expect((await stored(page)).dayHistory['2026-12-01'].inputs['voice-work']).toBe(true);
+  expect((await stored(page)).dashboard.cards.at(-1).checkInIds).toEqual([
+    'voice-work',
+    'late-scrolling',
+  ]);
 });
 
-test('an empty card opens the Yes/No setup and returns to choosing its new check-in', async ({
+test('naming an old empty card creates its own check-in', async ({ page }) => {
+  await page.goto('/#pinboard');
+  await savedCard(page, 'pinboard', 'From scratch', []);
+  const empty = card(page, 'From scratch');
+  await empty.getByRole('button', { name: 'Rename From scratch', exact: true }).click();
+  await empty.getByRole('textbox', { name: 'Card title', exact: true }).fill('Kept my phone away?');
+  await empty.getByRole('textbox', { name: 'Card title', exact: true }).press('Enter');
+  const created = card(page, 'Kept my phone away?');
+  await expect(created.locator('[data-check-in-streak]')).toHaveCount(1);
+  await expect(created.locator('.check-in-streak-count')).toHaveText('0 days');
+  await page.locator('.app-top-bar [data-open-daily-history]').click();
+  await history(page)
+    .locator('[data-history-check-row] > summary')
+    .filter({ hasText: 'Kept my phone away?' })
+    .click();
+  await history(page)
+    .getByRole('button', { name: 'Yes · Kept my phone away?', exact: true })
+    .click();
+  await closeHistory(page);
+  await expect(created.locator('.check-in-streak-count')).toHaveText('1 day');
+});
+
+test('adding a named card creates one check-in and renaming keeps its dated entries', async ({
   page,
 }) => {
   await page.goto('/#pinboard');
-  await page.evaluate((name) => {
-    const fixture = JSON.parse(localStorage.getItem(name)!);
-    fixture.dailyInputs = [];
-    localStorage.setItem(name, JSON.stringify(fixture));
-  }, key);
-  await page.reload();
-  await createCard(page, 'From scratch', []);
-  const empty = card(page, 'From scratch');
-  await empty.getByRole('button', { name: 'Set up a check-in', exact: true }).click();
-  const dialog = history(page);
-  const name = dialog.getByRole('textbox', { name: 'Input name', exact: true });
-  await expect(name).toBeFocused();
-  await expect(dialog.getByRole('combobox', { name: 'Answer type' })).toHaveValue('check');
-  await name.fill('Kept my phone away?');
-  await expect(dialog.getByRole('combobox', { name: /Streak/ })).toHaveCount(0);
-  await dialog.getByRole('button', { name: 'Add input', exact: true }).click();
-  await closeHistory(page);
-  const choose = empty.getByRole('button', { name: 'Choose check-ins', exact: true });
-  await expect(choose).toBeFocused();
-  await choose.click();
-  await editor(page).getByRole('checkbox', { name: 'Kept my phone away?', exact: true }).check();
+  const originalInputs = (await stored(page)).dailyInputs;
+  await startCheckIn(page);
+  const title = editor(page).getByRole('textbox', { name: 'Title', exact: true });
+  const submit = editor(page).getByRole('button', { name: 'Add card', exact: true });
+  await expect(submit).toBeDisabled();
+  await expect(editor(page).getByRole('group', { name: 'Check-in to show' })).toHaveCount(0);
+  await title.fill('Abandoned draft');
   await page.keyboard.press('Escape');
-  await expect(empty.locator('[data-check-in-streak]')).toContainText('Kept my phone away?');
-  await expect(empty.locator('[data-check-in-streak] strong')).toHaveText('0 days');
+  expect((await stored(page)).dailyInputs).toEqual(originalInputs);
+
+  await createCard(page, 'Rehearsed scene');
+  const first = card(page, 'Rehearsed scene');
+  const created = (await stored(page)).dailyInputs.at(-1);
+  expect(created).toMatchObject({ name: 'Rehearsed scene', type: 'check' });
+  const date = '2026-12-02';
+  await first.locator(`[data-check-in-date="${date}"]`).click();
+  await first.getByRole('button', { name: 'Note for Rehearsed scene' }).click();
+  await first
+    .getByRole('textbox', { name: 'Check-in note for Rehearsed scene' })
+    .fill('Afternoon rehearsal');
+  await first.getByRole('button', { name: 'Rename Rehearsed scene' }).click();
+  const edit = first.getByRole('textbox', { name: 'Card title' });
+  await expect(edit).toHaveValue('Rehearsed scene');
+  await edit.fill('Scene rehearsal');
+  await edit.press('Enter');
+  const renamed = card(page, 'Scene rehearsal');
+  await expect(renamed.locator(`[data-check-in-streak="${created.id}"]`)).toBeVisible();
+  const data = await stored(page);
+  expect(data.dailyInputs).toHaveLength(originalInputs.length + 1);
+  expect(data.dailyInputs.at(-1)).toMatchObject({ id: created.id, name: 'Scene rehearsal' });
+  expect(data.pinboard.cards.at(-1)).toMatchObject({
+    title: 'Scene rehearsal',
+    checkInIds: [created.id],
+  });
+  expect(data.dayHistory[date].inputs[created.id]).toBe(true);
+  expect(data.dayHistory[date].checkInNotes[created.id]).toBe('Afternoon rehearsal');
+  await page.locator('.app-top-bar [data-open-daily-history]').click();
+  await expect(
+    history(page)
+      .locator('[data-history-check-row] > summary')
+      .filter({ hasText: 'Scene rehearsal' }),
+  ).toContainText('Yes');
+  await expect(
+    history(page).getByText('Afternoon rehearsal', { exact: true }).first(),
+  ).toBeVisible();
+});
+
+test('card settings pause check-ins while History keeps their saved answers and notes', async ({
+  page,
+}) => {
+  await page.goto('/#pinboard');
+  await createCard(page, 'Evening stretch');
+  const checkIn = card(page, 'Evening stretch');
+  await checkIn.locator('[data-check-in-date="2026-12-01"]').click();
+  await page.locator('.app-top-bar [data-open-daily-history]').click();
+  const dialog = history(page);
+  await dialog.locator('.history-manage summary').click();
+  await expect(dialog.getByRole('button', { name: 'Delete Evening stretch' })).toHaveCount(0);
+  await dialog.locator('[data-history-day="2026-12-01"]').click();
+  const row = dialog.locator('[data-history-check-row]').filter({ hasText: 'Evening stretch' });
+  await row.locator(':scope > summary').click();
+  await row.locator('summary[aria-label="Add note for Evening stretch"]').click();
+  await row.getByRole('textbox', { name: 'Note for Evening stretch' }).fill('After rehearsal');
+  await closeHistory(page);
+
+  await settings(page, 'Evening stretch');
+  await editor(page).getByRole('checkbox', { name: 'Check-in active' }).uncheck();
+  await page.keyboard.press('Escape');
+  await expect(checkIn.getByText('Check-in paused.')).toBeVisible();
+  await page.locator('.app-top-bar [data-open-daily-history]').click();
+  await expect(row).toHaveCount(0);
+  await dialog.locator('[data-history-day="2026-12-01"]').click();
+  await expect(row.locator(':scope > summary')).toContainText('Yes');
+  await expect(row.locator(':scope > summary')).toContainText('After rehearsal');
+  await closeHistory(page);
+
+  await settings(page, 'Evening stretch');
+  await editor(page).getByRole('checkbox', { name: 'Check-in active' }).check();
+  await page.keyboard.press('Escape');
+  await expect(checkIn.locator('[data-check-in-date="2026-12-01"] time')).toHaveAttribute(
+    'data-check-in-day',
+    'met',
+  );
+  await page.locator('#toast-undo').click();
+  await expect(checkIn.getByText('Check-in paused.')).toBeVisible();
+  await page.reload();
+  await expect(checkIn.getByText('Check-in paused.')).toBeVisible();
 });
 
 test.describe('touch shortcuts', () => {
@@ -354,25 +421,18 @@ test.describe('touch shortcuts', () => {
     page,
   }) => {
     await page.goto('/#home');
-    await createCard(page, 'Tap a day', ['Voice work', 'Late scrolling']);
-    const checkInCard = card(page, 'Tap a day');
-    const voice = checkInCard.getByRole('button', { name: 'Voice work, Nov 29: No', exact: true });
+    await savedCard(page, 'dashboard', 'Tap a day', ['voice-work']);
+    await savedCard(page, 'dashboard', 'Late scrolling', ['late-scrolling']);
+    const checkInCard = card(page, 'Voice work');
+    const voice = checkInCard.locator('[data-check-in-date="2026-11-29"]');
     await expect(voice.locator('.check-in-weekday')).toHaveText('Su');
     await voice.tap();
     const dialog = history(page);
-    await expect(dialog.locator('[data-history-day][aria-pressed="true"]')).toHaveAttribute(
-      'data-history-day',
-      '2026-11-29',
-    );
-    const voiceAnswers = dialog.getByRole('group', { name: 'Voice work', exact: true });
-    await expect(voiceAnswers).toBeFocused();
-    await expect(voiceAnswers).toBeInViewport();
-    await voiceAnswers.getByRole('button', { name: 'Yes · Voice work', exact: true }).tap();
-    await closeHistory(page);
-    await expect(checkInCard.locator('[data-check-in-streak="voice-work"] strong')).toHaveText(
-      '3 days',
-    );
-    await expect(checkInCard.getByRole('button', { name: /Daily log/ })).toHaveCount(0);
+    await expect(dialog).toBeHidden();
+    await expect(voice.locator('time')).toHaveAttribute('data-check-in-day', 'missing');
+    await voice.tap();
+    await expect(voice.locator('time')).toHaveAttribute('data-check-in-day', 'met');
+    await expect(checkInCard.locator('.check-in-streak-count')).toHaveText('3 days');
 
     await page.getByRole('button', { name: 'Log yesterday', exact: true }).tap();
     await expect(dialog.getByRole('heading', { name: 'Check-ins', exact: true })).toBeFocused();
