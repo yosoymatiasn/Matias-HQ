@@ -484,6 +484,15 @@ test('opt-in sync recovers drafts and handles an offline device, tab lock, resto
     await clickAndReload(mac, 'Sign out');
     const localSync = await expectStatus(mac, { text: 'Local only' });
     await expect(localSync.getByRole('button', { name: 'Download rejected copy' })).toHaveCount(0);
+    await localSync.getByRole('button', { name: 'Close' }).click();
+    await signIn(mac, 'Open synced workspace');
+    const reopenedSync = await expectStatus(mac, synced);
+    const reopenedDownload = mac.waitForEvent('download');
+    await reopenedSync.getByRole('button', { name: 'Download rejected copy' }).click();
+    const reopenedBackup = JSON.parse(
+      readFileSync((await (await reopenedDownload).path())!, 'utf8'),
+    );
+    expect(reopenedBackup.data).toEqual(rejectedBackup.data);
     await testInfo.attach('verified-workflow', {
       body: 'Two browser sessions, one at phone width, using local Supabase and Mailpit.',
       contentType: 'text/plain',

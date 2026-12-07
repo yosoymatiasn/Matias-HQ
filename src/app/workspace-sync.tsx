@@ -189,6 +189,10 @@ export async function startWorkspaceSync(
       try {
         cached = await store.read();
         if (cached?.enabled) throw new Error('Sync is already set up. Reload HQ to continue.');
+        const matchingCache =
+          cached?.workspaceId === head.workspaceId && cached.ownerId === session.userId
+            ? cached
+            : undefined;
         const record: WorkspaceSyncRecord = {
           enabled: true,
           workspaceId: head.workspaceId,
@@ -196,23 +200,19 @@ export async function startWorkspaceSync(
           revision: head.revision,
           confirmed: head.snapshot ?? '',
           session,
+          recovered: matchingCache?.recovered,
+          rejected: matchingCache?.rejected,
         };
-        if (
-          choice === 'resume' &&
-          cached?.workspaceId === head.workspaceId &&
-          cached.ownerId === session.userId
-        ) {
-          await store.write({ ...cached, enabled: true, session });
+        if (choice === 'resume' && matchingCache) {
+          await store.write({ ...matchingCache, enabled: true, session });
         } else if (choice === 'upload') {
           const snapshot = workspaceSnapshot();
           validateSyncedWorkspace(snapshot);
           if (workspaceSnapshotExceedsLimit(snapshot))
             throw new Error(workspaceSnapshotLimitMessage);
           const write =
-            cached?.workspaceId === head.workspaceId &&
-            cached.ownerId === session.userId &&
-            cached.inFlight?.snapshot === snapshot
-              ? cached.inFlight
+            matchingCache?.inFlight?.snapshot === snapshot
+              ? matchingCache.inFlight
               : {
                   workspaceId: head.workspaceId,
                   schemaVersion: 1,
