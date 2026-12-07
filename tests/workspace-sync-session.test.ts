@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createWorkspaceSyncSession } from '../src/persistence/workspace-sync-session.ts';
 import type { WorkspaceSyncClient } from '../src/persistence/workspace-sync-session.ts';
+import { SupabaseWorkspaceError } from '../src/persistence/supabase-workspace.ts';
 import type { WorkspaceSave, WorkspaceSaveResult } from '../src/persistence/supabase-workspace.ts';
 import type { WorkspaceSyncRecord } from '../src/persistence/workspace-sync-store.ts';
 
@@ -80,7 +81,6 @@ function openSession(
       },
     },
     canReceive,
-    receive,
     prepareReceive: (snapshot) => () => receive(snapshot),
   });
 
@@ -294,4 +294,238 @@ test('ordinary saves remain optimistic and a failed draft is available for retry
   await session.stage(localEdit);
   assert.equal(stored().draft, localEdit);
   assert.equal(session.status(), 'pending');
+});
+
+test('a rejected upload survives reload and a smaller replacement advances the revision once', async (t) => {
+  let revision = initial.revision;
+  const attempted: WorkspaceSave[] = [];
+  const network = {
+    async save(_token: string, write: WorkspaceSave): Promise<WorkspaceSaveResult> {
+      attempted.push(write);
+      assert.equal(write.expectedRevision, revision);
+      if (write.snapshot === localEdit) throw new SupabaseWorkspaceError(400);
+      return { status: 'saved', revision: ++revision };
+    },
+  };
+  const first = openSession({ draft: localEdit }, network);
+  t.after(() => first.session.close());
+  await first.session.sync();
+  assert.equal(first.session.status(), 'upload-rejected');
+  assert.equal(first.stored().inFlight, undefined);
+  assert.equal(first.stored().revision, initial.revision);
+  await first.session.close();
+
+  const restored = openSession(first.stored(), network);
+  t.after(() => restored.session.close());
+  await restored.session.sync();
+  assert.equal(restored.session.read(), localEdit);
+  assert.equal(restored.session.rejected()?.snapshot, localEdit);
+  assert.equal(attempted.length, 1);
+
+  await restored.session.stageReplacement(backup);
+  await restored.session.sync();
+  await restored.session.sync();
+  assert.equal(revision, initial.revision + 1);
+  assert.equal(restored.stored().confirmed, backup);
+  assert.equal(restored.stored().rejected?.snapshot, localEdit);
+  assert.equal(restored.session.status(), 'synced');
+  assert.deepEqual(
+    attempted.map((write) => write.snapshot),
+    [localEdit, backup],
+  );
+  assert.notEqual(attempted[0].operationId, attempted[1].operationId);
+});
+
+test('a late rejection leaves a newer backup queued and preserves the rejected copy', async (t) => {
+  const started = deferred<void>();
+  const response = deferred<WorkspaceSaveResult>();
+  const { session, stored } = openSession(
+    { draft: localEdit },
+    {
+      save(_token, write) {
+        if (write.snapshot === localEdit) {
+          started.resolve();
+          return response.promise;
+        }
+        assert.equal(write.snapshot, backup);
+        return Promise.resolve({ status: 'saved', revision: write.expectedRevision + 1 });
+      },
+    },
+  );
+  t.after(() => session.close());
+  const syncing = session.sync();
+  await started.promise;
+  await session.stageReplacement(backup);
+  response.reject(new SupabaseWorkspaceError(400));
+  await syncing;
+  assert.equal(stored().confirmed, backup);
+  assert.equal(stored().revision, initial.revision + 1);
+  assert.equal(stored().rejected?.snapshot, localEdit);
+});
+
+test('the cloud limit counts raw UTF-8 bytes and includes the exact boundary', async (t) => {
+  const bytes = 5_000_000;
+  const length = bytes - Buffer.byteLength(head(''));
+  const atLimit = head('é'.repeat(Math.floor(length / 2)) + 'x'.repeat(length % 2));
+  const oversized = atLimit.replace('é', '🙂');
+  assert.equal(Buffer.byteLength(atLimit), bytes);
+  assert.ok(oversized.length < bytes);
+  const attempted: WorkspaceSave[] = [];
+  const { session, stored } = openSession(
+    { draft: oversized },
+    {
+      async save(_token, write) {
+        attempted.push(write);
+        return { status: 'saved', revision: write.expectedRevision + 1 };
+      },
+    },
+  );
+  t.after(() => session.close());
+  await session.sync();
+  assert.equal(attempted.length, 0);
+  assert.equal(stored().rejected?.reason, 'too-large');
+  assert.equal(stored().rejected?.snapshot, oversized);
+
+  await session.stageReplacement(atLimit);
+  await session.sync();
+  assert.equal(attempted.length, 1);
+  assert.equal(stored().revision, initial.revision + 1);
+});
+
+test('an uncertain response retains the operation ID and bytes through reload and rate limiting', async (t) => {
+  const attempted: WorkspaceSave[] = [];
+  const network = {
+    async save(_token: string, write: WorkspaceSave): Promise<WorkspaceSaveResult> {
+      attempted.push(write);
+      if (attempted.length === 1) throw new TypeError('Dropped response after commit');
+      if (attempted.length === 2) throw new SupabaseWorkspaceError(429);
+      return { status: 'saved', revision: initial.revision + 1 };
+    },
+  };
+  const first = openSession({ draft: localEdit }, network);
+  t.after(() => first.session.close());
+  await first.session.sync();
+  assert.equal(first.session.status(), 'offline');
+  assert.equal(first.stored().inFlight?.snapshot, localEdit);
+  await first.session.close();
+
+  const retry = openSession(first.stored(), network);
+  t.after(() => retry.session.close());
+  await retry.session.sync();
+  assert.equal(retry.session.status(), 'offline');
+  await retry.session.sync();
+  assert.deepEqual(attempted, [attempted[0], attempted[0], attempted[0]]);
+  assert.equal(retry.stored().revision, initial.revision + 1);
+  assert.equal(retry.session.rejected(), undefined);
+});
+
+const taskWorkspace = (...ids: string[]) =>
+  JSON.stringify({ version: 1, areas: [], tasks: ids.map((id) => ({ id, text: id })) });
+
+function openCompetingTaskSession(canReceive = () => true) {
+  const local = taskWorkspace('original', 'local');
+  const remote = taskWorkspace('original', 'remote');
+  const merged = taskWorkspace('original', 'remote', 'local');
+  const attempted: WorkspaceSave[] = [];
+  const fixture = openSession(
+    { confirmed: taskWorkspace('original'), draft: local },
+    {
+      async read(_token, knownRevision) {
+        const revision = attempted.at(-1)?.expectedRevision === 3 ? 4 : 3;
+        return {
+          workspaceId: initial.workspaceId,
+          schemaVersion: 1,
+          revision,
+          snapshot: knownRevision === revision ? null : remote,
+          updatedAt: null,
+        };
+      },
+      async save(_token, write) {
+        attempted.push(write);
+        return write.expectedRevision === 2
+          ? { status: 'conflict', revision: 3 }
+          : { status: 'saved', revision: 4 };
+      },
+    },
+    canReceive,
+  );
+  return { ...fixture, local, remote, merged, attempted };
+}
+
+test('an automatic rebase keeps the old view and draft on abort and activates the retried commit', async (t) => {
+  const { session, holdWrite, stored, applied, attempted, local, remote, merged } =
+    openCompetingTaskSession();
+  t.after(() => session.close());
+  const failed = holdWrite((record) => record.draft === merged);
+  const first = session.sync();
+  await failed.started;
+  assert.equal(applied.length, 0);
+  assert.equal(session.read(), local);
+  failed.abort();
+  await first;
+  assert.equal(session.status(), 'storage-error');
+  assert.equal(stored().revision, 2);
+  assert.equal(stored().inFlight?.snapshot, local);
+  assert.equal(session.read(), local);
+  assert.equal(applied.length, 0);
+
+  const retried = holdWrite((record) => record.draft === merged);
+  const second = session.sync();
+  await retried.started;
+  assert.equal(applied.length, 0);
+  retried.commit();
+  await second;
+  assert.equal(attempted[1].operationId, attempted[0].operationId);
+  assert.equal(applied[0].snapshot, merged);
+  assert.equal(applied[0].stored.confirmed, remote);
+  assert.equal(applied[0].stored.draft, merged);
+  assert.equal(applied[0].stored.revision, 3);
+  await session.sync();
+  assert.equal(attempted[2].snapshot, merged);
+  assert.equal(stored().revision, 4);
+});
+
+test('an edit during an automatic rebase commit is kept for conflict review', async (t) => {
+  const { session, holdWrite, stored, applied, attempted, remote, merged } =
+    openCompetingTaskSession();
+  t.after(() => session.close());
+  const transaction = holdWrite((record) => record.draft === merged);
+  const syncing = session.sync();
+  await transaction.started;
+  const racingEdit = taskWorkspace('original', 'local', 'racing-edit');
+  const saving = session.stage(racingEdit);
+  transaction.commit();
+  await Promise.all([syncing, saving]);
+  await session.sync();
+  assert.equal(applied.length, 0);
+  assert.equal(session.read(), racingEdit);
+  assert.equal(stored().confirmed, remote);
+  assert.equal(stored().draft, racingEdit);
+  assert.equal(session.status(), 'conflict');
+  assert.equal(attempted.length, 1);
+});
+
+test('the committed rebase waits to upload until it can activate after an editor closes', async (t) => {
+  let editorOpen = false;
+  const { session, holdWrite, stored, applied, attempted, merged } = openCompetingTaskSession(
+    () => !editorOpen,
+  );
+  t.after(() => session.close());
+  const transaction = holdWrite((record) => record.draft === merged);
+  const syncing = session.sync();
+  await transaction.started;
+  editorOpen = true;
+  transaction.commit();
+  await syncing;
+  await session.sync();
+  assert.equal(stored().draft, merged);
+  assert.equal(applied.length, 0);
+  assert.equal(attempted.length, 1);
+
+  editorOpen = false;
+  await session.sync();
+  assert.equal(applied[0].snapshot, merged);
+  assert.equal(applied[0].stored.revision, 3);
+  assert.equal(attempted[1].snapshot, merged);
+  assert.equal(stored().revision, 4);
 });

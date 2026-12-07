@@ -21,6 +21,15 @@ export interface WorkspaceSave {
   snapshot: string;
 }
 
+const workspaceSnapshotByteLimit = 5_000_000;
+
+export const workspaceSnapshotLimitMessage =
+  'This workspace exceeds the 5 MB sync limit. Export a backup, then remove some content or restore a smaller backup.';
+
+export function workspaceSnapshotExceedsLimit(snapshot: string): boolean {
+  return new TextEncoder().encode(snapshot).byteLength > workspaceSnapshotByteLimit;
+}
+
 export interface WorkspaceSaveResult {
   status: 'saved' | 'conflict';
   revision: number;

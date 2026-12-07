@@ -5,6 +5,8 @@ import type { WorkspaceConnectChoice } from '../features/workspace-sync/Workspac
 import {
   createSupabaseWorkspaceClient,
   SupabaseWorkspaceError,
+  workspaceSnapshotExceedsLimit,
+  workspaceSnapshotLimitMessage,
 } from '../persistence/supabase-workspace';
 import type { CloudWorkspace, SupabaseWorkspaceSession } from '../persistence/supabase-workspace';
 import {
@@ -17,7 +19,6 @@ import {
   validatedCloudSnapshot,
 } from '../persistence/workspace-sync-session';
 import {
-  applySyncedWorkspace,
   canApplySyncedWorkspace,
   prepareSyncedWorkspace,
   setWorkspaceStorage,
@@ -88,7 +89,6 @@ export async function startWorkspaceSync(
         client,
         store,
         canReceive: canApplySyncedWorkspace,
-        receive: applySyncedWorkspace,
         prepareReceive: prepareSyncedWorkspace,
       })
     : undefined;
@@ -206,6 +206,8 @@ export async function startWorkspaceSync(
         } else if (choice === 'upload') {
           const snapshot = workspaceSnapshot();
           validateSyncedWorkspace(snapshot);
+          if (workspaceSnapshotExceedsLimit(snapshot))
+            throw new Error(workspaceSnapshotLimitMessage);
           const write =
             cached?.workspaceId === head.workspaceId &&
             cached.ownerId === session.userId &&
@@ -284,6 +286,10 @@ export async function startWorkspaceSync(
             exportRecovered: () => {
               const raw = active?.recovered();
               if (raw) exportWorkspaceCopy(raw);
+            },
+            exportRejected: () => {
+              const rejected = active?.rejected();
+              if (rejected) exportWorkspaceCopy(rejected.snapshot);
             },
             refresh: async () => {
               if (active?.needsLocalSave()) await active.stage(workspaceSnapshot());

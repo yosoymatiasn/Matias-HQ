@@ -491,10 +491,6 @@ export function prepareSyncedWorkspace(snapshot) {
     }
   };
 }
-/** @param {string} snapshot */
-export function applySyncedWorkspace(snapshot) {
-  prepareSyncedWorkspace(snapshot)();
-}
 export function setStorageAvailable(next) {
   return (storageOK = next);
 }

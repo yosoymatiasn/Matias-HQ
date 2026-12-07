@@ -1,8 +1,9 @@
 import { mergeWorkspaceTaskAdditions } from './workspace-task-merge.ts';
-import { SupabaseWorkspaceError } from './supabase-workspace.ts';
+import { SupabaseWorkspaceError, workspaceSnapshotExceedsLimit } from './supabase-workspace.ts';
 import type {
   CloudWorkspace,
   SupabaseWorkspaceSession,
+  WorkspaceSave,
   createSupabaseWorkspaceClient,
 } from './supabase-workspace';
 import type { WorkspaceSyncRecord, WorkspaceSyncStore } from './workspace-sync-store';
@@ -16,6 +17,7 @@ export type WorkspaceSyncStatus =
   | 'conflict'
   | 'sign-in'
   | 'storage-error'
+  | 'upload-rejected'
   | 'invalid';
 
 interface WorkspaceSyncOptions {
@@ -23,7 +25,6 @@ interface WorkspaceSyncOptions {
   store: WorkspaceSyncStore;
   initial: WorkspaceSyncRecord;
   canReceive(): boolean;
-  receive(snapshot: string): void;
   prepareReceive(snapshot: string): () => void;
 }
 
@@ -46,7 +47,6 @@ export function createWorkspaceSyncSession({
   store,
   initial,
   canReceive,
-  receive,
   prepareReceive,
 }: WorkspaceSyncOptions) {
   let record = initial;
@@ -56,8 +56,8 @@ export function createWorkspaceSyncSession({
   let deferredWrites = 0;
   let replacementWrite: Promise<void> | undefined;
   let storageError = false;
-  let pullStorageError = false;
-  let pendingPull: { revision: number; activate(): void } | undefined;
+  let incomingStorageError = false;
+  let pendingIncoming: { revision: number; activate(): void } | undefined;
   let connection: 'offline' | 'invalid' | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let failures = 0;
@@ -67,12 +67,21 @@ export function createWorkspaceSyncSession({
   const listeners = new Set<() => void>();
   const notify = () => listeners.forEach((listener) => listener());
 
+  function blockedDraft() {
+    return !record.inFlight && record.rejected && record.draft === record.rejected.snapshot;
+  }
+
+  function canUpload() {
+    return hasPending(record) && !blockedDraft();
+  }
+
   function status(): WorkspaceSyncStatus {
     if (storageError) return 'storage-error';
     if (!record.session) return 'sign-in';
     if (record.conflict) return 'conflict';
-    if (pullStorageError) return 'storage-error';
+    if (incomingStorageError) return 'storage-error';
     if (writeCount) return 'saving';
+    if (blockedDraft()) return 'upload-rejected';
     if (connection) return connection;
     return hasPending(record) ? 'pending' : 'synced';
   }
@@ -145,8 +154,8 @@ export function createWorkspaceSyncSession({
         () => {},
         () => stage(snapshot),
       );
-    const unapplied = pendingPull;
-    if (unapplied) pendingPull = undefined;
+    const unapplied = pendingIncoming;
+    if (unapplied) pendingIncoming = undefined;
     if (!unapplied && !storageError && !deferredWrites && deviceSnapshot(record) === snapshot)
       return latestWrite;
     return scheduleAfterWrite(
@@ -213,13 +222,14 @@ export function createWorkspaceSyncSession({
       waitingForEditor = true;
       return;
     }
+    let activate;
     try {
-      receive(merged);
+      activate = prepareReceive(merged);
     } catch {
       await persist((current) => ({ ...current, conflict: true }));
       return;
     }
-    await persist((current) => ({
+    await commitIncoming(head.revision, activate, (current) => ({
       ...current,
       revision: head.revision,
       confirmed: snapshot,
@@ -228,10 +238,19 @@ export function createWorkspaceSyncSession({
     }));
   }
 
+  function rejectUpload(write: WorkspaceSave, reason: 'too-large' | 'rejected') {
+    return persist((current) => ({
+      ...current,
+      draft: current.draft ?? write.snapshot,
+      inFlight: undefined,
+      rejected: { snapshot: write.snapshot, reason },
+    }));
+  }
+
   async function send(token: string) {
     if (waitingForEditor && !canReceive()) return;
     waitingForEditor = false;
-    while (!closed && !storageError && hasPending(record) && !record.conflict) {
+    while (!closed && !storageError && canUpload() && !record.conflict) {
       if (!record.inFlight) {
         await persist((current) => ({
           ...current,
@@ -247,7 +266,20 @@ export function createWorkspaceSyncSession({
       }
       if (closed) return;
       const write = record.inFlight!;
-      const result = await client.save(token, write);
+      if (workspaceSnapshotExceedsLimit(write.snapshot)) {
+        await rejectUpload(write, 'too-large');
+        continue;
+      }
+      let result;
+      try {
+        result = await client.save(token, write);
+      } catch (error) {
+        if (!(error instanceof SupabaseWorkspaceError && [400, 413].includes(error.status)))
+          throw error;
+        if (closed) return;
+        await rejectUpload(write, 'rejected');
+        continue;
+      }
       if (closed) return;
       if (result.status === 'conflict') {
         await resolveSaveConflict(token);
@@ -269,11 +301,6 @@ export function createWorkspaceSyncSession({
   async function pull(token: string) {
     if (closed || replacementWrite || hasPending(record) || record.conflict || !canReceive())
       return;
-    if (pendingPull) {
-      const { activate } = pendingPull;
-      pendingPull = undefined;
-      activate();
-    }
     const revision = record.revision;
     const head = await client.read(token, revision);
     if (
@@ -293,7 +320,7 @@ export function createWorkspaceSyncSession({
       return;
     }
     if (head.revision === revision) {
-      pullStorageError = false;
+      incomingStorageError = false;
       return;
     }
     let snapshot;
@@ -305,23 +332,37 @@ export function createWorkspaceSyncSession({
       connection = 'invalid';
       return;
     }
-    const incoming = { revision: head.revision, activate };
-    pendingPull = incoming;
-    try {
-      await persist((current) => ({ ...current, revision: head.revision, confirmed: snapshot }), {
-        durable: true,
-        replacement: false,
-      });
-      pullStorageError = false;
-    } catch {
-      if (pendingPull === incoming) pendingPull = undefined;
-      pullStorageError = true;
-      return;
-    }
-    if (pendingPull === incoming && !closed && !replacementWrite && canReceive()) {
-      pendingPull = undefined;
+    await commitIncoming(head.revision, activate, (current) => ({
+      ...current,
+      revision: head.revision,
+      confirmed: snapshot,
+    }));
+  }
+
+  function activatePendingIncoming() {
+    if (pendingIncoming && !closed && !replacementWrite && canReceive()) {
+      const { activate } = pendingIncoming;
+      pendingIncoming = undefined;
       activate();
     }
+  }
+
+  async function commitIncoming(
+    revision: number,
+    activate: () => void,
+    update: (current: WorkspaceSyncRecord) => WorkspaceSyncRecord,
+  ) {
+    const incoming = { revision, activate };
+    pendingIncoming = incoming;
+    try {
+      await persist(update, { durable: true, replacement: false });
+      incomingStorageError = false;
+    } catch {
+      if (pendingIncoming === incoming) pendingIncoming = undefined;
+      incomingStorageError = true;
+      return;
+    }
+    if (pendingIncoming === incoming) activatePendingIncoming();
   }
 
   function sync() {
@@ -331,19 +372,27 @@ export function createWorkspaceSyncSession({
       await queuedWrites;
       if (closed || storageError || !record.session || record.conflict) return;
       connection = undefined;
+      activatePendingIncoming();
+      // Edits still come from the earlier view until activation. Wait before uploading the rebase.
+      if (pendingIncoming) return;
       await withAccessToken(async (token) => {
         await send(token);
-        if (!connection) await pull(token);
+        if (!connection && !pendingIncoming) await pull(token);
       });
       failures = 0;
     })()
       .catch((error: unknown) => {
         if (closed || storageError) return;
-        if (error instanceof SupabaseWorkspaceError && error.status >= 400 && error.status < 500) {
+        if (
+          error instanceof SupabaseWorkspaceError &&
+          error.status >= 400 &&
+          error.status < 500 &&
+          ![408, 429].includes(error.status)
+        ) {
           connection = 'invalid';
         } else {
           connection = 'offline';
-          if (hasPending(record)) schedule(Math.min(30_000, 1000 * 2 ** Math.min(++failures, 5)));
+          if (canUpload()) schedule(Math.min(30_000, 1000 * 2 ** Math.min(++failures, 5)));
         }
       })
       .finally(() => {
@@ -354,8 +403,10 @@ export function createWorkspaceSyncSession({
           !storageError &&
           !record.conflict &&
           !connection &&
+          !incomingStorageError &&
+          !pendingIncoming &&
           record.session &&
-          hasPending(record)
+          canUpload()
         )
           schedule();
       });
@@ -377,11 +428,11 @@ export function createWorkspaceSyncSession({
       if (closed) return Promise.reject(new Error('The sync session ended.'));
       if (replacementWrite)
         return Promise.reject(new Error('A workspace replacement is already being saved.'));
-      const unapplied = pendingPull;
+      const unapplied = pendingIncoming;
       return scheduleAfterWrite(
         persist((current) => ({ ...current, draft: snapshot }), { durable: true }),
       ).then(() => {
-        if (pendingPull === unapplied) pendingPull = undefined;
+        if (pendingIncoming === unapplied) pendingIncoming = undefined;
       });
     },
     sync,
@@ -433,6 +484,7 @@ export function createWorkspaceSyncSession({
       });
     },
     recovered: () => record.recovered,
+    rejected: () => record.rejected,
     close() {
       closed = true;
       clearTimeout(timer);

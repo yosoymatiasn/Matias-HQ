@@ -69,7 +69,7 @@ test('opt-in sync recovers drafts and handles an offline device, tab lock, resto
   browser,
   baseURL,
 }, testInfo) => {
-  test.setTimeout(135_000);
+  test.setTimeout(150_000);
   const api = loopback(process.env.API_URL);
   const mail = loopback(process.env.MAILPIT_URL);
   const secret = process.env.SECRET_KEY;
@@ -175,6 +175,28 @@ test('opt-in sync recovers drafts and handles an offline device, tab lock, resto
     const localPhone = structuredClone(fixture);
     localPhone.areas[0].notes = deviceNote;
     await seed(phone, localPhone);
+    await phone.addInitScript(() => {
+      let abortRebase = false;
+      window.addEventListener('abort-next-task-rebase', () => {
+        abortRebase = true;
+      });
+      const put = IDBObjectStore.prototype.put;
+      IDBObjectStore.prototype.put = function (value, key) {
+        const request = put.call(this, value, key);
+        if (
+          abortRebase &&
+          this.transaction.db.name.startsWith('personal-hq-sync-v1:') &&
+          typeof value?.draft === 'string' &&
+          value.draft.includes('Mac task added while the phone was offline') &&
+          value.draft.includes('Phone task added offline') &&
+          !value.inFlight
+        ) {
+          abortRebase = false;
+          this.transaction.abort();
+        }
+        return request;
+      };
+    });
     await mac.goto('/#home');
     await signIn(mac, 'Upload this workspace');
 
@@ -223,8 +245,15 @@ test('opt-in sync recovers drafts and handles an offline device, tab lock, resto
     await conflictRead;
     await expect(input(phone)).toHaveValue(editorDraft);
     await expect(phone.getByText(macTask, { exact: true })).toHaveCount(0);
+    await phone.evaluate(() => window.dispatchEvent(new Event('abort-next-task-rebase')));
     await input(phone).fill('');
     await input(phone).blur();
+    const failedRebase = await expectStatus(phone, {
+      text: 'Could not save on this device. Export a backup to keep your edits.',
+    });
+    await expect(phone.getByText(macTask, { exact: true })).toHaveCount(0);
+    await expect(phone.getByText(phoneTask, { exact: true })).toHaveCount(1);
+    await failedRebase.getByRole('button', { name: 'Retry saving' }).click();
     await expect(phone.getByText(macTask, { exact: true })).toBeVisible();
     await expect(phone.getByText(phoneTask, { exact: true })).toHaveCount(1);
     await (await expectStatus(phone, synced)).getByRole('button', { name: 'Close' }).click();
@@ -272,8 +301,28 @@ test('opt-in sync recovers drafts and handles an offline device, tab lock, resto
 
     let lostAck = false;
     let holdMacWrites = true;
+    const rejectedNote = 'Rejected draft. '.repeat(256).trim();
+    let rejectedAt: number | undefined;
+    let rejectedAttempts = 0;
+    const replacementRevisions: number[] = [];
     await mac.context().route(`${api}/rest/v1/rpc/save_hq_workspace`, async (route) => {
-      if (!holdMacWrites) return route.continue();
+      if (!holdMacWrites) {
+        const { p_snapshot, p_expected_revision } = route.request().postDataJSON();
+        const draftNote = JSON.parse(p_snapshot).areas[0].notes;
+        if (draftNote === rejectedNote) {
+          rejectedAt = p_expected_revision;
+          rejectedAttempts++;
+          return route.fulfill({ status: 400, json: { message: 'Synthetic upload rejection' } });
+        }
+        if (draftNote === 'Smaller restored copy') {
+          const response = await route.fetch();
+          const receipt = await response.json();
+          expect(receipt.status).toBe('saved');
+          replacementRevisions.push(receipt.revision);
+          return route.fulfill({ response });
+        }
+        return route.continue();
+      }
       if (!lostAck) {
         const response = await route.fetch();
         const receipt = await response.json();
@@ -362,6 +411,42 @@ test('opt-in sync recovers drafts and handles an offline device, tab lock, resto
     await dialog(mac).getByRole('button', { name: 'Close' }).click();
     await expect(note(mac)).toHaveValue('Restored workspace');
 
+    await note(mac).fill(rejectedNote);
+    await note(mac).blur();
+    const rejectedStatus = {
+      text: 'Sync could not upload this copy. Download it, then make a change or restore a backup to try again.',
+    };
+    await (await expectStatus(mac, rejectedStatus)).getByRole('button', { name: 'Close' }).click();
+    await mac.reload();
+    await expect(note(mac)).toHaveValue(rejectedNote);
+    const rejectedSync = await expectStatus(mac, rejectedStatus);
+    const rejectedDownload = mac.waitForEvent('download');
+    await rejectedSync.getByRole('button', { name: 'Download rejected copy' }).click();
+    const rejectedBackup = JSON.parse(
+      readFileSync((await (await rejectedDownload).path())!, 'utf8'),
+    );
+    expect(rejectedBackup.data.areas[0].notes).toBe(rejectedNote);
+    await rejectedSync.getByRole('button', { name: 'Close' }).click();
+
+    restored.areas[0].notes = 'Smaller restored copy';
+    await mac.locator('#file').setInputFiles({
+      name: 'smaller-workspace.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(serializeHqBackup(restored)),
+    });
+    await mac.getByRole('button', { name: 'Restore backup', exact: true }).click();
+    await expect(note(mac)).toHaveValue('Smaller restored copy');
+    const restoredSync = await expectStatus(mac, synced);
+    await restoredSync.getByRole('button', { name: 'Sync now' }).click();
+    await expect(restoredSync.getByRole('button', { name: 'Sync now' })).toBeEnabled();
+    await expect(
+      restoredSync.getByRole('button', { name: 'Download rejected copy' }),
+    ).toBeVisible();
+    await restoredSync.getByRole('button', { name: 'Close' }).click();
+    expect(rejectedAttempts).toBe(1);
+    expect(rejectedAt).toBeDefined();
+    expect(replacementRevisions).toEqual([rejectedAt! + 1]);
+
     // Exercise the ordinary deletion/Undo commands in the synced workspace.
     await mac.goto('/#home');
     const details = mac.locator('.focus-panel [data-task-row] [data-inline-task-details]').first();
@@ -393,6 +478,12 @@ test('opt-in sync recovers drafts and handles an offline device, tab lock, resto
     phoneConnected = true;
     await signIn(phone, 'Resume saved edits');
     await expect(note(phone)).toHaveValue(beforeSignOut);
+
+    const macAccount = await showSync(mac);
+    await macAccount.getByText('Backups and account', { exact: true }).click();
+    await clickAndReload(mac, 'Sign out');
+    const localSync = await expectStatus(mac, { text: 'Local only' });
+    await expect(localSync.getByRole('button', { name: 'Download rejected copy' })).toHaveCount(0);
     await testInfo.attach('verified-workflow', {
       body: 'Two browser sessions, one at phone width, using local Supabase and Mailpit.',
       contentType: 'text/plain',

@@ -11,6 +11,7 @@ export interface WorkspaceSyncRecord {
   draft?: string;
   conflict?: boolean;
   recovered?: string;
+  rejected?: { snapshot: string; reason: 'too-large' | 'rejected' };
 }
 
 export interface WorkspaceSyncStore {

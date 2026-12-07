@@ -4,6 +4,7 @@ import type {
   WorkspaceSyncSession,
   WorkspaceSyncStatus,
 } from '../../persistence/workspace-sync-session';
+import { workspaceSnapshotLimitMessage } from '../../persistence/supabase-workspace';
 
 export type WorkspaceConnectChoice = 'upload' | 'open' | 'resume' | 'reauthorize';
 
@@ -17,12 +18,14 @@ export interface WorkspaceSyncActions {
   openLatest(): Promise<void>;
   exportCurrent(): void;
   exportRecovered(): void;
+  exportRejected(): void;
   signOut(): Promise<void>;
   close(): void;
 }
 
 const emptyStatus = () => 'local' as const;
 const noSubscription = () => () => {};
+const noRejectedCopy = () => undefined;
 
 const statusText: Record<WorkspaceSyncStatus | 'local', string> = {
   local: 'Local only',
@@ -33,6 +36,8 @@ const statusText: Record<WorkspaceSyncStatus | 'local', string> = {
   conflict: 'Changes on both devices',
   'sign-in': 'Sign in to resume sync',
   'storage-error': 'Could not save on this device. Export a backup to keep your edits.',
+  'upload-rejected':
+    'Sync could not upload this copy. Download it, then make a change or restore a backup to try again.',
   invalid: 'Sync paused. This workspace or save could not be verified.',
 };
 
@@ -62,6 +67,10 @@ export function WorkspaceSyncDialog({
   const status = useSyncExternalStore(
     session?.subscribe ?? noSubscription,
     session?.status ?? emptyStatus,
+  );
+  const rejected = useSyncExternalStore(
+    session?.subscribe ?? noSubscription,
+    session?.rejected ?? noRejectedCopy,
   );
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
@@ -148,8 +157,17 @@ export function WorkspaceSyncDialog({
         data-workspace-sync-status
         data-state={status}
       >
-        {statusText[status]}
+        {status === 'upload-rejected' && rejected?.reason === 'too-large'
+          ? workspaceSnapshotLimitMessage
+          : statusText[status]}
       </p>
+      {rejected && (
+        <div className="workspace-sync-actions">
+          <button type="button" disabled={busy} onClick={actions.exportRejected}>
+            Download rejected copy
+          </button>
+        </div>
+      )}
       {message && (
         <p className="workspace-sync-alert" role="alert">
           {message}
@@ -308,7 +326,7 @@ export function WorkspaceSyncDialog({
                 <button
                   type="button"
                   className={status === 'synced' ? '' : 'primary'}
-                  disabled={busy || status === 'saving'}
+                  disabled={busy || status === 'saving' || status === 'upload-rejected'}
                   onClick={() => void run(actions.refresh, 'Could not sync this workspace.')}
                 >
                   {status === 'storage-error' ? 'Retry saving' : 'Sync now'}
