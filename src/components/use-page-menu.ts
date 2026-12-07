@@ -25,7 +25,11 @@ export function usePageMenu(ignoreEscapeInDialog: boolean) {
   }, [ignoreEscapeInDialog, setOpen]);
   return {
     ref,
-    close: () => setOpen(false),
+    close: () => {
+      // The action can run before the native toggle event updates React state.
+      if (ref.current) ref.current.open = false;
+      setOpen(false);
+    },
     disclosure: {
       open,
       onToggle: (event: React.ToggleEvent<HTMLDetailsElement>) => {

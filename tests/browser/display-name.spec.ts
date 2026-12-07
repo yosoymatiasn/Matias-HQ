@@ -101,6 +101,33 @@ test('Account edits the optional name, including keyboard save, reload and backu
     .toEqual({ previousExtension: true });
 });
 
+test('the account disclosure closes even when its action precedes the native toggle event', async ({
+  page,
+  context,
+}) => {
+  await context.route('https://**', (route) => route.abort());
+  await page.goto('/#home');
+  const menu = page.locator('#account-menu');
+  const summary = menu.locator('summary');
+  const editor = page.getByRole('dialog', { name: 'Display name' });
+
+  // Dispatch both activations in one task, before the browser emits the queued toggle event.
+  const wasOpen = await menu.evaluate((details: HTMLDetailsElement) => {
+    details.querySelector('summary')!.click();
+    const wasOpen = details.open;
+    details.querySelector<HTMLButtonElement>('[data-open-display-name]')!.click();
+    return wasOpen;
+  });
+  expect(wasOpen).toBe(true);
+  await expect(editor).toBeVisible();
+  await expect(menu).not.toHaveAttribute('open', '');
+
+  await page.keyboard.press('Escape');
+  await expect(summary).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(menu.getByRole('button', { name: 'Display name', exact: true })).toBeVisible();
+});
+
 test('a 60-character display name wraps at 320px', async ({ page, context }) => {
   await context.route('https://**', (route) => route.abort());
   await page.setViewportSize({ width: 320, height: 700 });
