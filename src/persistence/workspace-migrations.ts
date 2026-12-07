@@ -9,7 +9,7 @@ import { initializePeopleCards } from '../runtime/people.js';
 import { initializePinboardCards } from '../runtime/pinboard.js';
 import { initializeMorningPages, migrateTaskShortcuts } from '../runtime/task-links.js';
 import { migrateDashboardRoutineSchedules, pruneDashboardPins } from '../runtime/dashboard.js';
-import { migrateRoutineArea } from '../runtime/daily-routines.js';
+import { migrateDuplicateRoutineSteps, migrateRoutineArea } from '../runtime/daily-routines.js';
 import { migrateLegacyFocus, migrateFocusTaskKeys } from '../runtime/today-plan.js';
 import { migrateHqMedia } from '../runtime/media.js';
 import { migrateProfileCards, migratePhotoCards, profileAvatarPhoto } from '../runtime/profile.js';
@@ -51,6 +51,7 @@ export function initializeHqState(data: WorkspaceV1, preferences: PreferencesV1)
   if (initializePinboardCards(data)) changed = true;
   if (initializeMorningPages(data)) changed = true;
   if (migrateDashboardRoutineSchedules(data)) changed = true;
+  if (migrateDuplicateRoutineSteps(data)) changed = true;
   if (migrateRoutineArea(data)) changed = true;
   if (migrateTaskShortcuts(data)) changed = true;
   if (migrateLegacyFocus(data)) changed = true;

@@ -1,11 +1,17 @@
 import { hqCardOwners } from '../persistence/media-validation';
+import { repairRoutineStepIds } from '../persistence/routine-step-identity';
 import { esc, makeArea, state } from './app.js';
 import { uid } from '../domain/id';
 import { taskLogId } from './daily-history.js';
 import { dashboardRoutineGridId } from './dashboard.js';
 
 import { RELATIONSHIPS_ID } from './people.js';
-import { portalCardItems, validPortalCards } from './portal-cards.js';
+import {
+  portalCardItems,
+  PROFILE_ROUTE,
+  validPortalCards,
+  workspaceCardBoards,
+} from './portal-cards.js';
 import { portalTabURL, tabForCard } from './portal-tabs.js';
 import { upcomingTaskScopes } from './upcoming.js';
 export const DAILY_ROUTINES_ID = '#daily';
@@ -304,6 +310,26 @@ export function migrateDailyRoutineResources(data) {
   }
   return true;
 }
+export function migrateDuplicateRoutineSteps(data) {
+  const boards = [
+    ...workspaceCardBoards(data),
+    { id: PROFILE_ROUTE, board: data.profile },
+    { id: DAILY_ROUTINES_ID, board: data.daily },
+  ];
+  return repairRoutineStepIds(
+    data,
+    boards.flatMap(({ id, board }) =>
+      (board?.cards ?? [])
+        .filter((card) => card.type === 'routine')
+        .map((card) => ({
+          areaId: id,
+          cardId: card.id,
+          items: portalCardItems(board, card, data) ?? [],
+        })),
+    ),
+  );
+}
+
 export function migrateRoutineArea(data) {
   if (data.routineAreasMigrated === true && data.daily === undefined) return false;
   migrateStandaloneRoutines(data);

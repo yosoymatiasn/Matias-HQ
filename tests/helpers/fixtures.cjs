@@ -312,7 +312,100 @@ function nycFixture() {
   fixture.nycLayout = {};
   return fixture;
 }
+function duplicateRoutineFixture() {
+  const fixture = migrationFixture(new Date('2026-12-02T17:00:00Z'));
+  const area = fixture.areas.find(({ id }) => id === 'sandbox-example');
+  for (const id of ['routine-a', 'routine-b']) {
+    area.cards.push({
+      id,
+      type: 'routine',
+      title: 'Same routine',
+      items: [{ id: 'shared-step', text: 'Same step', done: false }],
+      tabId: 'work',
+    });
+  }
+  area.cards
+    .find(({ id }) => id === 'routine-a')
+    .items.push({
+      id: 'already-unique',
+      text: 'A different step',
+      done: false,
+    });
+
+  const saved = (cardId) => ({
+    id: 'shared-step',
+    text: 'Saved wording',
+    area: 'Saved board',
+    completionSource: {
+      boardId: area.id,
+      boardName: 'Saved board',
+      cardId,
+      cardName: 'Saved routine',
+    },
+  });
+  fixture.focus = null;
+  fixture.completions = {
+    '2026-11-30': ['shared-step'],
+    '2026-11-29': ['shared-step'],
+    '2026-11-28': ['shared-step'],
+  };
+  fixture.dayHistory = {
+    '2026-11-30': {
+      tasks: [],
+      inputs: {},
+      routines: [saved('routine-b')],
+      highlights: [
+        {
+          id: 'old-highlight',
+          text: 'Saved highlight',
+          source: { id: 'shared-step', kind: 'routine', label: 'Saved routine' },
+        },
+      ],
+    },
+    '2026-11-29': {
+      tasks: [],
+      inputs: {},
+      routines: [
+        saved('routine-a'),
+        { id: 'shared-step', text: 'Unattributed snapshot', area: 'Saved board' },
+      ],
+    },
+    '2026-12-02': {
+      routines: [],
+      tasks: [],
+      inputs: {},
+      plan: {
+        intention: '',
+        priorities: [
+          {
+            id: 'exact-focus',
+            text: 'Same step',
+            area: area.name,
+            status: 'pending',
+            source: {
+              type: 'routine',
+              id: 'shared-step',
+              area: area.id,
+              card: 'routine-a',
+              occurrence: '2026-12-02',
+            },
+          },
+          {
+            id: 'ambiguous-focus',
+            text: 'Old cardless link',
+            area: area.name,
+            status: 'pending',
+            source: { type: 'routine', id: 'shared-step', area: area.id },
+          },
+        ],
+      },
+    },
+  };
+  return fixture;
+}
+
 module.exports = {
+  duplicateRoutineFixture,
   nycFixture,
   peopleFixture,
   migrationFixture,

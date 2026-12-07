@@ -194,6 +194,7 @@ export interface PriorityV1 extends ExtensionsV1 {
 }
 export interface CompletionV1 {
   id: string;
+  legacyRoutineStepId?: string;
   text: string;
   area: string;
   hiddenFromHistory?: boolean;
