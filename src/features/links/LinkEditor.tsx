@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import type { LinkEditorHosts, LinkEditorSession } from '../../state/link-editor';
 import { readSiteIconChoice, siteIconChoice, siteIconChoices } from '../../domain/links';
 import { Disclosure } from '../../components/editor/Disclosure';
+import { IconPickerField } from '../../components/editor/IconPickerField';
 
 export function LinkEditor({
   hosts,
@@ -43,16 +44,14 @@ export function LinkEditor({
         <input ref={url} name="url" defaultValue={initial.url} required maxLength={250} />
       </label>
       <Disclosure label="Appearance" summary={opening.customVisual ? 'Custom' : undefined}>
-        <label>
-          Icon{' '}
-          <input
-            ref={icon}
-            name="linkIcon"
-            maxLength={12}
-            placeholder="Emoji or initials"
-            defaultValue={initial.icon}
-          />
-        </label>
+        <IconPickerField
+          label="Icon"
+          name="linkIcon"
+          initialValue={initial.icon}
+          maxLength={12}
+          placeholder="Emoji or initials"
+          inputRef={icon}
+        />
         {opening.media.length > 0 && (
           <label>
             Image from Media Library

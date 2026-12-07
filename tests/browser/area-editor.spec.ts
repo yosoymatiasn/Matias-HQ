@@ -157,7 +157,10 @@ for (const width of [1440, 1001, 1000, 390])
           );
           states.push(
             await p
-              .locator('#editor:visible,#editor :is(label,input,select,button,summary,h2):visible')
+              // Compare the original fields; the React icon picker has its own interaction tests.
+              .locator(
+                '#editor:visible,#editor :is(label,input,select,button,summary,h2):visible:not(.hq-icon-picker-toggle)',
+              )
               .evaluateAll((es) =>
                 es.map((e) => {
                   const { x, y, width, height } = e.getBoundingClientRect();
