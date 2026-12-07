@@ -61,7 +61,7 @@ export function projectPageView(context) {
     nyc: context.nyc ? projectNycPage(now) : undefined,
     hero: context.home
       ? Object.freeze({
-          greeting: dashboardGreetingView(now),
+          greeting: dashboardGreetingView(now, state.preferences.displayName),
           weatherNote: '',
           starting: !state.areas.length && !state.dashboard.cards.length,
         })

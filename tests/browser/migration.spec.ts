@@ -304,7 +304,9 @@ test('startup recovery preserves an invalid workspace, downloads its exact conte
     buffer: Buffer.from(text),
   });
   await file.setInputFiles(json(raw));
-  await expect(recovery.getByRole('status')).toHaveText('Could not import this Matias HQ backup.');
+  await expect(recovery.getByRole('status')).toHaveText(
+    'Could not import this Personal HQ backup.',
+  );
   expect(await stored()).toBe(raw);
 
   await file.setInputFiles(json(JSON.stringify(fixture)));

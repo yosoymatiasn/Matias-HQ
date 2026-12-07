@@ -130,10 +130,18 @@ export function TopBar({
                 }
               />
             ) : (
-              <span aria-hidden="true">M</span>
+              <span aria-hidden="true">HQ</span>
             )}
           </summary>
           <div className="account-menu-panel">
+            <button
+              type="button"
+              data-open-display-name
+              aria-haspopup="dialog"
+              onClick={() => action('display-name')}
+            >
+              Display name
+            </button>
             <button
               type="button"
               data-edit="profile-avatar"

@@ -1090,7 +1090,7 @@ export async function connectMusicPlayer() {
     await spotifyAccessToken();
     if (musicDevice !== device) throw Error('Spotify connection changed.');
     const player = new window.Spotify.Player({
-      name: 'Matias HQ',
+      name: 'Personal HQ',
       getOAuthToken: (callback) =>
         spotifyAccessToken()
           .then(callback)

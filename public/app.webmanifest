@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Matias HQ",
-  "short_name": "Matias HQ",
+  "name": "Personal HQ",
+  "short_name": "Personal HQ",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

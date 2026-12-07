@@ -58,6 +58,8 @@ export function materializeHqDefaults(data: WorkspaceV1, preferences: Preference
   let changed = false;
   if (data.preferences === undefined) {
     data.preferences = structuredClone(preferences);
+    // A legacy workspace can inherit UI defaults, but its display name belongs to that workspace.
+    delete data.preferences.displayName;
     changed = true;
   }
   if (data.preferences.music === undefined) {

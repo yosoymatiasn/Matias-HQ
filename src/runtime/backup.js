@@ -113,14 +113,14 @@ export async function importHqBackup(event, report = toast) {
     restored = prepareHqBackup(JSON.parse(await file.text()), state.preferences);
   } catch {}
   if (!restored) {
-    report('Could not import this Matias HQ backup.');
+    report('Could not import this Personal HQ backup.');
     return;
   }
   if (
     !(await confirmHqAction(
       workspaceUsesSync()
-        ? 'Replace your synced Matias HQ workspace with this backup? The restored data will sync to your other devices. Export your current workspace first if you want to keep it.'
-        : 'Replace your current Matias HQ data with this backup? Export first if you want to keep it.',
+        ? 'Replace your synced Personal HQ workspace with this backup? The restored data will sync to your other devices. Export your current workspace first if you want to keep it.'
+        : 'Replace your current Personal HQ data with this backup? Export first if you want to keep it.',
       'Restore backup',
     ))
   )

@@ -246,6 +246,7 @@ export interface WeatherLocationV1 extends ExtensionsV1 {
   region?: string;
 }
 export interface PreferencesV1 extends ExtensionsV1 {
+  displayName?: string;
   appearance: { palette: string; mode: 'light' | 'dark' };
   sidebar: { pinned: boolean; open: boolean };
   obsidian: { vault: string; dailyFolder: string } | null;

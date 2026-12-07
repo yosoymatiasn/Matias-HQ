@@ -5,7 +5,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#f5f3ed" />
-    <title>Matias HQ</title>
+    <title>Personal HQ</title>
     <link rel="manifest" href="/app.webmanifest" />
     <link rel="icon" type="image/png" sizes="192x192" href="/icons/hq-192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/icons/hq-180.png" />
@@ -24,9 +24,9 @@
       <span class="sidebar-icon" aria-hidden="true"></span>
     </button>
     <div id="sidebar-backdrop" hidden></div>
-    <aside id="sidebar" aria-label="Matias HQ sidebar">
+    <aside id="sidebar" aria-label="Personal HQ sidebar">
       <div class="sidebar-heading">
-        <a class="brand" href="#home">Matias HQ</a>
+        <a class="brand" href="#home">Personal HQ</a>
         <button
           id="sidebar-pin"
           class="sidebar-pin"
@@ -581,6 +581,20 @@
         </form>
       </div>
       <div data-history-content></div>
+    </dialog>
+    <dialog id="display-name-dialog" aria-labelledby="display-name-title">
+      <h2 id="display-name-title">Display name</h2>
+      <form method="dialog">
+        <label>
+          Display name
+          <input name="displayName" type="text" autocomplete="off" autofocus />
+        </label>
+        <p class="quiet-message">Leave blank for a general Dashboard greeting.</p>
+        <div class="dialog-actions">
+          <button type="button" data-cancel-display-name>Cancel</button>
+          <button type="submit" class="primary" value="save">Save</button>
+        </div>
+      </form>
     </dialog>
     <dialog id="appearance-dialog" aria-labelledby="appearance-title">
       <h2 id="appearance-title">Appearance</h2>

@@ -11,7 +11,7 @@ test('the Home Screen launcher opens the Dashboard and serves its icons', async 
   expect(response.ok()).toBe(true);
   expect(response.headers()['content-type']).toMatch(/application\/(manifest\+json|json)/);
   const manifest = await response.json();
-  expect(manifest).toMatchObject({ name: 'Matias HQ', display: 'standalone' });
+  expect(manifest).toMatchObject({ name: 'Personal HQ', display: 'standalone' });
 
   const scope = new URL(manifest.scope, manifestUrl);
   const start = new URL(manifest.start_url, manifestUrl);

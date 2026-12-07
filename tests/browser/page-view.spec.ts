@@ -52,14 +52,14 @@ test('greeting emphasis and clothing note update inside the live React hero with
   page,
 }) => {
   await page.goto('/#home');
-  await page.evaluate('refreshDashboardWeather()');
+  await page.evaluate("state.preferences.displayName = 'Riley'; refreshDashboardWeather()");
   const heading = await page.locator('[data-dashboard-greeting]').elementHandle();
   const before = await page.evaluate("localStorage.getItem('personal-hq-v1')");
   for (const [hour, text, emphasized] of [
-    [4, 'Go to sleep, Matías.', true],
-    [5, 'Good morning, Matías.', false],
-    [12, 'Good afternoon, Matías.', false],
-    [18, 'Good evening, Matías.', false],
+    [4, 'Go to sleep, Riley.', true],
+    [5, 'Good morning, Riley.', false],
+    [12, 'Good afternoon, Riley.', false],
+    [18, 'Good evening, Riley.', false],
   ] as const) {
     await page.evaluate((hour) => {
       const now = new Date();
@@ -104,14 +104,14 @@ test('React page ownership cleans up across NYC and retained Sandbox pages and r
       .poll(() => page.evaluate(() => document.title))
       .toBe(
         route === 'around-nyc'
-          ? 'Around NYC · Matias HQ'
+          ? 'Around NYC · Personal HQ'
           : route === 'sandbox'
-            ? 'Sandbox · Matias HQ'
+            ? 'Sandbox · Personal HQ'
             : route === 'home'
-              ? 'Matias HQ'
+              ? 'Personal HQ'
               : route === 'relationships/people'
-                ? 'Relationships · Matias HQ'
-                : 'Creative practice · Matias HQ',
+                ? 'Relationships · Personal HQ'
+                : 'Creative practice · Personal HQ',
       );
     await expect(page.locator('#main[data-react-page]')).toHaveCount(route === 'sandbox' ? 0 : 1);
   }

@@ -35,7 +35,7 @@ export function Sidebar({
     <>
       <div className="sidebar-heading">
         <a className="brand" href="#home">
-          Matias HQ
+          Personal HQ
         </a>
         <button
           id="sidebar-pin"

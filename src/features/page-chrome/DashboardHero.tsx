@@ -21,6 +21,7 @@ export function DashboardHero({
           const greeting = patch.greeting ?? previous.greeting;
           const weatherNote = patch.weatherNote ?? previous.weatherNote;
           return greeting.lead === previous.greeting.lead &&
+            greeting.name === previous.greeting.name &&
             greeting.emphasizeName === previous.greeting.emphasizeName &&
             weatherNote === previous.weatherNote
             ? previous
@@ -34,7 +35,7 @@ export function DashboardHero({
       <div className="dashboard-greeting">
         <h1 data-dashboard-greeting="">
           {view.greeting.lead}
-          {view.greeting.emphasizeName ? <strong>Matías.</strong> : 'Matías.'}
+          {view.greeting.emphasizeName ? <strong>{view.greeting.name}</strong> : view.greeting.name}
         </h1>
         <p className="dashboard-weather-note" data-weather-note="" hidden={!view.weatherNote}>
           {view.weatherNote}

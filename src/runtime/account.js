@@ -1,5 +1,6 @@
 import { comparisonRenderers } from '../compat/rendering-mode';
-import { day, esc, save, state, storageOK } from './app.js';
+import { day, esc, refreshTimeSensitiveContent, save, state, storageOK } from './app.js';
+import { displayNameLimit, normalizeDisplayName } from '../domain/dashboard-greeting';
 import { appearanceSpacingDraft } from './appearance-view.js';
 import { gridSpacingOptions, previewGridSpacing } from './card-layout.js';
 import { profileAvatarMarkup, profileAvatarPhoto } from './profile.js';
@@ -50,6 +51,35 @@ export function saveAppearance(next) {
   state.preferences.appearance = appearance = next;
   save();
   applyAppearance(next);
+}
+export function openDisplayName(opener) {
+  const dialog = document.querySelector('#display-name-dialog');
+  if (dialog.open) return;
+  const form = dialog.querySelector('form');
+  const input = form.elements.displayName;
+  const restoreId = state.restoreId;
+  input.maxLength = displayNameLimit;
+  input.value = normalizeDisplayName(state.preferences.displayName);
+  form.querySelector('[data-cancel-display-name]').onclick = () => dialog.close();
+  form.onsubmit = () => {
+    if (state.restoreId !== restoreId) return;
+    const name = normalizeDisplayName(input.value);
+    if (
+      name === state.preferences.displayName ||
+      (!name && state.preferences.displayName === undefined)
+    )
+      return;
+    if (name) state.preferences.displayName = name;
+    else delete state.preferences.displayName;
+    save();
+    refreshTimeSensitiveContent();
+  };
+  dialog.onclose = () => {
+    const target = opener?.isConnected ? opener : document.querySelector('#account-menu summary');
+    target?.focus({ preventScroll: true });
+  };
+  dialog.showModal();
+  input.focus();
 }
 export function openAppearance(opener) {
   const dialog = document.querySelector('#appearance-dialog');
@@ -241,6 +271,7 @@ export function renderTopBar({
     <details class="account-menu" id="account-menu">
       <summary class="account-avatar" aria-label="Profile and preferences" title="Profile and preferences">${profileAvatarMarkup(profileAvatarPhoto(state.profile), state.profile.avatar)}</summary>
       <div class="account-menu-panel">
+        <button type="button" data-open-display-name aria-haspopup="dialog">Display name</button>
         <button type="button" data-edit="profile-avatar" aria-haspopup="dialog">Profile picture</button>
         <button type="button" data-edit="media-library" aria-haspopup="dialog">Media Library</button>
         <a href="https://calendar.google.com/" target="_blank" rel="noopener noreferrer">Open calendar <span aria-hidden="true">↗</span></a>
@@ -278,6 +309,9 @@ export function initializeAccountModule() {
         ...appearance,
         mode: appearance.mode === 'dark' ? 'light' : 'dark',
       });
+    } else if (panel && event.target.closest('[data-open-display-name]')) {
+      menu.open = false;
+      openDisplayName(menu.querySelector('summary'));
     } else if (panel && event.target.closest('[data-open-appearance]')) {
       menu.open = false;
       openAppearance(menu.querySelector('summary'));

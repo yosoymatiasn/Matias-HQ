@@ -43,7 +43,7 @@ export function AvatarEditor({
               }
             />
           ) : (
-            <span aria-hidden="true">M</span>
+            <span aria-hidden="true">HQ</span>
           )}
         </div>
         <fieldset
@@ -99,9 +99,9 @@ export function AvatarEditor({
               onChange={() => choose(-1)}
             />
             <span className="avatar-picker-thumbnail" aria-hidden="true">
-              M
+              HQ
             </span>
-            <span className="visually-hidden">Use initial</span>
+            <span className="visually-hidden">Use default avatar</span>
           </label>
           {opening.photos.map((photo, index) => (
             <label className="avatar-picker-option" key={photo.id}>

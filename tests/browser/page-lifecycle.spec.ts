@@ -80,7 +80,7 @@ test('page cycles do not accumulate global listeners or workspace subscriptions'
       await page.evaluate((route) => {
         location.hash = route;
       }, route);
-      await expect(page).toHaveTitle(title + ' · Matias HQ');
+      await expect(page).toHaveTitle(title + ' · Personal HQ');
     }
     await page.evaluate('render()');
     await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));

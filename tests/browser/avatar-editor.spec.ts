@@ -68,7 +68,7 @@ test('Photo switching resets crops and returning to the opening photo restores i
   await crop(page, 30, 60, 180);
   await radio(page, -1).check();
   await expect(page.locator('[data-avatar-crop]')).toBeHidden();
-  await expect(page.locator('[data-avatar-preview]')).toHaveText('M');
+  await expect(page.locator('[data-avatar-preview]')).toHaveText('HQ');
   await radio(page, 4).check();
   await expect(page.locator('[name=avatarX]')).toHaveValue('50');
   await radio(page, 1).check();
@@ -112,7 +112,7 @@ test('Saving preserves media identity and crop across reload and updates referen
   await expect(page.locator('[data-media-remove="unused-media"]')).toHaveCount(0);
   await expect(page.locator('[data-media-remove="avatar-media"]')).toBeVisible();
 });
-test('Use initial cancels without writes and saves without deleting library photos', async ({
+test('Use default avatar cancels without writes and saves without deleting library photos', async ({
   page,
 }) => {
   await page.goto('/#home');

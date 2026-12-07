@@ -115,7 +115,7 @@ export function render() {
   }
   if (!sandboxPreview && location.hash === SANDBOX_ROUTE) {
     window.hqBridge?.releasePage();
-    document.title = 'Sandbox · Matias HQ';
+    document.title = 'Sandbox · Personal HQ';
     renderSidebar(undefined, false, true);
     main.innerHTML =
       renderTopBar({
@@ -135,7 +135,7 @@ export function render() {
   const pinboard = id === PINBOARD_ROUTE;
   const areaPage = !home && !nyc && !person && !pinboard;
   const title = person?.name ?? (nyc ? 'Around NYC' : pinboard ? 'Pinboard' : portal?.name);
-  document.title = title ? title + ' · Matias HQ' : 'Matias HQ';
+  document.title = title ? title + ' · Personal HQ' : 'Personal HQ';
   renderSidebar(portal, nyc);
   syncMusicTaskContext();
   syncMusicFavoriteButton();

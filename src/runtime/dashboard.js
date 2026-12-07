@@ -440,13 +440,18 @@ export function renderDashboardBoard(now) {
   </div>`;
 }
 export function dashboardGreeting(now) {
-  const greeting = dashboardGreetingView(now);
-  return greeting.lead + (greeting.emphasizeName ? '<strong>Matías.</strong>' : 'Matías.');
+  const greeting = dashboardGreetingView(now, state.preferences.displayName);
+  const name = esc(greeting.name);
+  return greeting.lead + (greeting.emphasizeName ? '<strong>' + name + '</strong>' : name);
 }
 export function refreshDashboardGreeting(now) {
   const heading = document.querySelector('[data-dashboard-greeting]');
   if (!heading) return;
-  if (window.hqBridge?.updateDashboardHero(heading, { greeting: dashboardGreetingView(now) }))
+  if (
+    window.hqBridge?.updateDashboardHero(heading, {
+      greeting: dashboardGreetingView(now, state.preferences.displayName),
+    })
+  )
     return;
   const greeting = dashboardGreeting(now);
   if (heading.innerHTML !== greeting) heading.innerHTML = greeting;

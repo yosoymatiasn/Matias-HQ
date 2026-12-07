@@ -209,7 +209,7 @@ export function profileAvatarPhoto(profile, avatar = profile.avatar, data = stat
   return photo?.image ? photo : undefined;
 }
 export function profileAvatarMarkup(photo, crop) {
-  if (!photo) return '<span aria-hidden="true">M</span>';
+  if (!photo) return '<span aria-hidden="true">HQ</span>';
   return `<img class="avatar-photo" src="${esc(photo.image)}" alt="" draggable="false"
     style="--avatar-x: ${crop.x}%; --avatar-y: ${crop.y}%; --avatar-zoom: ${crop.zoom / 100}">`;
 }
@@ -221,7 +221,7 @@ export function editProfileAvatar(profile) {
   const crop = current < 0 ? defaultAvatarCrop : profile.avatar;
   const option = (index, photo, label) => `<label class="avatar-picker-option">
     <input type="radio" name="avatarChoice" value="${index}"${index === current ? ' checked' : ''}>
-    <span class="avatar-picker-thumbnail" aria-hidden="true">${photo ? `<img src="${esc(photo.image)}" alt="" loading="lazy">` : 'M'}</span>
+    <span class="avatar-picker-thumbnail" aria-hidden="true">${photo ? `<img src="${esc(photo.image)}" alt="" loading="lazy">` : 'HQ'}</span>
     <span class="visually-hidden">${esc(label)}</span>
   </label>`;
   const editor = portalEditor(
@@ -238,7 +238,7 @@ export function editProfileAvatar(profile) {
     <fieldset class="avatar-picker-options">
       <legend>Choose a photo</legend>
       <div class="avatar-picker-gallery">
-        ${option(-1, null, 'Use initial')}
+        ${option(-1, null, 'Use default avatar')}
         ${choices.map((photo, index) => option(index, photo, photo.title || `Photo ${index + 1}`)).join('')}
       </div>
     </fieldset>

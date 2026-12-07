@@ -1,4 +1,4 @@
-import { appearance, openAppearance, saveAppearance } from './account.js';
+import { appearance, openAppearance, openDisplayName, saveAppearance } from './account.js';
 import { currentPortalId, state, storageOK } from './app.js';
 import { edit } from './editor-routing.js';
 import { openDailyHistory } from './daily-history.js';
@@ -64,6 +64,7 @@ export function runTopBarAction(action, source, opener) {
       mode: appearance.mode === 'dark' ? 'light' : 'dark',
     });
   else if (action === 'appearance') openAppearance(opener);
+  else if (action === 'display-name') openDisplayName(opener);
   else if (action === 'profile-avatar') editProfileAvatar(state.profile);
   else if (action === 'media-library') openMediaLibrary();
   else if (source.ownerId === currentPortalId()) {

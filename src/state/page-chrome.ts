@@ -31,6 +31,7 @@ export type TopBarAction =
   | 'search'
   | 'area'
   | 'person'
+  | 'display-name'
   | 'profile-avatar'
   | 'media-library'
   | 'theme'
