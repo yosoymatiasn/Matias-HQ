@@ -1,4 +1,5 @@
 import { isCheckInCard } from '../domain/check-ins';
+import { normalizeSearchText } from '../domain/search-text';
 import { comparisonRenderers } from '../compat/rendering-mode';
 import { currentPortalId, esc, save, state } from './app.js';
 import { render } from './page-render.js';
@@ -17,7 +18,7 @@ export let hqSearchDialog;
 export let hqSearchIndex;
 export let pendingSearchResult;
 export function hqSearchText(value) {
-  return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+  return normalizeSearchText(value);
 }
 export function collectHqSearchResults() {
   const results = [];

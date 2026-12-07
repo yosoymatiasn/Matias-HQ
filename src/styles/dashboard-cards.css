@@ -366,6 +366,74 @@
 #editor:has(.focus-choices) .dialog-actions .primary {
   display: none;
 }
+.focus-destination {
+  min-width: 0;
+}
+.focus-destination-trigger {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--field);
+  text-align: left;
+}
+.focus-destination-trigger::after {
+  width: 7px;
+  height: 7px;
+  margin-inline-start: 2px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  content: '';
+  transform: translateY(-1px) rotate(45deg);
+}
+.focus-destination-trigger[aria-expanded='true']::after {
+  transform: translateY(2px) rotate(225deg);
+}
+.focus-destination-trigger span {
+  color: var(--muted);
+}
+.focus-destination-trigger strong {
+  overflow-wrap: anywhere;
+}
+.focus-destination > div:not([hidden]) {
+  margin-top: 10px;
+}
+.focus-destination input[type='search'] {
+  font-size: 16px;
+}
+.focus-destination-results {
+  max-height: min(15rem, 28dvh);
+  margin: 6px 0 0;
+  padding: 2px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  list-style: none;
+}
+.focus-destination-option {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px;
+  border-radius: 5px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.focus-destination-option[aria-pressed='true'] {
+  font-weight: 600;
+  color: var(--green);
+}
+.focus-destination-option:hover,
+.focus-destination-option:focus-visible {
+  background: var(--hover);
+  opacity: 1;
+}
 .dashboard-start-stack {
   display: grid;
   gap: 18px;

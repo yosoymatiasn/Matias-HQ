@@ -114,7 +114,7 @@ test('Focus new-task dialog keeps search/back semantics and creates a Dashboard 
   await open(page);
   await page.locator('[data-create-focus-task]').click();
   await page.locator('[name="taskText"]').fill('Second Dashboard task');
-  await page.getByRole('button', { name: 'Create task', exact: true }).click();
+  await page.locator('[name="taskText"]').press('Enter');
   expect((await stored(page)).dashboard.cards.filter((c: any) => c.type === 'tasks')).toHaveLength(
     1,
   );
@@ -131,9 +131,12 @@ test('Focus creation uses chosen source and refreshes unavailable destinations w
   await open(page);
   await page.locator('[data-create-focus-task]').click();
   await page.locator('[name="taskText"]').fill('Area task');
+  await page.getByRole('button', { name: /Save to Dashboard/ }).click();
   await page
-    .locator('[name="taskList"]')
-    .selectOption(JSON.stringify(['area-task', 'sandbox-example', 'tasks']));
+    .getByRole('searchbox', { name: 'Search task lists' })
+    .fill('creative practice next actions');
+  await page.getByRole('searchbox', { name: 'Search task lists' }).press('Enter');
+  await expect(page.locator('#editor')).toBeVisible();
   await page.getByRole('button', { name: 'Create task', exact: true }).click();
   let data = await stored(page);
   expect(data.areas[0].tasks.at(-1).text).toBe('Area task');
@@ -144,17 +147,18 @@ test('Focus creation uses chosen source and refreshes unavailable destinations w
   await open(page);
   await page.locator('[data-create-focus-task]').click();
   await page.locator('[name="taskText"]').fill('Retained destination draft');
-  await page
-    .locator('[name="taskList"]')
-    .selectOption(JSON.stringify(['area-task', 'sandbox-example', 'temporary-destination']));
+  await page.getByRole('button', { name: /Save to Dashboard/ }).click();
+  await page.getByRole('searchbox', { name: 'Search task lists' }).fill('temporary');
+  await page.getByRole('button', { name: 'Creative practice · Temporary', exact: true }).click();
   await page.evaluate(
     "state.areas[0].cards=state.areas[0].cards.filter(c=>c.id!=='temporary-destination');save();render();",
   );
   await page.getByRole('button', { name: 'Create task', exact: true }).click();
   await expect(page.locator('[name="taskText"]')).toHaveValue('Retained destination draft');
-  await expect(
-    page.locator('[name="taskList"] option').filter({ hasText: 'Temporary' }),
-  ).toHaveCount(0);
+  await page.getByRole('button', { name: /Save to Dashboard/ }).click();
+  await page.getByRole('searchbox', { name: 'Search task lists' }).fill('temporary');
+  await expect(page.locator('#fields').getByRole('status')).toHaveText('No matching task lists.');
+  await page.keyboard.press('Escape');
   expect(
     plan(await stored(page)).priorities.filter((p: any) => p.text === 'Retained destination draft'),
   ).toHaveLength(0);
@@ -162,6 +166,72 @@ test('Focus creation uses chosen source and refreshes unavailable destinations w
   expect(
     plan(await stored(page)).priorities.filter((p: any) => p.text === 'Retained destination draft'),
   ).toHaveLength(1);
+});
+
+test.describe('Focus destination picker on a phone-width viewport', () => {
+  test.use({ viewport: { width: 320, height: 844 }, hasTouch: true, isMobile: true });
+
+  test('searches a crowded list by card and Area, and confirms the exact destination', async ({
+    page,
+  }) => {
+    await page.goto('/#home');
+    await page.evaluate(`
+      for (const [areaIndex, name] of ['Morning Plans', 'Taller Creatívo'].entries()) {
+        const area = makeArea('destination-area-' + areaIndex, name, '◇', '');
+        area.cards = Array.from({length: 18}, (_, index) => ({
+          id: 'destination-' + index,
+          type: 'tasks',
+          title: 'Checklist ' + (index + 1),
+          items: [],
+        }));
+        state.areas.push(area);
+      }
+      save();
+      render();
+    `);
+    await open(page);
+    await page.locator('[data-create-focus-task]').tap();
+    await page.locator('[name="taskText"]').fill('Task for a specific checklist');
+
+    const picker = page.getByRole('button', { name: /Save to Dashboard/ });
+    const search = page.getByRole('searchbox', { name: 'Search task lists' });
+    await expect(picker).toHaveAttribute('aria-expanded', 'false');
+    await picker.tap();
+    await expect(search).toBeFocused();
+    const options = page.getByRole('list', { name: 'Task lists' });
+    expect(await options.getByRole('listitem').count()).toBeGreaterThan(35);
+    expect(
+      await options.evaluate(
+        (list) => list.scrollHeight > list.clientHeight && list.scrollWidth <= list.clientWidth,
+      ),
+    ).toBe(true);
+
+    await search.fill('no such list');
+    await expect(page.locator('#fields').getByRole('status')).toHaveText('No matching task lists.');
+    await search.press('Enter');
+    await expect(page.locator('#editor')).toBeVisible();
+    await search.fill('checklist 12 taller creativo');
+    const match = page.getByRole('button', { name: 'Taller Creatívo · Checklist 12', exact: true });
+    await expect(match).toBeVisible();
+    await expect(page.getByRole('list', { name: 'Task lists' }).getByRole('listitem')).toHaveCount(
+      1,
+    );
+    await search.press('ArrowDown');
+    await expect(match).toBeFocused();
+    await match.press('Enter');
+    await expect(
+      page.getByRole('button', { name: /Save to Taller Creatívo · Checklist 12/ }),
+    ).toBeFocused();
+    await page.getByRole('button', { name: 'Create task', exact: true }).tap();
+    const data = await stored(page);
+    const area = data.areas.find((item: any) => item.id === 'destination-area-1');
+    const destination = area.cards.find((card: any) => card.id === 'destination-11');
+    expect(destination.items[0].text).toBe('Task for a specific checklist');
+    expect(plan(data).priorities.at(-1).source).toMatchObject({
+      area: area.id,
+      card: destination.id,
+    });
+  });
 });
 
 test('Focus picker revalidates completed tasks and rejects a workspace restored during creation', async ({

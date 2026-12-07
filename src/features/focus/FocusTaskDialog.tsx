@@ -1,6 +1,7 @@
 import { useLayoutEffect, useState, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import type { FocusDialogHosts, FocusDialogSession } from '../../state/focus-dialog';
+import { FocusDestinationPicker } from './FocusDestinationPicker';
 export function FocusTaskDialog({
   hosts,
   session,
@@ -13,7 +14,7 @@ export function FocusTaskDialog({
   const opening = session.opening;
   const [query, setQuery] = useState(opening.draft);
   const text = useRef<HTMLInputElement>(null),
-    destination = useRef<HTMLSelectElement>(null);
+    destination = useRef<HTMLInputElement>(null);
   const visible = useMemo(
     () =>
       opening.mode === 'pick'
@@ -85,16 +86,7 @@ export function FocusTaskDialog({
               maxLength={250}
             />
           </label>
-          <label>
-            Save to
-            <select ref={destination} name="taskList" defaultValue={opening.destinations[0]?.value}>
-              {opening.destinations.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <FocusDestinationPicker field={destination} destinations={opening.destinations} />
         </>
       )}
       {createPortal(
