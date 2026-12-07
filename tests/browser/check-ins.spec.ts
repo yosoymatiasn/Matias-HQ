@@ -102,7 +102,15 @@ for (const width of [1440, 320]) {
       await expect(strip.getByRole('button')).toHaveCount(7);
       const yesterday = strip.locator('[data-check-in-date="2026-12-01"]');
       await expect(yesterday.locator('time')).toHaveAttribute('data-check-in-day', 'met');
-      await expect(yesterday.locator('[data-check-in-has-note]')).toHaveCount(1);
+      const pastNote = yesterday.locator('svg[data-check-in-has-note]');
+      await expect(pastNote).toBeVisible();
+      await expect(pastNote).toHaveAttribute('aria-hidden', 'true');
+      await expect(yesterday).toHaveAccessibleName(/Yes, has a note$/);
+      await expect(yesterday).toHaveAttribute('title', /has a note$/);
+      const markerBounds = (await pastNote.boundingBox())!;
+      const statusBounds = (await yesterday.locator('time').boundingBox())!;
+      expect(markerBounds.y).toBeGreaterThanOrEqual(statusBounds.y + statusBounds.height);
+      await expect(strip.locator('svg[data-check-in-has-note]')).toHaveCount(1);
 
       await settings(page, 'Voice work');
       await expect(editor(page).getByRole('group', { name: 'View', exact: true })).toHaveCount(0);

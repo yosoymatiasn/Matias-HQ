@@ -31,7 +31,7 @@ test('History calendar navigates Monday weeks, keyboard dates and explicit jumps
     'data-history-day',
     '2026-11-30',
   );
-  await expect(d.locator('.history-calendar-links')).toHaveCount(0);
+  await expect(d.getByRole('button', { name: 'Back to today' })).toHaveCount(0);
   await expect(d.locator('[data-history-day="2026-12-02"] .history-day-dot')).toBeVisible();
   await d.locator('[data-history-week="1"]').click();
   await expect(d.locator('[data-history-day][aria-pressed="true"]')).toHaveAttribute(
@@ -84,6 +84,72 @@ test('History calendar navigates Monday weeks, keyboard dates and explicit jumps
   await expect(chooseDate).toContainText('Thu, Dec 3');
   await expect(d.getByRole('heading', { name: 'Plan your focus' })).toBeVisible();
 });
+
+for (const width of [320, 390]) {
+  test(`History keeps long Check-in notes and the date navigation in bounds at ${width}px`, async ({
+    page,
+  }) => {
+    const note = 'First line\n' + 'unbroken'.repeat(125) + '\nLast line';
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/#home');
+    await page.evaluate(
+      ({ key, note }) => {
+        const fixture = JSON.parse(localStorage.getItem(key)!);
+        fixture.dayHistory['2026-12-01'].checkInNotes = { 'voice-work': note };
+        localStorage.setItem(key, JSON.stringify(fixture));
+      },
+      { key, note },
+    );
+    await page.reload();
+    await page.locator('[data-open-daily-history]').click();
+
+    const dialog = history(page);
+    const calendar = dialog.getByRole('navigation', { name: 'History calendar' });
+    await calendar.locator('[data-history-day="2026-12-01"]').press('Enter');
+    const date = calendar.getByLabel('Choose date: Yesterday · Tue, Dec 1');
+    const back = calendar.getByRole('button', { name: 'Back to today' });
+    await expect(
+      calendar.locator('.history-date-controls').getByRole('button', {
+        name: 'Back to today',
+      }),
+    ).toBeVisible();
+    const dateBounds = (await date.boundingBox())!;
+    const backBounds = (await back.boundingBox())!;
+    expect(backBounds.x).toBeGreaterThanOrEqual(dateBounds.x + dateBounds.width);
+    expect(
+      Math.abs(backBounds.y + backBounds.height / 2 - dateBounds.y - dateBounds.height / 2),
+    ).toBeLessThan(8);
+
+    const check = dialog.locator('[data-history-check-row="voice-work"]');
+    await check.locator(':scope > summary').click();
+    const editorToggle = check.getByLabel('Edit note for Voice work');
+    await expect(editorToggle).toBeVisible();
+    await expect
+      .poll(() => dialog.evaluate((element) => element.scrollWidth - element.clientWidth))
+      .toBeLessThanOrEqual(1);
+    await editorToggle.press('Enter');
+    await expect(check.getByRole('textbox', { name: 'Note for Voice work' })).toHaveValue(note);
+
+    await back.press('Enter');
+    await expect(calendar.locator('[data-history-day="2026-12-02"]')).toBeFocused();
+    await expect(back).toHaveCount(0);
+
+    await dialog.getByRole('button', { name: 'Week', exact: true }).click();
+    await calendar.getByLabel(/Choose date/).click();
+    await calendar.getByLabel('Date to open').fill('2025-12-31');
+    await calendar.getByRole('button', { name: 'Go', exact: true }).click();
+    const week = calendar.getByLabel(/Choose date: Dec 29, 2025.*Jan 4, 2026/);
+    await expect(week).toBeVisible();
+    const weekBounds = (await week.boundingBox())!;
+    const weekBack = (await back.boundingBox())!;
+    const previousWeek = (await calendar
+      .getByRole('button', { name: 'Previous week' })
+      .boundingBox())!;
+    expect(weekBounds.height).toBeLessThanOrEqual(72);
+    expect(weekBack.x).toBeGreaterThanOrEqual(weekBounds.x + weekBounds.width);
+    expect(previousWeek.x).toBeGreaterThanOrEqual(weekBack.x + weekBack.width);
+  });
+}
 
 test('Future Focus saves only the selected day, reloads and becomes Today’s Focus', async ({
   page,

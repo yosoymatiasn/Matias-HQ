@@ -5,6 +5,28 @@ import type { HqBridge } from '../../state/contracts';
 import type { CheckInCardRow } from '../../state/card-board';
 import type { CheckInCardAction } from '../../state/history-log';
 
+function CheckInNoteIcon({ past = false, saved = false }: { past?: boolean; saved?: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      width={past ? 12 : 16}
+      height={past ? 12 : 16}
+      data-check-in-has-note={past ? '' : undefined}
+      aria-hidden="true"
+    >
+      <path
+        d="M4 2.5h5.5l3 3v7a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1Zm5.5 0v3h3M5.5 8h4M5.5 10.5H8"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={past ? '1.5' : '1.2'}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      {saved && <circle cx="12.4" cy="12.4" r="2.3" fill="currentColor" stroke="var(--card)" />}
+    </svg>
+  );
+}
+
 function CheckInRow({
   row,
   today,
@@ -35,47 +57,47 @@ function CheckInRow({
           Activate to cycle through Yes, No, and Not logged.
         </span>
         <ol className="check-in-recent" aria-label="Last 7 days">
-          {recent.map(({ date, label, state, weekday, note }, index) => (
-            <li key={date}>
-              <button
-                type="button"
-                data-check-in-date={date}
-                data-check-in-id={row.id}
-                tabIndex={date === tabbableDay ? 0 : -1}
-                aria-current={date === today ? 'date' : undefined}
-                aria-label={`${row.name}, ${label}${note.trim() ? ', has a note' : ''}`}
-                aria-describedby={instructionsId}
-                title={label}
-                onClick={() => change(date, { kind: 'cycle', id: row.id })}
-                onFocus={() => setActiveDay(date)}
-                onKeyDown={(event) => {
-                  let next = index;
-                  if (event.key === 'ArrowLeft') next--;
-                  else if (event.key === 'ArrowRight') next++;
-                  else if (event.key === 'Home') next = 0;
-                  else if (event.key === 'End') next = recent.length - 1;
-                  else return;
-                  event.preventDefault();
-                  event.currentTarget
-                    .closest('ol')
-                    ?.querySelectorAll('button')
-                    [Math.max(0, Math.min(next, recent.length - 1))]?.focus();
-                }}
-              >
-                <span className="check-in-weekday" aria-hidden="true">
-                  {weekday}
-                </span>
-                <time
-                  dateTime={date}
-                  data-check-in-day={state}
-                  data-check-in-has-note={date !== today && note.trim() ? '' : undefined}
-                  aria-hidden="true"
+          {recent.map(({ date, label, state, weekday, note }, index) => {
+            const hasDayNote = Boolean(note.trim());
+            const dayLabel = label + (hasDayNote ? ', has a note' : '');
+            return (
+              <li key={date}>
+                <button
+                  type="button"
+                  data-check-in-date={date}
+                  data-check-in-id={row.id}
+                  tabIndex={date === tabbableDay ? 0 : -1}
+                  aria-current={date === today ? 'date' : undefined}
+                  aria-label={`${row.name}, ${dayLabel}`}
+                  aria-describedby={instructionsId}
+                  title={dayLabel}
+                  onClick={() => change(date, { kind: 'cycle', id: row.id })}
+                  onFocus={() => setActiveDay(date)}
+                  onKeyDown={(event) => {
+                    let next = index;
+                    if (event.key === 'ArrowLeft') next--;
+                    else if (event.key === 'ArrowRight') next++;
+                    else if (event.key === 'Home') next = 0;
+                    else if (event.key === 'End') next = recent.length - 1;
+                    else return;
+                    event.preventDefault();
+                    event.currentTarget
+                      .closest('ol')
+                      ?.querySelectorAll('button')
+                      [Math.max(0, Math.min(next, recent.length - 1))]?.focus();
+                  }}
                 >
-                  {checkInMark[state]}
-                </time>
-              </button>
-            </li>
-          ))}
+                  <span className="check-in-weekday" aria-hidden="true">
+                    {weekday}
+                  </span>
+                  <time dateTime={date} data-check-in-day={state} aria-hidden="true">
+                    {checkInMark[state]}
+                  </time>
+                  {date !== today && hasDayNote && <CheckInNoteIcon past />}
+                </button>
+              </li>
+            );
+          })}
         </ol>
         <button
           type="button"
@@ -87,19 +109,7 @@ function CheckInRow({
           aria-controls={noteId}
           onClick={() => setNoteDate(noteOpen ? undefined : today)}
         >
-          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-            <path
-              d="M4 2.5h5.5l3 3v7a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1Zm5.5 0v3h3M5.5 8h4M5.5 10.5H8"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            {hasNote && (
-              <circle cx="12.4" cy="12.4" r="2.3" fill="currentColor" stroke="var(--card)" />
-            )}
-          </svg>
+          <CheckInNoteIcon saved={hasNote} />
         </button>
         <small className="check-in-streak-count" aria-label={`Streak: ${row.days} days`}>
           {row.days} {row.days === 1 ? 'day' : 'days'}

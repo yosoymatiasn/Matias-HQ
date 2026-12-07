@@ -454,7 +454,10 @@ export function renderHistoryCalendar(today) {
   return `<nav class="history-calendar" aria-label="History calendar">
     <div class="history-week-nav">
       <button type="button" class="portal-icon-button" data-history-week="-1" aria-label="Previous week" title="Previous week">‹</button>
-      <span class="history-week-range">${esc(calendar.weekRange)}</span>
+      <div class="history-date-controls">
+        <span class="history-week-range">${esc(calendar.weekRange)}</span>
+        ${historyDate !== today ? '<button type="button" class="text-button" data-history-today aria-label="Back to today"><span class="history-today-full">Back to today</span><span class="history-today-compact">Today</span></button>' : ''}
+      </div>
       <button type="button" class="portal-icon-button" data-history-week="1" aria-label="Next week" title="Next week"${calendar.days.at(-1).date >= today ? ' disabled' : ''}>›</button>
     </div>
     <div class="history-week">${calendar.days
@@ -473,7 +476,6 @@ export function renderHistoryCalendar(today) {
       )
       .join('')}</div>
     <div class="history-calendar-links">
-      ${historyDate !== today ? '<button type="button" class="text-button" data-history-today>Back to today</button>' : ''}
       <details class="history-jump"><summary>Jump to date</summary>
         <form class="history-jump-form" data-history-jump>
           <input type="date" aria-label="Date to open" name="selectedDate" data-history-date value="${historyDate}" max="${today}" required>

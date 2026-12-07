@@ -85,12 +85,30 @@ export function HistoryCalendar({
   return (
     <nav className="history-calendar" aria-label="History calendar">
       <div className="history-week-nav">
-        <HistoryDatePicker
-          bridge={bridge}
-          data={data}
-          initialOpen={initialOpen}
-          initialDate={initialDate}
-        />
+        <div className="history-date-controls">
+          <HistoryDatePicker
+            bridge={bridge}
+            data={data}
+            initialOpen={initialOpen}
+            initialDate={initialDate}
+          />
+          {data.date !== data.today && (
+            <button
+              type="button"
+              className="text-button"
+              data-history-today=""
+              data-react-history-control=""
+              aria-label="Back to today"
+              onClick={(event) => {
+                event.stopPropagation();
+                act({ historyToday: '' });
+              }}
+            >
+              <span className="history-today-full">Back to today</span>
+              <span className="history-today-compact">Today</span>
+            </button>
+          )}
+        </div>
         <button
           type="button"
           className="portal-icon-button"
@@ -156,22 +174,6 @@ export function HistoryCalendar({
           </button>
         ))}
       </div>
-      {data.date !== data.today && (
-        <div className="history-calendar-links">
-          <button
-            type="button"
-            className="text-button"
-            data-history-today=""
-            data-react-history-control=""
-            onClick={(event) => {
-              event.stopPropagation();
-              act({ historyToday: '' });
-            }}
-          >
-            Back to today
-          </button>
-        </div>
-      )}
     </nav>
   );
 }

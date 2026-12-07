@@ -39,6 +39,13 @@
   align-items: center;
   text-align: center;
 }
+.history-date-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0 6px;
+  min-width: 0;
+}
 .history-week-nav > button {
   min-width: 44px;
   min-height: 44px;
@@ -122,7 +129,7 @@
   margin-inline-start: auto;
 }
 .history-calendar-links summary,
-.history-calendar-links > button,
+.history-date-controls > button,
 .history-manage > summary {
   min-height: 44px;
   padding-block: 10px;
@@ -131,9 +138,18 @@
   cursor: pointer;
 }
 .history-calendar-links summary:hover,
-.history-calendar-links > button:hover,
+.history-date-controls > button:hover,
 .history-manage > summary:hover {
   color: var(--green);
+}
+.history-date-controls > button {
+  flex: none;
+  min-width: 44px;
+  padding-inline: 4px;
+  white-space: nowrap;
+}
+.history-today-compact {
+  display: none;
 }
 .history-jump-form {
   display: flex;
@@ -636,6 +652,13 @@
   }
 }
 @media (max-width: 360px) {
+  .history-today-full,
+  .history-date-controls:has([data-history-today]) .history-date-icon {
+    display: none;
+  }
+  .history-today-compact {
+    display: inline;
+  }
   .history-options {
     max-width: 100%;
   }
@@ -784,9 +807,8 @@
   grid-template-columns: minmax(0, 1fr) 44px 44px;
   gap: 2px;
 }
-.history-modular .history-calendar-links > button {
-  min-height: 35px;
-  padding-block: 5px;
+.history-modular .history-date-controls {
+  justify-content: flex-start;
 }
 .history-modular .history-modules {
   display: grid;
@@ -870,6 +892,7 @@
   margin: 0;
 }
 .history-modular .history-check-module {
+  grid-template-columns: minmax(0, 1fr);
   border-color: transparent;
   background: var(--highlight);
 }

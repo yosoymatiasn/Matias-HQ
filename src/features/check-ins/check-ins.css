@@ -87,7 +87,6 @@
   white-space: nowrap;
 }
 .check-in-recent time {
-  position: relative;
   display: grid;
   width: min(100%, 23px);
   min-height: 23px;
@@ -104,17 +103,11 @@
 .check-in-recent time[data-check-in-day='missing'] {
   border-style: dashed;
 }
-.check-in-recent [data-check-in-has-note]::after {
-  position: absolute;
-  inset-block-start: -1px;
-  inset-inline-end: -1px;
-  width: 5px;
-  height: 5px;
-  border: solid currentColor;
-  border-width: 0 0 1px 1px;
-  border-radius: 0 0 0 2px;
-  background: var(--card);
-  content: '';
+.check-in-recent:has([data-check-in-has-note]) button {
+  grid-template-rows: auto 23px 12px;
+}
+.check-in-recent [data-check-in-has-note] {
+  color: var(--muted);
 }
 .check-in-line .check-in-note-button {
   display: grid;
