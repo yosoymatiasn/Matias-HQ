@@ -113,11 +113,10 @@ for (const viewport of [
       })),
     ).toEqual({ overflowX: 'hidden', overflowY: 'auto', horizontalTravel: 0 });
     if (beta) {
-      await page.getByRole('button', { name: 'Help', exact: true }).tap();
-      const help = page.getByRole('dialog', { name: 'Getting started' });
-      await expect(help).toBeVisible();
-      await help.getByRole('button', { name: 'Done' }).tap();
-      await expect(page.getByRole('button', { name: 'Help', exact: true })).toBeFocused();
+      await page.getByRole('link', { name: 'Help', exact: true }).tap();
+      await expect(page.getByRole('heading', { name: 'Getting started' })).toBeFocused();
+      await expect(page.locator('#sidebar-toggle')).toHaveAttribute('aria-expanded', 'false');
+      await page.locator('#sidebar-toggle').tap();
     } else {
       await page.locator('#sidebar-dev-open').tap();
       const dev = page.locator('#dev-panel');

@@ -7,9 +7,9 @@
 @import '../components/confirmation.css';
 @import '../features/dev/dev.css';
 @import './shell-dialog-overrides.css';
+@import '../features/help/help.css';
 @import './dashboard-cards.css';
 @import '../components/disclosure.css';
-@import '../components/editor/icon-picker.css';
 @import '../features/card-settings/heading.css';
 @import '../components/editor/removal.css';
 @import '../features/card-settings/actions.css';

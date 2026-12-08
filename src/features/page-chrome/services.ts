@@ -5,7 +5,8 @@ export type PageChromeServices = Pick<
   HqBridge,
   | 'attachDashboardHeader'
   | 'attachDashboardHero'
-  | 'getThemeLabel'
+  | 'exportBackup'
+  | 'importBackup'
   | 'openPageEditor'
   | 'portalTabAction'
   | 'readDashboardHeader'

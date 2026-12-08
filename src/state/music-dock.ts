@@ -1,4 +1,5 @@
 export type MusicDockAction =
+  | 'focus-toggle'
   | 'expand'
   | 'settings'
   | 'notes'

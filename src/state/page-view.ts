@@ -1,3 +1,4 @@
+import type { HelpTopic } from '../domain/help-routes';
 import type { CardBoardView } from './card-board';
 import type { TopBarSnapshot, PortalTabsSnapshot } from './page-chrome';
 import type { DashboardHeaderView } from './dashboard-header';
@@ -6,6 +7,7 @@ import type { PeopleViewTarget } from './people-view';
 export interface PageContext {
   readonly home: boolean;
   readonly nyc: boolean;
+  readonly help?: HelpTopic;
   readonly id: string;
   readonly personId?: string;
   readonly title?: string;
@@ -28,6 +30,7 @@ export interface PageView {
   readonly dashboardHeader?: DashboardHeaderView;
   readonly hero?: DashboardHeroView;
   readonly nyc?: import('./nyc-view').NycPageView;
+  readonly help?: HelpTopic;
   readonly tabs: PortalTabsSnapshot | null;
   readonly people?: PeopleViewTarget;
   readonly board: CardBoardView | null;

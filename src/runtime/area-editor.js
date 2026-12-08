@@ -83,7 +83,7 @@ export function createAreaEditorSession(request, renderer) {
     initial: {
       name: area?.name ?? '',
       description: area?.description ?? '',
-      icon: area?.icon ?? '○',
+      icon: area?.icon === '○' ? '' : (area?.icon ?? ''),
       groupId: '',
       includePeople: false,
     },

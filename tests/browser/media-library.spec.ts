@@ -57,8 +57,8 @@ test('Media Library opens from the account menu, escapes labels and protects eve
   await expect(page.getByRole('img', { name: 'Photo 6', exact: true })).toBeVisible();
   await expect(page.locator('#edit-form [type="submit"]')).toBeHidden();
   await page.keyboard.press('Escape');
-  // The original account menu closes before opening the dialog and returns focus to the page.
-  await expect(page.locator('body')).toBeFocused();
+  await expect(menu).not.toHaveAttribute('open');
+  await expect(menu.locator('summary')).toBeFocused();
 });
 test('upload prepares JPEG, retains its name, deduplicates and refreshes focus without changing references', async ({
   page,

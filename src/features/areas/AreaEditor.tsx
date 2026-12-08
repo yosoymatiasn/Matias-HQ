@@ -1,7 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import type { AreaEditorHosts, AreaEditorSession } from '../../state/area-editor';
-import { IconPickerField } from '../../components/editor/IconPickerField';
 export function AreaEditor({
   hosts,
   session,
@@ -48,13 +47,10 @@ export function AreaEditor({
           defaultValue={opening.initial.description}
         />
       </label>
-      <IconPickerField
-        label="Symbol"
-        name="icon"
-        initialValue={opening.initial.icon}
-        maxLength={500}
-        inputRef={icon}
-      />
+      <label>
+        Symbol
+        <input ref={icon} name="icon" maxLength={500} defaultValue={opening.initial.icon} />
+      </label>
     </>
   );
   return (

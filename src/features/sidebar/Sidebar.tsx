@@ -1,3 +1,4 @@
+import { helpLandingRoute } from '../../domain/help-routes';
 import { hqBeta } from '../../domain/release-mode';
 import type { SidebarServices } from './services';
 import { useRef, useSyncExternalStore } from 'react';
@@ -27,7 +28,7 @@ export function Sidebar({
       aria-current={snapshot.activeHref === item.href ? 'page' : undefined}
     >
       <span className="nav-icon" aria-hidden="true">
-        {item.icon}
+        {item.icon === '○' ? '' : item.icon}
       </span>
       <span>{item.label}</span>
     </a>
@@ -109,9 +110,13 @@ export function Sidebar({
         </div>
       </nav>
       {hqBeta ? (
-        <button type="button" id="sidebar-hq-help" data-open-hq-help aria-haspopup="dialog">
+        <a
+          href={helpLandingRoute}
+          id="sidebar-hq-help"
+          aria-current={snapshot.activeHref === helpLandingRoute ? 'page' : undefined}
+        >
           Help
-        </button>
+        </a>
       ) : (
         <button
           type="button"

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { migrationFixture } = require('../helpers/fixtures.cjs');
@@ -21,17 +22,25 @@ test.beforeEach(async ({ context }) => {
 test('top bar menus retain theme preview, Escape and appearance focus', async ({ page }) => {
   await page.goto('/#sandbox-example');
   await ready(page);
-  await menu(page).locator('summary').click();
-  await menu(page).getByRole('button', { name: 'Dark mode', exact: true }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await expect(menu(page)).toHaveAttribute('open', '');
-  await expect(menu(page).getByRole('button', { name: 'Light mode', exact: true })).toBeVisible();
-  expect((await stored(page)).preferences.appearance.mode).toBe('dark');
+  const summary = menu(page).locator('summary');
+  const appearance = page.locator('#appearance-dialog');
+  const openAppearance = async () => {
+    await summary.press('Enter');
+    await menu(page).getByRole('button', { name: 'Appearance', exact: true }).press('Enter');
+  };
+  await summary.press('Enter');
+  await expect(menu(page).getByRole('button', { name: 'Dark mode', exact: true })).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(menu(page)).not.toHaveAttribute('open');
-  await expect(menu(page).locator('summary')).toBeFocused();
-  await menu(page).locator('summary').press('Enter');
-  await menu(page).getByRole('button', { name: 'Appearance', exact: true }).click();
+  await expect(summary).toBeFocused();
+  await openAppearance();
+  await appearance.getByText('Dark', { exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  expect((await stored(page)).preferences.appearance.mode).toBe('light');
+  await appearance.getByRole('button', { name: 'Apply', exact: true }).click();
+  expect((await stored(page)).preferences.appearance.mode).toBe('dark');
+  await expect(summary).toBeFocused();
+  await openAppearance();
   await page.locator('#appearance-dialog').getByText('Light', { exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await page
@@ -61,6 +70,7 @@ test('top bar opens shared history, search, profile and media editors', async ({
   await expect(page.locator('#hq-search-input')).toHaveValue('');
   await page.keyboard.press('Escape');
   await menu(page).locator('summary').click();
+  await menu(page).getByRole('button', { name: 'Profile', exact: true }).click();
   await menu(page).getByRole('button', { name: 'Profile picture', exact: true }).click();
   await expect(page.locator('#edit-title')).toHaveText('Profile picture');
   await page.locator('#cancel').click();
@@ -70,6 +80,59 @@ test('top bar opens shared history, search, profile and media editors', async ({
   await page.locator('#cancel').click();
   await menu(page).locator('summary').click();
   await expect(menu(page).getByRole('link', { name: 'Open calendar' })).toHaveCount(0);
+});
+
+test('phone Workspace groups backup actions and restores the same workspace format', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#sandbox-example');
+  await ready(page);
+  const account = menu(page);
+  const summary = account.locator('summary');
+  const profile = account.getByRole('button', { name: 'Profile', exact: true });
+  const workspace = account.getByRole('button', { name: 'Workspace', exact: true });
+  const restore = account.getByRole('button', { name: 'Restore backup', exact: true });
+  await summary.press('Enter');
+  await profile.press('Enter');
+  await expect(profile).toHaveAttribute('aria-expanded', 'true');
+  await workspace.press('Enter');
+  await expect(workspace).toHaveAttribute('aria-expanded', 'true');
+  await expect(profile).toHaveAttribute('aria-expanded', 'false');
+  await expect(restore).toBeVisible();
+  await expect(account.getByRole('button', { name: 'Workspace sync', exact: true })).toHaveCount(0);
+  await expect(account.getByRole('button', { name: 'Media Library', exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(summary).toBeFocused();
+  await summary.press('Enter');
+  await expect(workspace).toHaveAttribute('aria-expanded', 'false');
+  await workspace.press('Enter');
+
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    account.getByRole('button', { name: 'Export backup', exact: true }).click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/^personal-hq-\d{4}-\d{2}-\d{2}\.json$/);
+  const backup = JSON.parse(await readFile((await download.path())!, 'utf8'));
+  expect(backup.format).toBe('matias-hq-backup');
+  expect(backup.data.areas[0].name).toBe((await area(page)).name);
+  await expect(summary).toBeFocused();
+
+  await summary.press('Enter');
+  await workspace.press('Enter');
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), restore.click()]);
+  backup.data.areas[0].name = 'Restored studio';
+  await chooser.setFiles({
+    name: 'hq-backup.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(backup)),
+  });
+  const confirm = page.locator('dialog[open]');
+  await expect(confirm).toContainText('Replace your current Personal HQ data');
+  await confirm.getByRole('button', { name: 'Restore backup', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Restored studio' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Restored studio' })).toBeVisible();
 });
 
 test('Area and Person top bars keep their distinct source actions', async ({ page }) => {

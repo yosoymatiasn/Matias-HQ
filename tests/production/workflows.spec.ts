@@ -35,8 +35,11 @@ test('production account, area, weather and Music dialogs use React without comp
     ['[data-edit="media-library"]', 'media-library'],
     ['[data-open-appearance]', 'appearance'],
   ]) {
-    await page.locator('#account-menu summary').click();
-    await page.locator('#account-menu ' + selector).click();
+    const menu = page.locator('#account-menu');
+    await menu.locator('summary').click();
+    if (marker === 'avatar-editor')
+      await menu.getByRole('button', { name: 'Profile', exact: true }).click();
+    await menu.locator(selector).click();
     await owns(page, marker);
     await close(page);
   }

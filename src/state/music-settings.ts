@@ -1,3 +1,5 @@
+import type { FocusTrackId } from './focus-audio';
+
 export interface MusicSettingsDraft {
   background: string;
   clientId: string;
@@ -17,6 +19,7 @@ export interface MusicSettingsSession {
     draft: MusicSettingsDraft,
   ): Promise<{ ok: boolean; error?: string }>;
   copyRedirect(): Promise<string | undefined>;
+  toggleFocusTrack(track: FocusTrackId): void;
   disconnect(): void;
   invalidate(): void;
 }

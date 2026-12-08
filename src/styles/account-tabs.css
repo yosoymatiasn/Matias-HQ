@@ -141,7 +141,9 @@ dialog .avatar-picker-option {
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
-  width: min(215px, calc(100vw - 40px));
+  width: min(230px, calc(100vw - 40px));
+  max-height: min(400px, calc(100dvh - 80px));
+  overflow-y: auto;
   padding: 6px;
   background: var(--card);
   color: var(--ink);
@@ -155,7 +157,7 @@ dialog .avatar-picker-option {
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  min-height: 42px;
+  min-height: 44px;
   padding: 8px 10px;
   border-radius: 6px;
   font-size: 13px;
@@ -165,9 +167,22 @@ dialog .avatar-picker-option {
 .account-menu-panel button:hover {
   background: var(--hover);
 }
-.account-menu-panel [data-toggle-theme] {
-  margin-top: 3px;
-  border-top: 1px solid var(--divider);
+.account-menu-panel [data-account-section]::after {
+  width: 6px;
+  height: 6px;
+  margin-right: 3px;
+  border: solid currentColor;
+  border-width: 0 1px 1px 0;
+  content: '';
+  transform: rotate(45deg);
+}
+.account-menu-panel [data-account-section][aria-expanded='true']::after {
+  transform: rotate(225deg);
+}
+.account-menu-group {
+  margin: 0 0 4px 10px;
+  padding-left: 5px;
+  border-left: 1px solid var(--divider);
 }
 @media (hover: none), (pointer: coarse) {
   .account-menu .account-avatar {

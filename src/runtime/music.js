@@ -1,5 +1,6 @@
 import { comparisonRenderers } from '../compat/rendering-mode';
 import { hqBeta } from '../domain/release-mode';
+import { pauseFocusAudio, toggleFocusAudio } from '../state/focus-audio';
 import {
   spotifyLink,
   spotifyReference,
@@ -879,6 +880,7 @@ export function syncMusicProgress() {
   musicDock.querySelector('[data-music-duration]').textContent = musicTime(duration);
 }
 export function updateMusicPlayback(playback) {
+  if (hqBeta && playback?.paused === false) pauseFocusAudio(true);
   if (musicStarting) {
     const { selection, bookmark } = musicStarting;
     const track = playback?.track_window?.current_track;
@@ -1148,10 +1150,28 @@ export async function connectMusicPlayer() {
     });
   return device.connecting;
 }
+/** @param {import('../state/focus-audio').FocusTrackId} track */
+export function toggleFocusTrack(track) {
+  if (!hqBeta) return;
+  return toggleFocusAudio(track, () => {
+    if (musicBusy) throw Error('Spotify is busy.');
+    showMusicDock(false);
+    const device = musicDevice;
+    if (!device?.player || musicPlayback?.paused !== false) return;
+    rememberMusicPosition(true);
+    return device.player.pause().then(() => {
+      if (device === musicDevice && musicPlayback?.paused === false)
+        updateMusicPlayback({ ...musicPlayback, paused: true });
+    });
+  });
+}
 export async function musicCommand(action, reference, label, taskId) {
   if (hqBeta && !spotifyConnection?.refreshToken && action === 'play') {
     const link = spotifyLink(reference);
-    if (link) window.open(link, '_blank', 'noopener,noreferrer');
+    if (link) {
+      pauseFocusAudio(true);
+      window.open(link, '_blank', 'noopener,noreferrer');
+    }
     return;
   }
   if (musicBusy) return;
@@ -1191,6 +1211,7 @@ export async function musicCommand(action, reference, label, taskId) {
     musicStatus('Spotify playback needs an internet connection.');
     return;
   }
+  if (hqBeta) pauseFocusAudio(true);
   musicBusy = true;
   musicStatus(musicDevice?.id ? '' : 'Connecting to Spotify…');
   try {
@@ -1550,6 +1571,7 @@ export function initializeMusicModule() {
   if (initialized) return;
   initialized = true;
   musicDock = document.querySelector('#music-dock');
+  if (hqBeta) musicDock.setAttribute('aria-label', 'Music');
   musicDetails = musicDock.querySelector('#music-details');
   musicSettings = document.querySelector('#music-settings');
   musicSeek = musicDock.querySelector('[data-music-seek]');

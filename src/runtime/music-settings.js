@@ -1,4 +1,5 @@
 import { hqBeta } from '../domain/release-mode';
+import { pauseFocusAudio } from '../state/focus-audio';
 import { save, state } from './app.js';
 import {
   backgroundMusic,
@@ -20,6 +21,7 @@ import {
   spotifyReference,
   showMusicDock,
   syncMusicDock,
+  toggleFocusTrack,
 } from './music.js';
 import {
   beginSpotifySignIn,
@@ -122,6 +124,7 @@ export function createMusicSettingsSession(renderer) {
         return result;
       }
       connecting = true;
+      if (hqBeta) pauseFocusAudio(true);
       try {
         await beginSpotifySignIn(draft.clientId.trim(), musicPending);
         return {
@@ -138,6 +141,9 @@ export function createMusicSettingsSession(renderer) {
               ok: false,
             };
       }
+    },
+    toggleFocusTrack(track) {
+      if (valid()) void toggleFocusTrack(track);
     },
     async copyRedirect() {
       if (!valid()) return;

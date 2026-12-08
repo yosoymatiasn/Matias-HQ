@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { AppServices } from './services';
 import { NycPage } from '../features/nyc/NycPage';
+import { HelpPage } from '../features/help/HelpPage';
 
 import type { PageView } from '../state/page-view';
 import type { CardDraft } from '../features/boards/CardBoard';
@@ -61,6 +62,7 @@ export function AppPage({
       >
         <TopBar bridge={bridge} data={topBar} dashboardView={view.dashboardHeader} />
       </header>
+      {view.help && <HelpPage bridge={bridge} topic={view.help} />}
       {view.nyc && <NycPage bridge={bridge} initial={view.nyc} initialArchiveOpen={archiveOpen} />}
       {view.hero && <DashboardHero bridge={bridge} initial={view.hero} target={view.target} />}
       {topBar.dashboard && <DashboardCheckInNudge bridge={bridge} />}

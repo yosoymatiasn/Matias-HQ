@@ -2,7 +2,7 @@ import type { PageChromeServices } from './services';
 import { usePageMenu } from '../../components/use-page-menu';
 import { DashboardHeader } from './DashboardHeader';
 import { workspaceSyncConfig } from '../../persistence/workspace-sync-config';
-import { useSyncExternalStore } from 'react';
+import { useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 
 import type { TopBarAction, TopBarSnapshot } from '../../state/page-chrome';
@@ -19,10 +19,20 @@ export function TopBar({
   dashboardView?: import('../../state/dashboard-header').DashboardHeaderView;
 }) {
   const { ref: menu, close, disclosure } = usePageMenu(false);
-  const theme = useSyncExternalStore(bridge.subscribe, bridge.getThemeLabel);
+  const [section, setSection] = useState<'profile' | 'workspace' | null>(null);
+  const backupInput = useRef<HTMLInputElement>(null);
+  const closeAccount = () => {
+    const opener = menu.current?.querySelector('summary');
+    close();
+    setSection(null);
+    opener?.focus({ preventScroll: true });
+    return opener ?? undefined;
+  };
+  const accountAction = (kind: TopBarAction) => bridge.topBarAction(kind, data, closeAccount());
   const action = (kind: TopBarAction) => {
-    if (kind !== 'theme') close();
-    bridge.topBarAction(kind, data, menu.current?.querySelector('summary') ?? undefined);
+    close();
+    setSection(null);
+    bridge.topBarAction(kind, data);
   };
   return (
     <>
@@ -109,11 +119,21 @@ export function TopBar({
           </svg>
           <span className="app-toolbar-label">Search</span>
         </button>
-        <details className="account-menu" id="account-menu" ref={menu} {...disclosure}>
+        <details
+          className="account-menu"
+          id="account-menu"
+          ref={menu}
+          {...disclosure}
+          onToggle={(event) => {
+            disclosure.onToggle(event);
+            if (!event.currentTarget.open) setSection(null);
+          }}
+        >
           <summary
             className="account-avatar"
             aria-label="Profile and preferences"
             title="Profile and preferences"
+            onClick={() => setSection(null)}
           >
             {data.avatar ? (
               <img
@@ -136,51 +156,101 @@ export function TopBar({
           <div className="account-menu-panel">
             <button
               type="button"
-              data-open-display-name
-              aria-haspopup="dialog"
-              onClick={() => action('display-name')}
+              data-account-section="profile"
+              aria-expanded={section === 'profile'}
+              aria-controls="account-profile-actions"
+              onClick={() => setSection(section === 'profile' ? null : 'profile')}
             >
-              Display name
+              Profile
             </button>
-            <button
-              type="button"
-              data-edit="profile-avatar"
-              aria-haspopup="dialog"
-              onClick={() => action('profile-avatar')}
+            <div
+              className="account-menu-group"
+              id="account-profile-actions"
+              hidden={section !== 'profile'}
             >
-              Profile picture
-            </button>
-            <button
-              type="button"
-              data-edit="media-library"
-              aria-haspopup="dialog"
-              onClick={() => action('media-library')}
-            >
-              Media Library
-            </button>
-            {workspaceSyncConfig && (
               <button
                 type="button"
+                data-open-display-name
                 aria-haspopup="dialog"
-                onClick={() => {
-                  const opener = menu.current?.querySelector('summary');
-                  close();
-                  document.dispatchEvent(new CustomEvent('hq-workspace-sync', { detail: opener }));
-                }}
+                onClick={() => accountAction('display-name')}
               >
-                Workspace sync
+                Display name
               </button>
-            )}
-            <button type="button" data-toggle-theme onClick={() => action('theme')}>
-              {theme}
-            </button>
+              <button
+                type="button"
+                data-edit="profile-avatar"
+                aria-haspopup="dialog"
+                onClick={() => accountAction('profile-avatar')}
+              >
+                Profile picture
+              </button>
+            </div>
             <button
               type="button"
               data-open-appearance
               aria-haspopup="dialog"
-              onClick={() => action('appearance')}
+              onClick={() => accountAction('appearance')}
             >
               Appearance
+            </button>
+            <button
+              type="button"
+              data-account-section="workspace"
+              aria-expanded={section === 'workspace'}
+              aria-controls="account-workspace-actions"
+              onClick={() => setSection(section === 'workspace' ? null : 'workspace')}
+            >
+              Workspace
+            </button>
+            <div
+              className="account-menu-group"
+              id="account-workspace-actions"
+              hidden={section !== 'workspace'}
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  closeAccount();
+                  bridge.exportBackup();
+                }}
+              >
+                Export backup
+              </button>
+              <button type="button" onClick={() => backupInput.current?.click()}>
+                Restore backup
+              </button>
+              <input
+                ref={backupInput}
+                type="file"
+                accept="application/json"
+                hidden
+                onChange={(event) => {
+                  closeAccount();
+                  void bridge.importBackup(event.currentTarget);
+                }}
+              />
+              {workspaceSyncConfig && (
+                <button
+                  type="button"
+                  aria-haspopup="dialog"
+                  onClick={() => {
+                    const opener = closeAccount();
+                    document.dispatchEvent(
+                      new CustomEvent('hq-workspace-sync', { detail: opener }),
+                    );
+                  }}
+                >
+                  Workspace sync
+                </button>
+              )}
+            </div>
+            <button
+              type="button"
+              data-edit="media-library"
+              aria-haspopup="dialog"
+              onClick={() => accountAction('media-library')}
+            >
+              Media Library
             </button>
           </div>
         </details>

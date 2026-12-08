@@ -37,6 +37,7 @@ test('Account edits the optional name, including keyboard save, reload and backu
   const input = editor.getByRole('textbox', { name: 'Display name' });
   const open = async () => {
     await menu.press('Enter');
+    await page.getByRole('button', { name: 'Profile', exact: true }).press('Enter');
     await page.getByRole('button', { name: 'Display name', exact: true }).press('Enter');
     await expect(input).toBeFocused();
   };
@@ -111,10 +112,11 @@ test('the account disclosure closes even when its action precedes the native tog
   const summary = menu.locator('summary');
   const editor = page.getByRole('dialog', { name: 'Display name' });
 
-  // Dispatch both activations in one task, before the browser emits the queued toggle event.
+  // Activate the account action in the same task as the disclosure toggles.
   const wasOpen = await menu.evaluate((details: HTMLDetailsElement) => {
     details.querySelector('summary')!.click();
     const wasOpen = details.open;
+    details.querySelector<HTMLButtonElement>('[data-account-section="profile"]')!.click();
     details.querySelector<HTMLButtonElement>('[data-open-display-name]')!.click();
     return wasOpen;
   });
@@ -125,6 +127,9 @@ test('the account disclosure closes even when its action precedes the native tog
   await page.keyboard.press('Escape');
   await expect(summary).toBeFocused();
   await page.keyboard.press('Enter');
+  const profile = menu.getByRole('button', { name: 'Profile', exact: true });
+  await expect(profile).toHaveAttribute('aria-expanded', 'false');
+  await profile.press('Enter');
   await expect(menu.getByRole('button', { name: 'Display name', exact: true })).toBeVisible();
 });
 
@@ -135,6 +140,7 @@ test('a 60-character display name wraps at 320px', async ({ page, context }) => 
   await page.goto('/#home');
 
   await page.locator('#account-menu summary').tap();
+  await page.getByRole('button', { name: 'Profile', exact: true }).tap();
   await page.getByRole('button', { name: 'Display name', exact: true }).tap();
   const editor = page.getByRole('dialog', { name: 'Display name' });
   const displayName = 'W'.repeat(60);

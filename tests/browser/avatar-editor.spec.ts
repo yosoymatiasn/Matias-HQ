@@ -41,11 +41,10 @@ test('Profile picture opens from the account menu with original labels, crop and
   page,
 }) => {
   await page.goto('/#home');
-  await page.locator('#account-menu summary').click();
-  await page
-    .locator('#account-menu')
-    .getByRole('button', { name: 'Profile picture', exact: true })
-    .click();
+  const menu = page.locator('#account-menu');
+  await menu.locator('summary').click();
+  await menu.getByRole('button', { name: 'Profile', exact: true }).click();
+  await menu.getByRole('button', { name: 'Profile picture', exact: true }).click();
   await expect(page.locator('#fields')).toHaveAttribute('data-react-avatar-editor', '');
   await expect(page.locator('#edit-title')).toBeFocused();
   await expect(page.getByRole('radio', { name: 'Unused <photo> & more', exact: true })).toHaveCount(
@@ -55,7 +54,7 @@ test('Profile picture opens from the account menu with original labels, crop and
   await expect(radio(page, 1)).toBeChecked();
   await expect(page.locator('[name=avatarZoom]')).toHaveValue('150');
   await page.keyboard.press('Escape');
-  await expect(page.locator('body')).toBeFocused();
+  await expect(menu.locator('summary')).toBeFocused();
 });
 test('Photo switching resets crops and returning to the opening photo restores its saved crop', async ({
   page,

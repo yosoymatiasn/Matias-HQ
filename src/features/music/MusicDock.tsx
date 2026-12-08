@@ -1,7 +1,8 @@
 import type { MusicServices } from './services';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { CSSProperties } from 'react';
 import { hqBeta } from '../../domain/release-mode';
+import { focusTracks, getFocusAudio, subscribeFocusAudio } from '../../state/focus-audio';
 
 import type { MusicDockAction, MusicDockView } from '../../state/music-dock';
 function Artwork({ src }: { src: string }) {
@@ -56,7 +57,12 @@ export function MusicDock({ bridge, view: v }: { bridge: MusicServices; view: Mu
       if (bridge.runMusicDockAction(name)) e.preventDefault();
     },
   });
-  if (hqBeta && !v.connected) {
+  const focus = useSyncExternalStore(subscribeFocusAudio, getFocusAudio);
+  const focusTrack = focusTracks.find((track) => track.id === focus.track);
+  const focusPlaying = focus.status === 'playing';
+  const focusLoading = focus.status === 'loading';
+  const focusAction = focusPlaying ? 'Pause' : focusLoading ? 'Cancel' : 'Play';
+  if (hqBeta && (!v.connected || focusPlaying || focusLoading)) {
     return (
       <>
         <div className="music-summary">
@@ -64,15 +70,28 @@ export function MusicDock({ bridge, view: v }: { bridge: MusicServices; view: Mu
             type="button"
             className="music-identity"
             {...action('settings')}
+            aria-label="Music"
             aria-haspopup="dialog"
           >
             <span className="music-cover" aria-hidden="true">
               ♫
             </span>
             <span className="music-reading">
-              <strong>Music</strong>
+              <strong>{focusTrack?.title ?? 'Music'}</strong>
             </span>
           </button>
+          {focusTrack && (
+            <div className="music-transport">
+              <button
+                type="button"
+                className={'music-play' + (focusPlaying || focusLoading ? ' is-playing' : '')}
+                {...action('focus-toggle')}
+                aria-label={focusAction + ' ' + focusTrack.title}
+              >
+                <span aria-hidden="true" />
+              </button>
+            </div>
+          )}
         </div>
         {v.message && (
           <p className="music-status" role="status">

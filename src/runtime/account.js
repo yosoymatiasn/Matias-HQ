@@ -43,9 +43,6 @@ export function applyAppearance({ palette, mode }) {
     if (background)
       document.querySelector('meta[name="theme-color"]')?.setAttribute('content', background);
   }
-  const toggle = document.querySelector('[data-toggle-theme]');
-  if (toggle?.closest('[data-react-top-bar]')) window.hqBridge?.notify();
-  else if (toggle) toggle.textContent = mode === 'dark' ? 'Light mode' : 'Dark mode';
 }
 export function saveAppearance(next) {
   state.preferences.appearance = appearance = next;
@@ -238,7 +235,6 @@ export function renderTopBar({
   pageActions = '',
   personId = '',
 } = {}) {
-  const themeLabel = document.documentElement.dataset.theme === 'dark' ? 'Light mode' : 'Dark mode';
   const now = new Date();
   const date = dashboardDateLabel(now);
   return `<header class="app-top-bar${dashboard ? '' : ' app-top-bar--compact'}${areaPage ? ' app-top-bar--area' : ''}" data-top-bar-title="${esc(title)}" data-top-bar-date="${esc(date)}" data-dashboard="${dashboard}" data-area-page="${areaPage}" data-person-id="${esc(personId)}">
@@ -271,11 +267,18 @@ export function renderTopBar({
     <details class="account-menu" id="account-menu">
       <summary class="account-avatar" aria-label="Profile and preferences" title="Profile and preferences">${profileAvatarMarkup(profileAvatarPhoto(state.profile), state.profile.avatar)}</summary>
       <div class="account-menu-panel">
-        <button type="button" data-open-display-name aria-haspopup="dialog">Display name</button>
-        <button type="button" data-edit="profile-avatar" aria-haspopup="dialog">Profile picture</button>
-        <button type="button" data-edit="media-library" aria-haspopup="dialog">Media Library</button>
-        <button type="button" data-toggle-theme>${themeLabel}</button>
+        <button type="button" data-account-section="profile" aria-expanded="false" aria-controls="account-profile-actions">Profile</button>
+        <div class="account-menu-group" id="account-profile-actions" hidden>
+          <button type="button" data-open-display-name aria-haspopup="dialog">Display name</button>
+          <button type="button" data-edit="profile-avatar" aria-haspopup="dialog">Profile picture</button>
+        </div>
         <button type="button" data-open-appearance aria-haspopup="dialog">Appearance</button>
+        <button type="button" data-account-section="workspace" aria-expanded="false" aria-controls="account-workspace-actions">Workspace</button>
+        <div class="account-menu-group" id="account-workspace-actions" hidden>
+          <button type="button" data-account-backup="export">Export backup</button>
+          <button type="button" data-account-backup="file">Restore backup</button>
+        </div>
+        <button type="button" data-edit="media-library" aria-haspopup="dialog">Media Library</button>
       </div>
     </details>
     </div>
@@ -283,6 +286,13 @@ export function renderTopBar({
 }
 export function setAppearance(next) {
   return (appearance = next);
+}
+function setAccountSection(menu, selected = null) {
+  for (const button of menu.querySelectorAll('[data-account-section]')) {
+    const expanded = button === selected && button.getAttribute('aria-expanded') !== 'true';
+    button.setAttribute('aria-expanded', String(expanded));
+    document.getElementById(button.getAttribute('aria-controls')).hidden = !expanded;
+  }
 }
 let initialized = false;
 export function initializeAccountModule() {
@@ -301,23 +311,35 @@ export function initializeAccountModule() {
   });
   document.addEventListener('click', (event) => {
     const menu = document.querySelector('#account-menu');
-    if (!menu?.open || menu.closest('[data-react-top-bar]')) return;
-    const panel = event.target.closest('.account-menu-panel');
-    if (panel && event.target.closest('[data-toggle-theme]')) {
-      saveAppearance({
-        ...appearance,
-        mode: appearance.mode === 'dark' ? 'light' : 'dark',
-      });
-    } else if (panel && event.target.closest('[data-open-display-name]')) {
+    if (!menu || menu.closest('[data-react-top-bar]')) return;
+    const opener = menu.querySelector('summary');
+    if (opener.contains(event.target)) setAccountSection(menu);
+    if (!menu.open) return;
+    const action = event.target.closest('.account-menu-panel button');
+    if (action?.matches('[data-account-section]')) {
+      setAccountSection(menu, action);
+    } else if (action?.matches('[data-account-backup]')) {
       menu.open = false;
-      openDisplayName(menu.querySelector('summary'));
-    } else if (panel && event.target.closest('[data-open-appearance]')) {
+      opener.focus({ preventScroll: true });
+      document.getElementById(action.dataset.accountBackup)?.click();
+    } else if (action?.matches('[data-open-display-name], [data-open-appearance], [data-edit]')) {
       menu.open = false;
-      openAppearance(menu.querySelector('summary'));
-    } else if (!menu.contains(event.target) || (panel && event.target.closest('a, [data-edit]'))) {
+      opener.focus({ preventScroll: true });
+      if (action.matches('[data-open-display-name]')) openDisplayName(opener);
+      if (action.matches('[data-open-appearance]')) openAppearance(opener);
+    } else if (!menu.contains(event.target)) {
       menu.open = false;
     }
   });
+  document.addEventListener(
+    'toggle',
+    (event) => {
+      const menu = event.target;
+      if (menu.id === 'account-menu' && !menu.open && !menu.closest('[data-react-top-bar]'))
+        setAccountSection(menu);
+    },
+    true,
+  );
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape' || event.defaultPrevented) return;
     const menu = document.querySelector('#account-menu[open]');

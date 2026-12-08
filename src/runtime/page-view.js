@@ -24,8 +24,8 @@ export function projectPageView(context) {
       : context.personId
         ? personURL(context.personId)
         : context.id;
-  const board = directory || context.nyc ? null : projectCardBoard(ownerId, now);
-  if (!directory && !context.nyc && !board) return null;
+  const board = directory || context.nyc || context.help ? null : projectCardBoard(ownerId, now);
+  if (!directory && !context.nyc && !context.help && !board) return null;
   const person = currentPerson();
   const people =
     directory || (person && (person.birthday || person.obsidian))
@@ -59,6 +59,7 @@ export function projectPageView(context) {
         })
       : undefined,
     nyc: context.nyc ? projectNycPage(now) : undefined,
+    help: context.help,
     hero: context.home
       ? Object.freeze({
           greeting: dashboardGreetingView(now, state.preferences.displayName),

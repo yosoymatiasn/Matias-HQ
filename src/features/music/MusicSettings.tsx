@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { hqBeta } from '../../domain/release-mode';
 import { Disclosure } from '../../components/editor/Disclosure';
 import type { MusicSettingsSession } from '../../state/music-settings';
+import { pauseFocusAudio } from '../../state/focus-audio';
+import { FocusTracks } from './FocusTracks';
 export function MusicSettings({ session }: { session: MusicSettingsSession }) {
   const { opening } = session;
   const [background, setBackground] = useState(opening.initial.background),
@@ -114,11 +116,13 @@ export function MusicSettings({ session }: { session: MusicSettingsSession }) {
       <h2 id="music-settings-title">{hqBeta ? 'Music' : 'Music settings'}</h2>
       {hqBeta ? (
         <>
+          <FocusTracks toggle={session.toggleFocusTrack} />
           <a
             className="music-playlist-link"
             href={opening.initial.background}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={() => pauseFocusAudio(true)}
           >
             Open background playlist in Spotify
           </a>

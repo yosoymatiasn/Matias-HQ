@@ -24,13 +24,15 @@ After a build, `python3 -m http.server 4173 --directory dist` serves the artifac
 
 **Sandbox previews:** Vite generates `sandbox.html` and hashed classic-script and CSS assets from the same React entry. The iframe keeps `sandbox="allow-scripts allow-forms"`; it cannot access browser storage or its parent’s workspace. This avoids requiring CORS headers on ordinary static hosting. Development serves the same isolated build on demand and invalidates it when source changes; use **Reset preview** to load the updated sample. Never edit generated preview assets. Tests interact inside actual frames, not only direct preview URLs.
 
-Data is stored in this browser's localStorage. A fresh workspace starts empty. Set or clear the optional Dashboard greeting name under **Profile and preferences → Display name**. Export backup saves a versioned JSON file with your HQ data, preferences, and stored photo thumbnails. External files such as original photos and Obsidian notes are referenced by links and need their own backups. Import backup accepts older HQ exports and replaces current data after confirmation once the browser saves the replacement. If startup can’t open your saved workspace, HQ pauses editing and keeps the saved copy available for download. You can restore a backup or confirm starting fresh. The default build keeps each browser profile’s workspace separate. The optional sync candidate is documented in [SYNC.md](SYNC.md#local-opt-in-flow). External fonts are optional; system fonts work offline.
+Data is stored in this browser's localStorage. A fresh workspace starts empty. Set or clear the optional Dashboard greeting name under **Profile and preferences → Profile → Display name**. Export backup saves a versioned JSON file with your HQ data, preferences, and stored photo thumbnails. External files such as original photos and Obsidian notes are referenced by links and need their own backups. Import backup accepts older HQ exports and replaces current data after confirmation once the browser saves the replacement. If startup can’t open your saved workspace, HQ pauses editing and keeps the saved copy available for download. You can restore a backup or confirm starting fresh. The default build keeps each browser profile’s workspace separate. The optional sync candidate is documented in [SYNC.md](SYNC.md#local-opt-in-flow). External fonts are optional; system fonts work offline.
+
+In the beta, open **Help** from the sidebar for shareable guides to **Getting started**, **Focus & History**, **Areas & cards**, **Backups**, and **Music**. **Start here** on a fresh Dashboard opens the quick walkthrough.
 
 On Dashboard, choose **Add task** in **Today’s Focus**. When there are no available tasks to add, HQ opens the task form directly. In a fresh workspace, saving creates the **Tasks** card on Dashboard and adds the task to Focus. Check it off there and open **History** to see the completion.
 
 In the sidebar, select a group heading to collapse or expand it. Areas without a group appear as top-level links. Open **Manage Areas** beside **Areas** to create or rename groups and drag groups and Areas into the order you want. An insertion line shows where a group will land. Dragging a grouped Area reveals a drop target beneath the list that removes it from its group. You can also click a grip for move controls and choose **No group**. **Save changes** applies the arrangement to the sidebar. You can pick an optional group when adding an Area. Backups include group names, membership, order, and expanded state. Use **Add tab** to organize cards within an Area. Removing a tab moves its cards to the first remaining tab or back to the Area.
 
-Use **Choose icon** under **More options** when creating an Area, in **Portal details** when editing an Area, or under **Appearance** when adding or editing a saved link. Pick a suggested icon, enter a custom symbol, or select **Clear icon**. A saved link can still show an image from Media Library instead of its icon.
+Give an Area an optional **Symbol** under **More options** when creating it or **Portal details** when editing it. Saved links use their site icon by default. In **Appearance**, add a custom icon, choose an image from Media Library, or clear a custom icon to return to the site icon.
 
 Use **Add card → Routine** on Dashboard, Pinboard, or in an Area. Keep general routines together in a **Routines** Area and put topic-specific routines in their own Areas. Use **Card settings → On Dashboard** to show each routine all day, during a time window, or keep it in the Area. Existing standalone routines move automatically to Routines, and their old links open the corresponding card there. Older backups with duplicate routine step IDs are repaired when opened. A legacy checkoff follows a step only when its saved board and card identify that step uniquely. Ambiguous checkoffs keep their saved History entries. If the backup contains only a date marker, HQ keeps that marker in the backup without adding a completion row.
 
@@ -74,7 +76,7 @@ The friends-and-family beta saves in the browser or installed app where you use 
 
 On iPhone, open the live HQ URL in Safari and choose **Share → Add to Home Screen → Open as Web App**. In Chrome on Android, open the menu and choose **Install** under **Install and create shortcut**.
 
-On your existing device, enable **Account → Workspace sync** and upload your workspace if you haven't already. Then open HQ from the new Home Screen icon, sign in under **Account → Workspace sync**, and choose **Open synced workspace** to load the existing copy. iPhone Home Screen apps start with separate browser storage. Launch HQ while online. [Workspace sync and backups](SYNC.md#real-data-cutover-and-rollback)
+On your existing device, enable **Profile and preferences → Workspace → Workspace sync** and upload your workspace if you haven't already. Then open HQ from the new Home Screen icon, sign in under **Profile and preferences → Workspace → Workspace sync**, and choose **Open synced workspace** to load the existing copy. iPhone Home Screen apps start with separate browser storage. Launch HQ while online. [Workspace sync and backups](SYNC.md#real-data-cutover-and-rollback)
 
 ### Smoke checks
 
@@ -94,7 +96,9 @@ For layout changes, use the Sandbox Pinboard page to compare wide, compact, and 
 
 ### Spotify
 
-In the friends-and-family beta, choose **Music → Open background playlist in Spotify**. Spotify links attached to tasks open in Spotify too. Expand **Advanced Spotify setup** if you have your own Spotify developer app and want in-app controls.
+In the friends-and-family beta, open **Music** and play **Quiet Keys** or **Slow Current**. Both original instrumental loops play inside HQ without any account setup and continue while you navigate. Pause from the music dock. Use the volume slider when supported or your device’s volume controls.
+
+Choose **Open background playlist in Spotify** to listen in Spotify. Spotify links attached to tasks open there when the advanced player is disconnected. Expand **Advanced Spotify setup** if you have your own Spotify developer app and want in-app Spotify controls.
 
 1. Open HQ at `http://127.0.0.1:4173/` or its HTTPS address. If you already use `http://localhost:4173/`, export a backup there and import it at the new address to carry your data over.
 2. In the Spotify developer dashboard, create a personal app using your Premium account. Select Web API and Web Playback SDK, and add the exact redirect URI shown in **Music → Settings**.

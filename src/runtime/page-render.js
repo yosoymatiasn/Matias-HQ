@@ -1,4 +1,6 @@
 import { PINBOARD_ROUTE } from './pinboard.js';
+import { helpLandingRoute, helpTopicFromHash, helpTopics } from '../domain/help-routes';
+import { hqBeta } from '../domain/release-mode';
 import { NYC_ROUTE, renderNyc } from './nyc.js';
 import { comparisonRenderers, nativePreviewMarkup } from '../compat/rendering-mode';
 import { sidebarAreaSections } from './area-organizer.js';
@@ -26,24 +28,26 @@ import { revealHqTarget } from './search.js';
 import { esc, state, currentPortalId } from './app.js';
 
 export let sidebarMarkup;
-export function renderSidebar(area, nyc, sandbox = false) {
+export function renderSidebar(area, nyc, sandbox = false, help = false) {
   const pinboard = location.hash === PINBOARD_ROUTE;
   const areaHref = (id) => `#${encodeURIComponent(id)}`;
   const activeHref = sandbox
     ? ''
-    : nyc
-      ? NYC_ROUTE
-      : pinboard
-        ? PINBOARD_ROUTE
-        : area
-          ? areaHref(area.id)
-          : '#home';
+    : help
+      ? helpLandingRoute
+      : nyc
+        ? NYC_ROUTE
+        : pinboard
+          ? PINBOARD_ROUTE
+          : area
+            ? areaHref(area.id)
+            : '#home';
   if (window.hqBridge?.renderSidebar(activeHref)) return;
   if (!comparisonRenderers) return;
   const link = (href, icon, label) => `<a href="${href}">
     <span class="nav-icon" aria-hidden="true">${esc(icon)}</span><span>${esc(label)}</span>
   </a>`;
-  const areaLink = (item) => link(areaHref(item.id), item.icon, item.name);
+  const areaLink = (item) => link(areaHref(item.id), item.icon === '○' ? '' : item.icon, item.name);
   const sections = sidebarAreaSections();
   const grouped = sections.slice(0, -1).filter((group) => group.areas.length);
   const ungrouped = sections.at(-1).areas;
@@ -129,31 +133,38 @@ export function render() {
   if (legacyRoutine) window.history.replaceState(null, '', legacyRoutine.href);
   const nyc = location.hash === NYC_ROUTE;
   const id = currentPortalId();
-  const portal = nyc ? undefined : portalById(id);
+  const help = hqBeta && !sandboxPreview ? helpTopicFromHash(location.hash) : undefined;
+  const portal = nyc || help ? undefined : portalById(id);
   const person = id === RELATIONSHIPS_ID ? currentPerson() : undefined;
-  const home = !portal && !nyc;
+  const home = !portal && !nyc && !help;
   const pinboard = id === PINBOARD_ROUTE;
-  const areaPage = !home && !nyc && !person && !pinboard;
-  const title = person?.name ?? (nyc ? 'Around Town' : pinboard ? 'Pinboard' : portal?.name);
-  document.title = title ? title + ' · Personal HQ' : 'Personal HQ';
-  renderSidebar(portal, nyc);
+  const areaPage = !home && !nyc && !help && !person && !pinboard;
+  const title = help
+    ? 'Help Center'
+    : (person?.name ?? (nyc ? 'Around Town' : pinboard ? 'Pinboard' : portal?.name));
+  document.title = title
+    ? (help ? helpTopics[help] + ' · ' : '') + title + ' · Personal HQ'
+    : 'Personal HQ';
+  renderSidebar(portal, nyc, false, Boolean(help));
   syncMusicTaskContext();
   syncMusicFavoriteButton();
   if (
-    !window.hqBridge?.tryPageView({ home, nyc, id, personId: person?.id, title, areaPage }) &&
+    !window.hqBridge?.tryPageView({ home, nyc, help, id, personId: person?.id, title, areaPage }) &&
     comparisonRenderers
   ) {
     const beforeTitle = person
       ? `<a class="portal-icon-button app-parent-link" href="${peopleDirectoryURL}" aria-label="Back to People" title="Back to People">←</a>`
       : '';
     const pageActions = person ? personEditButton(person) : areaPage ? areaPageActions() : '';
-    const content = home
-      ? renderDashboard()
-      : nyc
-        ? renderNyc()
-        : person
-          ? renderPersonProfile(person)
-          : renderPortal(portal, id);
+    const content = help
+      ? ''
+      : home
+        ? renderDashboard()
+        : nyc
+          ? renderNyc()
+          : person
+            ? renderPersonProfile(person)
+            : renderPortal(portal, id);
     main.innerHTML =
       renderTopBar({
         dashboard: home,

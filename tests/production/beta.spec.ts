@@ -18,11 +18,15 @@ test('a beta visitor can find Help, keep a backup, and restore it in another bro
   await page.getByRole('button', { name: 'Start here' }).tap();
   const help = page.getByRole('dialog', { name: 'Getting started' });
   await expect(help.getByText('Today’s Focus', { exact: true })).toBeVisible();
-  await expect(help.locator('input[type=file]')).toBeHidden();
+  await expect(help.getByRole('link', { name: 'Open Help Center' })).toHaveAttribute(
+    'href',
+    '#help/getting-started',
+  );
   await help.getByRole('button', { name: 'Done' }).tap();
   await expect(page.getByRole('button', { name: 'Start here' })).toBeFocused();
 
   await page.locator('#account-menu summary').tap();
+  await page.getByRole('button', { name: 'Workspace', exact: true }).tap();
   await expect(page.getByRole('button', { name: 'Workspace sync' })).toHaveCount(0);
   await page.locator('#account-menu summary').tap();
 
@@ -40,9 +44,16 @@ test('a beta visitor can find Help, keep a backup, and restore it in another bro
     'href',
     '#around-nyc',
   );
-  await page.getByRole('button', { name: 'Help', exact: true }).tap();
+  await page.getByRole('link', { name: 'Help', exact: true }).tap();
+  await page
+    .getByRole('navigation', { name: 'Help topics' })
+    .getByRole('link', { name: 'Backups' })
+    .tap();
+  await expect(page).toHaveURL(/#help\/backups$/);
+  const backups = page.getByRole('article', { name: 'Backups' });
+  await expect(backups.locator('input[type=file]')).toBeHidden();
   const download = page.waitForEvent('download');
-  await help.getByRole('button', { name: 'Export backup' }).tap();
+  await backups.getByRole('button', { name: 'Export backup' }).tap();
   const backup = await (await download).path();
   expect(backup).toBeTruthy();
 
@@ -54,13 +65,16 @@ test('a beta visitor can find Help, keep a backup, and restore it in another bro
   try {
     await restoredBrowser.route('https://**', (route) => route.abort());
     const restored = await restoredBrowser.newPage();
-    await restored.goto('/#home');
-    await restored.getByRole('button', { name: 'Start here' }).tap();
-    const restoreHelp = restored.getByRole('dialog', { name: 'Getting started' });
+    await restored.goto('/#help/backups');
+    const restoreHelp = restored.getByRole('article', { name: 'Backups' });
     const chooser = restored.waitForEvent('filechooser');
     await restoreHelp.getByRole('button', { name: 'Restore backup' }).tap();
     await (await chooser).setFiles(backup!);
-    await restored.getByRole('button', { name: 'Restore backup', exact: true }).tap();
+    await restored
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Restore backup', exact: true })
+      .tap();
+    await restored.goto('/#home');
     await restored.reload();
     await expect(
       restored
@@ -76,4 +90,36 @@ test('a beta visitor can find Help, keep a backup, and restore it in another bro
   } finally {
     await restoredBrowser.close();
   }
+});
+
+test('Help has shareable topics with clear navigation and focus', async ({ page }) => {
+  await page.goto('/#help/music');
+  const topics = page.getByRole('navigation', { name: 'Help topics' });
+  await expect(page.getByRole('heading', { name: 'Help Center', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Music', exact: true })).toBeFocused();
+  await expect(topics.getByRole('link', { name: 'Music', exact: true })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  const topicsAndRoutes = [
+    ['Focus & History', 'focus-history'],
+    ['Areas & cards', 'areas-cards'],
+    ['Backups', 'backups'],
+    ['Getting started', 'getting-started'],
+  ];
+  for (const [name, slug] of topicsAndRoutes) {
+    await topics.getByRole('link', { name, exact: true }).press('Enter');
+    await expect(page).toHaveURL(new RegExp(`#help/${slug}$`));
+    await expect(page.getByRole('heading', { name, exact: true })).toBeFocused();
+    await expect(topics.getByRole('link', { name, exact: true })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+  }
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'Backups', exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page).toHaveURL(/#help\/backups$/);
+  await expect(page.getByRole('heading', { name: 'Backups', exact: true })).toBeVisible();
+  expect(await page.locator('#main').evaluate((page) => page.scrollWidth)).toBe(390);
 });

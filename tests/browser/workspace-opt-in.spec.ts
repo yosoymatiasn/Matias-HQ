@@ -33,8 +33,10 @@ const dialog = (page: Page) => page.getByRole('dialog', { name: 'Workspace sync'
 
 async function showSync(page: Page) {
   if (await dialog(page).isVisible()) return dialog(page);
-  await page.locator('#account-menu summary').click();
-  await page.getByRole('button', { name: 'Workspace sync', exact: true }).click();
+  const menu = page.locator('#account-menu');
+  await menu.locator('summary').click();
+  await menu.getByRole('button', { name: 'Workspace', exact: true }).click();
+  await menu.getByRole('button', { name: 'Workspace sync', exact: true }).click();
   return dialog(page);
 }
 

@@ -81,7 +81,7 @@ export function edit(type, id, cardId, pin, opener) {
     if (!comparisonRenderers) return;
     const details =
       optionalField('Description', 'description', area?.description) +
-      optionalField('Symbol', 'icon', area?.icon ?? '○');
+      optionalField('Symbol', 'icon', area?.icon === '○' ? '' : (area?.icon ?? ''));
     const groupPicker =
       !area && state.areaGroups.length
         ? `<label>Group<select class="area-group-picker" name="areaGroup">${areaGroupOptions(state.areaGroups)}</select></label>`

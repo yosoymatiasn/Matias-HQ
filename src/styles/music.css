@@ -778,6 +778,41 @@ dialog .task-notes-field textarea {
   opacity: 0.45;
   cursor: default;
 }
+.focus-music {
+  margin-block: 18px 8px;
+}
+.focus-music h3 {
+  margin-block: 0 6px;
+  font-size: 15px;
+}
+.focus-music-tracks {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.focus-music-tracks li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 50px;
+}
+.focus-music-tracks button {
+  min-width: 74px;
+  min-height: 44px;
+}
+.focus-music-volume {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  margin: 0;
+}
+.focus-music-volume input[type='range'] {
+  flex: 1;
+  padding: 0;
+  accent-color: var(--green);
+}
 .music-playlist-link {
   display: inline-flex;
   align-items: center;

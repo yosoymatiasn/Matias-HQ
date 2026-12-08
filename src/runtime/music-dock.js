@@ -1,4 +1,5 @@
 import { cacheActionRowProjection } from './action-row.js';
+import { getFocusAudio } from '../state/focus-audio';
 import {
   backgroundMusic,
   backgroundMusicLabel,
@@ -39,6 +40,7 @@ import {
   spotifyLink,
   syncMusicProgress,
   toggleCurrentMusicFavorite,
+  toggleFocusTrack,
   updateMusicPlayback,
   watchMusicAlbumEnd,
 } from './music.js';
@@ -155,7 +157,10 @@ export function musicDockView() {
 }
 /** @type {typeof import('../compat/runtime-contracts').runMusicDockAction} */
 export function runMusicDockAction(action) {
-  if (action === 'expand') showMusicDock(!musicDockExpanded);
+  if (action === 'focus-toggle') {
+    const { track } = getFocusAudio();
+    if (track) void toggleFocusTrack(track);
+  } else if (action === 'expand') showMusicDock(!musicDockExpanded);
   else if (action === 'settings') openMusicSettings();
   else if (action === 'notes') {
     const selection = musicNotesSelection();
