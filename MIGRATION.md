@@ -12,12 +12,17 @@
 
 ### Friends-and-family beta
 
-**Beta v1** went live on December 7, 2026, at 11:57 p.m. Eastern on its own Site. Anyone with the link can open it. This build keeps work in the current browser and omits workspace sync. The Dashboard starts with one task in Focus, while Help explains History and provides backup and restore controls. Music opens Spotify links with optional advanced developer setup. Around Town stores event time zones and preserves the old route and existing New York schedules. [Open Personal HQ Beta](https://personal-hq-beta.yosoymatiasn.chatgpt.site)
+**Beta v2** went live on December 8, 2026, at 1:27 p.m. Eastern on the existing public beta Site. It adds built-in music, a fuller Help Center, a shared People directory, optional person details, and duplicate Area name checks. The beta keeps work in its browser and omits workspace sync. [Open Personal HQ Beta](https://personal-hq-beta.yosoymatiasn.chatgpt.site)
+
+- Local source `c876278bf9806b981bfd96f610f7d373f7190ad9`. Sites source `6e3212984add66a96152f8256675077050e3a513`. Saved version `appgprj_6b178b869b988191857722d83479ef32~appgver_c7521942467c8191918cb0fac0f2b313`. Deployment `appgdep_6b184c08d9f48191943413f033bf5ea4`.
+- Archive `../release-archives/hq-beta-v2-c876278-candidate.tgz`. Local gzip SHA-256 `14d13f9f051364ee141b41f693e77a959e24a4eaf26619bd9b832d11c70deaa9`. Sites content hash `sha256:9e927a8757d90a8a8bd19a79a250b9d8d2f89b0b56717a608625d0c31ae28381` (4,597,760 bytes).
+- The archive matched the verified build. All 17 hosted app files matched after accounting for the Cloudflare scripts injected into both HTML responses. A disposable 390 px Chrome session verified Area creation, duplicate-name feedback, People setup, profile detail alignment and persistence, and the absence of workspace sync. Physical iPhone Safari and the first tester walkthrough remain open.
+
+**Rollback target is Beta v1.** It went live on December 7, 2026, at 11:57 p.m. Eastern on its own Site. Anyone with the link can open it. This build keeps work in the current browser and omits workspace sync. The Dashboard starts with one task in Focus, while Help explains History and provides backup and restore controls. Music opens Spotify links with optional advanced developer setup. Around Town stores event time zones and preserves the old route and existing New York schedules. [Open Personal HQ Beta](https://personal-hq-beta.yosoymatiasn.chatgpt.site)
 
 - Local source `e77416ee11f8a356c897d35f3f9a514f4a35e72e`. Sites source `840d10b537a0fa0314af19407d4aa71b03eddf9c`. Saved version `appgprj_6b178b869b988191857722d83479ef32~appgver_92c19504a4bc8191b92d54786218d7b1`. Deployment `appgdep_6b178e4b83f0819196760124a458a154`.
 - Archive `../release-archives/hq-beta-v1-e77416e-candidate.tgz`. Local gzip SHA-256 `ed39440ede3ede35d7e555efb7bfce60f184f22db77a5a60901688216c083da8`. Sites content hash `sha256:dc0d38fcc21e2c89469273f1ab86d7841f18849add8434b9fbbc2e423b4e1afd` (2,007,040 bytes).
 - The integrated build passed 496 built-browser checks, 22 beta production checks, 13 focused Music and Around Town beta checks, and 19 ordinary-HQ frozen style checks. The final build passed three focused production checks after the Help and sync startup refinements. Hosted desktop and phone-width Chrome matched 14 static files after accounting for the hosting script and verified Help, Focus and History persistence, the Spotify handoff, and saving a link in Around Town. Local synthetic backup export and restore passed. Real iPhone Safari, real Spotify playback, and the first tester walkthrough remain open.
-- The everyday Site remains on v68. For a beta rollback, use the prior beta version at the same beta origin once one exists.
 
 ### Verified release artifacts
 
