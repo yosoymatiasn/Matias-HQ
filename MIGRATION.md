@@ -12,13 +12,19 @@
 
 ### Friends-and-family beta
 
-**Beta v3** went live on December 8, 2026, at 2:09 p.m. Eastern on the existing public beta Site. It keeps **Add area** visible on phones and adds an audited Help Center with example Dashboard, Area, and People screenshots. The beta keeps work in its browser. [Open Personal HQ Beta](https://personal-hq-beta.yosoymatiasn.chatgpt.site)
+**Beta v4** went live on December 8, 2026, at 4:27 p.m. Eastern on the existing public beta Site. It adds a direct first-task action, a feedback guide, a backup action on save failures, scoped Area People rosters, and one-time Around Town events. The beta keeps its workspace in the browser. [Open Personal HQ Beta](https://personal-hq-beta.yosoymatiasn.chatgpt.site)
+
+- Local source `0865828373d93804bf6de6555f115a651cf97eae`. Sites source `91d3e28d88fdffa62d59019fb61693b7953f2809`. Saved version `appgprj_6b178b869b988191857722d83479ef32~appgver_6507cce847888191881f9944d525a686`. Deployment `appgdep_6b18764640a88191844fa5c7f569616f`.
+- Archive `../release-archives/hq-beta-v4-0865828-candidate.tgz`. Local gzip SHA-256 `1ba1665a2bafae54d54d9afda10afb231ed43ed85494a920d00b571ba14453d0`. Sites content hash `sha256:259f778dba4fe4d23d4d822d997b0842ea2b34fd8c67fa104bc089ce3556a93c` (5,150,720 bytes).
+- Passed 25 beta production checks. All 20 hosted files matched the archive after accounting for the provider scripts in both HTML responses. Desktop Chrome verified onboarding and Around Town. An isolated iPhone-width WebKit session verified first-task creation and reload, the feedback and backup paths, Help, and reusing a People profile in an Area roster. Physical iPhone Safari and the first tester walkthrough remain open.
+
+**Rollback target is Beta v3.** It went live on December 8, 2026, at 2:09 p.m. Eastern on the existing public beta Site. It keeps **Add area** visible on phones and adds an audited Help Center with example Dashboard, Area, and People screenshots. The beta keeps work in its browser. [Open Personal HQ Beta](https://personal-hq-beta.yosoymatiasn.chatgpt.site)
 
 - Local source `a47762a394c05ac6659dac25e5a9b48f532d61d7`. Sites source `5e4dc8e0a23829916e43526af6cb33c36d77da46`. Saved version `appgprj_6b178b869b988191857722d83479ef32~appgver_9da4084662f08191ad10a260341d2434`. Deployment `appgdep_6b1855d6716881918a29cd25298cdaf8`.
 - Archive `../release-archives/hq-beta-v3-a47762a-candidate.tgz`. Local gzip SHA-256 `dfc73cbfb73f49763c7eea591c7977897ec1cfefd836bde6348aa3a3f82337f3`. Sites content hash `sha256:dfde870d0ee7469b57779422a890bf56825b4d4201b9ecf207bcbd95a07b72f0` (5,120,000 bytes).
 - Passed 23 beta production checks. All 20 hosted app files matched after accounting for the Cloudflare scripts injected into both HTML responses. A disposable 390 px WebKit session verified the grouped People drawer, Area creation and reload, all three Help screenshots, and browser-local workspace mode. Physical iPhone Safari and the first tester walkthrough remain open.
 
-**Rollback target is Beta v2.** It went live on December 8, 2026, at 1:27 p.m. Eastern on the existing public beta Site. It adds built-in music, a fuller Help Center, a shared People directory, optional person details, and duplicate Area name checks. The beta keeps work in its browser and omits workspace sync. [Open Personal HQ Beta](https://personal-hq-beta.yosoymatiasn.chatgpt.site)
+**Beta v2.** It went live on December 8, 2026, at 1:27 p.m. Eastern on the existing public beta Site. It adds built-in music, a fuller Help Center, a shared People directory, optional person details, and duplicate Area name checks. The beta keeps work in its browser and omits workspace sync. [Open Personal HQ Beta](https://personal-hq-beta.yosoymatiasn.chatgpt.site)
 
 - Local source `c876278bf9806b981bfd96f610f7d373f7190ad9`. Sites source `6e3212984add66a96152f8256675077050e3a513`. Saved version `appgprj_6b178b869b988191857722d83479ef32~appgver_c7521942467c8191918cb0fac0f2b313`. Deployment `appgdep_6b184c08d9f48191943413f033bf5ea4`.
 - Archive `../release-archives/hq-beta-v2-c876278-candidate.tgz`. Local gzip SHA-256 `14d13f9f051364ee141b41f693e77a959e24a4eaf26619bd9b832d11c70deaa9`. Sites content hash `sha256:9e927a8757d90a8a8bd19a79a250b9d8d2f89b0b56717a608625d0c31ae28381` (4,597,760 bytes).
