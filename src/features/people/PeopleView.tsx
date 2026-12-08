@@ -23,58 +23,57 @@ export function PeopleView({
     );
   return (
     <>
-      <div className="people-directory-header">
-        {data.people.length ? (
-          <h2>Directory</h2>
-        ) : (
-          <p>
-            Start with a name. Add a birthday for Coming up, or a dated reminder when you want to
-            follow up.
-          </p>
+      <div className="people-roster">
+        <div className="people-directory-header">
+          {data.people.length ? (
+            <span className="people-roster-label">Name</span>
+          ) : (
+            <p>
+              Start with a name. Birthdays and dated reminders show up here when they’re coming up.
+            </p>
+          )}
+          <button
+            type="button"
+            className="primary people-add"
+            data-edit="new-person"
+            data-react-people-button=""
+            onClick={() => bridge.addPersonFromDirectory(target)}
+          >
+            Add person
+          </button>
+        </div>
+        {data.people.length > 0 && (
+          <ul className="people-list">
+            {data.people.map((person) => (
+              <li key={person.id}>
+                <a href={person.href}>
+                  <span>{person.name}</span>
+                  {person.open > 0 && (
+                    <small>
+                      {person.open} {person.open === 1 ? 'reminder' : 'reminders'}
+                    </small>
+                  )}
+                </a>
+              </li>
+            ))}
+          </ul>
         )}
-        <button
-          type="button"
-          className="primary people-add"
-          data-edit="new-person"
-          data-react-people-button=""
-          onClick={() => bridge.addPersonFromDirectory(target)}
-        >
-          Add person
-        </button>
       </div>
-      {data.people.length > 0 && (
+      {data.upcoming.length > 0 && (
         <section className="people-upcoming" aria-label="Coming up">
           <h2>Coming up</h2>
-          {data.upcoming.length ? (
-            <ul className="birthday-list">
-              {data.upcoming.map(({ id, title, href, date, dateLabel }) => (
-                <li key={id}>
-                  <a href={href}>
-                    <span>{title}</span>
-                    <time dateTime={date}>{dateLabel}</time>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p>Birthdays and dated reminders appear here 30 days ahead.</p>
-          )}
+          <ul className="birthday-list">
+            {data.upcoming.map(({ id, title, href, date, dateLabel }) => (
+              <li key={id}>
+                <a href={href}>
+                  <span>{title}</span>
+                  <time dateTime={date}>{dateLabel}</time>
+                </a>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
-      <ul className="people-list">
-        {data.people.map((person) => (
-          <li key={person.id}>
-            <a href={person.href}>
-              <span>{person.name}</span>
-              {person.open > 0 && (
-                <small>
-                  {person.open} {person.open === 1 ? 'reminder' : 'reminders'}
-                </small>
-              )}
-            </a>
-          </li>
-        ))}
-      </ul>
     </>
   );
 }

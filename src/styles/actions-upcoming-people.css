@@ -368,27 +368,41 @@
   font-size: 12px;
   flex-shrink: 0;
 }
-.people-directory {
-  max-width: 740px;
-  margin-bottom: 22px;
+:where(main:has(> .people-directory)) > :is(.app-top-bar, .portal-tab-bar, .people-directory) {
+  max-width: 1000px;
+  margin-inline: auto;
 }
+main:has(> .people-directory):focus-visible {
+  outline: none;
+}
+main:has(> .people-directory):focus-visible > .app-top-bar h1 {
+  outline: 2px solid var(--green);
+  outline-offset: 4px;
+}
+.people-directory {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: clamp(14px, 2vw, 24px);
+  margin-block: 0 22px;
+}
+.people-roster,
 .people-upcoming {
-  margin-block: 14px 24px;
-  padding: 12px 14px;
+  min-width: 0;
   border: 1px solid var(--line);
-  border-radius: 9px;
+  border-radius: 10px;
   background: var(--card);
 }
-.people-directory h2 {
-  margin: 0;
-  font-size: 20px;
+.people-roster {
+  flex: 2 1 29rem;
+}
+.people-upcoming {
+  flex: 1 1 17rem;
+  padding: 14px;
 }
 .people-upcoming h2 {
-  margin-block-end: 4px;
-}
-.people-upcoming p {
-  margin: 0;
-  color: var(--muted);
+  margin: 0 4px 6px;
+  font-size: 19px;
 }
 .people-directory-header {
   display: flex;
@@ -396,11 +410,17 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-block: 8px;
+  min-height: 60px;
+  padding: 8px 14px;
 }
 .people-directory-header p {
+  max-width: 46ch;
   margin: 0;
-  max-width: 48ch;
+  color: var(--muted);
+}
+.people-roster-label {
+  color: var(--muted);
+  font-weight: 600;
 }
 .people-add,
 .area-people-action {
@@ -412,16 +432,34 @@
   justify-self: start;
   color: var(--green);
 }
-.people-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr));
-  gap: 4px 20px;
-}
-.people-list li:has(> a) {
-  border-bottom: 1px solid var(--divider);
+.people-list li {
+  border-top: 1px solid var(--divider);
 }
 .people-list a {
-  min-height: 44px;
+  justify-content: flex-start;
+  min-height: 52px;
+  padding: 8px 14px;
+  font-weight: 600;
+}
+.people-list a:focus-visible {
+  outline-offset: -2px;
+}
+.people-list a small {
+  margin-inline-start: auto;
+  font-weight: 400;
+}
+.people-list a::after {
+  flex: 0 0 6px;
+  width: 6px;
+  height: 6px;
+  margin-inline-start: auto;
+  border-block-start: 1px solid var(--muted);
+  border-inline-end: 1px solid var(--muted);
+  content: '';
+  transform: rotate(45deg);
+}
+.people-list a:has(small)::after {
+  margin-inline-start: 2px;
 }
 .person-meta {
   display: flex;

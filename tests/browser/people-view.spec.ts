@@ -23,8 +23,20 @@ test.beforeEach(async ({ context, page }) => {
 test('Directory preserves sorted literal names, reminder counts, encoded routes and keyboard navigation', async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 1760, height: 950 });
   await page.goto('/#relationships/people');
   await expect(directory(page)).toHaveAttribute('data-react-people-view', '');
+  const title = (await page.locator('.app-top-bar').boundingBox())!;
+  const tabs = (await page.locator('.portal-tab-bar').boundingBox())!;
+  const roster = (await directory(page).locator('.people-roster').boundingBox())!;
+  expect(Math.abs(title.x - roster.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(tabs.x - roster.x)).toBeLessThanOrEqual(1);
+  const skip = page.getByRole('link', { name: 'Skip to content' });
+  await skip.focus();
+  await skip.press('Enter');
+  await expect(page.locator('#main')).toBeFocused();
+  await expect(page.locator('#main')).toHaveCSS('outline-style', 'none');
+  await expect(page.locator('.app-top-bar h1')).toHaveCSS('outline-style', 'solid');
   expect(await directory(page).locator('.people-list a > span').allTextContents()).toEqual([
     'Ada <friend> & Co',
     'Sam Rivera',
@@ -118,6 +130,7 @@ test('Reminder completion updates counts across profile, directory, other tabs a
     .click();
   await expect(sam(page).locator('small')).toHaveCount(0);
   await expect(followUp).toHaveCount(0);
+  await expect(directory(page).getByRole('region', { name: 'Coming up' })).toHaveCount(0);
   await page.reload();
   await expect(sam(page).locator('small')).toHaveCount(0);
 });
