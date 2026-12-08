@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
+const beta = process.env.VITE_HQ_BETA === 'true';
 const { migrationFixture } = require('../helpers/fixtures.cjs');
 for (const width of [1440, 390])
   test(`clean production startup and persistence at ${width}px`, async ({ context, page }) => {
@@ -33,29 +34,34 @@ for (const width of [1440, 390])
       .toBe('Production module note');
     await page.reload();
     await expect(note).toHaveValue('Production module note');
-    const sidebarToggle = page.locator('#sidebar-toggle');
-    const dev = page.locator(width === 390 ? '#sidebar-dev-open' : '#dev-open');
-    const openDev = async () => {
+    if (beta) {
+      await expect(page.locator('#dev-open')).toBeHidden();
+      await expect(page.locator('#sidebar-dev-open')).toHaveCount(0);
+    } else {
+      const sidebarToggle = page.locator('#sidebar-toggle');
+      const dev = page.locator(width === 390 ? '#sidebar-dev-open' : '#dev-open');
+      const openDev = async () => {
+        if (width === 390) await sidebarToggle.click();
+        await dev.click();
+      };
+      await openDev();
+      await expect(page.locator('#dev-draft')).toBeFocused();
+      await page.locator('#dev-draft').fill('Production Dev note');
+      await page.locator('[data-dev-capture] button').click();
+      await expect(page.locator('[data-dev-notes] textarea').first()).toHaveValue(
+        'Production Dev note',
+      );
+      await page.keyboard.press('Escape');
+      await expect(dev).toBeFocused();
+      await page.reload();
+      await openDev();
+      await expect(page.locator('[data-dev-notes] textarea').first()).toHaveValue(
+        'Production Dev note',
+      );
+      await page.keyboard.press('Escape');
+      await expect(dev).toBeFocused();
       if (width === 390) await sidebarToggle.click();
-      await dev.click();
-    };
-    await openDev();
-    await expect(page.locator('#dev-draft')).toBeFocused();
-    await page.locator('#dev-draft').fill('Production Dev note');
-    await page.locator('[data-dev-capture] button').click();
-    await expect(page.locator('[data-dev-notes] textarea').first()).toHaveValue(
-      'Production Dev note',
-    );
-    await page.keyboard.press('Escape');
-    await expect(dev).toBeFocused();
-    await page.reload();
-    await openDev();
-    await expect(page.locator('[data-dev-notes] textarea').first()).toHaveValue(
-      'Production Dev note',
-    );
-    await page.keyboard.press('Escape');
-    await expect(dev).toBeFocused();
-    if (width === 390) await sidebarToggle.click();
+    }
     await page.locator('[data-open-hq-search]').click();
     await expect(page.locator('#hq-search-input')).toBeFocused();
     await page.locator('#hq-search-input').fill('Production module note');
@@ -72,7 +78,7 @@ for (const width of [1440, 390])
 
 test('a missing production sync chunk opens a reload dialog', async ({ context, page }) => {
   test.skip(
-    !process.env.VITE_HQ_SUPABASE_URL || !process.env.VITE_HQ_SUPABASE_PUBLISHABLE_KEY,
+    beta || !process.env.VITE_HQ_SUPABASE_URL || !process.env.VITE_HQ_SUPABASE_PUBLISHABLE_KEY,
     'Requires a sync-configured production build',
   );
   await context.route('**/assets/workspace-sync-*.js', (route) => route.abort());

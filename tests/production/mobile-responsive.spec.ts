@@ -7,6 +7,8 @@ const { weatherFixture, forecastFixture } = require('../helpers/weather.cjs');
 
 test.use({ isMobile: true, hasTouch: true, reducedMotion: 'reduce', deviceScaleFactor: 1 });
 
+const beta = process.env.VITE_HQ_BETA === 'true';
+
 test.beforeEach(async ({ context, page }) => {
   await context.route('https://**', (route) =>
     new URL(route.request().url()).hostname === 'api.open-meteo.com'
@@ -79,12 +81,20 @@ for (const viewport of [
     const dock = page.locator('#music-dock');
     const collapsed = (await dock.boundingBox())!;
     expect(collapsed.height).toBeLessThanOrEqual(60);
-    await dock.getByRole('button', { name: 'Show music controls' }).tap();
-    await expect(dock.getByRole('button', { name: 'Hide music controls' })).toBeVisible();
-    const expanded = (await dock.boundingBox())!;
-    expect(expanded.height).toBeGreaterThan(collapsed.height);
-    const viewportOfPage = (await main.boundingBox())!;
-    expect(viewportOfPage.y + viewportOfPage.height).toBeCloseTo(expanded.y, 0);
+    if (beta) {
+      await dock.getByRole('button', { name: 'Music', exact: true }).tap();
+      const music = page.getByRole('dialog', { name: 'Music', exact: true });
+      await expect(music.getByRole('textbox', { name: 'Spotify link' })).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(music).toBeHidden();
+    } else {
+      await dock.getByRole('button', { name: 'Show music controls' }).tap();
+      await expect(dock.getByRole('button', { name: 'Hide music controls' })).toBeVisible();
+      const expanded = (await dock.boundingBox())!;
+      expect(expanded.height).toBeGreaterThan(collapsed.height);
+      const viewportOfPage = (await main.boundingBox())!;
+      expect(viewportOfPage.y + viewportOfPage.height).toBeCloseTo(expanded.y, 0);
+    }
     expect(await main.evaluate((node) => node.scrollWidth)).toBe(viewport.width);
     await main.evaluate((node) => {
       node.scrollTop = node.scrollHeight;
@@ -100,11 +110,19 @@ for (const viewport of [
         horizontalTravel: nav.scrollWidth - nav.clientWidth,
       })),
     ).toEqual({ overflowX: 'hidden', overflowY: 'auto', horizontalTravel: 0 });
-    await page.locator('#sidebar-dev-open').tap();
-    const dev = page.locator('#dev-panel');
-    await expect(dev).toBeVisible();
-    await dev.getByRole('button', { name: 'Close Dev' }).tap();
-    await expect(page.locator('#sidebar-dev-open')).toBeFocused();
+    if (beta) {
+      await page.getByRole('button', { name: 'Help', exact: true }).tap();
+      const help = page.getByRole('dialog', { name: 'Getting started' });
+      await expect(help).toBeVisible();
+      await help.getByRole('button', { name: 'Done' }).tap();
+      await expect(page.getByRole('button', { name: 'Help', exact: true })).toBeFocused();
+    } else {
+      await page.locator('#sidebar-dev-open').tap();
+      const dev = page.locator('#dev-panel');
+      await expect(dev).toBeVisible();
+      await dev.getByRole('button', { name: 'Close Dev' }).tap();
+      await expect(page.locator('#sidebar-dev-open')).toBeFocused();
+    }
     await page.locator('#nav a[href="#sandbox-example"]').tap();
     await expect(page.locator('#sidebar-toggle')).toHaveAttribute('aria-expanded', 'false');
     await expect(
@@ -145,7 +163,9 @@ for (const { viewport, insets } of [
       const header = page.locator('.app-top-bar');
       const dock = page.locator('#music-dock');
       const toggle = page.locator('#sidebar-toggle');
-      const play = dock.locator('.music-play');
+      const play = beta
+        ? dock.getByRole('button', { name: 'Music', exact: true })
+        : dock.locator('.music-play');
       await expect(page.locator('html')).toHaveAttribute('data-standalone', '');
       await expect(dock).toHaveCSS('border-radius', '16px');
       const headerBox = (await header.boundingBox())!;
@@ -167,12 +187,14 @@ for (const { viewport, insets } of [
       expect(await reachable(play)).toBe(true);
       expect(await main.evaluate((node) => node.scrollWidth)).toBe(viewport.width);
 
-      await dock.getByRole('button', { name: 'Show music controls' }).tap();
-      await expect(dock.getByRole('button', { name: 'Hide music controls' })).toBeVisible();
-      const expanded = (await dock.boundingBox())!;
-      const mainBox = (await main.boundingBox())!;
-      expect(expanded.y + expanded.height).toBeCloseTo(dockBox.y + dockBox.height, 0);
-      expect(expanded.y - (mainBox.y + mainBox.height)).toBeCloseTo(8, 0);
+      if (!beta) {
+        await dock.getByRole('button', { name: 'Show music controls' }).tap();
+        await expect(dock.getByRole('button', { name: 'Hide music controls' })).toBeVisible();
+        const expanded = (await dock.boundingBox())!;
+        const mainBox = (await main.boundingBox())!;
+        expect(expanded.y + expanded.height).toBeCloseTo(dockBox.y + dockBox.height, 0);
+        expect(expanded.y - (mainBox.y + mainBox.height)).toBeCloseTo(8, 0);
+      }
       await toggle.tap();
       await expect(toggle).toHaveAttribute('aria-expanded', 'true');
       const drawerToggleBox = (await toggle.boundingBox())!;

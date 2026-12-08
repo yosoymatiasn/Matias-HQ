@@ -50,7 +50,8 @@ test('production account, area, weather and Music dialogs use React without comp
     await owns(page, marker);
     await close(page);
   }
-  await page.locator('[data-music-action="expand"]').click();
+  if (process.env.VITE_HQ_BETA !== 'true')
+    await page.locator('[data-music-action="expand"]').click();
   await page.locator('[data-music-action="settings"]').click();
   await owns(page, 'music-settings');
 });
