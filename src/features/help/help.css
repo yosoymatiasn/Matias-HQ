@@ -105,6 +105,34 @@
 .hq-help-catalog dd p {
   margin-block-end: 6px;
 }
+.hq-help-example {
+  margin: 18px 0;
+}
+.hq-help-example img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.hq-help-example figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 12px;
+  margin-block-start: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.hq-help-example a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .hq-help-backups {
   display: flex;
   flex-wrap: wrap;

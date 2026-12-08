@@ -3,6 +3,7 @@ import { helpTopics } from '../../domain/help-routes';
 import type { HelpTopic } from '../../domain/help-routes';
 import type { HqBridge } from '../../state/contracts';
 import { CardReference, ExampleWorkflows, PlacesAndPeople } from './HelpGuides';
+import { HelpExample } from './HelpExample';
 
 export type HelpServices = Pick<HqBridge, 'exportBackup' | 'importBackup'>;
 
@@ -25,8 +26,8 @@ function BackupGuide({ bridge }: { bridge: HelpServices }) {
   return (
     <>
       <p>
-        This beta saves your workspace in the browser you’re using. A new browser, another device,
-        or the Home Screen app starts with its own workspace.
+        This beta saves your workspace in the browser you’re using. Other browsers and devices have
+        their own workspace. On iPhone, the Home Screen app has its own workspace too.
       </p>
       <p>
         Export a backup before changing browsers or devices. Restore that file in the other browser
@@ -67,6 +68,7 @@ function HelpTopicContent({ bridge, topic }: { bridge: HelpServices; topic: Help
           <a className="hq-help-text-link" href="#home">
             Go to Dashboard
           </a>
+          <HelpExample name="dashboard" />
           <section>
             <h3>Where things go</h3>
             <ul>
@@ -148,25 +150,35 @@ function HelpTopicContent({ bridge, topic }: { bridge: HelpServices; topic: Help
             <h3>Make room for a project</h3>
             <ol>
               <li>
-                In the sidebar, choose <strong>Add area</strong> beside <strong>Areas</strong>.
+                On a phone, open the sidebar from the lower-left button and tap{' '}
+                <strong>Add area</strong> beside <strong>Areas</strong>. On desktop, use the{' '}
+                <strong>+</strong> in the same row. Enter a unique name and choose{' '}
+                <strong>Create area</strong>. Capitalization and extra spaces still count as the
+                same name.
               </li>
               <li>
                 Inside the Area, use <strong>Add card</strong> to create a{' '}
                 <a href="#help/card-reference">Checklist, Note, or another card type</a>.
               </li>
               <li>
-                Once the Area has several cards, use <strong>Add tab</strong> to split them by
-                topic. Open <strong>Manage Areas</strong> in the sidebar to group or reorder several
-                Areas.
+                For the first tab, open <strong>Portal details</strong> from the three dots beside
+                the Area name, then choose <strong>Add tab…</strong>. Use <strong>Add tab</strong>{' '}
+                beside the tabs to add more.
               </li>
             </ol>
           </section>
+          <p>
+            Use the three-dot <strong>Manage Areas</strong> button beside <strong>Areas</strong> in
+            the sidebar to group or reorder Areas.
+          </p>
+          <HelpExample name="area" />
           <section>
             <h3>Arrange and find your cards</h3>
             <ul>
               <li>
-                Open <strong>Card settings → Pin to Dashboard</strong> to show the same card there.
-                Use <strong>Move to</strong> to change the card’s home.
+                Open <strong>Card settings</strong> and choose <strong>Pin to Dashboard</strong>{' '}
+                when available to show the same card there. Use <strong>Move to</strong> to change
+                the card’s home.
               </li>
               <li>
                 Drag a card by its top edge to reorder it. On touch, hold the top edge briefly
@@ -199,9 +211,11 @@ function HelpTopicContent({ bridge, topic }: { bridge: HelpServices; topic: Help
           <section>
             <h3>Spotify</h3>
             <p>
-              Expand <strong>Advanced Spotify setup</strong> if you have your own Spotify developer
-              app and want the in-app Spotify player. A Spotify link you attach to a task opens in
-              Spotify when the advanced player is disconnected.
+              If you have a Spotify developer app, open <strong>Music</strong> from the dock and
+              expand <strong>Advanced Spotify setup</strong>. Register the displayed redirect URI in
+              your Spotify app, enter your <strong>Spotify Client ID</strong>, and choose{' '}
+              <strong>Connect Spotify</strong>. A Spotify link attached to a task opens in Spotify
+              when the in-app player is disconnected.
             </p>
             <p>
               Once connected, open <strong>Music settings</strong> from the dock. Under{' '}

@@ -1,4 +1,5 @@
 import { Fragment } from 'react';
+import { HelpExample } from './HelpExample';
 
 export function CardReference() {
   const cards = [
@@ -17,8 +18,9 @@ export function CardReference() {
       use: 'Keep links to websites, documents, and notes together by topic.',
       tip: (
         <>
-          Choose <strong>Add link</strong> and give it a name you’ll recognize in Search. Try one
-          Links card for the resources you use every week.
+          Choose <strong>Add link</strong> and give it a name you’ll recognize in Search. On a
+          compact Links card that already has links, find <strong>Add link</strong> in the card’s
+          options menu.
         </>
       ),
     },
@@ -69,9 +71,10 @@ export function CardReference() {
       use: 'Follow a repeatable sequence such as closing the kitchen or doing a weekly reset.',
       tip: (
         <>
-          Add steps and schedule the ones that repeat. Use <strong>Show on Dashboard</strong> in the
-          routine’s settings to choose when it appears. For a single recurring task, a scheduled
-          Checklist item is also an option.
+          Add steps and schedule the ones that repeat. Open{' '}
+          <strong>Card settings → On Dashboard</strong> and use <strong>Show on Dashboard</strong>{' '}
+          to choose whether the routine appears. You can also schedule a Checklist item for a single
+          recurring task.
         </>
       ),
     },
@@ -92,7 +95,7 @@ export function CardReference() {
       tip: (
         <>
           While a Spotify track plays, expand the dock and choose <strong>Save to Favorites</strong>
-          . HQ asks where to put the card on your first save.
+          . The first save creates the card on the board you choose.
         </>
       ),
     },
@@ -100,8 +103,9 @@ export function CardReference() {
   return (
     <>
       <p>
-        Open <strong>Add card</strong> on Dashboard, Pinboard, or an Area and choose what fits.
-        People profiles offer Checklist, Links, Note, Gallery, Upcoming, and Check-in.
+        Open <strong>Add card</strong> on Dashboard, Pinboard, or an Area to see the cards you can
+        create there. People profiles offer Checklist, Links, Note, Gallery, Upcoming, and Check-in.
+        The Spotify player creates your Favorites card when you first save a track.
       </p>
       <dl className="hq-help-catalog">
         {cards.map(({ name, use, tip }) => (
@@ -211,12 +215,19 @@ export function PlacesAndPeople() {
       <section>
         <h3>People profiles</h3>
         <p>
-          Choose <strong>Add People directory</strong> in the sidebar, or{' '}
-          <strong>Add tab → Add People tab</strong> in an existing Area. All People tabs open the
-          same directory. Choose <strong>Add person</strong> and start with a name. Open{' '}
-          <strong>Optional details</strong> to add a birthday, location, or how you know the person.
-          Use a <strong>Links</strong> card for websites, documents, or notes.
+          Choose <strong>Add People directory</strong> in the sidebar, or use{' '}
+          <strong>Add tab → Add People tab</strong> in an Area. If the Area has no tabs, start from{' '}
+          <strong>Portal details → Add tab…</strong>. All People tabs open the same directory.
         </p>
+        <p>
+          Choose <strong>Add person</strong> and enter a name. A new profile starts with{' '}
+          <strong>Notes</strong> and <strong>Reminders</strong> cards. Under{' '}
+          <strong>Optional details</strong>, add a birthday, location, or how you know the person
+          one at a time. Saved details appear under their name. Use a <strong>Links</strong> card
+          for websites, documents, or notes. Older person reference links move into a Links card
+          automatically.
+        </p>
+        <HelpExample name="person" />
         <p>
           On an Area’s People tab, use <strong>Options for People → Remove tab</strong> to remove
           the shortcut. The sidebar directory keeps everyone’s profiles, notes, and reminders.
