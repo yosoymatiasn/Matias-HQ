@@ -51,7 +51,12 @@ if (!nativePreviewMarkup && params.has('sandbox-preview')) {
 } else {
   const legacyOnly = comparisonRenderers && params.get('hq-legacy') === '1';
   const start = () => mountApplication(legacyOnly);
-  if (workspaceSyncConfig && !legacyOnly && !params.has('sandbox-preview')) {
+  if (
+    import.meta.env.VITE_HQ_BETA !== 'true' &&
+    workspaceSyncConfig &&
+    !legacyOnly &&
+    !params.has('sandbox-preview')
+  ) {
     const config = workspaceSyncConfig;
     void import('./app/workspace-sync')
       .then(({ startWorkspaceSync }) => startWorkspaceSync(config, start))
