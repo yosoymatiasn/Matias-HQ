@@ -1,5 +1,6 @@
 import './styles/index.css';
 import { mountBetaHelp } from './app/beta-help';
+import { mountBetaWelcome, shouldShowBetaWelcome } from './app/beta-welcome';
 import { hqBeta } from './domain/release-mode';
 import { workspaceSyncConfig } from './persistence/workspace-sync-config';
 import { comparisonRenderers, nativePreviewMarkup } from './compat/rendering-mode';
@@ -64,6 +65,7 @@ if (!nativePreviewMarkup && params.has('sandbox-preview')) {
   } else start();
 }
 function mountApplication(legacyOnly: boolean) {
+  const showWelcome = hqBeta && !legacyOnly && shouldShowBetaWelcome(params);
   if (hqBeta) {
     const disposeBetaHelp = mountBetaHelp();
     import.meta.hot?.dispose(disposeBetaHelp);
@@ -104,7 +106,9 @@ function mountApplication(legacyOnly: boolean) {
     const disposeSettings = mountSettings(window.hqBridge);
     const disposePage = mountPage(window.hqBridge);
     initializeSandbox();
+    const disposeWelcome = showWelcome ? mountBetaWelcome() : undefined;
     import.meta.hot?.dispose(() => {
+      disposeWelcome?.();
       disposeDevPanel();
       disposeNycCategory();
       disposeNycEditor();

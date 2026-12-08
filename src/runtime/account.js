@@ -65,6 +65,19 @@ export function refreshNativeSidebarHomeLabel() {
   if (link.textContent !== label) link.textContent = label;
   if (link.title !== label) link.title = label;
 }
+export function setDisplayName(value) {
+  const name = normalizeDisplayName(value);
+  if (
+    name === state.preferences.displayName ||
+    (!name && state.preferences.displayName === undefined)
+  )
+    return;
+  if (name) state.preferences.displayName = name;
+  else delete state.preferences.displayName;
+  save();
+  refreshNativeSidebarHomeLabel();
+  refreshTimeSensitiveContent();
+}
 export function openDisplayName(opener) {
   const dialog = document.querySelector('#display-name-dialog');
   if (dialog.open) return;
@@ -76,17 +89,7 @@ export function openDisplayName(opener) {
   form.querySelector('[data-cancel-display-name]').onclick = () => dialog.close();
   form.onsubmit = () => {
     if (state.restoreId !== restoreId) return;
-    const name = normalizeDisplayName(input.value);
-    if (
-      name === state.preferences.displayName ||
-      (!name && state.preferences.displayName === undefined)
-    )
-      return;
-    if (name) state.preferences.displayName = name;
-    else delete state.preferences.displayName;
-    save();
-    refreshNativeSidebarHomeLabel();
-    refreshTimeSensitiveContent();
+    setDisplayName(input.value);
   };
   dialog.onclose = () => {
     const target = opener?.isConnected ? opener : document.querySelector('#account-menu summary');

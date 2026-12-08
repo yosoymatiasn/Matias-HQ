@@ -1,0 +1,157 @@
+.hq-welcome[open] {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 24px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: radial-gradient(ellipse at 50% 35%, var(--card), var(--bg) 75%);
+  animation: none;
+}
+
+.hq-welcome[open]::backdrop {
+  background: transparent;
+  backdrop-filter: none;
+  animation: none;
+}
+
+.hq-welcome-form {
+  display: grid;
+  justify-items: center;
+  gap: 15px;
+  width: 100%;
+}
+
+.hq-welcome-wordmark {
+  display: grid;
+  grid-template-columns: minmax(0, auto) auto;
+  align-items: center;
+  column-gap: 0.24em;
+  max-width: 100%;
+  color: var(--ink);
+  min-height: 44px;
+  font:
+    clamp(2rem, 10.5vw, 7rem) / 1.12 'Libre Caslon Display',
+    Georgia,
+    serif;
+  white-space: nowrap;
+}
+
+.hq-welcome-sizer,
+.hq-welcome-typing,
+.hq-welcome-entry {
+  grid-area: 1 / 1;
+  padding-inline-end: 0.13em;
+}
+
+.hq-welcome-sizer {
+  visibility: hidden;
+}
+
+.hq-welcome-typing {
+  position: relative;
+  min-height: 1.12em;
+  text-align: end;
+}
+
+.hq-welcome-hq {
+  grid-area: 1 / 2;
+  color: var(--green);
+}
+
+.hq-welcome-entry {
+  position: relative;
+  min-width: 0;
+  align-self: stretch;
+}
+
+.hq-welcome-entry input {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(100% - 0.13em);
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: inset 0 -1px var(--line);
+  text-align: end;
+}
+
+.hq-welcome-typing::after,
+.hq-welcome-caret {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-start: 0.19em;
+  width: max(1px, 0.024em);
+  height: 0.72em;
+  background: var(--green);
+  content: '';
+  pointer-events: none;
+}
+
+.hq-welcome-entry:focus-within .hq-welcome-caret {
+  display: none;
+}
+
+.hq-welcome-actions {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 15px;
+  min-height: 80px;
+}
+
+.hq-welcome-actions label {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  cursor: text;
+}
+
+.hq-welcome-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.hq-welcome-buttons button {
+  min-width: 118px;
+  min-height: 44px;
+}
+
+.hq-welcome-skip {
+  color: var(--muted);
+  border-radius: 5px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hq-welcome-actions label,
+  .hq-welcome-actions button {
+    animation: hq-welcome-actions-in 220ms ease-out both;
+  }
+
+  .hq-welcome-caret {
+    animation: hq-welcome-caret 1s step-end 3;
+  }
+}
+
+@keyframes hq-welcome-actions-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes hq-welcome-caret {
+  50% {
+    opacity: 0;
+  }
+}

@@ -5,6 +5,63 @@ test.skip(process.env.VITE_HQ_BETA !== 'true', 'Requires the browser-only beta b
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
+test('the first visit saves a display name and replay can leave it unchanged', async ({
+  page,
+  context,
+}) => {
+  await context.route('https://**', (route) => route.abort());
+  const start = new Date('2026-01-01T12:00:00Z');
+  await page.clock.install({ time: start });
+  await page.clock.pauseAt(new Date(start.getTime() + 1000));
+  await page.goto('/');
+  const welcome = page.getByRole('dialog', { name: 'Welcome to Personal HQ' });
+  const skip = welcome.getByRole('button', { name: 'Skip', exact: true });
+  await expect(skip).toHaveCount(0);
+  await expect(welcome.getByRole('heading', { name: 'Welcome to Personal HQ' })).toBeFocused();
+  await expect(welcome.getByText('Personal', { exact: true })).toBeVisible();
+  const mark = welcome.locator('.hq-welcome-hq');
+  await page.evaluate(() => document.fonts.ready);
+  const initialPosition = await mark.boundingBox();
+
+  await page.clock.resume();
+  const name = welcome.getByRole('textbox', { name: 'Your name (optional)' });
+  await expect(name).toBeVisible({ timeout: 8000 });
+  await expect(skip).toBeVisible();
+  expect((await mark.boundingBox())?.x).toBeCloseTo(initialPosition!.x);
+  await name.fill('  Valentina  ');
+  await name.press('Enter');
+  await expect(welcome).toBeHidden();
+  await expect(page.locator('h1[data-dashboard-greeting]')).toBeFocused();
+  await expect(page.locator('h1[data-dashboard-greeting]')).toContainText('Valentina');
+  await page.reload();
+  await expect(welcome).toHaveCount(0);
+  await expect(page.locator('#sidebar .brand')).toHaveText('Valentina HQ');
+
+  await page.goto('/?welcome=preview');
+  await expect(welcome).toBeVisible();
+  await name.fill('Replacement name');
+  await skip.tap();
+  await expect(welcome).toHaveCount(0);
+  await expect(page.locator('#sidebar .brand')).toHaveText('Valentina HQ');
+});
+
+test('reduced motion opens the optional name field immediately and Skip leaves HQ unnamed', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const welcome = page.getByRole('dialog', { name: 'Welcome to Personal HQ' });
+  const name = welcome.getByRole('textbox', { name: 'Your name (optional)' });
+  await expect(name).toBeVisible();
+  await expect(name).not.toBeFocused();
+  await name.fill('Unsaved draft');
+  await welcome.getByRole('button', { name: 'Skip' }).tap();
+  await expect(welcome).toHaveCount(0);
+  await expect(page.locator('#sidebar .brand')).toHaveText('Personal HQ');
+  await page.reload();
+  await expect(welcome).toHaveCount(0);
+});
+
 test('a beta visitor can find Help, keep a backup, and restore it in another browser', async ({
   page,
   browser,
