@@ -130,6 +130,20 @@ test('mobile drawer is temporary and closes on navigation, backdrop and breakpoi
   expect((await stored(page)).preferences.sidebar).toEqual(before);
 });
 
+test('the narrow phone drawer shows an Add area label alongside Manage Areas', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto('/#relationships/people');
+  await page.getByRole('button', { name: 'Show sidebar', exact: true }).click();
+  const heading = page.locator('.nav-group-heading');
+  const add = heading.getByRole('button', { name: 'Add area', exact: true });
+  await expect(add.getByText('Add area', { exact: true })).toBeVisible();
+  await expect(heading.getByRole('button', { name: 'Manage Areas', exact: true })).toBeVisible();
+  const [headingBox, addBox] = await Promise.all([heading.boundingBox(), add.boundingBox()]);
+  expect(addBox!.x + addBox!.width).toBeLessThanOrEqual(headingBox!.x + headingBox!.width + 1);
+  await add.click();
+  await expect(page.getByRole('heading', { name: 'New life area', exact: true })).toBeVisible();
+});
+
 test('Area editors update navigation without duplicate actions or replacing unrelated links', async ({
   page,
 }) => {

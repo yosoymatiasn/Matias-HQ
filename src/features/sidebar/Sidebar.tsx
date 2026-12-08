@@ -71,14 +71,20 @@ export function Sidebar({
                 ⋯
               </button>
               <button
-                className="sidebar-add"
+                className="sidebar-add sidebar-add-area"
                 type="button"
                 data-edit="new-area"
                 aria-label="Add area"
                 title="Add area"
+                aria-haspopup="dialog"
                 onClick={() => bridge.openSidebarEditor('area')}
               >
-                +
+                <span className="sidebar-add-area-symbol" aria-hidden="true">
+                  +
+                </span>
+                <span className="sidebar-add-area-label" aria-hidden="true">
+                  Add area
+                </span>
               </button>
             </div>
           </div>

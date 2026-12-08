@@ -539,6 +539,7 @@ button[aria-pressed='true'] > .pin-icon::before {
 }
 .nav-group-actions {
   display: flex;
+  flex: none;
   gap: 2px;
 }
 .nav-area-group + .nav-area-group {
@@ -586,11 +587,15 @@ button[aria-pressed='true'] > .pin-icon::before {
 .sidebar-add {
   display: grid;
   place-items: center;
-  flex: 0 0 44px;
+  flex: none;
+  min-inline-size: 44px;
   min-height: 32px;
   border-radius: 6px;
   color: var(--muted);
   font-size: 18px;
+}
+.sidebar-add-area-label {
+  display: none;
 }
 .sidebar-add-people {
   min-height: 44px;

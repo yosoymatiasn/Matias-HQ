@@ -71,7 +71,9 @@ export function renderSidebar(area, nyc, sandbox = false, help = false) {
       <div class="nav-group-actions">
         <button class="sidebar-add" id="sidebar-area-groups" type="button"
           data-edit="area-groups" aria-label="Manage Areas" title="Manage Areas" aria-haspopup="dialog">⋯</button>
-        <button class="sidebar-add" type="button" data-edit="new-area" aria-label="Add area" title="Add area">+</button>
+        <button class="sidebar-add sidebar-add-area" type="button" data-edit="new-area" aria-label="Add area" title="Add area" aria-haspopup="dialog">
+          <span class="sidebar-add-area-symbol" aria-hidden="true">+</span><span class="sidebar-add-area-label" aria-hidden="true">Add area</span>
+        </button>
       </div>
     </div>
     ${relationshipsArea() ? '' : '<button type="button" class="sidebar-add-people" data-edit="new-people-directory">Add People directory</button>'}

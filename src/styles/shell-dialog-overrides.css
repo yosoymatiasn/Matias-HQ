@@ -239,6 +239,19 @@ main:where(#main).page-enter {
   .nav-area-group-toggle {
     min-height: 44px;
   }
+  .sidebar-add-area {
+    padding-inline: 10px;
+    color: var(--green);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .sidebar-add-area-symbol {
+    display: none;
+  }
+  .sidebar-add-area-label {
+    display: inline;
+  }
   #sidebar .sidebar-bottom {
     display: block;
   }
