@@ -1,19 +1,21 @@
 import { comparisonRenderers } from '../compat/rendering-mode';
 import { dismissSidebarDrawer, esc, state } from './app.js';
 import { uid } from '../domain/id';
+import { isPeopleDirectoryStore } from '../domain/people-routes';
 import { showAreaOrganizerError } from './area-organizer-view.js';
 import { portalEditor } from './portal-cards.js';
 import { bindReordering } from './reorder.js';
 export function sidebarAreaSections() {
+  const areas = state.areas.filter((area) => !isPeopleDirectoryStore(area));
   const groups = state.areaGroups.map((group) => ({
     ...group,
-    areas: state.areas.filter((area) => area.groupId === group.id),
+    areas: areas.filter((area) => area.groupId === group.id),
   }));
   return [
     ...groups,
     {
       id: '',
-      areas: state.areas.filter((area) => !groups.some((group) => group.id === area.groupId)),
+      areas: areas.filter((area) => !groups.some((group) => group.id === area.groupId)),
     },
   ];
 }
@@ -28,7 +30,9 @@ export function areaGroupOptions(groups, selected = '') {
 export function areaArrangement() {
   return JSON.stringify([
     state.areaGroups.map(({ id, name }) => [id, name]),
-    state.areas.map(({ id, groupId }) => [id, groupId]),
+    state.areas
+      .filter((area) => !isPeopleDirectoryStore(area))
+      .map(({ id, groupId }) => [id, groupId]),
   ]);
 }
 export function moveOrganizerEntry(entries, source, destination, edge) {
@@ -90,7 +94,9 @@ export function editAreaOrganizer() {
         ]),
       );
       // Preserve the slots other groups occupy in the shared Area array.
-      state.areas = state.areas.map((area) => areaOrder.get(area.groupId ?? '').next().value);
+      state.areas = state.areas.map((area) =>
+        isPeopleDirectoryStore(area) ? area : areaOrder.get(area.groupId ?? '').next().value,
+      );
     },
     'Save changes',
     {

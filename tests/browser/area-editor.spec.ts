@@ -71,9 +71,7 @@ test('Area editing preserves newer cards and local drafts across refresh, and re
   await expect(page.locator('#editor')).toBeVisible();
   expect(await page.evaluate("state.areas.some(a=>a.id==='sandbox-example')")).toBe(false);
 });
-test('Area creation leaves People to its own sidebar action even before the directory exists', async ({
-  page,
-}) => {
+test('Area creation stays separate from the workspace People directory', async ({ page }) => {
   await page.goto('/#home');
   await page.evaluate('state.areas=state.areas.filter(a=>a.id!==RELATIONSHIPS_ID);save();render()');
   await page.getByRole('button', { name: 'Add area', exact: true }).click();
@@ -84,11 +82,12 @@ test('Area creation leaves People to its own sidebar action even before the dire
   await expect(page.getByRole('heading', { name: 'People', exact: true })).toBeVisible();
   const regularAreaId = (await stored(page)).areas.at(-1).id;
   expect(regularAreaId).not.toBe('relationships');
-  await page.getByRole('button', { name: 'Add People directory', exact: true }).click();
+  await page.locator('#account-menu summary').click();
+  await page.getByRole('link', { name: 'People directory', exact: true }).click();
   await expect(page).toHaveURL(/#relationships\/people$/);
   await expect(page.locator('.people-directory')).toBeVisible();
   const areas = (await stored(page)).areas;
-  expect(areas.find((a: any) => a.id === 'relationships').name).toBe('People directory');
+  expect(areas.some((a: any) => a.id === 'relationships')).toBe(false);
   expect(areas.find((a: any) => a.id === regularAreaId).name).toBe('People');
 });
 for (const legacy of [false, true]) {

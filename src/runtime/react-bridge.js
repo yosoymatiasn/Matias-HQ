@@ -127,6 +127,7 @@ import {
   peopleViewSnapshots,
   peopleViewTarget,
   readPeopleView,
+  removePersonFromDirectory,
   restorePeopleView,
 } from './people-view.js';
 
@@ -262,6 +263,7 @@ export function initializeReactBridgeModule() {
     getPeopleViewTarget: peopleViewTarget,
     getPeopleView: readPeopleView,
     addPersonFromDirectory,
+    removePersonFromDirectory,
     restorePeopleView,
     getMusicFavoritesTarget: musicFavoritesTarget,
     getMusicFavorites: readMusicFavorites,

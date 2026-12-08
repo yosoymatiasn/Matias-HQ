@@ -1,10 +1,17 @@
 import { isCheckInCard } from '../domain/check-ins';
 import { normalizeSearchText } from '../domain/search-text';
+import { isPeopleDirectoryStore, peopleDirectoryURL } from '../domain/people-routes';
 import { comparisonRenderers } from '../compat/rendering-mode';
 import { currentPortalId, esc, save, state } from './app.js';
 import { render } from './page-render.js';
 import { NYC_ROUTE, nycEntries, nycFilters, nycMatches, nycUnsorted } from './nyc.js';
-import { RELATIONSHIPS_ID, currentPerson, personURL, relationshipsArea } from './people.js';
+import {
+  RELATIONSHIPS_ID,
+  currentPerson,
+  personAreaIds,
+  personURL,
+  relationshipsArea,
+} from './people.js';
 import { PINBOARD_ROUTE } from './pinboard.js';
 import {
   DASHBOARD_PORTAL_ID,
@@ -21,7 +28,15 @@ export function hqSearchText(value) {
   return normalizeSearchText(value);
 }
 export function collectHqSearchResults() {
-  const results = [];
+  const results = [
+    {
+      title: 'People directory',
+      context: 'HQ',
+      type: 'Page',
+      href: peopleDirectoryURL,
+      scope: RELATIONSHIPS_ID,
+    },
+  ];
   const people = relationshipsArea()?.people ?? [];
   const portals = [
     {
@@ -36,13 +51,15 @@ export function collectHqSearchResults() {
       scope: PINBOARD_ROUTE,
       name: 'Pinboard',
     },
-    ...state.areas.map((portal) => ({
-      portal,
-      href: portalTabURL(portal.id),
-      scope: portal.id,
-      name: portal.name,
-      tabs: true,
-    })),
+    ...state.areas
+      .filter((area) => !isPeopleDirectoryStore(area))
+      .map((portal) => ({
+        portal,
+        href: portalTabURL(portal.id),
+        scope: portal.id,
+        name: portal.name,
+        tabs: true,
+      })),
     ...people.map((portal) => ({
       portal,
       href: personURL(portal.id),
@@ -52,14 +69,16 @@ export function collectHqSearchResults() {
     })),
   ];
   for (const { portal, href, scope, name, tabs, person } of portals) {
-    const context = person ? `Relationships › ${name}` : name;
+    const areaIds = person ? personAreaIds(portal) : undefined;
+    const context = person ? `People directory › ${name}` : name;
     results.push({
       title: name,
-      context: person ? 'Relationships' : 'HQ',
+      context: person ? 'People directory' : 'HQ',
       type: person ? 'Person' : 'Page',
       href,
       scope,
       person,
+      areaIds,
     });
     for (const card of portal.cards) {
       if (card.type === 'pinned') continue;
@@ -80,6 +99,7 @@ export function collectHqSearchResults() {
         href: destination,
         scope,
         person,
+        areaIds,
         cardId: card.id,
         owner,
         keywords:
@@ -93,6 +113,8 @@ export function collectHqSearchResults() {
             type: 'Reading',
             href: destination,
             scope,
+            person,
+            areaIds,
             cardId: card.id,
             itemId: item.id,
             keywords: [item.kind, item.source, item.url, item.text].join(' '),
@@ -120,6 +142,7 @@ export function collectHqSearchResults() {
           href: destination,
           scope,
           person,
+          areaIds,
           cardId: card.id,
           itemId: item.id,
           keywords: photos
@@ -188,6 +211,8 @@ export function currentHqSearchScope() {
       id: personURL(person.id),
       name: person.name,
     };
+  if (location.hash === peopleDirectoryURL)
+    return { id: RELATIONSHIPS_ID, name: 'People directory' };
   const area = portalById(currentPortalId());
   return area
     ? {
@@ -202,7 +227,13 @@ export function matchHqSearchResults(entries, query, scope) {
   const terms = normalized.split(/\s+/);
   return entries
     .flatMap((entry) => {
-      if (scope && entry.scope !== scope && !(scope === RELATIONSHIPS_ID && entry.person))
+      if (
+        scope &&
+        entry.scope !== scope &&
+        entry.href !== peopleDirectoryURL &&
+        !(scope === RELATIONSHIPS_ID && entry.person) &&
+        !entry.areaIds?.includes(scope)
+      )
         return [];
       const { title, keywords, context, owner } = entry.search ?? normalizedSearchFields(entry);
       const matchesItem = (term) => title.includes(term) || keywords.includes(term);

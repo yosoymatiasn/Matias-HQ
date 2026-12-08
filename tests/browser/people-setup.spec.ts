@@ -12,17 +12,19 @@ test.beforeEach(async ({ context, page }) => {
   await page.goto('/#home');
 });
 
-test('People setup from the sidebar supports name-only creation and shows a saved birthday', async ({
+test('The account menu opens empty People and supports name-only creation and a birthday', async ({
   page,
 }) => {
-  await page.getByRole('button', { name: 'Show sidebar' }).tap();
-  await page.getByRole('button', { name: 'Add People directory', exact: true }).tap();
+  await page.locator('#account-menu summary').tap();
+  await page.getByRole('link', { name: 'People directory', exact: true }).tap();
   await expect(page).toHaveURL(/#relationships\/people$/);
-  await page.getByRole('button', { name: 'Show sidebar' }).tap();
-  await expect(
-    page.locator('#nav').getByRole('link', { name: 'People', exact: true }),
-  ).toHaveAttribute('href', '#relationships/people');
-  await page.getByRole('button', { name: 'Hide sidebar' }).tap();
+  await expect(page.getByRole('heading', { name: 'People directory', exact: true })).toBeVisible();
+  expect(
+    await page.evaluate((key) => {
+      const state = JSON.parse(localStorage.getItem(key) ?? '{"areas":[]}');
+      return state.areas.some(({ id }: { id: string }) => id === 'relationships');
+    }, workspaceKey),
+  ).toBe(false);
   const directory = page.getByRole('region', { name: 'People directory', exact: true });
   await expect(directory.getByText(/Start with a name/)).toBeVisible();
   await directory.getByRole('button', { name: 'Add person', exact: true }).tap();
@@ -71,16 +73,17 @@ test('an existing Area can add a People tab without moving its cards or duplicat
     'page',
   );
   const directory = page.getByRole('region', { name: 'People directory', exact: true });
+  await expect(directory.getByRole('link', { name: 'All people' })).toHaveAttribute(
+    'href',
+    '#relationships/people',
+  );
   await directory.getByRole('button', { name: 'Add person', exact: true }).tap();
   await editor.getByRole('textbox', { name: 'Name', exact: true }).fill('Jo');
-  await editor.getByRole('button', { name: 'Add person', exact: true }).tap();
+  await editor.getByRole('button', { name: 'Create new person', exact: true }).tap();
   await expect(page.getByRole('heading', { name: 'Jo', exact: true })).toBeVisible();
   const profileURL = new URL(page.url()).hash;
   await page.getByRole('link', { name: 'Back to People' }).tap();
-  await expect(directory.getByRole('link', { name: 'Jo', exact: true })).toHaveAttribute(
-    'href',
-    profileURL,
-  );
+  await expect(directory.getByRole('link', { name: /Jo/ })).toHaveAttribute('href', profileURL);
 
   await page.goto(areaURL + '/people');
   await page.reload();
@@ -131,6 +134,76 @@ test('an existing Area can add a People tab without moving its cards or duplicat
   );
   await page.goto('/#relationships/people');
   await expect(options).toHaveCount(0);
+});
+
+test('one person can join multiple Area rosters and be removed from one without deleting the profile', async ({
+  page,
+}) => {
+  const editor = page.locator('#editor');
+  const roster = page.getByRole('region', { name: 'People directory', exact: true });
+  const name = editor.getByRole('textbox', { name: 'Name', exact: true });
+
+  await page.locator('#account-menu summary').tap();
+  await page.getByRole('link', { name: 'People directory', exact: true }).tap();
+  await roster.getByRole('button', { name: 'Add person', exact: true }).tap();
+  await name.fill('Jordan Lee');
+  await editor.getByRole('button', { name: 'Add person', exact: true }).tap();
+  await expect(page.getByRole('heading', { name: 'Jordan Lee', exact: true })).toBeVisible();
+  const profileHash = new URL(page.url()).hash;
+  await page.getByRole('link', { name: 'Back to People', exact: true }).tap();
+  await roster.getByRole('button', { name: 'By Area', exact: true }).tap();
+  await expect(roster.getByRole('heading', { name: 'No Area', exact: true })).toBeVisible();
+
+  const openNewRoster = async (area: string) => {
+    await page.getByRole('button', { name: 'Show sidebar', exact: true }).tap();
+    await page.getByRole('button', { name: 'Add area', exact: true }).tap();
+    await name.fill(area);
+    await editor.getByRole('button', { name: 'Create area', exact: true }).tap();
+    await expect(page.getByRole('heading', { name: area, exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Portal details', exact: true }).tap();
+    await editor.getByRole('button', { name: 'Add tab…', exact: true }).tap();
+    await editor.getByRole('button', { name: 'Add People tab', exact: true }).tap();
+    await expect(roster.getByRole('link', { name: 'All people', exact: true })).toBeVisible();
+    return page.url();
+  };
+  const addJordan = async (area: string) => {
+    await roster.getByRole('button', { name: 'Add person', exact: true }).tap();
+    await name.fill('Jor');
+    await editor.getByRole('button', { name: 'Add Jordan Lee to ' + area, exact: true }).tap();
+    await expect(roster.getByRole('link', { name: 'Jordan Lee', exact: true })).toHaveAttribute(
+      'href',
+      profileHash,
+    );
+  };
+  const acting = await openNewRoster('Acting');
+  await addJordan('Acting');
+  await openNewRoster('Friends');
+  await addJordan('Friends');
+  await page.reload();
+  await expect(roster.getByRole('link', { name: 'Jordan Lee', exact: true })).toHaveAttribute(
+    'href',
+    profileHash,
+  );
+  await roster.getByRole('link', { name: 'All people', exact: true }).tap();
+  await expect(roster.getByRole('link', { name: /Jordan Lee/ })).toHaveCount(1);
+  await expect(roster.getByRole('link', { name: /Jordan Lee/ })).toContainText('Acting, Friends');
+  await roster.getByRole('button', { name: 'By Area', exact: true }).tap();
+  await expect(roster.getByRole('link', { name: 'Acting', exact: true })).toBeVisible();
+  await expect(roster.getByRole('link', { name: 'Friends', exact: true })).toBeVisible();
+  await expect(roster.getByRole('link', { name: 'Jordan Lee', exact: true })).toHaveCount(2);
+
+  await page.goto(acting);
+  await roster.getByRole('button', { name: 'Remove Jordan Lee from Acting', exact: true }).tap();
+  await expect(roster.getByRole('link', { name: 'Jordan Lee', exact: true })).toHaveCount(0);
+  await roster.getByRole('link', { name: 'All people', exact: true }).tap();
+  const person = roster.getByRole('link', { name: /Jordan Lee/ });
+  await expect(person).toHaveCount(1);
+  await expect(person).toContainText('Friends');
+  await expect(person).not.toContainText('Acting');
+  await person.tap();
+  await expect(
+    page.locator('.person-meta').getByRole('link', { name: 'Friends', exact: true }),
+  ).toBeVisible();
 });
 
 test('native People tab removal rejects a changed workspace and preserves normal tabs', async ({

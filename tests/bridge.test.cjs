@@ -2503,9 +2503,9 @@ test('People targets reject restored/deleted sources and native restoration read
   assert.equal(hq.select('#editor').open, undefined);
   assert.equal(hq.run('readPeopleView(dirTarget)'), null);
   hq.run(
-    "const currentTarget=peopleViewTarget({dataset:{peopleView:'directory'}});state.areas=state.areas.filter(a=>a.id!==RELATIONSHIPS_ID);addPersonFromDirectory(currentTarget)",
+    "const currentTarget=peopleViewTarget({dataset:{peopleView:'directory'}});state.areas=state.areas.filter(a=>a.id!==RELATIONSHIPS_ID)",
   );
-  assert.equal(hq.run('readPeopleView(currentTarget)'), null);
+  assert.equal(hq.run('readPeopleView(currentTarget).people.length'), 0);
 });
 
 function openPersonEditorFixture(editing = true) {
@@ -3367,9 +3367,11 @@ test('Area/tab sessions reject restores and keep first-tab card assignment and P
   );
   assert.equal(hq.run('stale.commit(draft).ok'), false);
   hq.run("state.areas=state.areas.filter(a=>a.id!==RELATIONSHIPS_ID);edit('new-people-directory')");
-  assert.equal(hq.run('relationshipsArea().name'), 'People');
-  assert.equal(hq.run('relationshipsArea().peopleHome'), true);
+  assert.equal(hq.run('relationshipsArea()'), undefined);
   assert.equal(hq.location.hash, '#relationships/people');
+  hq.run("addPeopleTab('sandbox-example')");
+  assert.equal(hq.run('relationshipsArea()'), undefined);
+  assert.equal(hq.location.hash, '#sandbox-example/people');
 });
 test('Area deletion revalidates restore/editor identity after confirmation', async () => {
   const hq = openFixture();
@@ -3378,6 +3380,23 @@ test('Area deletion revalidates restore/editor identity after confirmation', asy
   );
   assert.equal(await hq.run('deletingArea'), false);
   assert.ok(hq.state().areas.some((a) => a.id === 'sandbox-example'));
+});
+
+test('Deleting Areas leaves shared People profiles and their remaining memberships intact', async () => {
+  const hq = openFixture();
+  hq.run(
+    "portalEditor('Details','',()=>true);confirmHqAction=async()=>true;var originalPerson=personById('sample-person');originalPerson.areaIds=['sandbox-example'];relationshipsArea().cards.push(makePortalCard('notes','Legacy notes'))",
+  );
+  assert.equal(await hq.run('removeAreaEditor(RELATIONSHIPS_ID)'), true);
+  assert.equal(hq.run("personById('sample-person')===originalPerson"), true);
+  assert.equal(hq.run('relationshipsArea().peopleHome'), true);
+  assert.equal(hq.run('relationshipsArea().cards.length'), 0);
+  assert.equal(hq.run('originalPerson.areaIds[0]'), 'sandbox-example');
+
+  hq.run("portalEditor('Details','',()=>true)");
+  assert.equal(await hq.run("removeAreaEditor('sandbox-example')"), true);
+  assert.equal(hq.run("personById('sample-person')===originalPerson"), true);
+  assert.equal(hq.run('originalPerson.areaIds'), undefined);
 });
 
 test('Manage Areas projections copy only display metadata and commands retain draft isolation and stale-session guards', () => {

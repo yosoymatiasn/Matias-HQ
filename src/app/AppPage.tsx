@@ -76,6 +76,7 @@ export function AppPage({
           className="people-directory"
           aria-label="People directory"
           data-people-view="directory"
+          data-area-id={view.people.areaId}
           data-react-people-view=""
         >
           <PeopleView bridge={bridge} target={view.people} />

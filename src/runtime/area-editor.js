@@ -3,17 +3,27 @@ import { confirmHqAction } from './browser-feedback.js';
 import { dialog, makeArea, onEdit, save, state } from './app.js';
 import { uid } from '../domain/id';
 import { render } from './page-render.js';
-import { areaPeopleURL } from '../domain/people-routes';
-import { RELATIONSHIPS_ID, peopleDirectoryURL, relationshipsArea } from './people.js';
+import { areaPeopleURL, isPeopleDirectoryStore, peopleDirectoryURL } from '../domain/people-routes';
+import {
+  ensurePeopleStore,
+  personAreaIds,
+  RELATIONSHIPS_ID,
+  relationshipsArea,
+  setPersonAreaIds,
+} from './people.js';
 import { basePortalCards, portalEditor } from './portal-cards.js';
 import { addPortalTab, portalCardTabs, portalTabURL } from './portal-tabs.js';
 function areaNameKey(name) {
   return name.trim().replace(/\s+/g, ' ').normalize('NFC').toLowerCase();
 }
 
-export // Area content and card/tab identities remain in the existing workspace.
-function commitAreaEditor(id, draft) {
-  const area = id ? state.areas.find((area) => area.id === id) : undefined;
+function editableArea(id) {
+  return state.areas.find((area) => area.id === id && !isPeopleDirectoryStore(area));
+}
+
+// Area content and card/tab identities remain in the existing workspace.
+export function commitAreaEditor(id, draft) {
+  const area = id ? editableArea(id) : undefined;
   if (id && !area) return { ok: false };
 
   const name = draft.name.trim();
@@ -21,7 +31,9 @@ function commitAreaEditor(id, draft) {
   const nameKey = areaNameKey(name);
   if (
     (!area || areaNameKey(area.name) !== nameKey) &&
-    state.areas.some((candidate) => areaNameKey(candidate.name) === nameKey)
+    state.areas.some(
+      (candidate) => !isPeopleDirectoryStore(candidate) && areaNameKey(candidate.name) === nameKey,
+    )
   ) {
     return { ok: false, nameError: 'An Area already has this name. Choose a different name.' };
   }
@@ -47,33 +59,15 @@ function commitAreaEditor(id, draft) {
   }
   return { ok: true };
 }
-function ensurePeopleDirectory() {
-  if (relationshipsArea()) return;
-  const names = new Set(state.areas.map((area) => areaNameKey(area.name)));
-  let name = names.has('people') ? 'People directory' : 'People';
-  for (let suffix = 2; names.has(areaNameKey(name)); suffix++) name = `People directory ${suffix}`;
-  state.areas.push({
-    ...makeArea(RELATIONSHIPS_ID, name, '○', ''),
-    cards: [],
-    people: [],
-    peopleHome: true,
-  });
-}
 export function openPeopleDirectory() {
-  const exists = Boolean(relationshipsArea());
-  ensurePeopleDirectory();
-  if (!exists) save();
   location.hash = peopleDirectoryURL;
 }
 export function canAddPeopleTab(area) {
-  return Boolean(
-    area && area.id !== RELATIONSHIPS_ID && (area.peopleTab !== true || !relationshipsArea()),
-  );
+  return Boolean(area && area.id !== RELATIONSHIPS_ID && area.peopleTab !== true);
 }
 export function addPeopleTab(id) {
   const area = state.areas.find((candidate) => candidate.id === id);
   if (!canAddPeopleTab(area)) return;
-  ensurePeopleDirectory();
   area.peopleTab = true;
   save();
   dialog.close();
@@ -81,7 +75,7 @@ export function addPeopleTab(id) {
 }
 export function commitAreaTab(id, value) {
   const title = value.trim(),
-    current = state.areas.find((area) => area.id === id);
+    current = editableArea(id);
   if (!title || !current) return false;
   const tab = {
     id: uid(),
@@ -94,22 +88,29 @@ export function commitAreaTab(id, value) {
 }
 export async function removeAreaEditor(id, valid = () => true) {
   const restoreId = state.restoreId,
-    submit = onEdit;
-  if (
-    !valid() ||
-    !state.areas.some((area) => area.id === id) ||
-    !(await confirmHqAction('Delete this area and all of its content?', 'Delete'))
-  )
+    submit = onEdit,
+    opening = editableArea(id);
+  if (!valid() || !opening) return false;
+
+  const sharesPeople = relationshipsArea()?.people?.some(
+    (person) => id === RELATIONSHIPS_ID || personAreaIds(person).includes(id),
+  );
+  const message = sharesPeople
+    ? 'Delete this area and its cards? People profiles stay in the People directory.'
+    : 'Delete this area and all of its content?';
+  if (!(await confirmHqAction(message, 'Delete'))) return false;
+
+  const area = editableArea(id);
+  if (!valid() || !dialog.open || restoreId !== state.restoreId || onEdit !== submit || !area)
     return false;
-  if (
-    !valid() ||
-    !dialog.open ||
-    restoreId !== state.restoreId ||
-    onEdit !== submit ||
-    !state.areas.some((area) => area.id === id)
-  )
-    return false;
-  state.areas = state.areas.filter((area) => area.id !== id);
+
+  state.areas = state.areas.filter((candidate) => candidate.id !== id);
+  if (id === RELATIONSHIPS_ID && area.people?.length) ensurePeopleStore().people = area.people;
+  for (const person of relationshipsArea()?.people ?? []) {
+    if (Array.isArray(person.areaIds) && person.areaIds.includes(id)) {
+      setPersonAreaIds(person, personAreaIds(person));
+    }
+  }
   save();
   dialog.close();
   location.hash = 'home';
@@ -119,7 +120,7 @@ export async function removeAreaEditor(id, valid = () => true) {
 /** @type {typeof import('../compat/runtime-contracts').createAreaEditorSession} */
 export function createAreaEditorSession(request, renderer) {
   const { kind, id } = request;
-  const area = id ? state.areas.find((area) => area.id === id) : undefined;
+  const area = id ? editableArea(id) : undefined;
   if ((id && !area) || (kind === 'tab' && !area)) return;
   const restoreId = state.restoreId;
   const opening = cacheActionRowProjection(new Map(), 'opening', {
@@ -149,10 +150,7 @@ export function createAreaEditorSession(request, renderer) {
   let active = true,
     removing = false;
   const valid = () =>
-    active &&
-    dialog.open &&
-    restoreId === state.restoreId &&
-    (!id || state.areas.some((area) => area.id === id));
+    active && dialog.open && restoreId === state.restoreId && (!id || Boolean(editableArea(id)));
   const session = {
     opening,
     commit(draft) {

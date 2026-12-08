@@ -10,6 +10,7 @@ import {
   portalEditor,
 } from './portal-cards.js';
 import { editPerson, currentPerson, isPeopleDirectoryRoute, personURL } from './people.js';
+import { peopleDirectoryURL } from '../domain/people-routes';
 import { editNyc, editNycCategory, NYC_ROUTE } from './nyc.js';
 import { chooseTodayTask } from './today-plan.js';
 import { editProfileAvatar, viewGalleryPhoto, editProfileItem } from './profile.js';
@@ -38,7 +39,11 @@ export function edit(type, id, cardId, pin, opener) {
   }
   if (type === 'dashboard-routine') return editDashboardRoutine(id, cardId, opener);
   if (type === 'dashboard-upcoming') return editUpcomingSettings(DASHBOARD_PORTAL_ID, opener);
-  if (type === 'new-person' || type === 'person') return editPerson(id);
+  if (type === 'new-person') {
+    const roster = location.hash !== peopleDirectoryURL && isPeopleDirectoryRoute();
+    return editPerson(undefined, roster ? currentPortalId() : undefined);
+  }
+  if (type === 'person') return editPerson(id);
   if (type === 'nyc') return editNyc(id, cardId);
   if (type === 'nyc-category' || type === 'new-nyc-category') return editNycCategory(id, opener);
   if (type === 'today-task') return chooseTodayTask();

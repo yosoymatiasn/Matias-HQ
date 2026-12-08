@@ -65,9 +65,9 @@ import {
   isPersonPortal,
   personFromURL,
   renderPeopleDirectory,
-  relationshipsArea,
 } from './people.js';
 import { PINBOARD_ROUTE } from './pinboard.js';
+import { isPeopleDirectoryStore } from '../domain/people-routes';
 import {
   activePortalTab,
   initializeActingTabs,
@@ -390,7 +390,9 @@ export function workspaceCardBoards(data = state) {
   return [
     { id: DASHBOARD_PORTAL_ID, label: 'Dashboard', board: data.dashboard },
     { id: PINBOARD_ROUTE, label: 'Pinboard', board: data.pinboard },
-    ...data.areas.map((board) => ({ id: board.id, label: board.name, board })),
+    ...data.areas
+      .filter((board) => !isPeopleDirectoryStore(board))
+      .map((board) => ({ id: board.id, label: board.name, board })),
   ].filter(({ board }) => Array.isArray(board?.cards));
 }
 export function isDashboardPinBoard(ownerId) {
@@ -878,7 +880,7 @@ export function renderPortal(portal, id) {
   return (
     renderPortalTabs(portal, id) +
     (people
-      ? renderPeopleDirectory(relationshipsArea())
+      ? renderPeopleDirectory(id === RELATIONSHIPS_ID ? undefined : id)
       : renderPortalCardGrid(portal, id, visiblePortalCards(portal)))
   );
 }

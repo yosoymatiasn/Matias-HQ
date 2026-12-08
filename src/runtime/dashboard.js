@@ -1,5 +1,6 @@
 import { comparisonRenderers } from '../compat/rendering-mode';
 import { dashboardGreetingView } from '../domain/dashboard-greeting';
+import { isPeopleDirectoryStore } from '../domain/people-routes';
 import { day, dialog, esc, state } from './app.js';
 import { uid } from '../domain/id';
 import {
@@ -458,7 +459,8 @@ export function refreshDashboardGreeting(now) {
 }
 export function renderDashboard() {
   const now = new Date();
-  const starting = !state.areas.length && !state.dashboard.cards.length;
+  const starting =
+    !state.areas.some((area) => !isPeopleDirectoryStore(area)) && !state.dashboard.cards.length;
   return `<section class="hero dashboard-hero">
     <div class="dashboard-greeting">
       <h1 data-dashboard-greeting>${dashboardGreeting(now)}</h1>

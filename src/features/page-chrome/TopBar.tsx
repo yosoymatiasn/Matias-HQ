@@ -1,5 +1,6 @@
 import type { PageChromeServices } from './services';
 import { helpLandingRoute, helpTopicFromHash } from '../../domain/help-routes';
+import { peopleDirectoryURL } from '../../domain/people-routes';
 import { hqBeta } from '../../domain/release-mode';
 import { usePageMenu } from '../../components/use-page-menu';
 import { DashboardHeader } from './DashboardHeader';
@@ -254,6 +255,13 @@ export function TopBar({
             >
               Media Library
             </button>
+            <a
+              href={peopleDirectoryURL}
+              aria-current={location.hash === peopleDirectoryURL ? 'page' : undefined}
+              onClick={closeAccount}
+            >
+              People directory
+            </a>
             {hqBeta && (
               <a
                 href={helpLandingRoute}

@@ -60,13 +60,7 @@ import { nycDateSignature } from './nyc-schedules.js';
 import { setNycRange, toggleNycCategory, toggleNycFilter, toggleNycStar } from './nyc-view.js';
 import { NYC_ROUTE, moveNycLink, restoreNycLink } from './nyc.js';
 
-import {
-  PERSON_TASK_TYPE,
-  RELATIONSHIPS_ID,
-  currentPerson,
-  peopleDirectoryURL,
-  personReminderList,
-} from './people.js';
+import { PERSON_TASK_TYPE, RELATIONSHIPS_ID, currentPerson, personReminderList } from './people.js';
 import { PINBOARD_ROUTE } from './pinboard.js';
 import {
   PROFILE_ROUTE,
@@ -776,7 +770,7 @@ export function initializeAppModule({ deferRender = false } = {}) {
   window.addEventListener('hashchange', (event) => {
     const previous = new URL(event.oldURL).hash;
     const current = location.hash;
-    const isTab = (hash) => hash === peopleDirectoryURL || hash.includes('/tab/');
+    const isTab = (hash) => hash.endsWith('/people') || hash.includes('/tab/');
     const withinPortal =
       previous.split('/')[0] === current.split('/')[0] &&
       !previous.startsWith(`#${RELATIONSHIPS_ID}/person/`) &&

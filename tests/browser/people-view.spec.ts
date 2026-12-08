@@ -28,7 +28,6 @@ test('Directory preserves sorted literal names, reminder counts, encoded routes 
   const areaGrid = page.locator('#main > .portal-grid');
   const overview = {
     title: (await page.locator('.app-top-bar').boundingBox())!,
-    tabs: (await page.locator('.portal-tab-bar').boundingBox())!,
     content: await areaGrid.evaluate((element) => {
       const { x, width } = element.getBoundingClientRect();
       return { x, width };
@@ -39,10 +38,10 @@ test('Directory preserves sorted literal names, reminder counts, encoded routes 
   await expect(directory(page)).toHaveAttribute('data-react-people-view', '');
   const people = {
     title: (await page.locator('.app-top-bar').boundingBox())!,
-    tabs: (await page.locator('.portal-tab-bar').boundingBox())!,
     content: (await directory(page).boundingBox())!,
   };
-  for (const part of ['title', 'tabs', 'content'] as const) {
+  await expect(page.locator('.portal-tab-bar')).toHaveCount(0);
+  for (const part of ['title', 'content'] as const) {
     expect(Math.abs(people[part].x - overview[part].x)).toBeLessThanOrEqual(1);
     expect(Math.abs(people[part].width - overview[part].width)).toBeLessThanOrEqual(1);
   }
@@ -272,7 +271,7 @@ for (const width of [1440, 1001, 1000, 390])
           states.push(
             await page
               .locator(
-                '.people-directory, .people-list a, .people-list button, .person-meta, .person-meta > *, .portal-grid',
+                '.people-directory, .people-list a:visible, .people-list button:visible, .person-meta, .person-meta > *, .portal-grid',
               )
               .evaluateAll((es) =>
                 es.map((e) => {

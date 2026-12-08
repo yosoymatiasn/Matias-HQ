@@ -1,4 +1,4 @@
-import { areaNavigationHref } from '../domain/people-routes';
+import { areaNavigationHref, isPeopleDirectoryStore } from '../domain/people-routes';
 import { PINBOARD_ROUTE } from './pinboard.js';
 import { helpTopicFromHash, helpTopics } from '../domain/help-routes';
 import { hqBeta } from '../domain/release-mode';
@@ -13,11 +13,11 @@ import { refreshNativeSidebarHomeLabel, renderTopBar } from './account.js';
 import { legacyRoutineDestination } from './daily-routines.js';
 import {
   RELATIONSHIPS_ID,
-  relationshipsArea,
   currentPerson,
   peopleDirectoryURL,
   personEditButton,
   renderPersonProfile,
+  renderPeopleDirectory,
 } from './people.js';
 import {
   syncMusicTaskContext,
@@ -33,7 +33,7 @@ export let sidebarMarkup;
 export function renderSidebar(area, nyc, sandbox = false, help = false) {
   const pinboard = location.hash === PINBOARD_ROUTE;
   const activeHref =
-    sandbox || help
+    sandbox || help || location.hash === peopleDirectoryURL || (!area && currentPerson())
       ? ''
       : nyc
         ? NYC_ROUTE
@@ -76,7 +76,6 @@ export function renderSidebar(area, nyc, sandbox = false, help = false) {
         </button>
       </div>
     </div>
-    ${relationshipsArea() ? '' : '<button type="button" class="sidebar-add-people" data-edit="new-people-directory">Add People directory</button>'}
     ${groupMarkup}
     ${ungrouped.length ? `<div class="nav-loose-areas">${ungrouped.map(areaLink).join('')}</div>` : ''}
   </div>`;
@@ -139,14 +138,21 @@ export function render() {
   const nyc = location.hash === NYC_ROUTE;
   const id = currentPortalId();
   const help = hqBeta && !sandboxPreview ? helpTopicFromHash(location.hash) : undefined;
-  const portal = nyc || help ? undefined : portalById(id);
+  const candidate = nyc || help ? undefined : portalById(id);
+  const hiddenStore = isPeopleDirectoryStore(candidate);
+  if (hiddenStore && location.hash === areaNavigationHref(candidate))
+    window.history.replaceState(null, '', peopleDirectoryURL);
+  const portal = hiddenStore ? undefined : candidate;
+  const centralPeople = location.hash === peopleDirectoryURL;
   const person = id === RELATIONSHIPS_ID ? currentPerson() : undefined;
-  const home = !portal && !nyc && !help;
+  const home = !portal && !person && !nyc && !help && !centralPeople;
   const pinboard = id === PINBOARD_ROUTE;
-  const areaPage = !home && !nyc && !help && !person && !pinboard;
+  const areaPage = !home && !nyc && !help && !person && !pinboard && !centralPeople;
   const title = help
     ? 'Help Center'
-    : (person?.name ?? (nyc ? 'Around Town' : pinboard ? 'Pinboard' : portal?.name));
+    : centralPeople
+      ? 'People directory'
+      : (person?.name ?? (nyc ? 'Around Town' : pinboard ? 'Pinboard' : portal?.name));
   document.title = title
     ? (help ? helpTopics[help] + ' · ' : '') + title + ' · Personal HQ'
     : 'Personal HQ';
@@ -169,7 +175,9 @@ export function render() {
           ? renderNyc()
           : person
             ? renderPersonProfile(person)
-            : renderPortal(portal, id);
+            : centralPeople
+              ? renderPeopleDirectory()
+              : renderPortal(portal, id);
     main.innerHTML =
       renderTopBar({
         dashboard: home,

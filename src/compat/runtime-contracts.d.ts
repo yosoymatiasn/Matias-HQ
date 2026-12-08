@@ -130,6 +130,7 @@ export const nycViewSnapshots: Map<string, unknown>;
 export function createPersonEditorSession(
   id: string | undefined,
   renderer: import('../state/person-editor').PersonEditorRenderer,
+  areaId?: string,
 ): import('../state/person-editor').PersonEditorSession | undefined;
 export function peopleViewTarget(
   host: HTMLElement,
@@ -409,7 +410,7 @@ export function renameSourcePortalTab(
 export function readSidebarSnapshot(activeHref: string): import('../state/sidebar').SidebarSnapshot;
 export function toggleSidebarGroup(id: string): void;
 export function toggleSidebarPin(): void;
-export function openSidebarEditor(kind: 'groups' | 'area' | 'people'): void;
+export function openSidebarEditor(kind: 'groups' | 'area'): void;
 export function exportHqBackup(): void;
 export function importSidebarBackup(input: HTMLInputElement): Promise<void>;
 export function restoreLegacySidebar(): void;

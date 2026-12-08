@@ -1,9 +1,10 @@
 import { day, esc, queueInlineEdit, save, saveInlineEdits, state, storageOK } from './app.js';
 import { uid } from '../domain/id';
+import { areaPeopleURL, isPeopleDirectoryStore } from '../domain/people-routes';
 import { dailyRoutineURL } from './daily-routines.js';
 import { nycValidDate } from './nyc-schedules.js';
 import { NYC_ROUTE } from './nyc.js';
-import { peopleDirectoryURL, personURL, relationshipsArea } from './people.js';
+import { areaHasPeopleTab, peopleDirectoryURL, personURL, relationshipsArea } from './people.js';
 import { PINBOARD_ROUTE } from './pinboard.js';
 import { portalCardLabel } from './portal-cards.js';
 import { portalTabURL } from './portal-tabs.js';
@@ -65,9 +66,17 @@ export function devLinkedPages() {
     ['#home', 'Dashboard'],
     [PINBOARD_ROUTE, 'Pinboard'],
     [NYC_ROUTE, 'Around Town'],
+    [peopleDirectoryURL, 'People directory'],
   ]);
   for (const area of state.areas) {
+    if (isPeopleDirectoryStore(area)) {
+      pages.set(portalTabURL(area.id), 'People directory');
+      continue;
+    }
     pages.set(portalTabURL(area.id), area.name);
+    const peopleHref = areaPeopleURL(area.id);
+    if (peopleHref !== peopleDirectoryURL && areaHasPeopleTab(area))
+      pages.set(peopleHref, `${area.name} · People`);
     for (const tab of area.tabs ?? [])
       pages.set(portalTabURL(area.id, tab.id), `${area.name} · ${tab.title}`);
     for (const card of area.cards) {
@@ -75,12 +84,8 @@ export function devLinkedPages() {
         pages.set(dailyRoutineURL(card.legacyRoutineId), portalCardLabel(card));
     }
   }
-  const relationships = relationshipsArea();
-  if (relationships) {
-    pages.set(peopleDirectoryURL, `${relationships.name} · People`);
-    for (const person of relationships.people ?? [])
-      pages.set(personURL(person.id), `${relationships.name} · ${person.name}`);
-  }
+  for (const person of relationshipsArea()?.people ?? [])
+    pages.set(personURL(person.id), `People directory · ${person.name}`);
   return pages;
 }
 export function renderDevNote(note, pages) {

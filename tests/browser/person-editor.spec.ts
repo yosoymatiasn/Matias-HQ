@@ -201,6 +201,65 @@ test('Quota failures keep person edits exportable; Sandbox person edits remain i
   await save(page);
   expect(await stored(page)).toEqual(before);
 });
+
+test('Area rosters link existing people and still allow distinct people with the same name', async ({
+  page,
+}) => {
+  await page.goto('/#relationships/people');
+  await page.evaluate(`state.areas.find(a => a.id === 'spanish').peopleTab = true;
+    setPersonAreaIds(personById('sample-person'), ['sandbox-example']); save(); render();`);
+  const openRoster = () => page.evaluate("editPerson(undefined, 'spanish')");
+  const name = page.getByRole('textbox', { name: 'Name', exact: true });
+  await openRoster();
+  await name.fill(' sam ');
+  const matches = page.getByRole('region', { name: 'Existing people' });
+  await expect(matches).toContainText('Creative practice');
+  await matches.getByRole('button', { name: 'Add Sam Rivera to Spanish' }).click();
+  const shared = person(await stored(page));
+  expect(shared.areaIds).toEqual(['sandbox-example', 'spanish']);
+  expect(shared.cards[0].note).toBe('Ask how rehearsal went.');
+  await openRoster();
+  await name.fill('Sam Rivera');
+  await expect(matches.getByRole('button', { name: 'Already in Spanish' })).toBeDisabled();
+  await name.press('Enter');
+  await expect(page.locator('#editor')).toBeVisible();
+  await page.getByRole('button', { name: 'Create new person' }).click();
+  const directory = (await stored(page)).areas.find(
+    (a: { id: string }) => a.id === 'relationships',
+  );
+  const sameName = directory.people.filter((p: { name: string }) => p.name === 'Sam Rivera');
+  expect(sameName).toHaveLength(2);
+  expect(sameName[1].id).not.toBe(shared.id);
+  expect(sameName[1].areaIds).toEqual(['spanish']);
+});
+
+test('Editing Areas preserves membership and detail updates from another tab', async ({
+  context,
+  page,
+}) => {
+  await page.goto('/#relationships/person/sample-person');
+  await page.evaluate(
+    "setPersonAreaIds(personById('sample-person'), ['spanish']); save(); render()",
+  );
+  await open(page);
+  await details(page);
+  const areas = page.getByRole('group', { name: 'Areas', exact: true });
+  await areas.getByRole('checkbox', { name: 'Spanish', exact: true }).uncheck();
+  const other = await context.newPage();
+  await other.goto('/#relationships/person/sample-person');
+  await other.evaluate(`const person = personById('sample-person');
+    setPersonAreaIds(person, ['spanish', 'sandbox-example']);
+    person.basedIn = 'Brooklyn';
+    save(); render();`);
+  await expect
+    .poll(() => page.evaluate("personById('sample-person').areaIds"))
+    .toEqual(['spanish', 'sandbox-example']);
+  await save(page);
+  const updated = person(await stored(page));
+  expect(updated.areaIds).toEqual(['sandbox-example']);
+  expect(updated.basedIn).toBe('Brooklyn');
+});
+
 for (const width of [1440, 1001, 1000, 390])
   test(`Person editor matches fallback geometry and focus at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });

@@ -13,9 +13,9 @@ export function createPersonEditorBridge() {
   }
   /** @type {Pick<import('../../state/contracts').HqBridge, "tryPersonEditor" | "closePersonEditorView" | "attachPersonEditorRenderer">} */
   const commands = {
-    tryPersonEditor(id) {
+    tryPersonEditor(id, areaId) {
       if (!personEditorRenderer) return false;
-      const session = createPersonEditorSession(id, personEditorRenderer);
+      const session = createPersonEditorSession(id, personEditorRenderer, areaId);
       if (!session) return false;
       personEditorSession = session;
       return true;

@@ -145,6 +145,10 @@ export interface HqBridge {
     target: import('./people-view').PeopleViewTarget,
   ): import('./people-view').PeopleViewSnapshot | null;
   addPersonFromDirectory(target: import('./people-view').PeopleViewTarget): void;
+  removePersonFromDirectory(
+    target: import('./people-view').PeopleViewTarget,
+    personId: string,
+  ): boolean;
   restorePeopleView(host: HTMLElement, target: import('./people-view').PeopleViewTarget): void;
   getMusicFavoritesTarget(host: HTMLElement): import('./music-favorites').MusicFavoritesTarget;
   getMusicFavorites(
@@ -260,7 +264,7 @@ export interface HqBridge {
   tryAreaEditor(request: import('./area-editor').AreaEditorRequest): boolean;
   closeAreaEditorView(): void;
   attachAreaEditorRenderer(renderer: import('./area-editor').AreaEditorRenderer): () => void;
-  tryPersonEditor(id?: string): boolean;
+  tryPersonEditor(id?: string, areaId?: string): boolean;
   closePersonEditorView(): void;
   attachPersonEditorRenderer(renderer: import('./person-editor').PersonEditorRenderer): () => void;
   tryFavoritePlacement(track: import('./favorite-placement').FavoriteTrack): boolean;
@@ -354,7 +358,7 @@ export interface HqBridge {
   getSidebar(): SidebarSnapshot;
   toggleSidebarGroup(id: string): void;
   toggleSidebarPin(): void;
-  openSidebarEditor(kind: 'groups' | 'area' | 'people'): void;
+  openSidebarEditor(kind: 'groups' | 'area'): void;
   exportBackup(): void;
   importBackup(input: HTMLInputElement): Promise<void>;
   attachSidebarRenderer(render: () => void): () => void;

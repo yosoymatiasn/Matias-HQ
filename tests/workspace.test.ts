@@ -204,3 +204,28 @@ test('legacy person references move to Links cards once on startup and restore',
   await restoredAfterDeletion.restore(await hq.export());
   assert.deepEqual(linkItems(people(restoredAfterDeletion)[1]), [remainingLink]);
 });
+
+test('Person membership normalizes older and restored workspaces without creating Area rosters', async () => {
+  const data: WorkspaceV1 = migrationFixture();
+  const area = data.areas.find(({ id }) => id === 'sandbox-example')!;
+  const directory = data.areas.find(({ id }) => id === 'relationships')!;
+  const [person] = directory.people!;
+  person.areaIds = ['missing-area', area.id, 'relationships', area.id];
+  const raw = JSON.stringify(data);
+  const hq = openHq(new Map([[stateKey, raw]]));
+  const saved = hq.state() as WorkspaceV1;
+  const people = saved.areas.find(({ id }) => id === 'relationships')!.people!;
+  assert.equal(people[0].id, person.id);
+  assert.equal(people[0].cards?.[0].note, person.cards?.[0].note);
+  assert.deepEqual(people[0].areaIds, [area.id]);
+  assert.equal(saved.areas.find(({ id }) => id === area.id)?.peopleTab, undefined);
+  assert.equal(hq.run('initializePeopleCards(state)'), false);
+  const backup = await hq.export();
+  const restored = openHq();
+  await restored.restore(backup);
+  const [restoredPerson] = (restored.state() as WorkspaceV1).areas.find(
+    ({ id }) => id === 'relationships',
+  )!.people!;
+  assert.equal(restoredPerson.id, person.id);
+  assert.deepEqual(restoredPerson.areaIds, [area.id]);
+});

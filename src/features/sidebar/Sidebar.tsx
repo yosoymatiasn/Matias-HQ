@@ -88,15 +88,6 @@ export function Sidebar({
               </button>
             </div>
           </div>
-          {snapshot.canAddPeople && (
-            <button
-              type="button"
-              className="sidebar-add-people"
-              onClick={() => bridge.openSidebarEditor('people')}
-            >
-              Add People directory
-            </button>
-          )}
           {snapshot.sections.map((section) =>
             section.id ? (
               <div className="nav-area-group" key={section.id}>

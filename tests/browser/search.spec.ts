@@ -111,6 +111,19 @@ test('Search expands NYC destinations, clears incompatible filters and persists 
   await page.reload();
   await expect(page.locator('[data-nyc-category=live] [data-reorder-item=walk]')).toBeVisible();
 });
+test('Search opens the People directory from an Area before any people exist', async ({ page }) => {
+  await page.goto('/#sandbox-example');
+  await page.evaluate('state.areas=state.areas.filter(a=>a.id!==RELATIONSHIPS_ID);save();render()');
+  const before = await page.evaluate('JSON.stringify(state)');
+  await open(page);
+  await expect(page.locator('#hq-search-scope')).toHaveValue('sandbox-example');
+  await input(page).fill('people directory');
+  await expect(results(page).locator('strong')).toHaveText('People directory');
+  await input(page).press('Enter');
+  await expect(page).toHaveURL(/#relationships\/people$/);
+  await expect(page.getByRole('heading', { name: 'People directory', exact: true })).toBeVisible();
+  expect(await page.evaluate('JSON.stringify(state)')).toBe(before);
+});
 test('Search opens reading documents and People through the existing navigation', async ({
   page,
 }) => {

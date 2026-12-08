@@ -1,4 +1,5 @@
 import { Fragment } from 'react';
+import { peopleDirectoryURL } from '../../domain/people-routes';
 import { HelpExample } from './HelpExample';
 
 export function CardReference() {
@@ -213,29 +214,51 @@ export function PlacesAndPeople() {
         </a>
       </section>
       <section>
-        <h3>People profiles</h3>
+        <h3>People directory</h3>
         <p>
-          Choose <strong>Add People directory</strong> in the sidebar, or use{' '}
-          <strong>Add tab → Add People tab</strong> in an Area. If the Area has no tabs, start from{' '}
-          <strong>Portal details → Add tab…</strong>. All People tabs open the same directory.
+          Open <strong>People directory</strong> from the account menu beside{' '}
+          <strong>Media Library</strong>, or find it in <strong>Search</strong>. It opens even when
+          it’s empty. Choose <strong>Add person</strong> and enter a name to start.{' '}
+          <strong>Everyone</strong> lists each person once. <strong>By Area</strong> groups them by
+          roster, with <strong>No Area</strong> for people who haven’t joined one.
+        </p>
+        <a className="hq-help-text-link" href={peopleDirectoryURL}>
+          Open People directory
+        </a>
+      </section>
+      <section>
+        <h3>Area rosters</h3>
+        <p>
+          In an Area, choose <strong>Add tab → Add People tab</strong>. If the Area has no tabs,
+          start from <strong>Portal details → Add tab…</strong>. The <strong>People</strong> tab
+          shows that Area’s roster. Use <strong>All people</strong> to return to the directory.
         </p>
         <p>
-          Choose <strong>Add person</strong> and enter a name. A new profile starts with{' '}
-          <strong>Notes</strong> and <strong>Reminders</strong> cards. Under{' '}
-          <strong>Optional details</strong>, add a birthday, location, or how you know the person
-          one at a time. Saved details appear under their name. Use a <strong>Links</strong> card
-          for websites, documents, or notes. Older person reference links move into a Links card
-          automatically.
+          Choose <strong>Add person</strong> from a roster and type a name. Select a matching
+          profile to add that person to this Area, or choose <strong>Create new person</strong>. To
+          manage memberships from a profile, open its editor and choose{' '}
+          <strong>Optional details → Areas</strong>.
+        </p>
+        <p>
+          Use <strong>Options for People → Remove tab</strong> to hide the roster. Its memberships
+          are still available in the directory.
+        </p>
+      </section>
+      <section>
+        <h3>People profiles</h3>
+        <p>
+          Each profile has its own <strong>Notes</strong> and <strong>Reminders</strong> cards.
+          Under <strong>Optional details</strong>, you can also add a birthday, location, or how you
+          know the person. Use a <strong>Links</strong> card for websites, documents, or notes.
+          Birthdays and dated reminders appear under <strong>Coming up</strong> in People for the
+          next 30 days.
         </p>
         <HelpExample name="person" />
         <p>
-          On an Area’s People tab, use <strong>Options for People → Remove tab</strong> to remove
-          the shortcut. The sidebar directory keeps everyone’s profiles, notes, and reminders.
-        </p>
-        <p>
-          A birthday or a dated reminder appears under <strong>Coming up</strong> in People when
-          it’s within the next 30 days. Use each person’s profile for their reminders, notes, and
-          other cards. Try a gift ideas Note or a Links card for activities you share.
+          Removing someone from an Area updates that roster. <strong>Delete person</strong> removes
+          their profile from the directory and every roster. Profiles from the old directory appear
+          under <strong>No Area</strong> until you assign them. Older person reference links move
+          into a Links card automatically.
         </p>
       </section>
     </>

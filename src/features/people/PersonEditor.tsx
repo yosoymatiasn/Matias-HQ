@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { PersonEditorHosts, PersonEditorSession } from '../../state/person-editor';
 import {
+  matchingPeople,
   personDetailKeys,
   personDetailLabels,
   personTextDetailLimits,
@@ -19,7 +20,10 @@ export function PersonEditor({
   registerSubmit(callback: () => boolean): void;
 }) {
   const { opening } = session;
-  const { initial } = opening;
+  const { initial, roster } = opening;
+  const [name, setName] = useState(initial.name);
+  const matches = roster && !opening.editing ? matchingPeople(opening.people, name) : [];
+  const areas = opening.areas.filter(({ id }) => id !== roster?.id || opening.editing);
   const details = useRef<HTMLDetailsElement>(null);
   const [enabled, setEnabled] = useState<ReadonlySet<PersonDetail>>(
     () => new Set(opening.enabledDetails),
@@ -43,6 +47,9 @@ export function PersonEditor({
         year: read('birthYear'),
         basedIn: read('basedIn'),
         connection: read('connection'),
+        areaIds: [
+          ...hosts.fields.querySelectorAll<HTMLInputElement>('[name="personAreaIds"]:checked'),
+        ].map(({ value }) => value),
       });
       if (result.error) details.current!.open = true;
       return result.ok;
@@ -65,10 +72,51 @@ export function PersonEditor({
 
   return (
     <>
+      {roster && !opening.editing && (
+        <p className="person-roster-context">
+          Adding to <strong>{roster.name}</strong>
+        </p>
+      )}
       <label>
         Name
-        <input name="personName" defaultValue={initial.name} required maxLength={250} />
+        <input
+          name="personName"
+          defaultValue={initial.name}
+          required
+          maxLength={250}
+          onInput={(event) => setName(event.currentTarget.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && matches.length > 0) event.preventDefault();
+          }}
+        />
       </label>
+      {roster && matches.length > 0 && (
+        <section className="person-existing-results" aria-label="Existing people">
+          <p>Existing people</p>
+          <ul>
+            {matches.map((person) => (
+              <li key={person.id}>
+                <span>
+                  <strong>{person.name}</strong>
+                  <small>{person.areaNames.join(', ') || 'No Area'}</small>
+                </span>
+                <button
+                  type="submit"
+                  className="text-button"
+                  data-person-existing={person.id}
+                  disabled={person.inRoster}
+                  formNoValidate
+                  aria-label={
+                    person.inRoster ? undefined : 'Add ' + person.name + ' to ' + roster.name
+                  }
+                >
+                  {person.inRoster ? 'Already in ' + roster.name : 'Add to ' + roster.name}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <Disclosure label="Optional details" summary={opening.summary} detailsRef={details}>
         {personDetailKeys
           .filter((key) => enabled.has(key))
@@ -145,6 +193,22 @@ export function PersonEditor({
               </button>
             ))}
         </div>
+        {areas.length > 0 && (
+          <fieldset className="person-area-options">
+            <legend>Areas</legend>
+            {areas.map(({ id, name }) => (
+              <label key={id}>
+                <input
+                  type="checkbox"
+                  name="personAreaIds"
+                  value={id}
+                  defaultChecked={initial.areaIds?.includes(id)}
+                />
+                {name}
+              </label>
+            ))}
+          </fieldset>
+        )}
       </Disclosure>
       {opening.editing &&
         createPortal(

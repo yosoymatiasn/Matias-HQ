@@ -6,7 +6,15 @@ import { edit } from './editor-routing.js';
 import { projectCardBoard } from './card-board.js';
 import { gridSpacingFor } from './card-layout.js';
 import { createTopBarSnapshot, readPortalTabsSnapshot } from './page-chrome.js';
-import { currentPerson, isPeopleDirectoryRoute, personMetadata, personURL } from './people.js';
+import {
+  currentPerson,
+  isPeopleDirectoryRoute,
+  personAreaIds,
+  personMetadata,
+  personURL,
+  RELATIONSHIPS_ID,
+} from './people.js';
+import { isPeopleDirectoryStore } from '../domain/people-routes';
 import { PINBOARD_ROUTE } from './pinboard.js';
 import { DASHBOARD_PORTAL_ID } from './portal-cards.js';
 import { currentWeatherLocation } from './weather.js';
@@ -28,10 +36,11 @@ export function projectPageView(context) {
   if (!directory && !context.nyc && !context.help && !board) return null;
   const person = currentPerson();
   const people =
-    directory || (person && personMetadata(person).length > 0)
+    directory || (person && (personMetadata(person).length || personAreaIds(person).length))
       ? Object.freeze({
           kind: directory ? 'directory' : 'profile',
           personId: context.personId,
+          areaId: directory && context.id !== RELATIONSHIPS_ID ? context.id : undefined,
           restoreId: state.restoreId,
         })
       : undefined;
@@ -64,7 +73,9 @@ export function projectPageView(context) {
       ? Object.freeze({
           greeting: dashboardGreetingView(now, state.preferences.displayName),
           weatherNote: '',
-          starting: !state.areas.length && !state.dashboard.cards.length,
+          starting:
+            !state.areas.some((area) => !isPeopleDirectoryStore(area)) &&
+            !state.dashboard.cards.length,
         })
       : undefined,
     tabs: context.areaPage ? readPortalTabsSnapshot(context.id) : null,

@@ -597,15 +597,6 @@ button[aria-pressed='true'] > .pin-icon::before {
 .sidebar-add-area-label {
   display: none;
 }
-.sidebar-add-people {
-  min-height: 44px;
-  padding-inline: 8px;
-  color: var(--green);
-  font-size: 13px;
-  text-align: start;
-}
-.sidebar-add-people:hover,
-.sidebar-add-people:focus-visible,
 .sidebar-add:hover,
 .sidebar-add:focus-visible {
   color: var(--green);
