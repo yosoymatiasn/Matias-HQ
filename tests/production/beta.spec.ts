@@ -23,9 +23,25 @@ test('the first visit saves a display name and replay can leave it unchanged', a
   await page.evaluate(() => document.fonts.ready);
   const initialPosition = await mark.boundingBox();
 
+  const wordmark = welcome.locator('.hq-welcome-wordmark');
+  const word = welcome.locator('.hq-welcome-word');
+  const originalReveal = await word.evaluate((element) =>
+    parseFloat(getComputedStyle(element).getPropertyValue('--welcome-reveal')),
+  );
+
   await page.clock.resume();
+  await expect(wordmark).toHaveAttribute('data-beat', 'typing');
+  expect(
+    await word.evaluate((element) =>
+      parseFloat(getComputedStyle(element).getPropertyValue('--welcome-reveal')),
+    ),
+  ).toBeLessThan(originalReveal);
+  await expect(mark).toHaveAttribute('data-palette', 'cafe');
+
   const name = welcome.getByRole('textbox', { name: 'Your name (optional)' });
-  await expect(name).toBeVisible({ timeout: 8000 });
+  await expect(name).toBeVisible({ timeout: 10000 });
+  await expect(welcome.getByText('Your name (optional)', { exact: true })).toHaveCount(0);
+  await expect(mark).not.toHaveAttribute('data-palette', /.+/);
   await expect(skip).toBeVisible();
   expect((await mark.boundingBox())?.x).toBeCloseTo(initialPosition!.x);
   await name.fill('  Valentina  ');

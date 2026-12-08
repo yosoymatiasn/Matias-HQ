@@ -22,10 +22,23 @@
   animation: none;
 }
 
+.hq-welcome-wash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 35%, var(--card), var(--bg) 75%);
+  pointer-events: none;
+  opacity: 0;
+}
+
+.hq-welcome-wash[data-active] {
+  opacity: 1;
+}
+
 .hq-welcome-form {
+  position: relative;
   display: grid;
   justify-items: center;
-  gap: 15px;
+  gap: 17px;
   width: 100%;
 }
 
@@ -56,9 +69,21 @@
 }
 
 .hq-welcome-typing {
-  position: relative;
+  display: flex;
+  justify-content: end;
   min-height: 1.12em;
-  text-align: end;
+}
+
+.hq-welcome-word {
+  --welcome-reveal: 100%;
+
+  position: relative;
+  display: inline-flex;
+}
+
+.hq-welcome-ink {
+  color: var(--ink);
+  clip-path: inset(-0.2em calc(100% - var(--welcome-reveal)) -0.2em 0);
 }
 
 .hq-welcome-hq {
@@ -72,6 +97,16 @@
   align-self: stretch;
 }
 
+.hq-welcome-entry::after {
+  position: absolute;
+  inset: auto 0.13em 0 0;
+  height: 1px;
+  background: var(--muted);
+  opacity: 0.55;
+  content: '';
+  pointer-events: none;
+}
+
 .hq-welcome-entry input {
   position: absolute;
   inset: 0 auto 0 0;
@@ -83,20 +118,30 @@
   background: transparent;
   border: 0;
   border-radius: 0;
-  box-shadow: inset 0 -1px var(--line);
   text-align: end;
 }
 
-.hq-welcome-typing::after,
+.hq-welcome-word::after,
 .hq-welcome-caret {
   position: absolute;
-  inset-inline-end: 0;
   inset-block-start: 0.19em;
-  width: max(1px, 0.024em);
+  width: max(1px, 0.021em);
   height: 0.72em;
   background: var(--green);
   content: '';
   pointer-events: none;
+}
+
+.hq-welcome-word::after {
+  inset-inline-start: var(--welcome-reveal);
+}
+
+.hq-welcome-wordmark[data-beat='entrance'] .hq-welcome-word::after {
+  opacity: 0;
+}
+
+.hq-welcome-caret {
+  inset-inline-end: 0.13em;
 }
 
 .hq-welcome-entry:focus-within .hq-welcome-caret {
@@ -104,49 +149,104 @@
 }
 
 .hq-welcome-actions {
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  gap: 15px;
-  min-height: 80px;
-}
-
-.hq-welcome-actions label {
-  margin: 0;
-  color: var(--muted);
-  font-size: 14px;
-  cursor: text;
-}
-
-.hq-welcome-buttons {
   display: flex;
+  align-items: start;
   gap: 8px;
+  min-height: 44px;
 }
 
-.hq-welcome-buttons button {
-  min-width: 118px;
+.hq-welcome-actions button {
   min-height: 44px;
+  padding-inline: 14px;
+  border-radius: 6px;
 }
 
 .hq-welcome-skip {
   color: var(--muted);
-  border-radius: 5px;
+  font-size: 12px;
+}
+
+.hq-welcome-continue {
+  color: var(--ink);
+  border: 1px solid var(--muted);
+  font-size: 13px;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .hq-welcome-actions label,
-  .hq-welcome-actions button {
-    animation: hq-welcome-actions-in 220ms ease-out both;
+  .hq-welcome-wash {
+    transition: opacity 520ms ease;
+  }
+
+  .hq-welcome-hq,
+  .hq-welcome-ink {
+    transition: color 440ms ease;
+  }
+
+  .hq-welcome-ink {
+    transition:
+      color 440ms ease,
+      clip-path 46ms linear;
+  }
+
+  .hq-welcome-word::after {
+    transition: inset-inline-start 46ms linear;
+  }
+
+  .hq-welcome-wordmark[data-beat='entrance'] .hq-welcome-hq {
+    animation: hq-welcome-fade-in 490ms 120ms ease-out both;
+  }
+
+  .hq-welcome-wordmark[data-beat='entrance'] .hq-welcome-word {
+    animation: hq-welcome-title-in 510ms 290ms ease-out both;
+  }
+
+  .hq-welcome-wordmark[data-beat='blink'] .hq-welcome-word::after {
+    animation: hq-welcome-first-blink 460ms steps(1) both;
+  }
+
+  .hq-welcome-entry::after {
+    transform-origin: left;
+    animation: hq-welcome-line-in 290ms ease-out both;
   }
 
   .hq-welcome-caret {
-    animation: hq-welcome-caret 1s step-end 3;
+    animation:
+      hq-welcome-fade-in 130ms 360ms ease-out both,
+      hq-welcome-caret 1050ms 490ms step-end 4;
+  }
+
+  .hq-welcome-actions button {
+    animation: hq-welcome-fade-in 260ms 470ms ease-out both;
   }
 }
 
-@keyframes hq-welcome-actions-in {
+@keyframes hq-welcome-fade-in {
   from {
     opacity: 0;
+  }
+}
+
+@keyframes hq-welcome-title-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.12em);
+  }
+}
+
+@keyframes hq-welcome-first-blink {
+  0%,
+  68% {
+    opacity: 1;
+  }
+
+  34% {
+    opacity: 0;
+  }
+}
+
+@keyframes hq-welcome-line-in {
+  from {
+    transform: scaleX(0);
   }
 }
 
