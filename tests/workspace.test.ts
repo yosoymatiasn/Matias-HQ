@@ -7,9 +7,9 @@ import {
   pruneUnusedStarterAreaGroups,
   validAreaGroups,
 } from '../src/domain/area-groups.ts';
-import type { WorkspaceV1 } from '../src/persistence/workspace-v1';
+import type { PersonV1, WorkspaceV1 } from '../src/persistence/workspace-v1';
 const require = createRequire(import.meta.url);
-const { openHq } = require('./helpers/hq.cjs');
+const { openHq, stateKey } = require('./helpers/hq.cjs');
 const { migrationFixture } = require('./helpers/fixtures.cjs');
 
 test('area-group migration preserves explicit assignments and runs only once', () => {
@@ -121,4 +121,86 @@ test('legacy raw backup preparation preserves content and becomes idempotent wit
     'globalThis.preparedAgain = prepareHqBackup(JSON.parse(serializeHqBackup(preparedWorkspace)),state.preferences)',
   );
   assert.equal(hq.run('JSON.stringify(preparedAgain)'), normalized);
+});
+
+test('legacy person references move to Links cards once on startup and restore', async () => {
+  const data: WorkspaceV1 = migrationFixture();
+  const directory = (data: WorkspaceV1) =>
+    data.areas.find((area) => area.id === 'relationships')!.people!;
+  const [sam] = directory(data);
+  const reference = 'https://example.com/sam';
+  const obsidian = 'obsidian://open?vault=Example&file=People%2FSam';
+  sam.referenceLink = reference;
+  sam.obsidian = obsidian;
+  sam.futureDetails = { favorite: 'Coffee' };
+  const existingReference = { id: 'site', name: 'Sam’s site', url: ` ${reference} ` };
+  sam.cards!.push(
+    { id: 'resources', type: 'links', title: 'Resources', items: [] },
+    { id: 'websites', type: 'links', title: 'Websites', items: [existingReference] },
+  );
+  const legacy = {
+    id: 'legacy-person',
+    name: 'New friend',
+    notes: 'Keep these notes',
+    reminders: [{ id: 'reminder', text: 'Say hello' }],
+    referenceLink: 'https://example.com/friend',
+    obsidian,
+  };
+  const extension: PersonV1 = {
+    id: 'extension',
+    name: 'Another friend',
+    cards: [],
+    obsidian: '',
+  };
+  Object.assign(extension, { referenceLink: { saved: 'future data' } });
+  directory(data).push(legacy, extension);
+  const raw = JSON.stringify(data);
+
+  const hq = openHq(new Map([[stateKey, raw]]));
+  const people = (workspace: typeof hq) => directory(workspace.state());
+  const linkItems = (person: PersonV1) =>
+    person.cards!.find((card) => card.type === 'links')!.items!;
+  const [savedSam, savedLegacy, savedExtension] = people(hq);
+  assert.equal(savedSam.obsidian, '');
+  assert.equal(Object.hasOwn(savedSam, 'referenceLink'), false);
+  assert.deepEqual(savedSam.futureDetails, sam.futureDetails);
+  const samLinks = savedSam.cards!.filter((card) => card.type === 'links');
+  assert.deepEqual(
+    samLinks.map((card) => card.id),
+    ['resources', 'websites'],
+  );
+  assert.deepEqual(samLinks[1].items, [existingReference]);
+  assert.deepEqual(
+    samLinks[0].items!.map(({ name, url }) => ({ name, url })),
+    [{ name: 'Obsidian note', url: obsidian }],
+  );
+  const [notes, reminders, links] = savedLegacy.cards!;
+  assert.equal(notes.note, legacy.notes);
+  assert.equal(reminders.legacyReminderId, legacy.id);
+  assert.deepEqual(reminders.items, legacy.reminders);
+  assert.equal(links.type, 'links');
+  assert.equal(links.title, 'Links');
+  assert.deepEqual(
+    linkItems(savedLegacy).map((item) => item.url),
+    [legacy.referenceLink, obsidian],
+  );
+  assert.deepEqual(savedExtension, extension);
+  assert.deepEqual(people(openHq(hq.storage)), people(hq));
+
+  const restoredLegacy = openHq();
+  await restoredLegacy.restore(raw);
+  const restoredPerson = people(restoredLegacy)[1];
+  assert.deepEqual(
+    linkItems(restoredPerson).map((item) => item.url),
+    [legacy.referenceLink, obsidian],
+  );
+
+  hq.run(
+    `personById(${JSON.stringify(legacy.id)}).cards.find(card => card.type === 'links').items.shift(); save()`,
+  );
+  const [remainingLink] = linkItems(people(openHq(hq.storage))[1]);
+  assert.equal(remainingLink.url, obsidian);
+  const restoredAfterDeletion = openHq();
+  await restoredAfterDeletion.restore(await hq.export());
+  assert.deepEqual(linkItems(people(restoredAfterDeletion)[1]), [remainingLink]);
 });

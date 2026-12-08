@@ -1,6 +1,9 @@
+import type { PersonDetail } from '../domain/person-details';
+
 export interface PersonDraft {
   name: string;
-  referenceLink: string;
+  basedIn: string;
+  connection: string;
   month: string;
   day: string;
   year: string;
@@ -9,6 +12,7 @@ export interface PersonEditorSession {
   readonly opening: Readonly<{
     editing: boolean;
     summary: string;
+    enabledDetails: readonly PersonDetail[];
     months: readonly string[];
     initial: Readonly<PersonDraft>;
   }>;

@@ -34,11 +34,13 @@ test('Person editor preserves opening summaries, native field limits and cancell
   await page.getByRole('button', { name: 'Edit Sam Rivera', exact: true }).click();
   await expect(page.locator('#fields')).toHaveAttribute('data-react-person-editor', '');
   await expect(page.locator('#edit-title')).toBeFocused();
-  await expect(page.locator('#fields summary')).toHaveText('Birthday and linksFebruary 29, 2000');
+  await expect(page.locator('#fields summary')).toHaveText('Optional details1 added');
   await expect(page.locator('[name=personName]')).toHaveAttribute('maxlength', '250');
   await expect(page.locator('[name=personName]')).toHaveAttribute('required', '');
   await details(page);
-  await expect(page.locator('[name=personReference]')).toHaveAttribute('maxlength', '500');
+  await expect(page.getByLabel('Reference link')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Add location' })).toBeVisible();
+  await expect(page.getByLabel('Location', { exact: true })).toHaveCount(0);
   await expect(page.locator('[name=birthYear]')).toHaveAttribute('max', '9999');
   await expect(page.locator('[name=birthDay]')).toHaveAttribute('max', '31');
   await page.locator('[name=personName]').fill('Unsaved');
@@ -53,26 +55,29 @@ test('Validation opens Details and preserves drafts; valid leap birthday and tri
   const before = await stored(page);
   await page.locator('[name=personName]').fill('  Updated name  ');
   await details(page);
-  await page.locator('[name=personReference]').fill('javascript:void(0)');
+  await page.getByRole('button', { name: 'Add location' }).click();
+  const location = page.getByRole('textbox', { name: 'Location', exact: true });
+  await expect(location).toBeFocused();
+  await location.fill('  Queens  ');
+  await page.getByRole('button', { name: 'Add how you know them' }).click();
+  await page.getByRole('textbox', { name: 'How you know them' }).fill('  Improv class  ');
+  await page.locator('[name=birthYear]').fill('2001');
   await details(page);
   await save(page);
   await expect(page.locator('#fields details')).toHaveAttribute('open');
-  await expect(page.locator('#toast')).toContainText('Enter a valid reference link.');
   expect(await stored(page)).toEqual(before);
-  await page
-    .locator('[name=personReference]')
-    .fill('  obsidian://open?vault=Example&file=Updated  ');
-  await page.locator('[name=birthYear]').fill('2001');
-  await save(page);
   await expect(page.locator('#toast')).toContainText('Enter a valid birthday month and day.');
   await expect(page.locator('[name=personName]')).toHaveValue('  Updated name  ');
   await page.locator('[name=birthYear]').fill('2000');
   await save(page);
   await expect(page.locator('h1')).toHaveText('Updated name');
   expect(person(await stored(page)).birthday).toEqual({ month: 2, day: 29, year: 2000 });
-  expect(person(await stored(page)).obsidian).toBe('obsidian://open?vault=Example&file=Updated');
+  expect(person(await stored(page)).basedIn).toBe('Queens');
+  expect(person(await stored(page)).connection).toBe('Improv class');
   await page.reload();
   await expect(page.locator('.person-meta')).toContainText('February 29, 2000');
+  await expect(page.locator('.person-meta')).toContainText('How you know them · Improv class');
+  await expect(page.locator('.person-meta')).toContainText('Location · Queens');
 });
 test('Add person retains initial empty fields and default cards; clearing metadata keeps existing cards', async ({
   page,
@@ -80,7 +85,9 @@ test('Add person retains initial empty fields and default cards; clearing metada
   await page.goto('/#relationships/people');
   await page.getByRole('button', { name: 'Add person', exact: true }).click();
   await expect(page.locator('[data-delete-person]')).toHaveCount(0);
-  await expect(page.locator('#fields summary')).toHaveText('Birthday and links');
+  await expect(page.locator('#fields summary')).toHaveText('Optional details');
+  await expect(page.locator('#fields details')).not.toHaveAttribute('open', '');
+  await expect(page.locator('#fields :is(input, select):visible')).toHaveCount(1);
   await save(page);
   await expect(page.locator('[name=personName]')).toBeFocused();
   await page.locator('[name=personName]').fill('New friend');
@@ -91,10 +98,12 @@ test('Add person retains initial empty fields and default cards; clearing metada
   await open(page);
   const before = person(await stored(page)).cards;
   await details(page);
-  await page.locator('[name=birthMonth]').selectOption('');
-  await page.locator('[name=birthDay]').fill('');
-  await page.locator('[name=birthYear]').fill('');
-  await page.locator('[name=personReference]').fill('');
+  await page.getByRole('button', { name: 'Remove birthday' }).click();
+  const addBirthday = page.getByRole('button', { name: 'Add birthday' });
+  await expect(addBirthday).toBeFocused();
+  await addBirthday.click();
+  await expect(page.locator('[name=birthMonth]')).toHaveValue('');
+  await page.getByRole('button', { name: 'Remove birthday' }).click();
   await save(page);
   expect(person(await stored(page)).birthday).toBeUndefined();
   expect(person(await stored(page)).cards).toEqual(before);
@@ -204,6 +213,8 @@ for (const width of [1440, 1001, 1000, 390])
         for (const mode of [
           'edit',
           'details',
+          'add-location',
+          'remove-location',
           'error',
           'confirm',
           'cancel',
@@ -212,6 +223,10 @@ for (const width of [1440, 1001, 1000, 390])
         ]) {
           if (mode === 'edit') await page.evaluate("editPerson('sample-person')");
           if (mode === 'details') await details(page);
+          if (mode === 'add-location')
+            await page.getByRole('button', { name: 'Add location' }).click();
+          if (mode === 'remove-location')
+            await page.getByRole('button', { name: 'Remove location' }).click();
           if (mode === 'error') {
             await page.locator('[name=birthDay]').fill('30');
             await save(page);

@@ -142,6 +142,8 @@ export interface PersonV1 extends ExtensionsV1 {
   obsidian: string;
   referenceLink?: string;
   birthday?: { month: number; day: number; year?: number };
+  basedIn?: string;
+  connection?: string;
   cards?: WorkspaceCardV1[];
   slots?: SlotsV1;
   notes?: string;

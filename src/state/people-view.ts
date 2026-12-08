@@ -1,3 +1,5 @@
+import type { PersonDetail } from '../domain/person-details';
+
 export interface PeopleViewTarget {
   readonly kind: 'directory' | 'profile';
   readonly personId?: string;
@@ -17,7 +19,5 @@ export type PeopleViewSnapshot =
     }>
   | Readonly<{
       kind: 'profile';
-      birthday: string;
-      referenceLink: string;
-      externalReference: boolean;
+      details: readonly Readonly<{ key: PersonDetail; label: string; value: string }>[];
     }>;

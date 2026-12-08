@@ -72,17 +72,17 @@ test('Directory preserves sorted literal names, reminder counts, encoded routes 
   await page.getByRole('link', { name: 'Back to People', exact: true }).click();
   await expect(directory(page)).toBeVisible();
 });
-test('Person metadata preserves birthday/year, exact Obsidian links and independent card roots', async ({
+test('Person metadata preserves birthday/year and moves old links into an independent card', async ({
   page,
 }) => {
   await page.goto('/#relationships/person/sample-person');
   const meta = page.locator('.person-meta');
   await expect(meta).toHaveAttribute('data-react-people-view', '');
   await expect(meta).toContainText('Birthday · February 29, 2000');
-  await expect(meta.getByRole('link')).toHaveAttribute(
-    'href',
-    'obsidian://open?vault=Example&file=People%2FSam',
-  );
+  await expect(meta.getByRole('link')).toHaveCount(0);
+  await expect(
+    page.locator('.link-row-target').filter({ hasText: 'Obsidian note' }),
+  ).toHaveAttribute('href', 'obsidian://open?vault=Example&file=People%2FSam');
   await expect(page.locator('[data-react-card=notes][data-react-owned]')).toHaveCount(1);
   await expect(page.locator('[data-react-task-body]')).toHaveCount(2);
   await page.getByRole('button', { name: 'Edit Sam Rivera', exact: true }).click();
@@ -111,32 +111,34 @@ test('Add person opens once, validates and saves through the retained editor; ca
   await directory(page).getByRole('button', { name: 'Add person', exact: true }).focus();
   await page.keyboard.press('Enter');
   await page.locator('[name=personName]').fill('  Beatriz  ');
-  await page.locator('#fields summary').click();
-  await page.locator('[name=personReference]').fill('javascript:void(0)');
-  await save(page);
-  await expect(page.locator('#editor')).toBeVisible();
-  await page.locator('[name=personReference]').fill('obsidian://open?vault=Example&file=Beatriz');
+  await expect(page.locator('#fields :is(input, select):visible')).toHaveCount(1);
   await save(page);
   await expect(page.locator('h1')).toHaveText('Beatriz');
-  await expect(page.locator('.person-meta')).toContainText('Open in Obsidian');
+  await expect(page.locator('.person-meta')).toHaveCount(0);
   await page.reload();
   await expect(page.locator('h1')).toHaveText('Beatriz');
   const people = (await stored(page)).areas.find((a: any) => a.id === 'relationships').people;
   expect(people).toHaveLength(4);
   expect(people.at(-1).cards.map((c: any) => c.type)).toEqual(['notes', 'tasks']);
 });
-test('A web reference replaces an existing Obsidian link and survives reload', async ({ page }) => {
+test('An older web reference appears in the Links card and survives reload', async ({ page }) => {
   await page.goto('/#relationships/person/sample-person');
-  await page.getByRole('button', { name: 'Edit Sam Rivera', exact: true }).click();
-  await page.locator('#fields summary').click();
-  await page.getByLabel('Reference link').fill('https://example.com/shared-note');
-  await save(page);
-  const reference = page.getByRole('link', { name: 'Open reference' });
+  await page.evaluate((key) => {
+    const data = JSON.parse(localStorage.getItem(key)!);
+    const area = data.areas.find((entry: { id: string }) => entry.id === 'relationships');
+    const sample = area.people.find((entry: { id: string }) => entry.id === 'sample-person');
+    sample.referenceLink = 'https://example.com/shared-note';
+    localStorage.setItem(key, JSON.stringify(data));
+  }, key);
+  await page.reload();
+  const reference = page.locator('.link-row-target').filter({ hasText: 'Reference link' });
   await expect(reference).toHaveAttribute('href', 'https://example.com/shared-note');
   await expect(reference).toHaveAttribute('target', '_blank');
   await page.reload();
-  await expect(reference).toHaveAttribute('href', 'https://example.com/shared-note');
-  await expect(page.getByRole('link', { name: 'Open in Obsidian' })).toHaveCount(0);
+  await expect(reference).toHaveCount(1);
+  await expect(page.locator('.link-row-target').filter({ hasText: 'Obsidian note' })).toHaveCount(
+    1,
+  );
 });
 test('Reminder completion updates counts across profile, directory, other tabs and reload', async ({
   context,
@@ -176,9 +178,7 @@ test('Cross-tab person metadata and rename update live; deletion returns to the 
   await other.getByRole('button', { name: 'Edit Sam Rivera', exact: true }).click();
   await other.locator('[name=personName]').fill('Renamed friend');
   await other.locator('#fields summary').click();
-  await other.locator('[name=birthMonth]').selectOption('');
-  await other.locator('[name=birthDay]').fill('');
-  await other.locator('[name=birthYear]').fill('');
+  await other.getByRole('button', { name: 'Remove birthday' }).click();
   await save(other);
   await expect(page.locator('h1')).toHaveText('Renamed friend');
   await expect(page.locator('.person-meta span')).toHaveCount(0);
@@ -215,7 +215,14 @@ for (const width of [1440, 1001, 1000, 390])
         await page.evaluate(`state.preferences.sidebar={pinned:${pinned},open:${pinned}};render()`);
         const states: any[] = [];
         const focused: any[] = [];
-        for (const mode of ['directory', 'empty', 'profile', 'birthday', 'link', 'neither']) {
+        for (const mode of [
+          'directory',
+          'empty',
+          'profile',
+          'all-details',
+          'location',
+          'no-details',
+        ]) {
           if (mode === 'empty')
             await page.evaluate(
               'window.savedPeople=relationshipsArea().people;relationshipsArea().people=[];render()',
@@ -224,14 +231,16 @@ for (const width of [1440, 1001, 1000, 390])
             await page.evaluate('relationshipsArea().people=window.savedPeople');
             await page.goto(`/${legacy ? '?hq-legacy=1' : ''}#relationships/person/sample-person`);
           }
-          if (mode === 'birthday')
-            await page.evaluate("personById('sample-person').obsidian='';render()");
-          if (mode === 'link')
+          if (mode === 'all-details')
             await page.evaluate(
-              "delete personById('sample-person').birthday;personById('sample-person').obsidian='obsidian://open?vault=Example&file=People%2FSam';render()",
+              "const person=personById('sample-person');person.basedIn='Queens';person.connection='Improv class';render()",
             );
-          if (mode === 'neither')
-            await page.evaluate("personById('sample-person').obsidian='';render()");
+          if (mode === 'location')
+            await page.evaluate(
+              "delete personById('sample-person').birthday;delete personById('sample-person').connection;render()",
+            );
+          if (mode === 'no-details')
+            await page.evaluate("delete personById('sample-person').basedIn;render()");
           await page.evaluate(
             () =>
               new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),

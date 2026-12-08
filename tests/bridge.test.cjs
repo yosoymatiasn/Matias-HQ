@@ -2471,20 +2471,21 @@ test('People reminder counts share recurring occurrence completion and preserve 
   hq.run("setTaskDone(PERSON_TASK_TYPE,RELATIONSHIPS_ID,'sample-person',reminder,false)");
   assert.equal(hq.run('readPeopleView(peopleTarget).people[1].open'), 2);
 });
-test('Person metadata projections preserve leap birthdays, optional years and exact Obsidian links', () => {
+test('Person metadata projections preserve leap birthdays, optional years, and the added details', () => {
   const { peopleFixture } = require('./helpers/fixtures.cjs');
   const hq = openHq(new Map([[stateKey, JSON.stringify(peopleFixture())]]));
   hq.run(
     "const personTarget=peopleViewTarget({dataset:{peopleView:'profile',personId:'sample-person'}})",
   );
   const first = hq.run('readPeopleView(personTarget)');
-  assert.equal(first.birthday, 'February 29, 2000');
-  assert.equal(first.referenceLink, 'obsidian://open?vault=Example&file=People%2FSam');
+  assert.equal(first.details[0].value, 'February 29, 2000');
   hq.run("delete personById('sample-person').birthday.year");
-  assert.equal(hq.run('readPeopleView(personTarget).birthday'), 'February 29');
-  hq.run("delete personById('sample-person').birthday;personById('sample-person').obsidian=''");
-  assert.equal(hq.run('readPeopleView(personTarget).birthday'), '');
-  assert.equal(hq.run('readPeopleView(personTarget).referenceLink'), '');
+  assert.equal(hq.run('readPeopleView(personTarget).details[0].value'), 'February 29');
+  hq.run(
+    "delete personById('sample-person').birthday;personById('sample-person').basedIn='Queens'",
+  );
+  assert.equal(hq.run('readPeopleView(personTarget).details[0].key'), 'basedIn');
+  assert.equal(hq.run('readPeopleView(personTarget).details[0].value'), 'Queens');
 });
 test('People targets reject restored/deleted sources and native restoration reads current data', () => {
   const { peopleFixture } = require('./helpers/fixtures.cjs');
@@ -2516,24 +2517,24 @@ function openPersonEditorFixture(editing = true) {
   hq.run(editing ? "editPerson('sample-person')" : 'editPerson()');
   return hq;
 }
-test('Person editor freezes only opening fields and preserves birthday/Obsidian summaries', () => {
+test('Person editor freezes only opening fields and describes how many optional details are saved', () => {
   const hq = openPersonEditorFixture();
   const opening = hq.run('personSession.opening');
   assert.ok(Object.isFrozen(opening.initial));
   assert.ok(Object.isFrozen(opening.months));
-  assert.equal(opening.summary, 'February 29, 2000');
+  assert.equal(opening.summary, '1 added');
+  assert.deepEqual(Array.from(opening.enabledDetails), ['birthday']);
   assert.equal(opening.initial.month, '2');
   assert.equal(hq.run("Object.isFrozen(personById('sample-person').birthday)"), false);
   hq.run("delete personById('sample-person').birthday;editPerson('sample-person')");
-  assert.equal(hq.run('personSession.opening.summary'), 'Link added');
+  assert.equal(hq.run('personSession.opening.summary'), '');
   assert.equal(openPersonEditorFixture(false).run('personSession.opening.editing'), false);
 });
-test('Person validation rejects blanks, unsafe reference URLs and incomplete/impossible birthdays before writes', () => {
+test('Person validation rejects blank names and incomplete/impossible birthdays before writes', () => {
   const hq = openPersonEditorFixture();
   const before = JSON.stringify(hq.state());
   for (const change of [
     { name: '  ' },
-    { referenceLink: 'javascript:void(0)' },
     { month: '2', day: '30' },
     { month: '', day: '2' },
     { month: '2', day: '29', year: '2001' },
@@ -2559,7 +2560,7 @@ test('Person validation rejects blanks, unsafe reference URLs and incomplete/imp
 test('Person edits copy birthday fields and preserve cards/slots and another tab reminder changes', () => {
   const hq = openPersonEditorFixture();
   hq.run(
-    "state=structuredClone(state);personById('sample-person').cards[1].items[0].done=true;const draft={...personSession.opening.initial,name:'  Renamed  ',referenceLink:'  obsidian://open?vault=Example&file=Changed  ',day:'28'};const saved=personSession.commit(draft);draft.day='1';",
+    "state=structuredClone(state);personById('sample-person').cards[1].items[0].done=true;const draft={...personSession.opening.initial,name:'  Renamed  ',basedIn:'  Queens  ',connection:'  Improv class  ',day:'28'};const saved=personSession.commit(draft);draft.day='1';",
   );
   assert.equal(hq.run('saved.ok'), true);
   const person = hq
@@ -2569,15 +2570,14 @@ test('Person edits copy birthday fields and preserve cards/slots and another tab
   assert.equal(person.name, 'Renamed');
   assert.equal(person.birthday.day, 28);
   assert.equal(person.cards[1].items[0].done, true);
-  assert.equal(person.obsidian, 'obsidian://open?vault=Example&file=Changed');
+  assert.equal(person.basedIn, 'Queens');
+  assert.equal(person.connection, 'Improv class');
   assert.equal(hq.run('personSession.commit(personSession.opening.initial).ok'), false);
 });
 test('Person creation gets independent default cards and later clearing optional metadata preserves them', () => {
   const hq = openPersonEditorFixture(false);
   assert.equal(
-    hq.run(
-      "personSession.commit({name:' New friend ',referenceLink:'',month:'',day:'',year:''}).ok",
-    ),
+    hq.run("personSession.commit({...personSession.opening.initial,name:' New friend '}).ok"),
     true,
   );
   const person = hq
@@ -2590,10 +2590,10 @@ test('Person creation gets independent default cards and later clearing optional
   );
   assert.equal(hq.location.hash, '#relationships/person/' + person.id);
   hq.run(
-    "editPerson('sample-person');personSession.commit({...personSession.opening.initial,month:'',day:'',year:'',referenceLink:''})",
+    "editPerson('sample-person');personSession.commit({...personSession.opening.initial,month:'',day:'',year:'',basedIn:'',connection:''})",
   );
   assert.equal(hq.run("personById('sample-person').birthday"), undefined);
-  assert.equal(hq.run("personById('sample-person').cards.length"), 3);
+  assert.equal(hq.run("personById('sample-person').cards.length"), 4);
 });
 test('Person stale/closed/replaced/deleted sessions reject saves and invalid opens retain cleanup ownership', () => {
   for (const change of [

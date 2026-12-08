@@ -463,10 +463,28 @@ main:has(> .people-directory):focus-visible > .app-top-bar h1 {
   color: var(--muted);
   font-size: 13px;
 }
-.person-meta a {
-  color: var(--green);
+.person-meta span {
+  overflow-wrap: anywhere;
 }
-.person-meta a:hover {
+#editor .person-detail {
+  margin-block: 8px 4px;
+}
+#editor .person-detail > label {
+  margin-bottom: 0;
+}
+.person-detail-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+}
+.person-detail-choices > [hidden] {
+  display: none;
+}
+#editor .person-detail .text-button,
+#editor .person-detail-choices .text-button {
+  min-height: 44px;
+  padding-inline: 8px;
+  color: var(--green);
   text-decoration: underline;
   text-underline-offset: 3px;
 }

@@ -3,18 +3,16 @@ import { confirmHqAction, toast } from './browser-feedback.js';
 import { dialog, onEdit, save, state } from './app.js';
 import { uid } from '../domain/id';
 import { render } from './page-render.js';
+import { personDetailsSummary, personTextDetailLimits } from '../domain/person-details';
 import {
   birthdayMonths,
-  isObsidianPersonLink,
   makePersonCards,
   peopleDirectoryURL,
-  personBirthdayLabel,
   personById,
-  personReferenceLink,
+  personMetadata,
   personURL,
   relationshipsArea,
   validBirthday,
-  validPersonReferenceLink,
 } from './people.js';
 import { portalEditor } from './portal-cards.js';
 export // Shared validation and transactions; card contents and reminder identities stay authoritative.
@@ -25,12 +23,6 @@ function commitPerson(id, draft) {
   if (!area || (id && !current) || !name)
     return {
       ok: false,
-    };
-  const referenceLink = draft.referenceLink.trim();
-  if (referenceLink && !validPersonReferenceLink(referenceLink))
-    return {
-      ok: false,
-      error: 'Enter a valid reference link.',
     };
   const birthday =
     draft.month || draft.day || draft.year
@@ -51,12 +43,15 @@ function commitPerson(id, draft) {
     };
   const next = current ?? {
     id: uid(),
+    obsidian: '',
     cards: makePersonCards(),
   };
-  const obsidian = isObsidianPersonLink(referenceLink) ? referenceLink : '';
-  Object.assign(next, { name, obsidian });
-  if (referenceLink && !obsidian) next.referenceLink = referenceLink;
-  else delete next.referenceLink;
+  next.name = name;
+  for (const [key, limit] of Object.entries(personTextDetailLimits)) {
+    const value = draft[key]?.trim().slice(0, limit);
+    if (value) next[key] = value;
+    else if (typeof next[key] === 'string') delete next[key];
+  }
   if (birthday) next.birthday = birthday;
   else delete next.birthday;
   if (!current) {
@@ -100,14 +95,16 @@ export function createPersonEditorSession(id, renderer) {
   if (!area || (id && !person)) return;
   const restoreId = state.restoreId;
   const birthday = person?.birthday;
-  const referenceLink = personReferenceLink(person);
+  const enabledDetails = person ? personMetadata(person).map(({ key }) => key) : [];
   const opening = cacheActionRowProjection(new Map(), 'opening', {
     editing: Boolean(person),
-    summary: birthday ? personBirthdayLabel(birthday) : referenceLink ? 'Link added' : '',
+    summary: personDetailsSummary(enabledDetails.length),
+    enabledDetails,
     months: [...birthdayMonths],
     initial: {
       name: person?.name ?? '',
-      referenceLink,
+      basedIn: typeof person?.basedIn === 'string' ? person.basedIn : '',
+      connection: typeof person?.connection === 'string' ? person.connection : '',
       month: String(birthday?.month ?? ''),
       day: String(birthday?.day ?? ''),
       year: String(birthday?.year ?? ''),

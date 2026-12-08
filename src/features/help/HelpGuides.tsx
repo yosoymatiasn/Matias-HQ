@@ -213,8 +213,9 @@ export function PlacesAndPeople() {
         <p>
           Choose <strong>Add People directory</strong> in the sidebar, or{' '}
           <strong>Add tab → Add People tab</strong> in an existing Area. All People tabs open the
-          same directory. Choose <strong>Add person</strong> and start with a name. Add a{' '}
-          <strong>Reference link</strong> to a website, document, or note in the person’s details.
+          same directory. Choose <strong>Add person</strong> and start with a name. Open{' '}
+          <strong>Optional details</strong> to add a birthday, location, or how you know the person.
+          Use a <strong>Links</strong> card for websites, documents, or notes.
         </p>
         <p>
           On an Area’s People tab, use <strong>Options for People → Remove tab</strong> to remove

@@ -34,6 +34,7 @@ test('People setup from the sidebar supports name-only creation and shows a save
 
   await page.getByRole('button', { name: 'Edit Maya', exact: true }).tap();
   await editor.locator('summary').tap();
+  await editor.getByRole('button', { name: 'Add birthday' }).tap();
   await editor.locator('[name=birthMonth]').selectOption('12');
   await editor.locator('[name=birthDay]').fill('9');
   await editor.getByRole('button', { name: 'Save changes', exact: true }).tap();

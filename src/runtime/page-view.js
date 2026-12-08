@@ -6,7 +6,7 @@ import { edit } from './editor-routing.js';
 import { projectCardBoard } from './card-board.js';
 import { gridSpacingFor } from './card-layout.js';
 import { createTopBarSnapshot, readPortalTabsSnapshot } from './page-chrome.js';
-import { currentPerson, isPeopleDirectoryRoute, personReferenceLink, personURL } from './people.js';
+import { currentPerson, isPeopleDirectoryRoute, personMetadata, personURL } from './people.js';
 import { PINBOARD_ROUTE } from './pinboard.js';
 import { DASHBOARD_PORTAL_ID } from './portal-cards.js';
 import { currentWeatherLocation } from './weather.js';
@@ -28,7 +28,7 @@ export function projectPageView(context) {
   if (!directory && !context.nyc && !context.help && !board) return null;
   const person = currentPerson();
   const people =
-    directory || (person && (person.birthday || personReferenceLink(person)))
+    directory || (person && personMetadata(person).length > 0)
       ? Object.freeze({
           kind: directory ? 'directory' : 'profile',
           personId: context.personId,

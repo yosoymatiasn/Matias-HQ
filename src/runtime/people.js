@@ -1,5 +1,12 @@
+import { uid } from '../domain/id';
 import { areaPeopleURL, RELATIONSHIPS_ID } from '../domain/people-routes';
 import { comparisonRenderers } from '../compat/rendering-mode';
+import {
+  personDetailKeys,
+  personDetailLabels,
+  personDetailsSummary,
+  personTextDetailLimits,
+} from '../domain/person-details';
 import { actionDone } from './action-schedule.js';
 import { currentPortalId, day, dialog, esc, state } from './app.js';
 import { field } from './editor-routing.js';
@@ -12,7 +19,6 @@ import {
   commonPortalCardTypes,
   editorDisclosure,
   makePortalCard,
-  optionalField,
   portalCardLabel,
   portalEditor,
   renderAddCardTile,
@@ -68,17 +74,49 @@ export function makePersonCards(note = '', reminders = []) {
   notesCard.note = note;
   return [notesCard, makePortalCard('tasks', 'Reminders', reminders)];
 }
+function migratePersonLinks(person) {
+  const links = [];
+  const reference = typeof person.referenceLink === 'string' ? person.referenceLink.trim() : '';
+  if (reference && safePortalLink(reference)) {
+    links.push({ name: 'Reference link', url: reference });
+    delete person.referenceLink;
+  }
+  if (isObsidianPersonLink(person.obsidian)) {
+    links.push({ name: 'Obsidian note', url: person.obsidian.trim() });
+    person.obsidian = '';
+  }
+  if (!links.length) return false;
+
+  const cards = person.cards.filter((card) => card.type === 'links');
+  for (const link of links) {
+    if (
+      cards.some((card) =>
+        card.items.some((item) => typeof item.url === 'string' && item.url.trim() === link.url),
+      )
+    )
+      continue;
+    if (!cards.length) {
+      const card = makePortalCard('links', 'Links');
+      cards.push(card);
+      person.cards.push(card);
+    }
+    cards[0].items.push({ id: uid(), ...link });
+  }
+  return true;
+}
 export function initializePeopleCards(data) {
   let changed = false;
   for (const person of relationshipsArea(data)?.people ?? []) {
-    if (person.cards !== undefined) continue;
-    const cards = makePersonCards(person.notes, person.reminders);
-    // Keep the original reminder-list identifier for Daily history and Today’s focus.
-    cards[1].legacyReminderId = person.id;
-    person.cards = cards;
-    delete person.notes;
-    delete person.reminders;
-    changed = true;
+    if (person.cards === undefined) {
+      const cards = makePersonCards(person.notes, person.reminders);
+      // Keep the original reminder-list identifier for Daily history and Today’s focus.
+      cards[1].legacyReminderId = person.id;
+      person.cards = cards;
+      delete person.notes;
+      delete person.reminders;
+      changed = true;
+    }
+    if (migratePersonLinks(person)) changed = true;
   }
   return changed;
 }
@@ -96,14 +134,6 @@ export function validBirthday(birthday) {
 }
 export function isObsidianPersonLink(value) {
   return typeof value === 'string' && value.startsWith('obsidian://') && safePortalLink(value);
-}
-export function validPersonReferenceLink(value) {
-  return typeof value === 'string' && safePortalLink(value);
-}
-export function personReferenceLink(person) {
-  return validPersonReferenceLink(person?.referenceLink)
-    ? person.referenceLink
-    : (person?.obsidian ?? '');
 }
 export function validPeople(people) {
   if (people === undefined) return true;
@@ -289,28 +319,68 @@ export function personEditButton(person) {
     aria-label="Edit ${esc(person.name)}" title="Edit person">✎</button>`;
 }
 export function personMetadata(person) {
-  const referenceLink = personReferenceLink(person);
-  return {
-    birthday: person.birthday ? personBirthdayLabel(person.birthday) : '',
-    referenceLink,
-    externalReference: Boolean(referenceLink && !isObsidianPersonLink(referenceLink)),
-  };
+  const details = [];
+  for (const key of personDetailKeys) {
+    const source = person[key];
+    const value =
+      key === 'birthday'
+        ? source && personBirthdayLabel(source)
+        : typeof source === 'string' && source.trim();
+    if (value) details.push({ key, label: personDetailLabels[key], value });
+  }
+  return details;
 }
-export function personMetadataContents(data) {
-  const target = data.externalReference ? ' target="_blank" rel="noopener noreferrer"' : '';
-  const label = data.externalReference ? 'Open reference' : 'Open in Obsidian';
-  return `${data.birthday ? `<span>Birthday · ${esc(data.birthday)}</span>` : ''}
-    ${data.referenceLink ? `<a href="${esc(data.referenceLink)}"${target}>${label} ↗</a>` : ''}`;
+export function personMetadataContents(details) {
+  return details.map(({ label, value }) => `<span>${label} · ${esc(value)}</span>`).join('');
 }
 export function renderPersonProfile(person) {
+  const details = personMetadata(person);
   return `${
-    person.birthday || personReferenceLink(person)
+    details.length
       ? `<div class="person-meta" data-people-view="profile" data-person-id="${esc(person.id)}">
-    ${personMetadataContents(personMetadata(person))}
+    ${personMetadataContents(details)}
   </div>`
       : ''
   }
   ${renderPortalCardGrid(person, personURL(person.id), person.cards)}`;
+}
+function editPersonDetailsMarkup(person) {
+  const birthday = person.birthday;
+  const enabled = new Set(personMetadata(person).map(({ key }) => key));
+  const birthdayFields = `<fieldset class="person-birthday-fields">
+      <legend>Birthday</legend>
+      <label>Month<select name="birthMonth">
+        <option value="">—</option>
+        ${birthdayMonths.map((name, index) => `<option value="${index + 1}"${birthday?.month === index + 1 ? ' selected' : ''}>${name}</option>`).join('')}
+      </select></label>
+      <label>Day<input type="number" name="birthDay" min="1" max="31" value="${esc(birthday?.day)}"></label>
+      <label>Year (optional)<input type="number" name="birthYear" min="1" max="9999" value="${esc(birthday?.year)}"></label>
+    </fieldset>`;
+  const fields = personDetailKeys
+    .map((key) => {
+      const label = personDetailLabels[key];
+      const value = typeof person[key] === 'string' ? person[key] : '';
+      const input =
+        key === 'birthday'
+          ? birthdayFields
+          : `<label>${label}<input name="${key}" value="${esc(value)}" maxlength="${personTextDetailLimits[key]}"></label>`;
+      return `<div class="person-detail" data-person-detail="${key}"${enabled.has(key) ? '' : ' hidden'}>
+        ${input}
+        <button type="button" class="text-button" aria-label="Remove ${label.toLowerCase()}" data-remove-person-detail="${key}">Remove</button>
+      </div>`;
+    })
+    .join('');
+  const choices = personDetailKeys
+    .map(
+      (key) =>
+        `<button type="button" class="text-button" data-add-person-detail="${key}"${enabled.has(key) ? ' hidden' : ''}>Add ${personDetailLabels[key].toLowerCase()}</button>`,
+    )
+    .join('');
+  return editorDisclosure(
+    'Optional details',
+    fields + `<div class="person-detail-choices">${choices}</div>`,
+    personDetailsSummary(enabled.size),
+  );
 }
 export function editPerson(id) {
   if (window.hqBridge?.tryPersonEditor(id)) return;
@@ -318,32 +388,17 @@ export function editPerson(id) {
   const area = relationshipsArea();
   const person = id ? personById(id) : null;
   if (!area || (id && !person)) return;
-  const birthday = person?.birthday;
   const editor = portalEditor(
     person ? 'Edit person' : 'Add person',
-    `
-    ${field('Name', 'personName', person?.name)}
-    ${editorDisclosure(
-      'Birthday and links',
-      `<fieldset class="person-birthday-fields">
-      <legend>Birthday</legend>
-      <label>Month<select name="birthMonth">
-        <option value="">—</option>
-        ${birthdayMonths.map((name, index) => `<option value="${index + 1}"${birthday?.month === index + 1 ? ' selected' : ''}>${name}</option>`).join('')}
-      </select></label>
-      <label>Day<input type="number" name="birthDay" min="1" max="31" value="${esc(birthday?.day)}"></label>
-      <label>Year<input type="number" name="birthYear" min="1" max="9999" value="${esc(birthday?.year)}"></label>
-    </fieldset>
-    ${optionalField('Reference link', 'personReference', personReferenceLink(person))}`,
-      birthday ? personBirthdayLabel(birthday) : personReferenceLink(person) ? 'Link added' : '',
-    )}`,
+    field('Name', 'personName', person?.name) + editPersonDetailsMarkup(person ?? {}),
     (fields) => {
       const result = commitPerson(id, {
         name: fields.personName.value,
-        referenceLink: fields.personReference.value,
         month: fields.birthMonth.value,
         day: fields.birthDay.value,
         year: fields.birthYear.value,
+        basedIn: fields.basedIn?.value,
+        connection: fields.connection?.value,
       });
       if (result.error) {
         editor.querySelector('.editor-disclosure').open = true;
@@ -358,6 +413,21 @@ export function editPerson(id) {
         : '',
     },
   );
+  for (const key of personDetailKeys) {
+    const section = editor.querySelector(`[data-person-detail="${key}"]`);
+    const add = editor.querySelector(`[data-add-person-detail="${key}"]`);
+    add?.addEventListener('click', () => {
+      section.hidden = false;
+      add.hidden = true;
+      section.querySelector('input, select')?.focus();
+    });
+    section?.querySelector('[data-remove-person-detail]')?.addEventListener('click', () => {
+      for (const control of section.querySelectorAll('input, select')) control.value = '';
+      section.hidden = true;
+      add.hidden = false;
+      add.focus();
+    });
+  }
   dialog.querySelector('[data-delete-person]')?.addEventListener('click', () => {
     void removePerson(id);
   });

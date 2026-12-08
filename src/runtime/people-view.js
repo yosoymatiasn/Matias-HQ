@@ -38,7 +38,7 @@ export function readPeopleView(target) {
     if (!person) return null;
     projection = {
       kind: 'profile',
-      ...personMetadata(person),
+      details: personMetadata(person),
     };
   } else return null;
   return cacheActionRowProjection(peopleViewSnapshots, JSON.stringify(target), projection);
@@ -55,7 +55,7 @@ export function restorePeopleView(host, target) {
     ? ''
     : data.kind === 'directory'
       ? peopleDirectoryContents(data.people, data.upcoming)
-      : personMetadataContents(data);
+      : personMetadataContents(data.details);
 }
 let initialized = false;
 export function initializePeopleViewModule() {

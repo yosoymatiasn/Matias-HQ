@@ -18,16 +18,11 @@ export function PeopleView({
   if (data.kind === 'profile')
     return (
       <>
-        {data.birthday && <span>Birthday · {data.birthday}</span>}
-        {data.referenceLink && (
-          <a
-            href={data.referenceLink}
-            target={data.externalReference ? '_blank' : undefined}
-            rel={data.externalReference ? 'noopener noreferrer' : undefined}
-          >
-            {data.externalReference ? 'Open reference ↗' : 'Open in Obsidian ↗'}
-          </a>
-        )}
+        {data.details.map(({ key, label, value }) => (
+          <span key={key}>
+            {label} · {value}
+          </span>
+        ))}
       </>
     );
   return (
