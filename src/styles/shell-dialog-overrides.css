@@ -69,24 +69,9 @@ dialog textarea {
   border-radius: 7px;
 }
 [data-hq-beta] #dev-open,
-[data-hq-beta] #sidebar-dev-open {
+[data-hq-beta] #sidebar-dev-open,
+[data-hq-beta] #sidebar .sidebar-bottom {
   display: none;
-}
-#sidebar-hq-help {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  margin-block-start: auto;
-  padding-inline: 10px;
-  text-align: start;
-  border-radius: 6px;
-}
-#sidebar-hq-help + .sidebar-bottom {
-  margin-block-start: 0;
-}
-#sidebar-hq-help:is(:hover, :focus-visible, [aria-current='page']) {
-  background: var(--hover);
-  color: var(--green);
 }
 .dashboard-beta-help {
   margin-block: 4px 0;

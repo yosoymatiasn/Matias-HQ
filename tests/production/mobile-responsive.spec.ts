@@ -84,9 +84,10 @@ for (const viewport of [
     if (beta) {
       await dock.getByRole('button', { name: 'Music', exact: true }).tap();
       const music = page.getByRole('dialog', { name: 'Music', exact: true });
+      await expect(music.getByRole('button', { name: 'Play Coffee House Bump' })).toBeVisible();
       await expect(
         music.getByRole('link', { name: 'Open background playlist in Spotify' }),
-      ).toBeVisible();
+      ).toHaveCount(0);
       await page.keyboard.press('Escape');
       await expect(music).toBeHidden();
     } else {
@@ -113,10 +114,10 @@ for (const viewport of [
       })),
     ).toEqual({ overflowX: 'hidden', overflowY: 'auto', horizontalTravel: 0 });
     if (beta) {
-      await page.getByRole('link', { name: 'Help', exact: true }).tap();
-      await expect(page.getByRole('heading', { name: 'Getting started' })).toBeFocused();
-      await expect(page.locator('#sidebar-toggle')).toHaveAttribute('aria-expanded', 'false');
-      await page.locator('#sidebar-toggle').tap();
+      await expect(page.locator('#sidebar-backups')).toBeHidden();
+      await expect(
+        page.locator('#sidebar').getByRole('link', { name: 'Help', exact: true }),
+      ).toHaveCount(0);
     } else {
       await page.locator('#sidebar-dev-open').tap();
       const dev = page.locator('#dev-panel');

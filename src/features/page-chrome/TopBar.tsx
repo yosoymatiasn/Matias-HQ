@@ -1,4 +1,6 @@
 import type { PageChromeServices } from './services';
+import { helpLandingRoute, helpTopicFromHash } from '../../domain/help-routes';
+import { hqBeta } from '../../domain/release-mode';
 import { usePageMenu } from '../../components/use-page-menu';
 import { DashboardHeader } from './DashboardHeader';
 import { workspaceSyncConfig } from '../../persistence/workspace-sync-config';
@@ -252,6 +254,15 @@ export function TopBar({
             >
               Media Library
             </button>
+            {hqBeta && (
+              <a
+                href={helpLandingRoute}
+                aria-current={helpTopicFromHash(location.hash) ? 'page' : undefined}
+                onClick={closeAccount}
+              >
+                Help
+              </a>
+            )}
           </div>
         </details>
       </div>

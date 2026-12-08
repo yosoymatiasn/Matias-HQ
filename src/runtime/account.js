@@ -1,4 +1,6 @@
 import { comparisonRenderers } from '../compat/rendering-mode';
+import { helpLandingRoute } from '../domain/help-routes';
+import { hqBeta } from '../domain/release-mode';
 import { day, esc, refreshTimeSensitiveContent, save, state, storageOK } from './app.js';
 import { displayNameLimit, normalizeDisplayName } from '../domain/dashboard-greeting';
 import { appearanceSpacingDraft } from './appearance-view.js';
@@ -279,6 +281,7 @@ export function renderTopBar({
           <button type="button" data-account-backup="file">Restore backup</button>
         </div>
         <button type="button" data-edit="media-library" aria-haspopup="dialog">Media Library</button>
+        ${hqBeta ? `<a href="${helpLandingRoute}" data-account-help>Help</a>` : ''}
       </div>
     </details>
     </div>
@@ -315,8 +318,11 @@ export function initializeAccountModule() {
     const opener = menu.querySelector('summary');
     if (opener.contains(event.target)) setAccountSection(menu);
     if (!menu.open) return;
-    const action = event.target.closest('.account-menu-panel button');
-    if (action?.matches('[data-account-section]')) {
+    const action = event.target.closest('.account-menu-panel button, [data-account-help]');
+    if (action?.matches('[data-account-help]')) {
+      menu.open = false;
+      opener.focus({ preventScroll: true });
+    } else if (action?.matches('[data-account-section]')) {
       setAccountSection(menu, action);
     } else if (action?.matches('[data-account-backup]')) {
       menu.open = false;

@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { helpTopics } from '../../domain/help-routes';
 import type { HelpTopic } from '../../domain/help-routes';
 import type { HqBridge } from '../../state/contracts';
+import { CardReference, ExampleWorkflows, PlacesAndPeople } from './HelpGuides';
 
 export type HelpServices = Pick<HqBridge, 'exportBackup' | 'importBackup'>;
 
@@ -23,11 +24,19 @@ function BackupGuide({ bridge }: { bridge: HelpServices }) {
   const file = useRef<HTMLInputElement>(null);
   return (
     <>
-      <p>This beta saves your workspace in the browser you’re using.</p>
+      <p>
+        This beta saves your workspace in the browser you’re using. A new browser, another device,
+        or the Home Screen app starts with its own workspace.
+      </p>
       <p>
         Export a backup before changing browsers or devices. Restore that file in the other browser
         to bring over your tasks, cards, and history. Restoring replaces the workspace you have
         open.
+      </p>
+      <p>
+        These controls are also in <strong>Profile and preferences → Workspace</strong>. Keep the
+        downloaded JSON somewhere you can find it after changing devices. It includes stored photo
+        previews, so keep separate copies of original photos and any linked files.
       </p>
       <div className="hq-help-backups">
         <button type="button" className="primary" onClick={() => bridge.exportBackup()}>
@@ -58,60 +67,166 @@ function HelpTopicContent({ bridge, topic }: { bridge: HelpServices; topic: Help
           <a className="hq-help-text-link" href="#home">
             Go to Dashboard
           </a>
+          <section>
+            <h3>Where things go</h3>
+            <ul>
+              <li>
+                <strong>Dashboard</strong> is for today’s priorities. Use Focus for a short list and
+                Coming up for dated tasks.
+              </li>
+              <li>
+                <strong>Areas</strong> are for ongoing parts of life, such as Home, Work, or Study.
+                Cards inside them hold your lists, notes, and other information.
+              </li>
+              <li>
+                <strong>Pinboard</strong> is a board for things you want to keep handy. Try a
+                reading list, a set of favorite links, or a small project.
+              </li>
+            </ul>
+          </section>
+          <section>
+            <h3>What would you like to do?</h3>
+            <ul>
+              <li>
+                <a href="#help/card-reference">Choose a card for what you’re organizing</a>
+              </li>
+              <li>
+                <a href="#help/workflows">Try a complete example setup</a>
+              </li>
+              <li>
+                <a href="#help/backups">Keep a backup or move to another device</a>
+              </li>
+            </ul>
+          </section>
         </>
       );
     case 'focus-history':
       return (
         <>
-          <p>Use Today’s Focus to choose a few tasks you want to work on now.</p>
-          <ul>
-            <li>
-              Choose <strong>Add task</strong> to pick an existing task or make a new one.
-            </li>
-            <li>Check off a task in Focus to complete it in its original list too.</li>
-            <li>
-              Open <strong>History</strong>, choose a date, and expand <strong>Completed</strong> to
-              review what you finished that day.
-            </li>
-          </ul>
+          <section>
+            <h3>Pick your priorities</h3>
+            <p>
+              Choose <strong>Add task</strong> in Today’s Focus to pick an existing task or create
+              one. Check it off in Focus and its source list updates too. Use{' '}
+              <strong>Unfinished priorities</strong> to bring an unfinished item from the past week
+              into today.
+            </p>
+            <p>
+              To plan ahead, open <strong>History</strong>, choose a future day, and use{' '}
+              <strong>Plan your focus</strong> to set an intention and pick eligible tasks. The plan
+              appears in Today’s Focus when that day arrives.
+            </p>
+          </section>
+          <section>
+            <h3>Schedule what’s coming</h3>
+            <p>
+              Open a task’s <strong>Schedule</strong> to set a date or repeat by day, weekday, or
+              month. Dashboard’s <strong>Coming up</strong> collects dated items. Use a custom{' '}
+              <strong>Upcoming</strong> card to look at specific lists.
+            </p>
+          </section>
+          <section>
+            <h3>Review your day or week</h3>
+            <p>
+              Open <strong>History</strong> from the top bar. Pick a date and expand{' '}
+              <strong>Completed</strong> to see checkoffs. Star a completed item to keep it in{' '}
+              <strong>Highlights</strong>, or write something directly in{' '}
+              <strong>Daily note</strong>.
+            </p>
+            <p>
+              Use <strong>Check-ins</strong> to edit a past answer or note. Switch to{' '}
+              <strong>Week</strong> for a broader view and select an entry to open its day.
+            </p>
+          </section>
         </>
       );
     case 'areas-cards':
       return (
         <>
           <p>Give a part of your life, such as Home or Work, an Area of its own.</p>
-          <ul>
-            <li>
-              In the sidebar, choose <strong>Add area</strong> beside <strong>Areas</strong>.
-            </li>
-            <li>
-              Open your Area and choose <strong>Add card</strong> to add a task list, note, or
-              collection of links.
-            </li>
-            <li>
-              Choose <strong>Routine</strong> when adding a card to make a checklist for things you
-              do regularly.
-            </li>
-            <li>
-              Use the card’s options menu to change its settings or move it to a different board.
-            </li>
-          </ul>
+          <section>
+            <h3>Make room for a project</h3>
+            <ol>
+              <li>
+                In the sidebar, choose <strong>Add area</strong> beside <strong>Areas</strong>.
+              </li>
+              <li>
+                Inside the Area, use <strong>Add card</strong> to create a{' '}
+                <a href="#help/card-reference">Checklist, Note, or another card type</a>.
+              </li>
+              <li>
+                Once the Area has several cards, use <strong>Add tab</strong> to split them by
+                topic. Open <strong>Manage Areas</strong> in the sidebar to group or reorder several
+                Areas.
+              </li>
+            </ol>
+          </section>
+          <section>
+            <h3>Arrange and find your cards</h3>
+            <ul>
+              <li>
+                Open <strong>Card settings → Pin to Dashboard</strong> to show the same card there.
+                Use <strong>Move to</strong> to change the card’s home.
+              </li>
+              <li>
+                Drag a card by its top edge to reorder it. On touch, hold the top edge briefly
+                first. Use <strong>Card settings</strong> for width and view options.
+              </li>
+              <li>
+                Open <strong>Search</strong> from the top bar, then choose <strong>All HQ</strong>{' '}
+                to find something across boards.
+              </li>
+            </ul>
+          </section>
         </>
       );
+    case 'card-reference':
+      return <CardReference />;
+    case 'workflows':
+      return <ExampleWorkflows />;
+    case 'places-people':
+      return <PlacesAndPeople />;
     case 'backups':
       return <BackupGuide bridge={bridge} />;
     case 'music':
       return (
         <>
           <p>
-            Open <strong>Music</strong> and play <strong>Quiet Keys</strong> or{' '}
-            <strong>Slow Current</strong>. You can pause the track from the music dock while you
-            work.
+            Open <strong>Music</strong> to play Quiet Keys, Slow Current, or Coffee House Bump while
+            you work. Playback keeps going as you move around HQ. Pause or resume from the music
+            dock. On devices that control volume directly, use your device’s volume buttons.
           </p>
-          <p>
-            Spotify users can open the background playlist in Spotify. If you have your own Spotify
-            developer app, open <strong>Advanced Spotify setup</strong> for the in-app player.
-          </p>
+          <section>
+            <h3>Spotify</h3>
+            <p>
+              Expand <strong>Advanced Spotify setup</strong> if you have your own Spotify developer
+              app and want the in-app Spotify player. A Spotify link you attach to a task opens in
+              Spotify when the advanced player is disconnected.
+            </p>
+          </section>
+          <section>
+            <h3>Track credits</h3>
+            <p>
+              Quiet Keys and Slow Current are original synthesized loops made for HQ. Coffee House
+              Bump is by OatCog, released under{' '}
+              <a
+                href="https://creativecommons.org/publicdomain/zero/1.0/"
+                target="_blank"
+                rel="noreferrer"
+              >
+                CC0
+              </a>
+              .{' '}
+              <a
+                href="https://opengameart.org/content/coffee-house-bump"
+                target="_blank"
+                rel="noreferrer"
+              >
+                View the original track
+              </a>
+              .
+            </p>
+          </section>
         </>
       );
   }
@@ -125,6 +240,19 @@ export function HelpPage({ bridge, topic }: { bridge: HelpServices; topic: HelpT
 
   return (
     <div className="hq-help-center">
+      <label className="hq-help-topic-picker">
+        Help topic
+        <select
+          value={topic}
+          onChange={(event) => (location.hash = 'help/' + event.currentTarget.value)}
+        >
+          {Object.entries(helpTopics).map(([slug, label]) => (
+            <option key={slug} value={slug}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </label>
       <nav aria-label="Help topics" className="hq-help-topics">
         <ul>
           {Object.entries(helpTopics).map(([slug, label]) => (

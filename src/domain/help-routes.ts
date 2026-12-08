@@ -2,10 +2,13 @@ export const helpLandingRoute = '#help/getting-started';
 
 export const helpTopics = {
   'getting-started': 'Getting started',
-  'focus-history': 'Focus & History',
   'areas-cards': 'Areas & cards',
-  backups: 'Backups',
+  'card-reference': 'Card reference',
+  'focus-history': 'Focus & History',
+  workflows: 'Example workflows',
+  'places-people': 'Places & people',
   music: 'Music',
+  backups: 'Backups',
 } as const;
 
 export type HelpTopic = keyof typeof helpTopics;

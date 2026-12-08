@@ -1,8 +1,9 @@
 import { focusTrackUrls } from '../features/music/focus-tracks/urls';
 
 export const focusTracks = [
-  { id: 'quiet-keys', title: 'Quiet Keys' },
-  { id: 'slow-current', title: 'Slow Current' },
+  { id: 'quiet-keys', title: 'Quiet Keys', description: 'Soft electric piano' },
+  { id: 'slow-current', title: 'Slow Current', description: 'Slow ambient chords' },
+  { id: 'coffee-house-bump', title: 'Coffee House Bump', description: 'Coffeehouse jazz' },
 ] as const;
 
 export type FocusTrackId = (typeof focusTracks)[number]['id'];

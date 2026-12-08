@@ -779,27 +779,43 @@ dialog .task-notes-field textarea {
   cursor: default;
 }
 .focus-music {
-  margin-block: 18px 8px;
-}
-.focus-music h3 {
-  margin-block: 0 6px;
-  font-size: 15px;
+  margin-block: 18px 12px;
 }
 .focus-music-tracks {
-  margin: 0 0 8px;
+  display: grid;
+  gap: 6px;
+  margin: 0 0 10px;
   padding: 0;
   list-style: none;
 }
-.focus-music-tracks li {
+.focus-music-tracks button {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  min-height: 50px;
+  gap: 12px;
+  width: 100%;
+  min-height: 58px;
+  padding: 8px 12px;
+  border: 1px solid var(--divider);
+  border-radius: 8px;
+  text-align: start;
 }
-.focus-music-tracks button {
-  min-width: 74px;
-  min-height: 44px;
+.focus-music-tracks button:is(:hover, [data-active]) {
+  border-color: var(--green);
+  background: var(--hover);
+}
+.focus-track-info {
+  display: grid;
+  gap: 2px;
+}
+.focus-track-info small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.focus-track-action {
+  flex-shrink: 0;
+  color: var(--green);
+  font-weight: 650;
 }
 .focus-music-volume {
   display: flex;
@@ -812,12 +828,6 @@ dialog .task-notes-field textarea {
   flex: 1;
   padding: 0;
   accent-color: var(--green);
-}
-.music-playlist-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  text-decoration: underline;
 }
 .music-setup-help {
   font-size: 12px;

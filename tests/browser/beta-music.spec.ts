@@ -13,10 +13,7 @@ test.beforeEach(async ({ context }) => {
   });
 });
 
-test('Music offers built-in playback before Spotify and developer setup', async ({
-  context,
-  page,
-}) => {
+test('Music offers built-in playback and keeps Spotify in advanced setup', async ({ page }) => {
   await page.goto('/#home');
   const dock = page.locator('#music-dock');
   await dock.getByRole('button', { name: 'Music', exact: true }).click();
@@ -24,16 +21,11 @@ test('Music offers built-in playback before Spotify and developer setup', async 
   const dialog = page.getByRole('dialog', { name: 'Music', exact: true });
   await expect(dialog.getByRole('textbox', { name: 'Spotify link' })).toHaveCount(0);
   await expect(dialog.getByRole('textbox', { name: 'Spotify Client ID' })).toBeHidden();
-  const link = dialog.getByRole('link', { name: 'Open background playlist in Spotify' });
-  await expect(link).toHaveAttribute('href', /^https:\/\/open\.spotify\.com\/playlist\//);
+  await expect(
+    dialog.getByRole('link', { name: 'Open background playlist in Spotify' }),
+  ).toHaveCount(0);
   await expect(dialog.getByRole('button', { name: 'Play Quiet Keys' })).toBeFocused();
-  const playlist = (await link.getAttribute('href'))!;
-  const opened = context.waitForEvent('page');
-  await link.click();
-  const spotify = await opened;
-  await spotify.waitForURL(playlist);
-  await spotify.close();
-  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Play Coffee House Bump' })).toBeVisible();
 
   await dialog.getByText('Advanced Spotify setup', { exact: true }).click();
   await expect(dialog.getByRole('textbox', { name: 'Spotify Client ID' })).toBeVisible();

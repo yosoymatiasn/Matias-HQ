@@ -41,9 +41,8 @@ function playback(page: Page) {
   });
 }
 
-test('focus music loads on play, continues across pages, and pauses for the Spotify handoff', async ({
+test('focus music loads on play, continues across pages, and switches to the coffeehouse track', async ({
   page,
-  context,
 }) => {
   const requested: string[] = [];
   page.on('request', (request) => {
@@ -86,11 +85,14 @@ test('focus music loads on play, continues across pages, and pauses for the Spot
     count: 1,
     source: expect.stringMatching(/slow-current.*\.m4a$/),
   });
-  const opened = context.waitForEvent('page');
-  await dialog.getByRole('link', { name: 'Open background playlist in Spotify' }).tap();
-  await (await opened).waitForURL('https://open.spotify.com/playlist/**');
-  expect((await playback(page)).playing).toBe(false);
-  await expect(dialog.getByRole('button', { name: 'Play Slow Current' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Play Coffee House Bump' }).tap();
+  await expect(dialog.getByRole('button', { name: 'Pause Coffee House Bump' })).toBeVisible();
+  await expect.poll(async () => (await playback(page)).time).toBeGreaterThan(0.05);
+  expect(await playback(page)).toMatchObject({
+    count: 1,
+    playing: true,
+    source: expect.stringMatching(/coffee-house-bump.*\.m4a$/),
+  });
 });
 
 test('focus music waits for Spotify to pause and yields when Spotify begins playing', async ({

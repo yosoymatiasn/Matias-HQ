@@ -44,16 +44,22 @@ test('a beta visitor can find Help, keep a backup, and restore it in another bro
     'href',
     '#around-nyc',
   );
-  await page.getByRole('link', { name: 'Help', exact: true }).tap();
-  await page
-    .getByRole('navigation', { name: 'Help topics' })
-    .getByRole('link', { name: 'Backups' })
-    .tap();
+  await expect(page.locator('#sidebar-backups')).toBeHidden();
+  await expect(
+    page.locator('#sidebar').getByRole('link', { name: 'Help', exact: true }),
+  ).toHaveCount(0);
+  await page.getByRole('button', { name: 'Hide sidebar' }).tap();
+  const account = page.locator('#account-menu');
+  await account.locator('summary').tap();
+  await account.getByRole('link', { name: 'Help', exact: true }).tap();
+  await page.getByRole('combobox', { name: 'Help topic' }).selectOption('backups');
   await expect(page).toHaveURL(/#help\/backups$/);
   const backups = page.getByRole('article', { name: 'Backups' });
   await expect(backups.locator('input[type=file]')).toBeHidden();
+  await account.locator('summary').tap();
+  await account.getByRole('button', { name: 'Workspace', exact: true }).tap();
   const download = page.waitForEvent('download');
-  await backups.getByRole('button', { name: 'Export backup' }).tap();
+  await account.getByRole('button', { name: 'Export backup' }).tap();
   const backup = await (await download).path();
   expect(backup).toBeTruthy();
 
@@ -93,6 +99,7 @@ test('a beta visitor can find Help, keep a backup, and restore it in another bro
 });
 
 test('Help has shareable topics with clear navigation and focus', async ({ page }) => {
+  await page.setViewportSize({ width: 1320, height: 900 });
   await page.goto('/#help/music');
   const topics = page.getByRole('navigation', { name: 'Help topics' });
   await expect(page.getByRole('heading', { name: 'Help Center', exact: true })).toBeVisible();
@@ -103,6 +110,9 @@ test('Help has shareable topics with clear navigation and focus', async ({ page 
   );
   const topicsAndRoutes = [
     ['Focus & History', 'focus-history'],
+    ['Card reference', 'card-reference'],
+    ['Example workflows', 'workflows'],
+    ['Places & people', 'places-people'],
     ['Areas & cards', 'areas-cards'],
     ['Backups', 'backups'],
     ['Getting started', 'getting-started'],
@@ -121,5 +131,22 @@ test('Help has shareable topics with clear navigation and focus', async ({ page 
   await page.reload();
   await expect(page).toHaveURL(/#help\/backups$/);
   await expect(page.getByRole('heading', { name: 'Backups', exact: true })).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  const picker = page.getByRole('combobox', { name: 'Help topic' });
+  await expect(picker).toHaveValue('backups');
+  await picker.selectOption('card-reference');
+  const reference = page.getByRole('article', { name: 'Card reference' });
+  await expect(reference.getByRole('term')).toHaveText([
+    'Checklist',
+    'Links',
+    'Note',
+    'Gallery',
+    'Upcoming',
+    'Check-in',
+    'Routine',
+    'Reading rotation',
+    'Favorites',
+  ]);
   expect(await page.locator('#main').evaluate((page) => page.scrollWidth)).toBe(390);
 });

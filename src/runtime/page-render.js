@@ -1,5 +1,5 @@
 import { PINBOARD_ROUTE } from './pinboard.js';
-import { helpLandingRoute, helpTopicFromHash, helpTopics } from '../domain/help-routes';
+import { helpTopicFromHash, helpTopics } from '../domain/help-routes';
 import { hqBeta } from '../domain/release-mode';
 import { NYC_ROUTE, renderNyc } from './nyc.js';
 import { comparisonRenderers, nativePreviewMarkup } from '../compat/rendering-mode';
@@ -31,10 +31,9 @@ export let sidebarMarkup;
 export function renderSidebar(area, nyc, sandbox = false, help = false) {
   const pinboard = location.hash === PINBOARD_ROUTE;
   const areaHref = (id) => `#${encodeURIComponent(id)}`;
-  const activeHref = sandbox
-    ? ''
-    : help
-      ? helpLandingRoute
+  const activeHref =
+    sandbox || help
+      ? ''
       : nyc
         ? NYC_ROUTE
         : pinboard
