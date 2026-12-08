@@ -1,10 +1,5 @@
 import type { PageChromeServices } from './services';
-import {
-  backupsHelpRoute,
-  feedbackHelpRoute,
-  helpLandingRoute,
-  helpTopicFromHash,
-} from '../../domain/help-routes';
+import { backupsHelpRoute, helpLandingRoute, helpTopicFromHash } from '../../domain/help-routes';
 import { peopleDirectoryURL } from '../../domain/people-routes';
 import { hqBeta } from '../../domain/release-mode';
 import { usePageMenu } from '../../components/use-page-menu';
@@ -281,26 +276,15 @@ export function TopBar({
               People directory
             </a>
             {hqBeta && (
-              <>
-                <a
-                  href={helpLandingRoute}
-                  aria-current={
-                    helpTopicFromHash(location.hash) === 'getting-started' ? 'page' : undefined
-                  }
-                  onClick={closeAccount}
-                >
-                  Help
-                </a>
-                <a
-                  href={feedbackHelpRoute}
-                  aria-current={
-                    helpTopicFromHash(location.hash) === 'feedback' ? 'page' : undefined
-                  }
-                  onClick={closeAccount}
-                >
-                  Give feedback
-                </a>
-              </>
+              <a
+                href={helpLandingRoute}
+                aria-current={
+                  helpTopicFromHash(location.hash) === 'getting-started' ? 'page' : undefined
+                }
+                onClick={closeAccount}
+              >
+                Help
+              </a>
             )}
           </div>
         </details>

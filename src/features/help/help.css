@@ -171,26 +171,3 @@
     font: inherit;
   }
 }
-
-.hq-feedback-notes label {
-  display: grid;
-  gap: 6px;
-}
-.hq-feedback-notes textarea {
-  resize: vertical;
-  min-height: 120px;
-  width: 100%;
-  padding: 10px;
-  color: var(--ink);
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  background: var(--card);
-}
-.hq-feedback-notes button {
-  min-height: 44px;
-  margin-top: 10px;
-}
-.hq-feedback-notes [role='status'] {
-  margin: 6px 0 0;
-  color: var(--muted);
-}

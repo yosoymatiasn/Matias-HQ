@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { helpTopics } from '../../domain/help-routes';
 import type { HelpTopic } from '../../domain/help-routes';
 import type { HqBridge } from '../../state/contracts';
@@ -55,46 +55,6 @@ function BackupGuide({ bridge }: { bridge: HelpServices }) {
           hidden
           onChange={(event) => void bridge.importBackup(event.currentTarget)}
         />
-      </div>
-    </>
-  );
-}
-
-function FeedbackGuide() {
-  const notes = useRef<HTMLTextAreaElement>(null);
-  const [message, setMessage] = useState('');
-  const copy = async () => {
-    const field = notes.current;
-    if (!field) return;
-    try {
-      await navigator.clipboard.writeText(field.value);
-      setMessage('Copied. Paste your notes into a reply to the person who invited you.');
-    } catch {
-      field.focus();
-      field.select();
-      setMessage('Your notes are selected. Use your browser’s Copy action.');
-    }
-  };
-  return (
-    <>
-      <p>
-        Reply to the person who shared the beta link with you. Tell them what you tried, where you
-        got stuck, and what device or browser you used.
-      </p>
-      <div className="hq-feedback-notes">
-        <label>
-          Feedback notes
-          <textarea
-            ref={notes}
-            rows={7}
-            defaultValue={'What I tried:\n\nWhat happened:\n\nDevice and browser:\n'}
-            onChange={() => setMessage('')}
-          />
-        </label>
-        <button type="button" className="primary" onClick={() => void copy()}>
-          Copy feedback
-        </button>
-        <p role="status">{message}</p>
       </div>
     </>
   );
@@ -241,8 +201,6 @@ function HelpTopicContent({ bridge, topic }: { bridge: HelpServices; topic: Help
       return <ExampleWorkflows />;
     case 'places-people':
       return <PlacesAndPeople />;
-    case 'feedback':
-      return <FeedbackGuide />;
     case 'backups':
       return <BackupGuide bridge={bridge} />;
     case 'music':

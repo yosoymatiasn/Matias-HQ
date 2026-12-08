@@ -1,6 +1,5 @@
 export const helpLandingRoute = '#help/getting-started';
 export const backupsHelpRoute = '#help/backups';
-export const feedbackHelpRoute = '#help/feedback';
 
 export const helpTopics = {
   'getting-started': 'Getting started',
@@ -11,7 +10,6 @@ export const helpTopics = {
   'places-people': 'Places & people',
   music: 'Music',
   backups: 'Backups',
-  feedback: 'Give feedback',
 } as const;
 
 export type HelpTopic = keyof typeof helpTopics;

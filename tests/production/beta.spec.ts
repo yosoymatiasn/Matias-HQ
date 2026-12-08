@@ -153,34 +153,25 @@ test('Help has shareable topics with clear navigation and focus', async ({ page 
   expect(await page.locator('#main').evaluate((page) => page.scrollWidth)).toBe(390);
 });
 
-test('beta feedback is searchable and turns typed notes into an explicit reply', async ({
+test('retired beta feedback is absent from the menu, Help, and search', async ({
   page,
   context,
 }) => {
   await context.route('https://**', (route) => route.abort());
-  await page.addInitScript(() => {
-    Object.defineProperty(navigator.clipboard, 'writeText', {
-      configurable: true,
-      value: async (text: string) => {
-        document.body.dataset.auditClipboard = text;
-      },
-    });
-  });
   await page.goto('/#home');
-  await page.locator('#account-menu summary').tap();
-  await page.getByRole('link', { name: 'Give feedback', exact: true }).tap();
-  const notes = page.getByRole('textbox', { name: 'Feedback notes' });
-  await notes.fill('I had trouble finding the checklist.');
-  await page.getByRole('button', { name: 'Copy feedback' }).tap();
-  await expect(page.locator('body')).toHaveAttribute(
-    'data-audit-clipboard',
-    'I had trouble finding the checklist.',
-  );
-  await expect(
-    page.getByRole('status').filter({ hasText: 'Paste your notes into a reply' }),
-  ).toBeVisible();
+  const accountMenu = page.locator('#account-menu');
+  await accountMenu.locator('summary').tap();
+  await expect(accountMenu.getByText('Give feedback', { exact: true })).toHaveCount(0);
+  await accountMenu.getByRole('link', { name: 'Help', exact: true }).tap();
+  await expect(page.locator('.hq-help-center [href="#help/feedback"]')).toHaveCount(0);
+  await expect(page.locator('.hq-help-topic-picker option[value="feedback"]')).toHaveCount(0);
 
+  await page.goto('/#help/feedback');
+  await expect(page.getByRole('heading', { name: 'Getting started', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Search HQ', exact: true }).tap();
+  await page.locator('#hq-search-input').fill('feedback');
+  await expect(page.locator('#hq-search-status')).toHaveText('No matches.');
+
   await page.locator('#hq-search-input').fill('backup');
   await page
     .locator('#hq-search-results')

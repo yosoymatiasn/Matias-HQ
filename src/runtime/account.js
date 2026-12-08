@@ -1,5 +1,5 @@
 import { comparisonRenderers } from '../compat/rendering-mode';
-import { backupsHelpRoute, feedbackHelpRoute, helpLandingRoute } from '../domain/help-routes';
+import { backupsHelpRoute, helpLandingRoute } from '../domain/help-routes';
 import { peopleDirectoryURL } from '../domain/people-routes';
 import { hqBeta } from '../domain/release-mode';
 import { day, refreshTimeSensitiveContent, save, state, storageOK } from './app.js';
@@ -299,7 +299,7 @@ export function renderTopBar({
         </div>
         <button type="button" data-edit="media-library" aria-haspopup="dialog">Media Library</button>
         <a href="${peopleDirectoryURL}" data-account-people${location.hash === peopleDirectoryURL ? ' aria-current="page"' : ''}>People directory</a>
-        ${hqBeta ? `<a href="${helpLandingRoute}" data-account-help>Help</a><a href="${feedbackHelpRoute}" data-account-help>Give feedback</a>` : ''}
+        ${hqBeta ? `<a href="${helpLandingRoute}" data-account-help>Help</a>` : ''}
       </div>
     </details>
     </div>
