@@ -84,7 +84,9 @@ for (const viewport of [
     if (beta) {
       await dock.getByRole('button', { name: 'Music', exact: true }).tap();
       const music = page.getByRole('dialog', { name: 'Music', exact: true });
-      await expect(music.getByRole('textbox', { name: 'Spotify link' })).toBeVisible();
+      await expect(
+        music.getByRole('link', { name: 'Open background playlist in Spotify' }),
+      ).toBeVisible();
       await page.keyboard.press('Escape');
       await expect(music).toBeHidden();
     } else {

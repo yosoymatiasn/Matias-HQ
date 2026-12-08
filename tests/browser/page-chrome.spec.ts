@@ -69,10 +69,7 @@ test('top bar opens shared history, search, profile and media editors', async ({
   await expect(page.locator('#edit-title')).toHaveText('Media Library');
   await page.locator('#cancel').click();
   await menu(page).locator('summary').click();
-  await expect(menu(page).getByRole('link', { name: 'Open calendar' })).toHaveAttribute(
-    'href',
-    'https://calendar.google.com/',
-  );
+  await expect(menu(page).getByRole('link', { name: 'Open calendar' })).toHaveCount(0);
 });
 
 test('Area and Person top bars keep their distinct source actions', async ({ page }) => {

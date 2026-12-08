@@ -19,34 +19,18 @@ test('Music opens Spotify links before offering a developer setup', async ({ con
   await dock.getByRole('button', { name: 'Music', exact: true }).click();
 
   const dialog = page.getByRole('dialog', { name: 'Music', exact: true });
-  const input = dialog.getByRole('textbox', { name: 'Spotify link' });
-  await expect(input).toBeFocused();
+  await expect(dialog.getByRole('textbox', { name: 'Spotify link' })).toHaveCount(0);
   await expect(dialog.getByRole('textbox', { name: 'Spotify Client ID' })).toBeHidden();
-  await expect(
-    dialog.getByRole('link', { name: 'Open background playlist in Spotify' }),
-  ).toHaveAttribute('href', /^https:\/\/open\.spotify\.com\/playlist\//);
-
-  const link = dialog.getByRole('link', { name: 'Open in Spotify', exact: true });
-  for (const kind of ['track', 'album', 'playlist']) {
-    const url = 'https://open.spotify.com/' + kind + '/4uLU6hMCjMI75M1A2tKUQC';
-    await input.fill('  ' + url + '?si=sample  ');
-    await expect(link).toHaveAttribute('href', url);
-  }
-  const playlist = 'https://open.spotify.com/playlist/4uLU6hMCjMI75M1A2tKUQC';
+  const link = dialog.getByRole('link', { name: 'Open background playlist in Spotify' });
+  await expect(link).toHaveAttribute('href', /^https:\/\/open\.spotify\.com\/playlist\//);
+  await expect(link).toBeFocused();
+  const playlist = (await link.getAttribute('href'))!;
   const opened = context.waitForEvent('page');
-  await input.press('Enter');
+  await link.click();
   const spotify = await opened;
   await spotify.waitForURL(playlist);
   await spotify.close();
   await expect(dialog).toBeVisible();
-
-  for (const invalid of [
-    'javascript:alert(1)',
-    'https://open.spotify.com.example/track/4uLU6hMCjMI75M1A2tKUQC',
-  ]) {
-    await input.fill(invalid);
-    await expect(link).toHaveCount(0);
-  }
 
   await dialog.getByText('Advanced Spotify setup', { exact: true }).click();
   await expect(dialog.getByRole('textbox', { name: 'Spotify Client ID' })).toBeVisible();

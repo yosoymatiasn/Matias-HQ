@@ -158,14 +158,6 @@ export function TopBar({
             >
               Media Library
             </button>
-            <a
-              href="https://calendar.google.com/"
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={close}
-            >
-              Open calendar <span aria-hidden="true">↗</span>
-            </a>
             {workspaceSyncConfig && (
               <button
                 type="button"

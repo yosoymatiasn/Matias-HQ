@@ -98,8 +98,8 @@ export function DevConnections() {
         <div>
           <dt>Trello and Google Calendar</dt>
           <dd>
-            The Trello board above and the calendar in your profile menu are shortcuts. They open
-            those apps without syncing data to HQ.
+            The Trello link opens the project board. Around Town opens an event draft in Google
+            Calendar.
           </dd>
           <dd className="dev-connection-links">
             <a href="https://calendar.google.com/" target="_blank" rel="noopener noreferrer">

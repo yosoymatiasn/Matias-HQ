@@ -274,7 +274,6 @@ export function renderTopBar({
         <button type="button" data-open-display-name aria-haspopup="dialog">Display name</button>
         <button type="button" data-edit="profile-avatar" aria-haspopup="dialog">Profile picture</button>
         <button type="button" data-edit="media-library" aria-haspopup="dialog">Media Library</button>
-        <a href="https://calendar.google.com/" target="_blank" rel="noopener noreferrer">Open calendar <span aria-hidden="true">↗</span></a>
         <button type="button" data-toggle-theme>${themeLabel}</button>
         <button type="button" data-open-appearance aria-haspopup="dialog">Appearance</button>
       </div>

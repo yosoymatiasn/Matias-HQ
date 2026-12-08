@@ -94,7 +94,7 @@ For layout changes, use the Sandbox Pinboard page to compare wide, compact, and 
 
 ### Spotify
 
-In the friends-and-family beta, open **Music**, paste a Spotify playlist, album, or track link, then choose **Open in Spotify**. Expand **Advanced Spotify setup** if you have your own Spotify developer app and want in-app controls.
+In the friends-and-family beta, choose **Music → Open background playlist in Spotify**. Spotify links attached to tasks open in Spotify too. Expand **Advanced Spotify setup** if you have your own Spotify developer app and want in-app controls.
 
 1. Open HQ at `http://127.0.0.1:4173/` or its HTTPS address. If you already use `http://localhost:4173/`, export a backup there and import it at the new address to carry your data over.
 2. In the Spotify developer dashboard, create a personal app using your Premium account. Select Web API and Web Playback SDK, and add the exact redirect URI shown in **Music → Settings**.

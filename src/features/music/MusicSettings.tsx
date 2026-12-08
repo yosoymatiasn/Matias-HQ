@@ -1,46 +1,7 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { hqBeta } from '../../domain/release-mode';
-import { spotifyLink, spotifyReference } from '../../domain/spotify-reference';
 import { Disclosure } from '../../components/editor/Disclosure';
 import type { MusicSettingsSession } from '../../state/music-settings';
-function SpotifyLinkLauncher({ playlist }: { playlist: string }) {
-  const [value, setValue] = useState('');
-  const openLink = useRef<HTMLAnchorElement>(null);
-  const hasLink = Boolean(value.trim());
-  const link = hasLink ? spotifyLink(spotifyReference(value)) : playlist;
-
-  return (
-    <div className="music-link-launcher">
-      <label>
-        Spotify link
-        <input
-          name="spotifyLink"
-          inputMode="url"
-          maxLength={400}
-          autoComplete="off"
-          placeholder="Paste a track, album, or playlist link"
-          value={value}
-          onChange={(e) => setValue(e.currentTarget.value)}
-          onKeyDown={(e) => {
-            if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
-            e.preventDefault();
-            openLink.current?.click();
-          }}
-        />
-      </label>
-      {link ? (
-        <a ref={openLink} href={link} target="_blank" rel="noopener noreferrer">
-          {hasLink ? 'Open in Spotify' : 'Open background playlist in Spotify'}
-        </a>
-      ) : (
-        <p className="music-setup-help" role="status">
-          Paste a track, album, or playlist link from open.spotify.com.
-        </p>
-      )}
-    </div>
-  );
-}
-
 export function MusicSettings({ session }: { session: MusicSettingsSession }) {
   const { opening } = session;
   const [background, setBackground] = useState(opening.initial.background),
@@ -153,7 +114,14 @@ export function MusicSettings({ session }: { session: MusicSettingsSession }) {
       <h2 id="music-settings-title">{hqBeta ? 'Music' : 'Music settings'}</h2>
       {hqBeta ? (
         <>
-          <SpotifyLinkLauncher playlist={opening.initial.background} />
+          <a
+            className="music-playlist-link"
+            href={opening.initial.background}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Open background playlist in Spotify
+          </a>
           <Disclosure
             label="Advanced Spotify setup"
             summary={opening.connected ? 'Connected' : undefined}

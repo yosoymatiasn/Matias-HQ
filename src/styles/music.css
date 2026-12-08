@@ -778,19 +778,11 @@ dialog .task-notes-field textarea {
   opacity: 0.45;
   cursor: default;
 }
-.music-link-launcher {
-  display: grid;
-  gap: 8px;
-}
-.music-link-launcher > a {
+.music-playlist-link {
   display: inline-flex;
   align-items: center;
-  justify-self: start;
   min-height: 44px;
   text-decoration: underline;
-}
-.music-link-launcher > p {
-  margin: 0;
 }
 .music-setup-help {
   font-size: 12px;
