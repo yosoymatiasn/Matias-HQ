@@ -1,49 +1,54 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { displayNameLimit } from '../../domain/dashboard-greeting';
 
-const title = 'Personal';
-const names = [
+interface WelcomeName {
+  word: string;
+  palette?: 'cafe' | 'dusk' | 'orbit' | 'harbor';
+  theme?: 'dark';
+}
+
+const title = { word: 'Personal' };
+const names: readonly WelcomeName[] = [
   { word: 'Valentina', palette: 'cafe' },
   { word: 'Lynne', palette: 'dusk' },
   { word: 'Josh', palette: 'orbit' },
   { word: 'Matias', palette: 'harbor' },
-] as const;
-type WelcomePalette = (typeof names)[number]['palette'];
+  { word: 'Yash', palette: 'orbit', theme: 'dark' },
+];
 
-interface Frame {
-  word: string;
-  palette?: WelcomePalette;
+interface Frame extends WelcomeName {
   letters: number;
   duration: number;
   beat: 'entrance' | 'blink' | 'typing' | 'breath';
 }
 
-function erase(word: string, palette?: WelcomePalette): Frame[] {
-  return Array.from({ length: word.length }, (_, index) => ({
-    word,
-    palette,
-    letters: word.length - index - 1,
-    duration: index === word.length - 1 ? 65 : 46,
+function erase(name: WelcomeName): Frame[] {
+  return Array.from({ length: name.word.length }, (_, index) => ({
+    ...name,
+    letters: name.word.length - index - 1,
+    duration: index === name.word.length - 1 ? 65 : 46,
     beat: 'typing',
   }));
 }
 
 const frames: Frame[] = [
-  { word: title, letters: title.length, duration: 1010, beat: 'entrance' },
-  { word: title, letters: title.length, duration: 460, beat: 'blink' },
+  { ...title, letters: title.word.length, duration: 1010, beat: 'entrance' },
+  { ...title, letters: title.word.length, duration: 460, beat: 'blink' },
   ...erase(title),
-  ...names.flatMap(({ word, palette }): Frame[] => [
-    { word, palette, letters: 0, duration: 190, beat: 'typing' },
-    ...Array.from({ length: word.length }, (_, index): Frame => ({
-      word,
-      palette,
-      letters: index + 1,
-      duration: index === word.length - 1 ? 270 : [68, 54, 79, 61][index % 4],
-      beat: 'typing',
-    })),
-    ...erase(word, palette),
-  ]),
-  { word: '', letters: 0, duration: 450, beat: 'breath' },
+  ...names.flatMap((name): Frame[] => {
+    const fullNamePause = name.theme === 'dark' ? 530 : 270;
+    return [
+      { ...name, letters: 0, duration: 190, beat: 'typing' },
+      ...Array.from({ length: name.word.length }, (_, index): Frame => ({
+        ...name,
+        letters: index + 1,
+        duration: index === name.word.length - 1 ? fullNamePause : [68, 54, 79, 61][index % 4],
+        beat: 'typing',
+      })),
+      ...erase(name),
+    ];
+  }),
+  { word: '', letters: 0, duration: 540, beat: 'breath' },
 ];
 
 function WelcomeWord({ frame }: { frame: Frame }) {
@@ -92,7 +97,8 @@ export function Welcome({
   const [name, setName] = useState('');
   const current = frames[frame];
   const palette = current?.palette;
-  const theme = document.documentElement.dataset.theme;
+  const workspaceTheme = document.documentElement.dataset.theme;
+  const theme = current?.theme ?? workspaceTheme;
 
   useEffect(() => {
     if (!current) return;
@@ -116,13 +122,13 @@ export function Welcome({
       <h2 id="hq-welcome-title" className="visually-hidden" tabIndex={-1}>
         Welcome to Personal HQ
       </h2>
-      {names.map(({ palette: color }) => (
+      {names.map(({ word, palette: color, theme: override }) => (
         <div
-          key={color}
+          key={word}
           className="hq-welcome-wash"
           data-palette={color}
-          data-theme={theme}
-          data-active={palette === color ? '' : undefined}
+          data-theme={override ?? workspaceTheme}
+          data-active={current?.word === word ? '' : undefined}
           aria-hidden="true"
         />
       ))}

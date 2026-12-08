@@ -42,8 +42,23 @@ test('the first visit saves a display name and replay can leave it unchanged', a
     expect((await word.boundingBox())!.x).toBeCloseTo(wordStart);
   }
 
+  await expect(word).toHaveText('Yash');
+  expect((await word.boundingBox())!.x).toBeCloseTo(wordStart);
+  await expect(mark).toHaveAttribute('data-palette', 'orbit');
+  await expect(mark).toHaveAttribute('data-theme', 'dark');
+  const activeWash = welcome.locator('.hq-welcome-wash[data-active]');
+  await expect(activeWash).toHaveCSS('opacity', '1');
+  expect(
+    await activeWash.evaluate((element) =>
+      getComputedStyle(element).getPropertyValue('--bg').trim(),
+    ),
+  ).toBe('#0d1626');
+
   const name = welcome.getByRole('textbox', { name: 'Your name (optional)' });
   await expect(name).toBeVisible({ timeout: 10000 });
+  await expect(activeWash).toHaveCount(0);
+  await expect(mark).toHaveAttribute('data-theme', 'light');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await expect(welcome.getByText('Your name (optional)', { exact: true })).toHaveCount(0);
   await expect(mark).not.toHaveAttribute('data-palette', /.+/);
   await expect(skip).toBeVisible();
