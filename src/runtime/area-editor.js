@@ -7,23 +7,35 @@ import { areaPeopleURL } from '../domain/people-routes';
 import { RELATIONSHIPS_ID, peopleDirectoryURL, relationshipsArea } from './people.js';
 import { basePortalCards, portalEditor } from './portal-cards.js';
 import { addPortalTab, portalCardTabs, portalTabURL } from './portal-tabs.js';
+function areaNameKey(name) {
+  return name.trim().replace(/\s+/g, ' ').normalize('NFC').toLowerCase();
+}
+
 export // Area content and card/tab identities remain in the existing workspace.
 function commitAreaEditor(id, draft) {
+  const area = id ? state.areas.find((area) => area.id === id) : undefined;
+  if (id && !area) return { ok: false };
+
   const name = draft.name.trim();
-  if (!name) return false;
+  if (!name) return { ok: false, nameError: 'Enter an Area name.' };
+  const nameKey = areaNameKey(name);
+  if (
+    (!area || areaNameKey(area.name) !== nameKey) &&
+    state.areas.some((candidate) => areaNameKey(candidate.name) === nameKey)
+  ) {
+    return { ok: false, nameError: 'An Area already has this name. Choose a different name.' };
+  }
+
   const description = draft.description.trim(),
     icon = draft.icon.trim() || '○';
-  if (id) {
-    const area = state.areas.find((area) => area.id === id);
-    if (!area) return false;
+  if (area) {
     Object.assign(area, {
       name,
       description,
       icon,
     });
   } else {
-    const id = draft.includePeople && !relationshipsArea() ? RELATIONSHIPS_ID : uid();
-    const item = makeArea(id, name, icon, description);
+    const item = makeArea(uid(), name, icon, description);
     item.cards = basePortalCards(item);
     const group = state.areaGroups.find((group) => group.id === draft.groupId);
     if (group) {
@@ -33,12 +45,15 @@ function commitAreaEditor(id, draft) {
     state.areas.push(item);
     location.hash = portalTabURL(item.id);
   }
-  return true;
+  return { ok: true };
 }
 function ensurePeopleDirectory() {
   if (relationshipsArea()) return;
+  const names = new Set(state.areas.map((area) => areaNameKey(area.name)));
+  let name = names.has('people') ? 'People directory' : 'People';
+  for (let suffix = 2; names.has(areaNameKey(name)); suffix++) name = `People directory ${suffix}`;
   state.areas.push({
-    ...makeArea(RELATIONSHIPS_ID, 'People', '○', ''),
+    ...makeArea(RELATIONSHIPS_ID, name, '○', ''),
     cards: [],
     people: [],
     peopleHome: true,
@@ -115,13 +130,11 @@ export function createAreaEditorSession(request, renderer) {
       description: area?.description ?? '',
       icon: area?.icon === '○' ? '' : (area?.icon ?? ''),
       groupId: '',
-      includePeople: false,
     },
     groups: state.areaGroups.map(({ id, name }) => ({
       id,
       name: name.trim() || 'New group',
     })),
-    includePeople: !area && !relationshipsArea(),
     addTab: Boolean(area && !portalCardTabs(area).length),
     addPeopleTab: kind === 'tab' && canAddPeopleTab(area),
   });
@@ -143,10 +156,11 @@ export function createAreaEditorSession(request, renderer) {
   const session = {
     opening,
     commit(draft) {
-      if (!valid() || removing) return false;
-      const ok = kind === 'tab' ? commitAreaTab(id, draft.name) : commitAreaEditor(id, draft);
-      if (ok) active = false;
-      return ok;
+      if (!valid() || removing) return { ok: false };
+      const result =
+        kind === 'tab' ? { ok: commitAreaTab(id, draft.name) } : commitAreaEditor(id, draft);
+      if (result.ok) active = false;
+      return result;
     },
     async remove() {
       if (!valid() || !id || kind !== 'area' || removing) return false;

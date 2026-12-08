@@ -76,8 +76,11 @@ test('Validation opens Details and preserves drafts; valid leap birthday and tri
   expect(person(await stored(page)).connection).toBe('Improv class');
   await page.reload();
   await expect(page.locator('.person-meta')).toContainText('February 29, 2000');
-  await expect(page.locator('.person-meta')).toContainText('How you know them · Improv class');
-  await expect(page.locator('.person-meta')).toContainText('Location · Queens');
+  await expect(page.locator('.person-meta dd')).toHaveText([
+    'February 29, 2000',
+    'Queens',
+    'Improv class',
+  ]);
 });
 test('Add person retains initial empty fields and default cards; clearing metadata keeps existing cards', async ({
   page,

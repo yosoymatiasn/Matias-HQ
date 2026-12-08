@@ -73,7 +73,7 @@ test('fresh Dashboard offers one starting action and a name-only Area', () => {
   const form = hq.select('#fields').innerHTML;
   assert.match(form, /name="name"[^>]* required/);
   assert.doesNotMatch(form, /name="(?:description|icon)"[^>]* required/);
-  assert.match(form, /Include a People directory/);
+  assert.doesNotMatch(form, /Include a People directory/);
   hq.submitEditor({name: '  ', description: '', icon: ''});
   assert.equal(hq.state().areas.length, 0);
   hq.submitEditor({name: '  Studio  ', description: '', icon: ''});

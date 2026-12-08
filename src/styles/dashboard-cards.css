@@ -20,24 +20,13 @@
   margin-top: 16px;
   min-height: 44px;
 }
-.portal-detail-options {
-  display: grid;
-  margin-bottom: 8px;
+.area-name-error {
+  color: var(--danger);
+  margin: 0 0 10px;
+  font-size: 13px;
 }
-.portal-detail-options label {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+.area-name-error:empty {
   margin: 0;
-  min-height: 38px;
-  border-bottom: 1px solid var(--divider);
-  font-size: 14px;
-}
-.portal-detail-options input[type='checkbox'] {
-  width: 16px;
-  min-height: 0;
-  margin: 0;
-  accent-color: var(--green);
 }
 .area-create-options > summary {
   width: fit-content;

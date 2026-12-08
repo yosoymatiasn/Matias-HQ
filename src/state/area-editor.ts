@@ -4,7 +4,6 @@ export interface AreaDraft {
   description: string;
   icon: string;
   groupId: string;
-  includePeople: boolean;
 }
 export interface AreaEditorSession {
   readonly opening: Readonly<{
@@ -12,11 +11,10 @@ export interface AreaEditorSession {
     editing: boolean;
     initial: Readonly<AreaDraft>;
     groups: readonly Readonly<{ id: string; name: string }>[];
-    includePeople: boolean;
     addTab: boolean;
     addPeopleTab: boolean;
   }>;
-  commit(draft: AreaDraft): boolean;
+  commit(draft: AreaDraft): { ok: boolean; nameError?: string };
   remove(): Promise<boolean>;
   addTab(): void;
   addPeopleTab(): void;

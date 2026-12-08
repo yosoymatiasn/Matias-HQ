@@ -9,13 +9,7 @@ import {
   optionalField,
   portalEditor,
 } from './portal-cards.js';
-import {
-  editPerson,
-  currentPerson,
-  isPeopleDirectoryRoute,
-  personURL,
-  relationshipsArea,
-} from './people.js';
+import { editPerson, currentPerson, isPeopleDirectoryRoute, personURL } from './people.js';
 import { editNyc, editNycCategory, NYC_ROUTE } from './nyc.js';
 import { chooseTodayTask } from './today-plan.js';
 import { editProfileAvatar, viewGalleryPhoto, editProfileItem } from './profile.js';
@@ -100,28 +94,32 @@ export function edit(type, id, cardId, pin, opener) {
         ? `<label>Group<select class="area-group-picker" name="areaGroup">${areaGroupOptions(state.areaGroups)}</select></label>`
         : '';
     const fields =
-      field('Name', 'name', area?.name) +
+      `<label>Name<input name="name" value="${esc(area?.name)}" required maxlength="250" aria-describedby="area-name-error"></label>
+      <p class="area-name-error" id="area-name-error" role="alert"></p>` +
       (area
         ? details
         : groupPicker +
           `<details class="area-create-options"><summary>More options</summary>${details}</details>`);
     const options = area
       ? '<button type="button" class="text-button nyc-delete" data-delete-area>Delete this area</button>'
-      : relationshipsArea()
-        ? ''
-        : `<div class="portal-detail-options"><label><input type="checkbox" name="includePeople">
-          <span>Include a People directory</span></label></div>`;
+      : '';
     const editor = portalEditor(
       area ? 'Portal details' : 'New life area',
       fields + options,
-      (form) =>
-        commitAreaEditor(area?.id, {
+      (form) => {
+        const result = commitAreaEditor(area?.id, {
           name: form.name.value,
           description: form.description.value,
           icon: form.icon.value,
-          includePeople: form.includePeople?.checked,
           groupId: form.areaGroup?.value,
-        }),
+        });
+        if (result.nameError) {
+          nameError.textContent = result.nameError;
+          name.setAttribute('aria-invalid', 'true');
+          name.focus();
+        }
+        return result.ok;
+      },
       area ? 'Save changes' : 'Create area',
       {
         secondaryAction:
@@ -130,7 +128,13 @@ export function edit(type, id, cardId, pin, opener) {
             : '',
       },
     );
-    if (!area) editor.querySelector('[name="name"]')?.focus();
+    const nameError = editor.querySelector('#area-name-error');
+    const name = editor.querySelector('[name="name"]');
+    name?.addEventListener('input', () => {
+      nameError.textContent = '';
+      name.removeAttribute('aria-invalid');
+    });
+    if (!area) name?.focus();
     editor
       .querySelector('[data-delete-area]')
       ?.addEventListener('click', () => void removeAreaEditor(area.id));

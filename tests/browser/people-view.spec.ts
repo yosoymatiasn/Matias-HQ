@@ -78,7 +78,8 @@ test('Person metadata preserves birthday/year and moves old links into an indepe
   await page.goto('/#relationships/person/sample-person');
   const meta = page.locator('.person-meta');
   await expect(meta).toHaveAttribute('data-react-people-view', '');
-  await expect(meta).toContainText('Birthday · February 29, 2000');
+  await expect(meta.locator('dt')).toHaveText('Birthday');
+  await expect(meta.locator('dd')).toHaveText('February 29, 2000');
   await expect(meta.getByRole('link')).toHaveCount(0);
   await expect(
     page.locator('.link-row-target').filter({ hasText: 'Obsidian note' }),
@@ -89,7 +90,7 @@ test('Person metadata preserves birthday/year and moves old links into an indepe
   await page.locator('#fields summary').click();
   await page.locator('[name=birthYear]').fill('');
   await save(page);
-  await expect(meta).toContainText('Birthday · February 29');
+  await expect(meta.locator('dd')).toHaveText('February 29');
   await expect(meta).not.toContainText('2000');
   await page.reload();
   await expect(meta).not.toContainText('2000');
@@ -181,7 +182,7 @@ test('Cross-tab person metadata and rename update live; deletion returns to the 
   await other.getByRole('button', { name: 'Remove birthday' }).click();
   await save(other);
   await expect(page.locator('h1')).toHaveText('Renamed friend');
-  await expect(page.locator('.person-meta span')).toHaveCount(0);
+  await expect(page.locator('.person-meta')).toHaveCount(0);
   await page.getByRole('button', { name: 'Edit Renamed friend', exact: true }).click();
   await page.locator('[data-delete-person]').click();
   await page.locator('[data-confirm-action]').click();
@@ -233,7 +234,7 @@ for (const width of [1440, 1001, 1000, 390])
           }
           if (mode === 'all-details')
             await page.evaluate(
-              "const person=personById('sample-person');person.basedIn='Queens';person.connection='Improv class';render()",
+              "const person=personById('sample-person');person.basedIn='Queens';person.connection='A'.repeat(160);render()",
             );
           if (mode === 'location')
             await page.evaluate(
@@ -245,6 +246,29 @@ for (const width of [1440, 1001, 1000, 390])
             () =>
               new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
           );
+          if (mode === 'all-details') {
+            const fit = await page.locator('.person-meta').evaluate((meta) => {
+              const bounds = meta.getBoundingClientRect();
+              const heading = meta
+                .parentElement!.querySelector('.app-top-bar')!
+                .getBoundingClientRect();
+              const board = meta
+                .parentElement!.querySelector('.portal-grid')!
+                .getBoundingClientRect();
+              return {
+                titleOffset: Math.abs(bounds.left - heading.left),
+                cardOffset: Math.abs(bounds.left - board.left),
+                cardWidthDifference: Math.abs(bounds.width - board.width),
+                detailsOverflow: [...meta.querySelectorAll('dd')].some(
+                  (value) => value.scrollWidth > value.clientWidth,
+                ),
+              };
+            });
+            expect(fit.titleOffset).toBeLessThanOrEqual(1);
+            expect(fit.cardOffset).toBeLessThanOrEqual(1);
+            expect(fit.cardWidthDifference).toBeLessThanOrEqual(1);
+            expect(fit.detailsOverflow).toBe(false);
+          }
           states.push(
             await page
               .locator(

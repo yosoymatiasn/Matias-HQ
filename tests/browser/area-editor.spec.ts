@@ -71,20 +71,74 @@ test('Area editing preserves newer cards and local drafts across refresh, and re
   await expect(page.locator('#editor')).toBeVisible();
   expect(await page.evaluate("state.areas.some(a=>a.id==='sandbox-example')")).toBe(false);
 });
-test('Area creation can add the unique People directory when it is absent', async ({ page }) => {
+test('Area creation leaves People to its own sidebar action even before the directory exists', async ({
+  page,
+}) => {
   await page.goto('/#home');
   await page.evaluate('state.areas=state.areas.filter(a=>a.id!==RELATIONSHIPS_ID);save();render()');
   await page.getByRole('button', { name: 'Add area', exact: true }).click();
-  await fields(page).locator('[name=name]').fill('My people');
-  await fields(page).locator('[name=includePeople]').check();
+  await fields(page).getByText('More options', { exact: true }).click();
+  await expect(fields(page).getByRole('checkbox')).toHaveCount(0);
+  await fields(page).getByRole('textbox', { name: 'Name', exact: true }).fill('People');
   await save(page);
-  const area = (await stored(page)).areas.find((a: any) => a.id === 'relationships');
-  expect(area.name).toBe('My people');
-  await page.goto('/#relationships/people');
+  await expect(page.getByRole('heading', { name: 'People', exact: true })).toBeVisible();
+  const regularAreaId = (await stored(page)).areas.at(-1).id;
+  expect(regularAreaId).not.toBe('relationships');
+  await page.getByRole('button', { name: 'Add People directory', exact: true }).click();
+  await expect(page).toHaveURL(/#relationships\/people$/);
   await expect(page.locator('.people-directory')).toBeVisible();
-  await page.getByRole('button', { name: 'Add area', exact: true }).click();
-  await expect(fields(page).locator('[name=includePeople]')).toHaveCount(0);
+  const areas = (await stored(page)).areas;
+  expect(areas.find((a: any) => a.id === 'relationships').name).toBe('People directory');
+  expect(areas.find((a: any) => a.id === regularAreaId).name).toBe('People');
 });
+for (const legacy of [false, true]) {
+  test(`Area names are checked on create and rename (${legacy ? 'native' : 'React'})`, async ({
+    page,
+  }) => {
+    await page.goto(`/${legacy ? '?hq-legacy=1' : ''}#sandbox-example`);
+    await page.evaluate(
+      "const other = {...makeArea('another-area','Studio Plan','○',''),cards:[]};state.areas.push(other);save();render()",
+    );
+    const before = await stored(page);
+    const name = page.locator('#fields').getByRole('textbox', { name: 'Name', exact: true });
+    const error = page.locator('#area-name-error');
+
+    await page.getByRole('button', { name: 'Add area', exact: true }).click();
+    await name.fill('  sTuDiO   PlAn  ');
+    await save(page);
+    await expect(error).toHaveText('An Area already has this name. Choose a different name.');
+    await expect(name).toBeFocused();
+    await expect(name).toHaveAttribute('aria-invalid', 'true');
+    expect(await stored(page)).toEqual(before);
+    await name.fill('Studio North');
+    await expect(error).toBeEmpty();
+    await expect(name).not.toHaveAttribute('aria-invalid');
+    await page.locator('#cancel').click();
+
+    await page.getByRole('button', { name: 'Portal details', exact: true }).click();
+    await name.fill('STUDIO PLAN');
+    await save(page);
+    await expect(error).toContainText('Choose a different name.');
+    expect(await stored(page)).toEqual(before);
+    await page.locator('#cancel').click();
+
+    // Workspaces already containing duplicates still load and can be edited.
+    await page.evaluate("state.areas[0].name='studio plan';save()");
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'studio plan', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Portal details', exact: true }).click();
+    await page.locator('#fields').getByRole('textbox', { name: 'Description' }).fill('Draft space');
+    await save(page);
+    expect((await stored(page)).areas[0].description).toBe('Draft space');
+    await page.getByRole('button', { name: 'Portal details', exact: true }).click();
+    await name.fill('Studio North');
+    await save(page);
+    await expect(page.getByRole('heading', { name: 'Studio North', exact: true })).toBeVisible();
+    const areas = (await stored(page)).areas;
+    expect(areas[0]).toMatchObject({ id: 'sandbox-example', name: 'Studio North' });
+    expect(areas.find((a: any) => a.id === 'another-area').name).toBe('Studio Plan');
+  });
+}
 test('Area deletion confirms once, cancels safely, and ignores an accepted confirmation after editor replacement', async ({
   page,
 }) => {

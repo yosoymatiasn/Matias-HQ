@@ -331,15 +331,17 @@ export function personMetadata(person) {
   return details;
 }
 export function personMetadataContents(details) {
-  return details.map(({ label, value }) => `<span>${label} · ${esc(value)}</span>`).join('');
+  return details
+    .map(({ label, value }) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`)
+    .join('');
 }
 export function renderPersonProfile(person) {
   const details = personMetadata(person);
   return `${
     details.length
-      ? `<div class="person-meta" data-people-view="profile" data-person-id="${esc(person.id)}">
+      ? `<dl class="person-meta" aria-label="Person details" data-people-view="profile" data-person-id="${esc(person.id)}">
     ${personMetadataContents(details)}
-  </div>`
+  </dl>`
       : ''
   }
   ${renderPortalCardGrid(person, personURL(person.id), person.cards)}`;

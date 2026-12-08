@@ -13,6 +13,7 @@ main:where(#main) > .section-head,
 main:where(#main) > .areas,
 main:where(#main) > .portal-grid,
 main:where(#main) > .people-directory,
+main:where(#main) > .person-meta,
 main:where(#main) > div,
 main:where(#main) > .footer {
   max-width: 1160px;

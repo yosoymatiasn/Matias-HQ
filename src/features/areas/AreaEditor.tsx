@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { AreaEditorHosts, AreaEditorSession } from '../../state/area-editor';
 export function AreaEditor({
@@ -14,18 +14,22 @@ export function AreaEditor({
   const name = useRef<HTMLInputElement>(null),
     description = useRef<HTMLInputElement>(null),
     icon = useRef<HTMLInputElement>(null),
-    group = useRef<HTMLSelectElement>(null),
-    people = useRef<HTMLInputElement>(null);
+    group = useRef<HTMLSelectElement>(null);
+  const [nameError, setNameError] = useState('');
   useLayoutEffect(() => {
-    registerSubmit(() =>
-      session.commit({
+    registerSubmit(() => {
+      const result = session.commit({
         name: name.current!.value,
         description: description.current?.value ?? '',
         icon: icon.current?.value ?? '',
         groupId: group.current?.value ?? '',
-        includePeople: people.current?.checked ?? false,
-      }),
-    );
+      });
+      if (result.nameError) {
+        setNameError(result.nameError);
+        name.current?.focus();
+      }
+      return result.ok;
+    });
     return () => registerSubmit(() => false);
   }, [session, registerSubmit]);
   if (opening.kind === 'tab')
@@ -74,8 +78,14 @@ export function AreaEditor({
           defaultValue={opening.initial.name}
           required
           maxLength={250}
+          aria-describedby="area-name-error"
+          aria-invalid={nameError ? true : undefined}
+          onInput={() => setNameError('')}
         />
       </label>
+      <p className="area-name-error" id="area-name-error" role="alert">
+        {nameError}
+      </p>
       {opening.editing ? (
         details
       ) : (
@@ -108,13 +118,6 @@ export function AreaEditor({
         >
           Delete this area
         </button>
-      ) : opening.includePeople ? (
-        <div className="portal-detail-options">
-          <label>
-            <input ref={people} type="checkbox" name="includePeople" />
-            <span>Include a People directory</span>
-          </label>
-        </div>
       ) : null}
       {opening.addTab
         ? createPortal(

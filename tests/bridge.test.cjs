@@ -3341,9 +3341,12 @@ test('Area editor sessions copy metadata, validate before writes and preserve cu
     "var areaSession=createAreaEditorSession({kind:'area',id:state.areas[0].id},{mount(){return ()=>false},unmount(){}});var areaDraft={...areaSession.opening.initial,name:'  Updated  ',description:'  Detail ',icon:' '};state.areas[0].cards.push(makePortalCard('notes','Newer card'));",
   );
   assert.ok(hq.run('Object.isFrozen(areaSession.opening.initial)'));
-  assert.equal(hq.run("areaSession.commit({...areaDraft,name:'   '})"), false);
-  assert.equal(hq.run('areaSession.commit(areaDraft)'), true);
-  assert.equal(hq.run('areaSession.commit(areaDraft)'), false);
+  assert.equal(
+    hq.run("areaSession.commit({...areaDraft,name:'   '}).nameError"),
+    'Enter an Area name.',
+  );
+  assert.equal(hq.run('areaSession.commit(areaDraft).ok'), true);
+  assert.equal(hq.run('areaSession.commit(areaDraft).ok'), false);
   assert.equal(hq.state().areas[0].name, 'Updated');
   assert.equal(hq.state().areas[0].icon, '○');
   assert.ok(hq.state().areas[0].cards.some((c) => c.title === 'Newer card'));
@@ -3351,9 +3354,9 @@ test('Area editor sessions copy metadata, validate before writes and preserve cu
 test('Area/tab sessions reject restores and keep first-tab card assignment and People identity', () => {
   const hq = openFixture();
   hq.run(
-    "delete state.areas[0].tabs;var tabSession=createAreaEditorSession({kind:'tab',id:state.areas[0].id},{mount(){return ()=>false},unmount(){}});var draft={name:' First ',description:'',icon:'',groupId:'',includePeople:false}",
+    "delete state.areas[0].tabs;var tabSession=createAreaEditorSession({kind:'tab',id:state.areas[0].id},{mount(){return ()=>false},unmount(){}});var draft={name:' First ',description:'',icon:'',groupId:''}",
   );
-  assert.equal(hq.run('tabSession.commit(draft)'), true);
+  assert.equal(hq.run('tabSession.commit(draft).ok'), true);
   assert.ok(
     hq.run(
       'state.areas[0].cards.length>0&&state.areas[0].cards.every(c=>c.tabId===state.areas[0].tabs[0].id)',
@@ -3362,12 +3365,11 @@ test('Area/tab sessions reject restores and keep first-tab card assignment and P
   hq.run(
     "var stale=createAreaEditorSession({kind:'area'},{mount(){return ()=>false},unmount(){}});state.restoreId='restored'",
   );
-  assert.equal(hq.run('stale.commit(draft)'), false);
-  hq.run(
-    "state.areas=state.areas.filter(a=>a.id!==RELATIONSHIPS_ID);commitAreaEditor(undefined,{...draft,includePeople:true,groupId:'practice'})",
-  );
-  assert.equal(hq.run('relationshipsArea().name'), 'First');
-  assert.equal(hq.run('relationshipsArea().groupId'), 'practice');
+  assert.equal(hq.run('stale.commit(draft).ok'), false);
+  hq.run("state.areas=state.areas.filter(a=>a.id!==RELATIONSHIPS_ID);edit('new-people-directory')");
+  assert.equal(hq.run('relationshipsArea().name'), 'People');
+  assert.equal(hq.run('relationshipsArea().peopleHome'), true);
+  assert.equal(hq.location.hash, '#relationships/people');
 });
 test('Area deletion revalidates restore/editor identity after confirmation', async () => {
   const hq = openFixture();

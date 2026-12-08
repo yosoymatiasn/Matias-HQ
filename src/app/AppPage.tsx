@@ -82,14 +82,15 @@ export function AppPage({
         </section>
       ) : (
         view.people && (
-          <div
+          <dl
             className="person-meta"
+            aria-label="Person details"
             data-people-view="profile"
             data-person-id={view.people.personId}
             data-react-people-view=""
           >
             <PeopleView bridge={bridge} target={view.people} />
-          </div>
+          </dl>
         )
       )}
       {view.board && (

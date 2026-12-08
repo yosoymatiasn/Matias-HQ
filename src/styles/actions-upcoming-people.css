@@ -457,13 +457,21 @@ main:has(> .people-directory):focus-visible > .app-top-bar h1 {
 .person-meta {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 6px 16px;
-  margin: 0 0 14px;
-  color: var(--muted);
-  font-size: 13px;
+  align-items: flex-start;
+  gap: 10px clamp(20px, 4vw, 36px);
+  margin-block: 0 16px;
 }
-.person-meta span {
+.person-meta > div {
+  max-inline-size: min(100%, 36ch);
+  min-inline-size: 0;
+}
+.person-meta dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+.person-meta dd {
+  margin: 0;
+  font-size: 14px;
   overflow-wrap: anywhere;
 }
 #editor .person-detail {

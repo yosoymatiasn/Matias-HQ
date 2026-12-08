@@ -19,9 +19,10 @@ export function PeopleView({
     return (
       <>
         {data.details.map(({ key, label, value }) => (
-          <span key={key}>
-            {label} · {value}
-          </span>
+          <div key={key}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
         ))}
       </>
     );
