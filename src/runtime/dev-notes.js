@@ -64,7 +64,7 @@ export function devLinkedPages() {
   const pages = new Map([
     ['#home', 'Dashboard'],
     [PINBOARD_ROUTE, 'Pinboard'],
-    [NYC_ROUTE, 'Around NYC'],
+    [NYC_ROUTE, 'Around Town'],
   ]);
   for (const area of state.areas) {
     pages.set(portalTabURL(area.id), area.name);

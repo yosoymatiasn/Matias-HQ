@@ -68,6 +68,52 @@ dialog textarea {
   padding: 10px 16px;
   border-radius: 7px;
 }
+[data-hq-beta] #dev-open,
+[data-hq-beta] #sidebar-dev-open {
+  display: none;
+}
+#sidebar-hq-help {
+  min-height: 44px;
+  margin-block-start: auto;
+  padding-inline: 10px;
+  text-align: start;
+  border-radius: 6px;
+}
+#sidebar-hq-help + .sidebar-bottom {
+  margin-block-start: 0;
+}
+#sidebar-hq-help:is(:hover, :focus-visible) {
+  background: var(--hover);
+  color: var(--green);
+}
+.dashboard-beta-help {
+  margin-block: 4px 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.dashboard-beta-help button {
+  min-height: 44px;
+  padding-inline: 6px;
+}
+#hq-help {
+  width: min(100% - 24px, 440px);
+}
+#hq-help ol {
+  padding-inline-start: 1.5em;
+  line-height: 1.5;
+}
+#hq-help li + li {
+  margin-block-start: 6px;
+}
+#hq-help .hq-help-backups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#hq-help .hq-help-backups button {
+  min-height: 44px;
+  padding-inline: 8px;
+}
 #workspace-recovery .dialog-actions {
   flex-wrap: wrap;
   justify-content: flex-start;

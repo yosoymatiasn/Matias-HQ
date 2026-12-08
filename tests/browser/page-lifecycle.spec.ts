@@ -73,7 +73,7 @@ test('page cycles do not accumulate global listeners or workspace subscriptions'
   });
   const cycle = async () => {
     for (const [route, title] of [
-      ['around-nyc', 'Around NYC'],
+      ['around-nyc', 'Around Town'],
       ['sandbox', 'Sandbox'],
       ['sandbox-example', 'Creative practice'],
     ]) {

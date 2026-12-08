@@ -1,28 +1,54 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { hqBeta } from '../../domain/release-mode';
+import { spotifyLink, spotifyReference } from '../../domain/spotify-reference';
+import { Disclosure } from '../../components/editor/Disclosure';
 import type { MusicSettingsSession } from '../../state/music-settings';
+function SpotifyLinkLauncher({ playlist }: { playlist: string }) {
+  const [value, setValue] = useState('');
+  const openLink = useRef<HTMLAnchorElement>(null);
+  const hasLink = Boolean(value.trim());
+  const link = hasLink ? spotifyLink(spotifyReference(value)) : playlist;
+
+  return (
+    <div className="music-link-launcher">
+      <label>
+        Spotify link
+        <input
+          name="spotifyLink"
+          inputMode="url"
+          maxLength={400}
+          autoComplete="off"
+          placeholder="Paste a track, album, or playlist link"
+          value={value}
+          onChange={(e) => setValue(e.currentTarget.value)}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+            e.preventDefault();
+            openLink.current?.click();
+          }}
+        />
+      </label>
+      {link ? (
+        <a ref={openLink} href={link} target="_blank" rel="noopener noreferrer">
+          {hasLink ? 'Open in Spotify' : 'Open background playlist in Spotify'}
+        </a>
+      ) : (
+        <p className="music-setup-help" role="status">
+          Paste a track, album, or playlist link from open.spotify.com.
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function MusicSettings({ session }: { session: MusicSettingsSession }) {
   const { opening } = session;
   const [background, setBackground] = useState(opening.initial.background),
     [clientId, setClientId] = useState(opening.initial.clientId),
     [message, setMessage] = useState(''),
     [connecting, setConnecting] = useState(false);
-  return (
-    <form
-      method="dialog"
-      onSubmit={async (e) => {
-        const action = (e.nativeEvent as SubmitEvent).submitter?.getAttribute('value') ?? 'save';
-        if (action === 'cancel') return;
-        e.preventDefault();
-        if (action !== 'save' && action !== 'connect') return;
-        if (action === 'connect') setConnecting(true);
-        const result = await session.submit(action, { background, clientId });
-        if (!result.ok) {
-          setConnecting(false);
-          if (result.error) setMessage(result.error);
-        }
-      }}
-    >
-      <h2 id="music-settings-title">Music settings</h2>
+  const settings = (
+    <>
       <p className="music-setup-help" data-music-connection>
         {opening.connectionLabel}
       </p>
@@ -80,30 +106,70 @@ export function MusicSettings({ session }: { session: MusicSettingsSession }) {
       <p className="music-setup-help" data-music-settings-message role="status">
         {message}
       </p>
-      <button
-        type="button"
-        className="text-button"
-        data-music-disconnect
-        hidden={!opening.connected}
-        onClick={() => session.disconnect()}
-      >
-        Disconnect Spotify
+      {(!hqBeta || opening.connected) && (
+        <button
+          type="button"
+          className="text-button"
+          data-music-disconnect
+          hidden={!opening.connected}
+          onClick={() => session.disconnect()}
+        >
+          Disconnect Spotify
+        </button>
+      )}
+    </>
+  );
+  const settingsActions = (
+    <>
+      <button type="submit" value="save">
+        Save playlist
       </button>
+      <button
+        type="submit"
+        value="connect"
+        className="primary"
+        disabled={!opening.supported || connecting}
+      >
+        {opening.connectLabel}
+      </button>
+    </>
+  );
+  return (
+    <form
+      method="dialog"
+      onSubmit={async (e) => {
+        const action = (e.nativeEvent as SubmitEvent).submitter?.getAttribute('value') ?? 'save';
+        if (action === 'cancel') return;
+        e.preventDefault();
+        if (action !== 'save' && action !== 'connect') return;
+        if (action === 'connect') setConnecting(true);
+        const result = await session.submit(action, { background, clientId });
+        if (!result.ok) {
+          setConnecting(false);
+          if (result.error) setMessage(result.error);
+        }
+      }}
+    >
+      <h2 id="music-settings-title">{hqBeta ? 'Music' : 'Music settings'}</h2>
+      {hqBeta ? (
+        <>
+          <SpotifyLinkLauncher playlist={opening.initial.background} />
+          <Disclosure
+            label="Advanced Spotify setup"
+            summary={opening.connected ? 'Connected' : undefined}
+          >
+            {settings}
+            <div className="dialog-actions">{settingsActions}</div>
+          </Disclosure>
+        </>
+      ) : (
+        settings
+      )}
       <div className="dialog-actions">
         <button type="submit" value="cancel">
           Close
         </button>
-        <button type="submit" value="save">
-          Save playlist
-        </button>
-        <button
-          type="submit"
-          value="connect"
-          className="primary"
-          disabled={!opening.supported || connecting}
-        >
-          {opening.connectLabel}
-        </button>
+        {!hqBeta && settingsActions}
       </div>
     </form>
   );

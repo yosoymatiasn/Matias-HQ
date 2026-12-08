@@ -1,4 +1,6 @@
 import './styles/index.css';
+import { mountBetaHelp } from './app/beta-help';
+import { hqBeta } from './domain/release-mode';
 import { workspaceSyncConfig } from './persistence/workspace-sync-config';
 import { comparisonRenderers, nativePreviewMarkup } from './compat/rendering-mode';
 import { initializeSandbox } from './runtime/sandbox.js';
@@ -57,6 +59,10 @@ if (!nativePreviewMarkup && params.has('sandbox-preview')) {
   } else start();
 }
 function mountApplication(legacyOnly: boolean) {
+  if (hqBeta) {
+    const disposeBetaHelp = mountBetaHelp();
+    import.meta.hot?.dispose(disposeBetaHelp);
+  }
   initializeRuntime({ deferRender: !legacyOnly });
   if (!legacyOnly) {
     const disposeDevPanel = mountDevPanel(window.hqBridge);

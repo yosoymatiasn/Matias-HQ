@@ -16,7 +16,7 @@ export const upcomingKinds = {
   tasks: 'Tasks',
   routines: 'Routine steps',
   birthdays: 'Birthdays',
-  nyc: 'Around NYC',
+  nyc: 'Around Town',
 };
 export const upcomingWindows = [2, 7, 14, 30];
 export function defaultUpcomingSettings(portalId) {
@@ -183,7 +183,7 @@ export function upcomingSummary(sources, portalId, days) {
   }
   if (sources.nyc) {
     const label = upcomingNycSelection(sources.nyc, upcomingNycOptions(sources.nyc));
-    summary.push(`Around NYC (${sources.nyc.length ? label : 'all categories'})`);
+    summary.push(`Around Town (${sources.nyc.length ? label : 'all categories'})`);
   }
   summary.push(`${days} days`);
   return summary.map((part) => `<span>${esc(part)}</span>`).join('&nbsp;· ');

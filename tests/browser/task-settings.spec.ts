@@ -262,7 +262,7 @@ test('Pinboard reminders move through an Area and Dashboard without duplicating 
   await page.goto('/#pinboard');
   await options(page, 'groceries', '#pinboard');
   const move = page.getByRole('combobox', { name: 'Move to', exact: true });
-  await expect(move.getByRole('option', { name: 'Around NYC' })).toHaveCount(0);
+  await expect(move.getByRole('option', { name: 'Around Town' })).toHaveCount(0);
   await expect(move.getByRole('option', { name: 'Pinboard' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Pin to Dashboard', exact: true }).click();
   const before = await stored(page);

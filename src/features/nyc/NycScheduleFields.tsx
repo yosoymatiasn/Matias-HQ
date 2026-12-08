@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import type { NycScheduleDraft } from '../../state/nyc-editor';
 import { RecurrenceFields, RecurrenceDates } from '../../components/schedule/RecurrenceFields';
 import { Disclosure } from '../../components/editor/Disclosure';
+import { browserEventTimeZone, eventTimeZone } from '../../domain/event-time-zone';
 export function NycScheduleFields({
   initial,
   error,
@@ -36,7 +37,6 @@ export function NycScheduleFields({
       }
       detailsRef={details}
     >
-      <p className="nyc-schedule-caption">New York time</p>
       <div ref={host} data-schedule-rules>
         {rows.map(({ schedule, key }) => (
           <fieldset key={key} className="nyc-schedule-rule" data-schedule-key={key}>
@@ -60,6 +60,16 @@ export function NycScheduleFields({
                 <input type="time" name="schedule-end-time" defaultValue={schedule.endTime} />
               </label>
             </div>
+            <label>
+              Time zone
+              <input
+                name="schedule-time-zone"
+                maxLength={64}
+                autoCapitalize="none"
+                spellCheck={false}
+                defaultValue={eventTimeZone(schedule.timeZone)}
+              />
+            </label>
             <details className="nyc-schedule-options">
               <summary>Dates &amp; event link</summary>
               <RecurrenceDates schedule={schedule} />
@@ -99,7 +109,10 @@ export function NycScheduleFields({
         onClick={() => {
           const key = nextKey.current++;
           pending.current = key;
-          setRows([...rows, { key, schedule: { repeat: 'weekly' } }]);
+          setRows([
+            ...rows,
+            { key, schedule: { repeat: 'weekly', timeZone: browserEventTimeZone() } },
+          ]);
         }}
       >
         + Add schedule

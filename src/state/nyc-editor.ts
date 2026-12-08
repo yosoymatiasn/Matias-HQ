@@ -3,6 +3,7 @@ export interface NycScheduleDraft extends ActionSchedule {
   readonly label?: string;
   readonly time?: string;
   readonly endTime?: string;
+  readonly timeZone?: string;
   readonly url?: string;
 }
 export interface NycEditorDraft {

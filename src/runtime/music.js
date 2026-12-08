@@ -1,4 +1,10 @@
 import { comparisonRenderers } from '../compat/rendering-mode';
+import { hqBeta } from '../domain/release-mode';
+import {
+  spotifyLink,
+  spotifyReference,
+  spotifyReferencePattern,
+} from '../domain/spotify-reference';
 import { currentPortalId, esc, removeListItem, save, state, storageOK } from './app.js';
 import { render } from './page-render.js';
 import { toast } from './browser-feedback.js';
@@ -33,7 +39,7 @@ import {
 } from './spotify-auth.js';
 import { taskLists } from './task-dates.js';
 export const defaultBackgroundMusic = 'spotify:playlist:37i9dQZF1DX3SiCzCxMDOH';
-export const spotifyReferencePattern = /^spotify:(track|album|playlist):([a-zA-Z0-9]{22})$/;
+export { spotifyLink, spotifyReference, spotifyReferencePattern };
 export const musicSessionKey = 'personal-hq-music-session-v1';
 export const musicBackgroundSessionKey = 'personal-hq-music-background-v1';
 export const musicDockOpenKey = 'personal-hq-music-dock-open-v1';
@@ -67,24 +73,6 @@ export let musicSkippedTrack;
 export let musicSeeking;
 export let musicDockExpanded;
 export let musicAlbumOrder;
-export function spotifyReference(value) {
-  if (typeof value !== 'string') return;
-  const input = value.trim();
-  if (spotifyReferencePattern.test(input)) return input;
-  try {
-    const url = new URL(input);
-    if (url.origin !== 'https://open.spotify.com' || url.username || url.password) return;
-    const path = url.pathname.replace(/^\/user\/[^/]+\/(?=playlist\/)/, '/');
-    const match = path.match(
-      /^\/(?:intl-[a-z-]+\/)?(track|album|playlist)\/([a-zA-Z0-9]{22})\/?$/i,
-    );
-    if (match) return `spotify:${match[1].toLowerCase()}:${match[2]}`;
-  } catch {}
-}
-export function spotifyLink(reference) {
-  const match = spotifyReferencePattern.exec(reference ?? '');
-  return match ? `https://open.spotify.com/${match[1]}/${match[2]}` : '';
-}
 export function validMusicFavorite(track) {
   return (
     /^spotify:track:/.test(track.id) &&
@@ -298,6 +286,12 @@ export function syncMusicTaskProgress(row, task) {
   if (time.textContent !== elapsed) time.textContent = elapsed;
 }
 export function musicTaskButtonState(task) {
+  if (hqBeta && !spotifyConnection?.refreshToken) {
+    return {
+      text: 'Spotify',
+      label: `Open in Spotify: ${task.text}`,
+    };
+  }
   if (musicTaskIsPlaying(task.id, task.spotify)) {
     return {
       text: 'Pause',
@@ -845,6 +839,7 @@ export function backgroundMusicLabel() {
 }
 /** @type {typeof import('../compat/runtime-contracts').showMusicDock} */
 export function showMusicDock(open) {
+  if (hqBeta && !spotifyConnection?.refreshToken) open = false;
   musicDockExpanded = Boolean(open);
   musicDock.classList.toggle('music-open', open);
   if (!sandboxPreview) {
@@ -1154,6 +1149,11 @@ export async function connectMusicPlayer() {
   return device.connecting;
 }
 export async function musicCommand(action, reference, label, taskId) {
+  if (hqBeta && !spotifyConnection?.refreshToken && action === 'play') {
+    const link = spotifyLink(reference);
+    if (link) window.open(link, '_blank', 'noopener,noreferrer');
+    return;
+  }
   if (musicBusy) return;
   musicFallbackUri = reference;
   const requested = reference

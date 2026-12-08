@@ -38,11 +38,11 @@ Use **History** in the top bar to review a day’s Highlights, Check-ins, Focus,
 
 Use **Add card → Check-in** on Dashboard, in an Area, on Pinboard, or on a People profile. Enter a title to create its check-in. Rename the card to rename the check-in in History. Turn off **Check-in active** in card settings to pause logging and yesterday reminders. Saved entries stay on their dates in History. Older grouped cards retain their original check-ins. Check-in cards show the last seven days. Tap a date box to cycle from unanswered to Yes, then No, then unanswered. The note icon beside today’s box opens today’s note and shows a dot once it is saved. A note icon below a past date marks that a note was saved. To edit a past note, open that date in History. The card and **History → Check-ins** share each date’s answer and note. Name each check-in so **Yes** means you met your goal. A streak counts consecutive Yes answers and includes today as soon as it has an answer. If today is unanswered, the streak starts counting from yesterday. The seven-day strip distinguishes Yes, No, and unanswered days. Naming an older empty Check-in card creates its check-in. Dashboard shows one **Log yesterday** prompt when a check-in shown on a card is missing yesterday’s answer.
 
-Open a task, reminder, routine step, or Around NYC schedule to set it to repeat every day, on selected weekdays, or monthly. Monthly schedules can use a numbered day, the last day, or a weekday pattern such as the second Sunday. A numbered day or weekday occurrence is skipped in months that don't have it. Set an optional date range to limit when repeats occur.
+Open a task, reminder, routine step, or Around Town schedule to set it to repeat every day, on selected weekdays, or monthly. Monthly schedules can use a numbered day, the last day, or a weekday pattern such as the second Sunday. A numbered day or weekday occurrence is skipped in months that don't have it. Set an optional date range to limit when repeats occur.
 
 Dashboard **Coming up** lists tasks by date. Reorder tasks in their source lists. Coming up shows daily tasks while today's occurrence is open. Other repeating tasks show their next occurrence within the selected range and can be checked on the scheduled day. Custom Upcoming cards can preview future daily occurrences. Missed recurring occurrences do not accumulate, and completed occurrences stay in Daily History.
 
-In **Around NYC**, save links in editable categories and narrow the collection with **Nearby**, **Free**, and **Drop-in**. Use **Next 3 days**, **Tonight**, and **This weekend** in its **Coming up** panel. Event times use New York time. Check the linked listing for current availability.
+In **Around Town**, save places, event listings, and links in editable categories. Filter by **Nearby**, **Free**, and **Drop-in**. Use **Next 3 days**, **Tonight**, and **This weekend** in **Coming up**. New schedules default to the browser’s time zone and keep their chosen zone. Older schedules keep New York time. Existing `#around-nyc` bookmarks still open the page.
 
 Use **Links → Add link** in a task or reminder to attach a named web or Obsidian link. In routine **Step details**, find links and Reading Rotation under **Additional actions**. Use **Add Spotify link** to attach a track or album. Older shortcuts attached to steps become item links. Unassigned shortcuts are saved in a **Saved links** card on the Dashboard.
 
@@ -52,7 +52,7 @@ Add a **Gallery** card wherever you want photos. **View → Standard** shows an 
 
 Hover over a card to reveal its settings button on desktop, or Tab to it with the keyboard. The button stays visible on touchscreens.
 
-Use **Card settings → Move to** to move a card between Areas, Pinboard, and Dashboard. The card goes to the destination’s first tab when there are tabs. Dashboard’s built-in Focus and Coming up cards and the Around NYC page have their own controls. Dashboard pins and card-specific Upcoming filters follow the card. If you move a pinned card onto Dashboard, it takes the pin’s place.
+Use **Card settings → Move to** to move a card between Areas, Pinboard, and Dashboard. The card goes to the destination’s first tab when there are tabs. Dashboard’s built-in Focus and Coming up cards and the Around Town page have their own controls. Dashboard pins and card-specific Upcoming filters follow the card. If you move a pinned card onto Dashboard, it takes the pin’s place.
 
 Open **Media Library** in the account menu to upload and manage reusable photos. Galleries and your account picture can use the same saved preview with independent framing. Older Profile cards move to a regular **Personal** Area. To show an Area gallery on the Dashboard, pin it from the Area.
 
@@ -62,13 +62,15 @@ On Dashboard, select the weather reading to open its forecast or the city name t
 
 On phones, the sidebar button and Spotify controls sit below the scrolling page. From the Home Screen, the bottom controls sit in an inset bar and the app adds space around the screen edges. Open the sidebar to get to Dev. In task and card editors, the fields scroll while Save and Cancel stay in view.
 
-Dashboard, Areas, Pinboard, People profiles, and Around NYC choose a layout based on the available board width. Narrow layouts follow the desktop arrangement until you move a card there. The phone stack shares the compact arrangement. Dashboard starts with Focus and Coming up on the left and routines on the right when both columns fit. A routine that reappears yields to cards occupying its saved spot. Each card uses its natural height. On wide layouts, the next card can fill the space beneath the shorter neighbor. See the [shared card layout](PROJECT.md#shared-card-layout) for the full rules.
+Dashboard, Areas, Pinboard, People profiles, and Around Town choose a layout based on the available board width. Narrow layouts follow the desktop arrangement until you move a card there. The phone stack shares the compact arrangement. Dashboard starts with Focus and Coming up on the left and routines on the right when both columns fit. A routine that reappears yields to cards occupying its saved spot. Each card uses its natural height. On wide layouts, the next card can fill the space beneath the shorter neighbor. See the [shared card layout](PROJECT.md#shared-card-layout) for the full rules.
 
 Open **Appearance → Grid spacing** to set a default or choose a different spacing for the current page. The setting adjusts spacing in both directions and is included in backups.
 
 Open **Dev → Sandbox** to compare cards, modules, dialogs, and pages side by side. Set each preview to a preset or enter a width from 200 to 1600 px. Previews use isolated sample data and the real app styles. To add a component, register its sample renderer in `src/runtime/sandbox.js`.
 
 ### Install on your phone
+
+The friends-and-family beta saves in the browser or installed app where you use it. **Help → Backups** lets you export or restore a workspace. Import a backup in the installed app to bring in a workspace saved in the browser.
 
 On iPhone, open the live HQ URL in Safari and choose **Share → Add to Home Screen → Open as Web App**. In Chrome on Android, open the menu and choose **Install** under **Install and create shortcut**.
 
@@ -91,6 +93,8 @@ Browser tests manage their own server on port 4173 by default and refuse to reus
 For layout changes, use the Sandbox Pinboard page to compare wide, compact, and 390 × 844 layouts, with the sidebar pinned and unpinned. Change Grocery list between half and full and check Photo framing and Reminders placement. Check the same layout on Dashboard and an Area. With the Spotify dock closed and open, scroll to the last action on the Dashboard and an Area and check that it can be tapped above the dock.
 
 ### Spotify
+
+In the friends-and-family beta, open **Music**, paste a Spotify playlist, album, or track link, then choose **Open in Spotify**. Expand **Advanced Spotify setup** if you have your own Spotify developer app and want in-app controls.
 
 1. Open HQ at `http://127.0.0.1:4173/` or its HTTPS address. If you already use `http://localhost:4173/`, export a backup there and import it at the new address to carry your data over.
 2. In the Spotify developer dashboard, create a personal app using your Premium account. Select Web API and Web Playback SDK, and add the exact redirect URI shown in **Music → Settings**.

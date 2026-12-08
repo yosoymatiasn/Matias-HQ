@@ -45,6 +45,7 @@ export function NycEditor({
             label: v('label'),
             time: v('time'),
             endTime: v('end-time'),
+            timeZone: v('time-zone'),
             url: v('url'),
           };
         }),

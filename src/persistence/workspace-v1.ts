@@ -234,6 +234,7 @@ export interface NycEntryV1 extends ExtensionsV1 {
   schedules?: (ActionScheduleV1 & {
     time?: string;
     endTime?: string;
+    timeZone?: string;
     label?: string;
     url?: string;
   })[];

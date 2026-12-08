@@ -22,6 +22,7 @@ export interface MusicDockView {
   readonly previousDisabled: boolean;
   readonly nextDisabled: boolean;
   readonly canConnect: boolean;
+  readonly connected: boolean;
   readonly backgroundLabel: string;
   readonly backgroundVisible: boolean;
   readonly busy: boolean;

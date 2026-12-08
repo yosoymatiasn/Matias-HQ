@@ -104,7 +104,7 @@ test('React page ownership cleans up across NYC and retained Sandbox pages and r
       .poll(() => page.evaluate(() => document.title))
       .toBe(
         route === 'around-nyc'
-          ? 'Around NYC · Personal HQ'
+          ? 'Around Town · Personal HQ'
           : route === 'sandbox'
             ? 'Sandbox · Personal HQ'
             : route === 'home'

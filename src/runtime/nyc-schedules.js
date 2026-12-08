@@ -9,9 +9,31 @@ import {
   validRecurrence,
 } from './recurrence.js';
 import { localDateOffset } from './task-dates.js';
-export const nycTimeZone = 'America/New_York';
-export let nycDateFormat;
-export let nycOffsetFormat;
+import {
+  browserEventTimeZone,
+  eventTimeZone,
+  isEventTimeZone,
+  legacyEventTimeZone,
+} from '../domain/event-time-zone';
+
+const eventFormatters = new Map();
+let localTimeZone;
+function formatsFor(timeZone) {
+  if (!eventFormatters.has(timeZone)) {
+    const clock = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    });
+    const offset = new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'longOffset' });
+    eventFormatters.set(timeZone, { clock, offset });
+  }
+  return eventFormatters.get(timeZone);
+}
 export let nycShortWeekday;
 export let nycUpcomingDate;
 export const nycSchedulePicks = {
@@ -74,15 +96,29 @@ export function addNycSchedules(data) {
   data.nycSchedulesAdded = true;
   return data;
 }
-export function nycClock(now = new Date()) {
+export function nycClock(now = new Date(), timeZone = legacyEventTimeZone) {
   const parts = Object.fromEntries(
-    nycDateFormat.formatToParts(now).map((part) => [part.type, part.value]),
+    formatsFor(timeZone)
+      .clock.formatToParts(now)
+      .map((part) => [part.type, part.value]),
   );
   return {
     date: `${parts.year}-${parts.month}-${parts.day}`,
     time: `${parts.hour}:${parts.minute}`,
   };
 }
+export function nycDateSignature(entries, now = new Date()) {
+  const zones = new Set(
+    entries.flatMap((entry) =>
+      (entry.schedules ?? []).map((schedule) => eventTimeZone(schedule.timeZone)),
+    ),
+  );
+  return [...zones]
+    .sort()
+    .map((zone) => `${zone}:${nycClock(now, zone).date}`)
+    .join('|');
+}
+
 export let nycValidDate;
 export function validNycSchedule(schedule) {
   if (!validRecurrence(schedule)) return false;
@@ -96,49 +132,42 @@ export function validNycSchedule(schedule) {
   );
 }
 export function nycOccurrences(entries, now = new Date(), daysAhead = 2) {
-  const clock = nycClock(now);
-  const today = new Date(`${clock.date}T00:00:00Z`);
+  const datesByZone = new Map();
   const events = [];
-  for (let offset = 0; offset <= daysAhead; offset++) {
-    const date = new Date(today);
-    date.setUTCDate(today.getUTCDate() + offset);
-    const key = date.toISOString().slice(0, 10);
-    const daily = [];
-    for (const entry of entries) {
-      for (const schedule of entry.schedules ?? []) {
-        if (
-          !recurrenceOccurs(schedule, key) ||
-          (offset === 0 && schedule.endTime && clock.time >= schedule.endTime)
-        )
-          continue;
-        daily.push({
-          date,
-          offset,
-          schedule,
-          entry,
-        });
+  for (const entry of entries) {
+    for (const schedule of entry.schedules ?? []) {
+      const timeZone = eventTimeZone(schedule.timeZone);
+      if (!datesByZone.has(timeZone)) datesByZone.set(timeZone, nycClock(now, timeZone).date);
+      const today = datesByZone.get(timeZone);
+      for (let offset = 0; offset <= daysAhead; offset++) {
+        const key = localDateOffset(today, offset);
+        if (!recurrenceOccurs(schedule, key)) continue;
+        const end =
+          offset === 0 && schedule.endTime && nycEventInstant(key, schedule.endTime, timeZone);
+        if (end && end <= now) continue;
+        events.push({ date: new Date(`${key}T00:00:00Z`), offset, schedule, entry });
       }
     }
-    daily.sort((a, b) => (a.schedule.time ?? '').localeCompare(b.schedule.time ?? ''));
-    events.push(...daily);
   }
-  return events;
+  return events.sort(
+    (a, b) => a.date - b.date || (a.schedule.time ?? '').localeCompare(b.schedule.time ?? ''),
+  );
 }
 export function nycTimeText(time) {
   const [hour, minute] = time.split(':').map(Number);
   return `${hour % 12 || 12}${minute ? `:${String(minute).padStart(2, '0')}` : ''} ${hour < 12 ? 'am' : 'pm'}`;
 }
-export function nycEventInstant(date, time) {
+export function nycEventInstant(date, time, timeZone = legacyEventTimeZone) {
   const wall = Date.parse(`${date}T${time}:00Z`);
-  const halfDay = 12 * 60 * 60 * 1000;
-  // Try the offsets on both sides of a possible daylight saving change and confirm the local time.
-  for (const probe of [wall - halfDay, wall + halfDay]) {
-    const offset = nycOffsetFormat
-      .formatToParts(probe)
+  const day = 24 * 60 * 60 * 1000;
+  // Check both sides of a daylight saving change against the requested wall time.
+  for (const probe of [wall - day, wall + day]) {
+    const offset = formatsFor(timeZone)
+      .offset.formatToParts(probe)
       .find((part) => part.type === 'timeZoneName')
       .value.slice(3);
-    const candidate = new Date(`${date}T${time}:00${offset}`);
-    const local = nycClock(candidate);
+    const candidate = new Date(`${date}T${time}:00${offset || 'Z'}`);
+    const local = nycClock(candidate, timeZone);
     if (local.date === date && local.time === time) return candidate;
   }
 }
@@ -151,16 +180,17 @@ export function nycCalendarDraft({ date, entry, schedule }) {
   params.set('text', schedule.label || entry.name);
   let details = `Source: ${source}`;
   if (schedule.time) {
-    const start = nycEventInstant(key, schedule.time);
+    const timeZone = eventTimeZone(schedule.timeZone);
+    const start = nycEventInstant(key, schedule.time, timeZone);
     if (!start) return;
     const end = schedule.endTime
-      ? nycEventInstant(key, schedule.endTime)
+      ? nycEventInstant(key, schedule.endTime, timeZone)
       : new Date(start.getTime() + 60 * 60 * 1000);
     if (!end || end <= start) return;
     const compact = (value) => value.toISOString().replace(/[-:]/g, '').replace('.000', '');
     params.set('dates', `${compact(start)}/${compact(end)}`);
-    params.set('stz', nycTimeZone);
-    params.set('etz', nycTimeZone);
+    params.set('stz', timeZone);
+    params.set('etz', timeZone);
     if (!schedule.endTime)
       details += '\n\nThe draft uses one hour. Confirm the end time with the source.';
   } else {
@@ -172,21 +202,27 @@ export function nycCalendarDraft({ date, entry, schedule }) {
   return url.href;
 }
 export function nycRangeEvents(entries, now = new Date()) {
-  const clock = nycClock(now);
-  const weekday = new Date(`${clock.date}T00:00:00Z`).getUTCDay();
-  const weekendStart = weekday === 0 ? 0 : 6 - weekday;
-  const weekendEnd = weekday === 0 ? 0 : weekendStart + 1;
-  let events = nycOccurrences(entries, now, nycEventRange === 'weekend' ? weekendEnd : 2);
-  if (nycEventRange === 'weekend') events = events.filter((event) => event.offset >= weekendStart);
-  if (nycEventRange === 'tonight')
-    events = events.filter(
-      ({ offset, schedule }) =>
-        offset === 0 &&
-        schedule.time &&
-        (schedule.endTime || schedule.time) >= '17:00' &&
-        (schedule.endTime ? schedule.endTime > clock.time : schedule.time >= clock.time),
+  const range = nycEventRange;
+  const events = nycOccurrences(entries, now, range === 'weekend' ? 6 : 2);
+  if (range === 'upcoming') return events;
+  return events.filter(({ date, offset, schedule }) => {
+    if (range === 'weekend') {
+      const today = (date.getUTCDay() - offset + 7) % 7;
+      const start = today === 0 ? 0 : 6 - today;
+      const end = today === 0 ? 0 : start + 1;
+      return offset >= start && offset <= end;
+    }
+    if (offset !== 0 || !schedule.time || (schedule.endTime || schedule.time) < '17:00')
+      return false;
+    return (
+      schedule.endTime ||
+      nycEventInstant(
+        date.toISOString().slice(0, 10),
+        schedule.time,
+        eventTimeZone(schedule.timeZone),
+      ) >= now
     );
-  return events;
+  });
 }
 export function nycUpcomingContents(entries, now = new Date()) {
   const events = nycRangeEvents(entries, now);
@@ -234,12 +270,22 @@ export function nycUpcomingView(
   const hours = showEndTime && schedule.endTime ? `${time}–${nycTimeText(schedule.endTime)}` : time;
   const calendarLabel = quietCalendar ? '+ Calendar' : 'Add to calendar';
   const name = schedule.label || entry.name;
+  const timeZone = eventTimeZone(schedule.timeZone);
+  const zoneLabel =
+    hours && timeZone !== localTimeZone ? timeZone.split('/').at(-1).replaceAll('_', ' ') : '';
   return {
-    when: when + (hours ? ` · ${hours}` : ''),
+    when: [when, hours, zoneLabel].filter(Boolean).join(' · '),
     name,
     subtitle: schedule.label && schedule.label !== entry.name ? entry.name : '',
     href: schedule.url || entry.url,
-    ends: offset === 0 && schedule.endTime ? schedule.endTime : undefined,
+    ends:
+      offset === 0 && schedule.endTime
+        ? nycEventInstant(
+            date.toISOString().slice(0, 10),
+            schedule.endTime,
+            timeZone,
+          )?.toISOString()
+        : undefined,
     calendar: nycCalendarDraft(event),
     calendarLabel,
     calendarName: `${quietCalendar ? 'Add to Google Calendar' : calendarLabel} for ${name}`,
@@ -266,7 +312,7 @@ export function renderNycUpcomingList(events, options = {}) {
     })
     .join('')}</ul>`;
 }
-export function nycScheduleFields(schedule = {}) {
+export function nycScheduleFields(schedule = { timeZone: browserEventTimeZone() }) {
   return `<fieldset class="nyc-schedule-rule">
     <legend>Schedule</legend>
     <label>Event name <input name="schedule-label" maxlength="120" value="${esc(schedule.label)}" placeholder="Uses the saved link’s name"></label>
@@ -278,6 +324,7 @@ export function nycScheduleFields(schedule = {}) {
       <label>Starts at <input type="time" name="schedule-time" value="${esc(schedule.time)}"></label>
       <label>Ends at <input type="time" name="schedule-end-time" value="${esc(schedule.endTime)}"></label>
     </div>
+    <label>Time zone <input name="schedule-time-zone" maxlength="64" autocapitalize="none" spellcheck="false" value="${esc(eventTimeZone(schedule.timeZone))}"></label>
     <details class="nyc-schedule-options">
       <summary>Dates & event link</summary>
       ${recurrenceDateFields(schedule)}
@@ -294,6 +341,7 @@ export function readNycScheduleDrafts(editor) {
       label: value('label'),
       time: value('time'),
       endTime: value('end-time'),
+      timeZone: value('time-zone'),
       url: value('url'),
     };
   });
@@ -305,6 +353,9 @@ export function normalizeNycSchedules(drafts) {
   const schedules = [];
   for (const draft of drafts) {
     const rawUrl = draft.url?.trim();
+    const timeZone = draft.timeZone?.trim();
+    if (draft.timeZone !== undefined && !isEventTimeZone(timeZone))
+      return { error: 'Enter a time zone such as America/Los_Angeles or Europe/London.' };
     const schedule = {
       ...draft,
       ...(draft.days
@@ -315,6 +366,7 @@ export function normalizeNycSchedules(drafts) {
       label: draft.label?.trim() || undefined,
       time: draft.time?.trim() || undefined,
       endTime: draft.endTime?.trim() || undefined,
+      timeZone,
       url: rawUrl ? nycURL(rawUrl)?.href : undefined,
     };
     if (rawUrl && !schedule.url)
@@ -353,19 +405,7 @@ let initialized = false;
 export function initializeNycSchedulesModule() {
   if (initialized) return;
   initialized = true;
-  nycDateFormat = new Intl.DateTimeFormat('en-US', {
-    timeZone: nycTimeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  });
-  nycOffsetFormat = new Intl.DateTimeFormat('en-US', {
-    timeZone: nycTimeZone,
-    timeZoneName: 'longOffset',
-  });
+  localTimeZone = browserEventTimeZone();
   nycShortWeekday = new Intl.DateTimeFormat('en-US', {
     timeZone: 'UTC',
     weekday: 'short',

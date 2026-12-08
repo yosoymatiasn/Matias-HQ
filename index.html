@@ -582,6 +582,28 @@
       </div>
       <div data-history-content></div>
     </dialog>
+    <dialog id="hq-help" aria-labelledby="hq-help-title">
+      <h2 id="hq-help-title">Getting started</h2>
+      <ol>
+        <li>On Dashboard, choose <strong>Add task</strong> in <strong>Today’s Focus</strong>.</li>
+        <li>Write down one thing you want to do, then save it and check it off when it’s done.</li>
+        <li>Open <strong>History</strong> to find what you finished.</li>
+      </ol>
+      <p>Use <strong>Areas</strong> to group tasks and notes by topic when you’re ready.</p>
+      <h3>Backups</h3>
+      <p>
+        This beta saves your workspace in this browser. Export a backup to keep a copy or move it to
+        another browser or device.
+      </p>
+      <div class="hq-help-backups">
+        <button type="button" class="text-button" data-help-export>Export backup</button>
+        <button type="button" class="text-button" data-help-restore>Restore backup</button>
+        <input type="file" accept="application/json" hidden />
+      </div>
+      <form method="dialog" class="dialog-actions">
+        <button type="submit" class="primary" autofocus>Done</button>
+      </form>
+    </dialog>
     <dialog id="display-name-dialog" aria-labelledby="display-name-title">
       <h2 id="display-name-title">Display name</h2>
       <form method="dialog">

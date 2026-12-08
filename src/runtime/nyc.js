@@ -874,7 +874,6 @@ export function editNyc(id, categoryId) {
   const schedule = editorDisclosure(
     'Schedule',
     `
-      <p class="nyc-schedule-caption">New York time</p>
       <div data-schedule-rules>${(entry?.schedules ?? []).map(nycScheduleFields).join('')}</div>
       <p class="nyc-schedule-error" data-schedule-error role="alert"></p>
       <button type="button" class="text-button" data-add-schedule>+ Add schedule</button>

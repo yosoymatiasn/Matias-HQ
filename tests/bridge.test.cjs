@@ -1419,7 +1419,7 @@ test('Upcoming view projections preserve birthdays, NYC presentation and missing
   const event = data.sections[1].rows[0];
   assert.ok(Object.isFrozen(event));
   assert.equal(event.name, 'Matinee');
-  assert.equal(event.ends, '14:00');
+  assert.equal(event.ends, '2026-12-02T19:00:00.000Z');
   assert.equal(
     new URL(event.calendar).searchParams.get('dates'),
     '20261202T180000Z/20261202T190000Z',
@@ -2680,7 +2680,7 @@ test('NYC date projections retain Tonight/weekend selection and calendar present
   const hq = openNycViewFixture();
   hq.run("const eventsTarget={...nycTarget,kind:'upcoming'}");
   assert.equal(hq.run('readNycView(eventsTarget).rows.length'), 2);
-  assert.equal(hq.run('readNycView(eventsTarget).rows[0].ends'), '14:00');
+  assert.equal(hq.run('readNycView(eventsTarget).rows[0].ends'), '2026-12-02T19:00:00.000Z');
   assert.match(hq.run('readNycView(eventsTarget).rows[0].calendar'), /calendar.google.com/);
   hq.run("nycEventRange='tonight'");
   assert.equal(hq.run('readNycView(eventsTarget).rows[0].name'), 'Evening show');

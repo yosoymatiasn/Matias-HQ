@@ -59,7 +59,7 @@ export function renderSidebar(area, nyc, sandbox = false) {
   const markup = `<div class="nav-primary">
     ${link('#home', '⌂', 'Dashboard')}
     ${link(PINBOARD_ROUTE, '✧', 'Pinboard')}
-    ${link(NYC_ROUTE, '◇', 'Around NYC')}
+    ${link(NYC_ROUTE, '◇', 'Around Town')}
   </div><div class="nav-group" role="group" aria-label="Areas">
     <div class="nav-group-heading"><div class="nav-label" aria-hidden="true">Areas</div>
       <div class="nav-group-actions">
@@ -134,7 +134,7 @@ export function render() {
   const home = !portal && !nyc;
   const pinboard = id === PINBOARD_ROUTE;
   const areaPage = !home && !nyc && !person && !pinboard;
-  const title = person?.name ?? (nyc ? 'Around NYC' : pinboard ? 'Pinboard' : portal?.name);
+  const title = person?.name ?? (nyc ? 'Around Town' : pinboard ? 'Pinboard' : portal?.name);
   document.title = title ? title + ' · Personal HQ' : 'Personal HQ';
   renderSidebar(portal, nyc);
   syncMusicTaskContext();

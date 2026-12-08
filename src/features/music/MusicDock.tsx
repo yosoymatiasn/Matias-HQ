@@ -1,6 +1,7 @@
 import type { MusicServices } from './services';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
+import { hqBeta } from '../../domain/release-mode';
 
 import type { MusicDockAction, MusicDockView } from '../../state/music-dock';
 function Artwork({ src }: { src: string }) {
@@ -55,6 +56,32 @@ export function MusicDock({ bridge, view: v }: { bridge: MusicServices; view: Mu
       if (bridge.runMusicDockAction(name)) e.preventDefault();
     },
   });
+  if (hqBeta && !v.connected) {
+    return (
+      <>
+        <div className="music-summary">
+          <button
+            type="button"
+            className="music-identity"
+            {...action('settings')}
+            aria-haspopup="dialog"
+          >
+            <span className="music-cover" aria-hidden="true">
+              ♫
+            </span>
+            <span className="music-reading">
+              <strong>Music</strong>
+            </span>
+          </button>
+        </div>
+        {v.message && (
+          <p className="music-status" role="status">
+            {v.message}
+          </p>
+        )}
+      </>
+    );
+  }
   const expand = v.open ? 'Hide music controls' : 'Show music controls',
     settings = v.canConnect ? 'Connect Spotify' : 'Music settings';
   return (

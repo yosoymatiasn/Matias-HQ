@@ -1,3 +1,4 @@
+import { hqBeta } from '../../domain/release-mode';
 import type { PageChromeServices } from './services';
 import { usePageRefreshState } from '../../state/page-refresh';
 import { useLayoutEffect, useRef } from 'react';
@@ -40,7 +41,15 @@ export function DashboardHero({
         <p className="dashboard-weather-note" data-weather-note="" hidden={!view.weatherNote}>
           {view.weatherNote}
         </p>
-        {view.starting && (
+        {view.starting && hqBeta && (
+          <p className="dashboard-beta-help">
+            <span>Your workspace is saved in this browser.</span>{' '}
+            <button type="button" className="text-button" data-open-hq-help aria-haspopup="dialog">
+              Start here
+            </button>
+          </p>
+        )}
+        {view.starting && !hqBeta && (
           <button
             type="button"
             className="primary dashboard-start-area"

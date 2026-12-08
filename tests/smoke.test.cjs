@@ -116,7 +116,7 @@ test('compact page headers retain navigation while Dashboard keeps date, clock a
   assert.equal(hq.view().match(/<h1[ >]/g).length, 1);
   assert.doesNotMatch(hq.view(), /Back to Dashboard|data-dashboard-weather/);
 
-  for (const [route, title] of [['#around-nyc', 'Around NYC'], ['#pinboard', 'Pinboard']]) {
+  for (const [route, title] of [['#around-nyc', 'Around Town'], ['#pinboard', 'Pinboard']]) {
     hq.location.hash = route;
     hq.run('render()');
     assert.match(header(), /data-open-daily-history/);
@@ -1980,7 +1980,7 @@ test('Coming up edits a People reminder title inline and saves it to the person'
   assert.equal(openHq(hq.storage).run('personTaskLists(state)[0].items[0].text'), 'Ask about the trip');
 });
 
-test('Around NYC uses the shared link editor and preselects the add location', () => {
+test('Around Town uses the shared link editor and preselects the add location', () => {
   const hq = openHq(new Map(), '#around-nyc');
   hq.run("state.nycCategories.push({id: 'stage', name: 'Stage'}); render();");
   const editor = hq.select('#editor');
@@ -2005,7 +2005,7 @@ test('Around NYC uses the shared link editor and preselects the add location', (
     ['https://example.org/venue', 'example.org', 'stage', 'Check the lineup']);
 });
 
-test('Around NYC categories and Dashboard filters work independently and survive backup restore', async () => {
+test('Around Town categories and Dashboard filters work independently and survive backup restore', async () => {
   const hq = openHq();
   createArea(hq, 'Studio');
   hq.run(`
@@ -2099,6 +2099,32 @@ test('NYC event rows link to Google Calendar drafts using the occurrence time an
   assert.doesNotMatch(row, /nyc-upcoming-arrow|nyc-calendar-icon/);
 });
 
+
+test('Around Town ranges and calendar times follow the event zone across midnight', () => {
+  const hq = openHq();
+  hq.run(`
+    const sharedSchedule = {repeat: 'weekly', days: [3], time: '21:00', endTime: '22:00'};
+    const eventsByZone = [
+      {name: 'Eastern event', url: 'https://example.com/', schedules: [sharedSchedule]},
+      {name: 'Pacific event', url: 'https://example.org/', schedules: [{...sharedSchedule, timeZone: 'America/Los_Angeles'}]},
+    ];
+    const lateEvening = new Date('2026-12-03T05:30:00Z');
+    setNycEventRange('tonight');
+  `);
+  const events = hq.run('nycRangeEvents(eventsByZone, lateEvening)');
+  assert.deepEqual(Array.from(events, (event) => event.entry.name), ['Pacific event']);
+  assert.equal(events[0].date.toISOString(), '2026-12-02T00:00:00.000Z');
+  assert.equal(hq.run('nycRangeEvents(eventsByZone, new Date("2026-12-03T06:00:00Z")).length'), 0);
+
+  const utc = new URL(hq.run(`nycCalendarDraft({
+    date: new Date('2026-12-31T00:00:00Z'),
+    entry: eventsByZone[0],
+    schedule: {time: '23:30', timeZone: 'UTC'},
+  })`));
+  assert.equal(utc.searchParams.get('dates'), '20261231T233000Z/20270101T003000Z');
+  assert.equal(utc.searchParams.get('stz'), 'UTC');
+});
+
 test('Dashboard and Area use the same collapsed chronological event list', () => {
   const hq = openHq();
   hq.run(`
@@ -2115,7 +2141,7 @@ test('Dashboard and Area use the same collapsed chronological event list', () =>
   `);
   const markup = hq.run('renderUpcomingSections(eventConfig, {hideFocused: true, now: eventNow})');
   assert.match(markup, /<details class="roundup-disclosure" data-roundup-kind="nyc">/);
-  assert.match(markup, /<strong>Around NYC<\/strong><small>· 5<\/small>/);
+  assert.match(markup, /<strong>Around Town<\/strong><small>· 5<\/small>/);
   assert.match(markup, /aria-label="Add to Google Calendar for Play reading">\+ Calendar<\/a>/);
   assert.deepEqual([...markup.matchAll(/class="nyc-upcoming-name">([^\n]+)/g)].map(match => match[1]),
     ['Play reading', 'Play reading', 'Open rehearsal', 'Matinee', 'Play reading']);

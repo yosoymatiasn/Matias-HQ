@@ -56,7 +56,7 @@ import {
 import { devPanel, initializeDevNotes, renderDevNotes } from './dev-notes.js';
 
 import { initializeMusic, syncMusicDock } from './music.js';
-import { nycClock } from './nyc-schedules.js';
+import { nycDateSignature } from './nyc-schedules.js';
 import { setNycRange, toggleNycCategory, toggleNycFilter, toggleNycStar } from './nyc-view.js';
 import { NYC_ROUTE, moveNycLink, restoreNycLink } from './nyc.js';
 
@@ -339,20 +339,20 @@ export let dialog;
 
 export let backupFile;
 export let lastDay;
-export let lastNycDate;
+export let lastNycDates;
 export let lastRoutineDay;
 export function refreshTimeSensitiveContent() {
   const now = new Date();
   const today = day(now);
-  const nycNow = nycClock(now);
+  const nycDates = nycDateSignature(state.nyc ?? [], now);
   const routineDay = routineDaySignature(now);
   const ended = [...document.querySelectorAll('[data-nyc-ends]')].some(
-    (row) => nycNow.time >= row.dataset.nycEnds,
+    (row) => now.getTime() >= Date.parse(row.dataset.nycEnds),
   );
   const dayChanged = today !== lastDay;
-  if (dayChanged || nycNow.date !== lastNycDate || routineDay !== lastRoutineDay || ended) {
+  if (dayChanged || nycDates !== lastNycDates || routineDay !== lastRoutineDay || ended) {
     lastDay = today;
-    lastNycDate = nycNow.date;
+    lastNycDates = nycDates;
     lastRoutineDay = routineDay;
     render();
     if (dayChanged) updateOpenHistoryPlanning(today);
@@ -800,7 +800,7 @@ export function initializeAppModule({ deferRender = false } = {}) {
     scroller.scrollTo({ top: 0, behavior: 'instant' });
   });
   lastDay = day();
-  lastNycDate = nycClock().date;
+  lastNycDates = nycDateSignature(state.nyc ?? []);
   lastRoutineDay = routineDaySignature(new Date());
   setInterval(() => {
     if (!document.hidden) refreshTimeSensitiveContent();

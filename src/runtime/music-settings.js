@@ -1,3 +1,4 @@
+import { hqBeta } from '../domain/release-mode';
 import { save, state } from './app.js';
 import {
   backgroundMusic,
@@ -17,6 +18,7 @@ import {
   spotifyAddressHelp,
   spotifyLink,
   spotifyReference,
+  showMusicDock,
   syncMusicDock,
 } from './music.js';
 import {
@@ -89,6 +91,10 @@ export function disconnectMusicSettings() {
     clientId: spotifyConnection?.clientId,
   });
   musicSettings.close();
+  if (hqBeta) {
+    showMusicDock(false);
+    window.hqBridge?.notifyActionMusic();
+  }
   musicStatus(
     saved
       ? 'Spotify disconnected.'

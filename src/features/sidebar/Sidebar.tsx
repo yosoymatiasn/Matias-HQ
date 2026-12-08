@@ -1,3 +1,4 @@
+import { hqBeta } from '../../domain/release-mode';
 import type { SidebarServices } from './services';
 import { useRef, useSyncExternalStore } from 'react';
 
@@ -6,7 +7,7 @@ import type { SidebarLink } from '../../state/sidebar';
 const primary: readonly SidebarLink[] = [
   { id: 'home', href: '#home', icon: '⌂', label: 'Dashboard' },
   { id: 'pinboard', href: '#pinboard', icon: '✧', label: 'Pinboard' },
-  { id: 'nyc', href: '#around-nyc', icon: '◇', label: 'Around NYC' },
+  { id: 'nyc', href: '#around-nyc', icon: '◇', label: 'Around Town' },
 ];
 
 /** Keep this root mounted across route and board renders so focus and disclosures survive. */
@@ -107,9 +108,20 @@ export function Sidebar({
           )}
         </div>
       </nav>
-      <button type="button" id="sidebar-dev-open" aria-controls="dev-panel" aria-haspopup="dialog">
-        Dev
-      </button>
+      {hqBeta ? (
+        <button type="button" id="sidebar-hq-help" data-open-hq-help aria-haspopup="dialog">
+          Help
+        </button>
+      ) : (
+        <button
+          type="button"
+          id="sidebar-dev-open"
+          aria-controls="dev-panel"
+          aria-haspopup="dialog"
+        >
+          Dev
+        </button>
+      )}
       <details className="sidebar-bottom" id="sidebar-backups" open={backupsOpen || undefined}>
         <summary>Backups</summary>
         <button type="button" id="export" onClick={() => bridge.exportBackup()}>

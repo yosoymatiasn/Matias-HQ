@@ -111,12 +111,66 @@ test('NYC schedule add/remove retains drafts and focus; weekly, monthly and time
   await save(page);
   const entry = (await stored(page)).nyc.at(-1);
   expect(entry.schedules).toEqual([
-    { repeat: 'weekly', days: [3], label: 'Weekday event', time: '18:00', endTime: '20:00' },
-    { repeat: 'monthly', monthDay: 'last', url: 'https://example.org/event' },
+    {
+      repeat: 'weekly',
+      days: [3],
+      label: 'Weekday event',
+      time: '18:00',
+      endTime: '20:00',
+      timeZone: 'America/New_York',
+    },
+    {
+      repeat: 'monthly',
+      monthDay: 'last',
+      url: 'https://example.org/event',
+      timeZone: 'America/New_York',
+    },
   ]);
   await page.reload();
   await expect(page.locator('.nyc-upcoming')).toContainText('Weekday event');
 });
+test.describe('Around Town outside New York', () => {
+  test.use({ timezoneId: 'America/Los_Angeles' });
+
+  test('saves a local event while preserving the time zone of an older event', async ({ page }) => {
+    await page.goto('/#around-nyc');
+    await expect(page).toHaveTitle('Around Town · Personal HQ');
+    await open(page);
+    await reveal(page, 'Schedule');
+    await expect(page.getByLabel('Time zone').first()).toHaveValue('America/New_York');
+    await page.keyboard.press('Escape');
+
+    await open(page, '');
+    await page.locator('[name=url]').fill('https://example.org/local-show');
+    await page.locator('[name=title]').fill('Local show');
+    await reveal(page, 'Schedule');
+    await page.locator('[data-add-schedule]').click();
+    const timeZone = page.getByLabel('Time zone');
+    await expect(timeZone).toHaveValue('America/Los_Angeles');
+    await schedule(page).locator('[name=actionDay3]').check();
+    await schedule(page).locator('[name=schedule-time]').fill('18:00');
+    await schedule(page).locator('[name=schedule-end-time]').fill('19:00');
+
+    await timeZone.fill('Unknown/City');
+    await save(page);
+    await expect(page.locator('[data-schedule-error]')).toContainText('Enter a time zone');
+    await timeZone.fill('America/Los_Angeles');
+    await save(page);
+    const data = await stored(page);
+    expect(data.nyc.at(-1).schedules[0].timeZone).toBe('America/Los_Angeles');
+    expect(
+      data.nyc.find((entry: { id: string }) => entry.id === 'show').schedules[0].timeZone,
+    ).toBeUndefined();
+
+    await page.reload();
+    await page.getByRole('button', { name: 'Tonight', exact: true }).click();
+    const calendar = page.getByRole('link', { name: 'Add to calendar for Local show' });
+    const url = new URL((await calendar.getAttribute('href'))!);
+    expect(url.searchParams.get('stz')).toBe('America/Los_Angeles');
+    expect(url.searchParams.get('dates')).toBe('20261203T020000Z/20261203T030000Z');
+  });
+});
+
 test('NYC edits preserve opening summaries, original field limits, archive Undo and new category placement', async ({
   page,
 }) => {

@@ -131,6 +131,7 @@ export function musicDockView() {
     previousDisabled: musicBusy || musicPlayback?.disallows?.skipping_prev === true,
     nextDisabled: musicBusy || musicPlayback?.disallows?.skipping_next === true,
     canConnect: !spotifyConnection?.refreshToken && supportsSpotifySignIn(),
+    connected: Boolean(spotifyConnection?.refreshToken),
     backgroundLabel:
       backgroundMusic() === defaultBackgroundMusic ? 'Back to jazz' : 'Background music',
     backgroundVisible: Boolean(selected && selected !== backgroundMusic()),

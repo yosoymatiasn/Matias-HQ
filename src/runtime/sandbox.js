@@ -840,13 +840,13 @@ export function initializeSandboxModule() {
     },
     nycCard: {
       group: 'Modules',
-      label: 'Around NYC category',
+      label: 'Around Town category',
       route: NYC_ROUTE,
       render: nativePreviewMarkup ? () => sandboxNycSample(false) : undefined,
     },
     nycEvents: {
       group: 'Modules',
-      label: 'Around NYC events',
+      label: 'Around Town events',
       route: NYC_ROUTE,
       render: nativePreviewMarkup ? () => sandboxNycSample(true) : undefined,
     },
@@ -858,13 +858,13 @@ export function initializeSandboxModule() {
     },
     addLink: {
       group: 'Dialogs',
-      label: 'Around NYC · Add link',
+      label: 'Around Town · Add link',
       route: NYC_ROUTE,
       open: () => editNyc(),
     },
     linkDetails: {
       group: 'Dialogs',
-      label: 'Around NYC · Link details',
+      label: 'Around Town · Link details',
       route: NYC_ROUTE,
       open: () => {
         editNyc();
@@ -923,7 +923,7 @@ export function initializeSandboxModule() {
     },
     nycPage: {
       group: 'Pages',
-      label: 'Around NYC',
+      label: 'Around Town',
       route: NYC_ROUTE,
     },
     peoplePage: {

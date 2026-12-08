@@ -434,7 +434,7 @@ export function describeUpcomingSettings(sources, ownerId, days) {
   return {
     summary: [
       ...(tasks ? [`Tasks (${tasks})`] : []),
-      ...(nyc ? [`Around NYC (${sources.nyc.length ? nyc : 'all categories'})`] : []),
+      ...(nyc ? [`Around Town (${sources.nyc.length ? nyc : 'all categories'})`] : []),
       `${days} days`,
     ],
     groups: [
@@ -450,7 +450,7 @@ export function describeUpcomingSettings(sources, ownerId, days) {
       },
       {
         kind: 'nyc',
-        label: 'Around NYC',
+        label: 'Around Town',
         all: 'All categories',
         selection: nyc ?? '',
         options: categories.map(({ id, name }) => ({

@@ -130,7 +130,7 @@ export function collectHqSearchResults() {
     }
   }
   results.push({
-    title: 'Around NYC',
+    title: 'Around Town',
     context: 'HQ',
     type: 'Page',
     href: NYC_ROUTE,
@@ -146,14 +146,14 @@ export function collectHqSearchResults() {
     };
     results.push({
       title: category.name,
-      context: 'Around NYC',
+      context: 'Around Town',
       type: 'Category',
       ...target,
     });
     for (const entry of entries) {
       results.push({
         title: entry.name,
-        context: `Around NYC › ${category.name}`,
+        context: `Around Town › ${category.name}`,
         type: 'Link',
         ...target,
         itemId: entry.id,
@@ -180,7 +180,7 @@ export function currentHqSearchScope() {
   if (location.hash === NYC_ROUTE)
     return {
       id: NYC_ROUTE,
-      name: 'Around NYC',
+      name: 'Around Town',
     };
   const person = currentPerson();
   if (person)

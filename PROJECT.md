@@ -17,13 +17,13 @@ Product principles and shared layout rules for Personal HQ. See [README.md](READ
 
 Dashboard, Pinboard, and Areas can own any general HQ card. Pinboard is a place to work across topics. Areas organize work by subject. Favorites first appears through the music player and can live on any of these boards.
 
-Dashboard’s built-in Focus and Coming up cards belong to Dashboard. A custom Upcoming card can move with its filters. Around NYC keeps its own categories, places, and event schedules. People profiles keep the general cards they already support and can own a person’s own Checklists.
+Dashboard’s built-in Focus and Coming up cards belong to Dashboard. A custom Upcoming card can move with its filters. Around Town keeps its own categories, places, and event schedules. People profiles keep the general cards they already support and can own a person’s own Checklists.
 
 Moving a card changes where it lives. A Dashboard pin shows the same card without moving it. Moving a pinned card onto Dashboard replaces its pin with the card in the same position.
 
 ## Shared card layout
 
-Use the same grid on Dashboard, Areas, Pinboard, People profiles, and Around NYC. The grid records where cards belong and measures what fits on screen. Cards keep their source IDs and content. A Dashboard pin has its own position while editing the source card and its settings.
+Use the same grid on Dashboard, Areas, Pinboard, People profiles, and Around Town. The grid records where cards belong and measures what fits on screen. Cards keep their source IDs and content. A Dashboard pin has its own position while editing the source card and its settings.
 
 | Available board width | Layout |
 | --- | --- |
