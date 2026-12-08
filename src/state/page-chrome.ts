@@ -16,6 +16,7 @@ export interface PortalTabsSnapshot {
   readonly label: string;
   readonly people: boolean;
   readonly canRename: boolean;
+  readonly canRemove: boolean;
   readonly activeId: string;
   readonly activeTitle: string;
   readonly links: readonly Readonly<{

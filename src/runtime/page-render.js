@@ -9,7 +9,7 @@ import { finishCardTitleEdit, portalById, areaPageActions, renderPortal } from '
 import { finishTaskTextEdit, closeQuickTaskDate } from './task-dates.js';
 import { sandboxPreview, SANDBOX_ROUTE, renderSandbox, bindSandboxColumns } from './sandbox.js';
 import { refreshPortalLayout } from './card-layout.js';
-import { renderTopBar } from './account.js';
+import { refreshNativeSidebarHomeLabel, renderTopBar } from './account.js';
 import { legacyRoutineDestination } from './daily-routines.js';
 import {
   RELATIONSHIPS_ID,
@@ -44,6 +44,7 @@ export function renderSidebar(area, nyc, sandbox = false, help = false) {
             : '#home';
   if (window.hqBridge?.renderSidebar(activeHref)) return;
   if (!comparisonRenderers) return;
+  refreshNativeSidebarHomeLabel();
   const link = (href, icon, label) => `<a href="${href}">
     <span class="nav-icon" aria-hidden="true">${esc(icon)}</span><span>${esc(label)}</span>
   </a>`;

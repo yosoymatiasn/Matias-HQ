@@ -32,6 +32,7 @@ test('Account edits the optional name, including keyboard save, reload and backu
   await page.goto('/#home');
 
   const heading = page.locator('[data-dashboard-greeting]');
+  const brand = page.locator('#sidebar .brand');
   const menu = page.locator('#account-menu summary');
   const editor = page.getByRole('dialog', { name: 'Display name' });
   const input = editor.getByRole('textbox', { name: 'Display name' });
@@ -43,6 +44,8 @@ test('Account edits the optional name, including keyboard save, reload and backu
   };
 
   await expect(page).toHaveTitle('Personal HQ');
+  await expect(brand).toHaveText('Personal HQ');
+  await expect(brand).toHaveAttribute('href', '#home');
   await expect(heading).toHaveText('Good morning.');
   await open();
   await expect(input).toHaveValue('');
@@ -51,8 +54,10 @@ test('Account edits the optional name, including keyboard save, reload and backu
   await expect(editor).toBeHidden();
   await expect(menu).toBeFocused();
   await expect(heading).toHaveText('Good morning, Élodie Rivera.');
+  await expect(brand).toHaveText('Élodie Rivera HQ');
   await page.reload();
   await expect(heading).toHaveText('Good morning, Élodie Rivera.');
+  await expect(brand).toHaveText('Élodie Rivera HQ');
   await page.clock.setSystemTime(new Date('2026-12-02T18:00:00Z'));
   await page.clock.runFor(31000);
   await expect(heading).toHaveText('Good afternoon, Élodie Rivera.');
@@ -77,15 +82,18 @@ test('Account edits the optional name, including keyboard save, reload and backu
   await input.fill('   ');
   await editor.getByRole('button', { name: 'Save', exact: true }).tap();
   await expect(heading).toHaveText('Good afternoon.');
+  await expect(brand).toHaveText('Personal HQ');
   await page.reload();
   await expect(heading).toHaveText('Good afternoon.');
   await restore(page, backup);
   await expect(heading).toHaveText('Good afternoon, Élodie Rivera.');
+  await expect(brand).toHaveText('Élodie Rivera HQ');
 
   const legacy = migrationFixture();
   delete legacy.preferences;
   await restore(page, legacy);
   await expect(heading).toHaveText('Good afternoon.');
+  await expect(brand).toHaveText('Personal HQ');
   await page.goto('/#sandbox-example');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Creative practice');
 
@@ -93,6 +101,7 @@ test('Account edits the optional name, including keyboard save, reload and backu
   await restore(page, backup);
   await page.goto('/#home');
   await expect(heading).toHaveText('Good afternoon.');
+  await expect(brand).toHaveText('Personal HQ');
   await expect
     .poll(() =>
       page.evaluate(
@@ -152,4 +161,54 @@ test('a 60-character display name wraps at 320px', async ({ page, context }) => 
   expect(await heading.evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(
     await heading.evaluate((element) => element.clientWidth),
   );
+
+  await page.getByRole('button', { name: 'Show sidebar', exact: true }).tap();
+  const brand = page.getByRole('link', { name: displayName + ' HQ', exact: true });
+  await expect(brand).toBeVisible();
+  await expect(brand).toHaveCSS('text-overflow', 'ellipsis');
+  const brandBox = (await brand.boundingBox())!;
+  const sidebarBox = (await page.locator('#sidebar').boundingBox())!;
+  expect(brandBox.x + brandBox.width).toBeLessThanOrEqual(sidebarBox.x + sidebarBox.width);
+  await expect
+    .poll(() => brand.evaluate((element) => element.scrollWidth > element.clientWidth))
+    .toBe(true);
+});
+
+test('desktop and comparison sidebars show literal display names and link home', async ({
+  browser,
+}) => {
+  for (const legacy of [false, true]) {
+    const context = await browser.newContext({
+      viewport: { width: 1280, height: 800 },
+      isMobile: false,
+      hasTouch: false,
+    });
+    try {
+      await context.route('https://**', (route) => route.abort());
+      const page = await context.newPage();
+      await page.goto(legacy ? '/?hq-legacy=1#pinboard' : '/#pinboard');
+      const brand = page.locator('#sidebar .brand');
+      const menu = page.locator('#account-menu summary');
+      const editor = page.getByRole('dialog', { name: 'Display name' });
+
+      await expect(brand).toHaveText('Personal HQ');
+      await menu.press('Enter');
+      await page.getByRole('button', { name: 'Profile', exact: true }).press('Enter');
+      await page.getByRole('button', { name: 'Display name', exact: true }).press('Enter');
+      await editor.getByRole('textbox', { name: 'Display name' }).fill('<Jordan> & Friends');
+      await editor.getByRole('button', { name: 'Save', exact: true }).click();
+
+      await expect(brand).toHaveText('<Jordan> & Friends HQ');
+      await expect(brand.locator('*')).toHaveCount(0);
+      const brandBox = (await brand.boundingBox())!;
+      const pinBox = (await page.locator('#sidebar-pin').boundingBox())!;
+      expect(brandBox.x + brandBox.width).toBeLessThanOrEqual(pinBox.x);
+      await brand.click();
+      await expect(page).toHaveURL(/#home$/);
+      await page.reload();
+      await expect(brand).toHaveText('<Jordan> & Friends HQ');
+    } finally {
+      await context.close();
+    }
+  }
 });

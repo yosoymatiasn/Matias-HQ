@@ -216,6 +216,10 @@ export function PlacesAndPeople() {
           same directory. Choose <strong>Add person</strong> and start with a name.
         </p>
         <p>
+          On an Area’s People tab, use <strong>Options for People → Remove tab</strong> to remove
+          the shortcut. The sidebar directory keeps everyone’s profiles, notes, and reminders.
+        </p>
+        <p>
           A birthday or a dated reminder appears under <strong>Coming up</strong> in People when
           it’s within the next 30 days. Use each person’s profile for their reminders, notes, and
           other cards. Try a gift ideas Note or a Links card for activities you share.

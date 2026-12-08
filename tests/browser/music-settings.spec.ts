@@ -4,8 +4,10 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { migrationFixture } = require('../helpers/fixtures.cjs');
 const playlist = 'spotify:playlist:37i9dQZF1DX4sWSpwq3LiO';
-const link = 'https://open.spotify.com/playlist/37i9dQZF1DX4sWSpwq3LiO';
+const customPlaylist = 'spotify:playlist:' + 'Z'.repeat(22);
+const customLink = 'https://open.spotify.com/playlist/' + 'Z'.repeat(22);
 const modal = (p: Page) => p.locator('#music-settings');
+const preset = (p: Page) => modal(p).getByRole('combobox', { name: 'Background playlist' });
 const background = (p: Page) => modal(p).locator('[name=background]');
 const client = (p: Page) => modal(p).locator('[name=clientId]');
 const message = (p: Page) => modal(p).locator('[data-music-settings-message]');
@@ -22,34 +24,54 @@ test.beforeEach(async ({ context }) => {
       localStorage.setItem('personal-hq-v1', JSON.stringify(f));
   }, migrationFixture());
 });
-test('Music settings retain initial focus, playlist validation, cancel and save/reload without connecting', async ({
+test('Music settings list named presets and preserve playlist validation, cancel and save/reload', async ({
   page,
 }) => {
   await page.goto('/#home');
   await open(page);
-  await expect(background(page)).toBeFocused();
+  await expect(preset(page)).toBeFocused();
+  await expect(preset(page).locator('option')).toHaveText([
+    'Jazz for Study',
+    'Peaceful Piano',
+    'Deep Focus',
+    'Custom playlist',
+  ]);
+  await expect(background(page)).toBeHidden();
   const before = await stored(page);
+  await preset(page).selectOption('custom');
+  await expect(background(page)).toBeVisible();
+  await expect(background(page)).toHaveValue('');
   await background(page).fill('https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC');
   await modal(page).getByRole('button', { name: 'Save playlist', exact: true }).click();
   await expect(message(page)).toHaveText('Paste a Spotify playlist link for background music.');
   expect(await stored(page)).toEqual(before);
-  await background(page).fill(link);
+  await background(page).fill(customLink);
+  await preset(page).selectOption({ label: 'Deep Focus' });
+  await expect(background(page)).toBeHidden();
+  await preset(page).selectOption('custom');
+  await expect(background(page)).toHaveValue(customLink);
   await modal(page).getByRole('button', { name: 'Close', exact: true }).click();
   expect(await stored(page)).toEqual(before);
   await expect(page.locator('[data-music-action=settings]')).toBeFocused();
   await page.locator('[data-music-action=settings]').click();
-  await background(page).fill(' ' + link + ' ');
+  await expect(background(page)).toBeHidden();
+  await preset(page).selectOption('custom');
+  await background(page).fill(' ' + customLink + ' ');
   await modal(page).getByRole('button', { name: 'Save playlist', exact: true }).click();
-  expect((await stored(page)).preferences.music.background).toBe(playlist);
+  expect((await stored(page)).preferences.music.background).toBe(customPlaylist);
   expect(await page.evaluate('Boolean(spotifySdk||musicDevice)')).toBe(false);
   await page.reload();
   await page.locator('[data-music-action=settings]').click();
-  await expect(background(page)).toHaveValue(link);
-  await background(page).fill('');
+  await expect(preset(page)).toHaveValue('custom');
+  await expect(background(page)).toHaveValue(customLink);
+  await preset(page).selectOption({ label: 'Peaceful Piano' });
+  await expect(background(page)).toBeHidden();
   await modal(page).getByRole('button', { name: 'Save playlist', exact: true }).click();
-  expect((await stored(page)).preferences.music.background).toBe(
-    'spotify:playlist:37i9dQZF1DX3SiCzCxMDOH',
-  );
+  expect((await stored(page)).preferences.music.background).toBe(playlist);
+  await page.reload();
+  await page.locator('[data-music-action=settings]').click();
+  await expect(preset(page)).toHaveValue(playlist);
+  await expect(background(page)).toBeHidden();
 });
 test('Music settings preserve environment support, redirect copy and clipboard failure copy', async ({
   page,
@@ -95,7 +117,7 @@ test('Music connect validates before writes, sends the current pending selection
   );
   expect(await stored(page)).toEqual(before);
   await client(page).fill('a'.repeat(32));
-  await background(page).fill(link);
+  await preset(page).selectOption({ label: 'Peaceful Piano' });
   await modal(page).locator('[value=connect]').click();
   await expect(modal(page).locator('[value=connect]')).toBeDisabled();
   expect(await page.evaluate('window.connectCalls.length')).toBe(1);
@@ -141,16 +163,17 @@ test('Music drafts survive cross-tab updates while stale restore saves are rejec
 }) => {
   await page.goto('/#home');
   await open(page);
-  await background(page).fill(link);
+  await preset(page).selectOption('custom');
+  await background(page).fill(customLink);
   const other = await context.newPage();
   await other.goto('/#home');
   await other.evaluate("state.areas[0].name='Other tab';save()");
   await expect.poll(() => page.evaluate('state.areas[0].name')).toBe('Other tab');
-  await expect(background(page)).toHaveValue(link);
+  await expect(background(page)).toHaveValue(customLink);
   await page.evaluate("state.restoreId='new';save()");
   await modal(page).getByRole('button', { name: 'Save playlist', exact: true }).click();
   await expect(modal(page)).toBeVisible();
-  expect((await stored(page)).preferences.music?.background).not.toBe(playlist);
+  expect((await stored(page)).preferences.music?.background).not.toBe(customPlaylist);
   await page.keyboard.press('Escape');
   await page.locator('[data-music-action=settings]').click();
   const before = await stored(page);
@@ -161,7 +184,8 @@ test('Music drafts survive cross-tab updates while stale restore saves are rejec
       set.call(this, k, v);
     };
   });
-  await background(page).fill(link);
+  await preset(page).selectOption('custom');
+  await background(page).fill(customLink);
   await modal(page).getByRole('button', { name: 'Save playlist', exact: true }).click();
   expect(await stored(page)).toEqual(before);
   const downloaded = page.waitForEvent('download');
@@ -169,7 +193,7 @@ test('Music drafts survive cross-tab updates while stale restore saves are rejec
   const stream = await (await downloaded).createReadStream();
   let raw = '';
   for await (const chunk of stream!) raw += chunk;
-  expect(JSON.parse(raw).data.preferences.music.background).toBe(playlist);
+  expect(JSON.parse(raw).data.preferences.music.background).toBe(customPlaylist);
 });
 for (const width of [1440, 1001, 1000, 390])
   test(`Music settings geometry matches native at ${width}px`, async ({ browser }) => {
@@ -195,14 +219,16 @@ for (const width of [1440, 1001, 1000, 390])
             );
           }
           await p.evaluate('openMusicSettings()');
-          await expect(background(p)).toBeFocused();
+          await expect(preset(p)).toBeFocused();
+          if (connected) await preset(p).selectOption('custom');
+          else await expect(background(p)).toBeHidden();
           await p.evaluate(
             () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
           );
           states.push(
             await p
               .locator(
-                '#music-settings:visible,#music-settings :is(h2,p,label,button,input,code):visible',
+                '#music-settings:visible,#music-settings :is(h2,p,label,button,select,input,code):visible',
               )
               .evaluateAll((es) =>
                 es.map((e) => {

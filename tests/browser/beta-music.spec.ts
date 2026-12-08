@@ -29,6 +29,19 @@ test('Music offers built-in playback and keeps Spotify in advanced setup', async
 
   await dialog.getByText('Advanced Spotify setup', { exact: true }).click();
   await expect(dialog.getByRole('textbox', { name: 'Spotify Client ID' })).toBeVisible();
+  const preset = dialog.getByRole('combobox', { name: 'Background playlist' });
+  const customLink = dialog.getByRole('textbox', { name: 'Spotify playlist link' });
+  await expect(preset.locator('option')).toHaveText([
+    'Jazz for Study',
+    'Peaceful Piano',
+    'Deep Focus',
+    'Custom playlist',
+  ]);
+  await expect(customLink).toBeHidden();
+  await preset.selectOption('custom');
+  await expect(customLink).toBeVisible();
+  await preset.selectOption({ label: 'Deep Focus' });
+  await expect(customLink).toBeHidden();
   await expect(dialog.getByRole('button', { name: 'Connect Spotify', exact: true })).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Disconnect Spotify' })).toHaveCount(0);
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
@@ -37,7 +50,7 @@ test('Music offers built-in playback and keeps Spotify in advanced setup', async
     "putSpotifyConnection({clientId:'a'.repeat(32),refreshToken:'synthetic'});syncMusicDock()",
   );
   await expect(dock.getByRole('button', { name: 'Show music controls' })).toBeVisible();
-  await expect(dock.getByRole('button', { name: /Play Café jazz/ })).toBeVisible();
+  await expect(dock.getByRole('button', { name: /Play Jazz for Study/ })).toBeVisible();
 });
 
 test('Music attached to a task opens Spotify when the beta player is disconnected', async ({

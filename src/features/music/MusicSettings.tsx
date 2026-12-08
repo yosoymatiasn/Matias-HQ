@@ -1,11 +1,19 @@
 import { useState } from 'react';
 import { hqBeta } from '../../domain/release-mode';
+import {
+  spotifyBackgroundPlaylists,
+  spotifyBackgroundPreset,
+} from '../../domain/spotify-reference';
 import { Disclosure } from '../../components/editor/Disclosure';
 import type { MusicSettingsSession } from '../../state/music-settings';
 import { FocusTracks } from './FocusTracks';
 export function MusicSettings({ session }: { session: MusicSettingsSession }) {
   const { opening } = session;
-  const [background, setBackground] = useState(opening.initial.background),
+  const savedPreset = spotifyBackgroundPreset(opening.initial.background);
+  const [backgroundPreset, setBackgroundPreset] = useState<string>(savedPreset?.uri ?? 'custom'),
+    [customBackground, setCustomBackground] = useState(
+      savedPreset ? '' : opening.initial.background,
+    ),
     [clientId, setClientId] = useState(opening.initial.clientId),
     [message, setMessage] = useState(''),
     [connecting, setConnecting] = useState(false);
@@ -16,17 +24,34 @@ export function MusicSettings({ session }: { session: MusicSettingsSession }) {
       </p>
       <label>
         Background playlist
-        <input
-          name="background"
-          type="text"
-          inputMode="url"
-          maxLength={400}
-          placeholder="Paste a Spotify playlist link"
-          autoComplete="off"
-          value={background}
-          onChange={(e) => setBackground(e.currentTarget.value)}
-        />
+        <select
+          name="backgroundPreset"
+          value={backgroundPreset}
+          onChange={(event) => setBackgroundPreset(event.currentTarget.value)}
+        >
+          {spotifyBackgroundPlaylists.map(({ title, uri }) => (
+            <option key={uri} value={uri}>
+              {title}
+            </option>
+          ))}
+          <option value="custom">Custom playlist</option>
+        </select>
       </label>
+      <div hidden={backgroundPreset !== 'custom'} data-music-custom-playlist>
+        <label>
+          Spotify playlist link
+          <input
+            name="background"
+            type="text"
+            inputMode="url"
+            maxLength={400}
+            placeholder="Paste a Spotify playlist link"
+            autoComplete="off"
+            value={customBackground}
+            onChange={(event) => setCustomBackground(event.currentTarget.value)}
+          />
+        </label>
+      </div>
       <label>
         Spotify Client ID
         <input
@@ -105,6 +130,7 @@ export function MusicSettings({ session }: { session: MusicSettingsSession }) {
         e.preventDefault();
         if (action !== 'save' && action !== 'connect') return;
         if (action === 'connect') setConnecting(true);
+        const background = backgroundPreset === 'custom' ? customBackground : backgroundPreset;
         const result = await session.submit(action, { background, clientId });
         if (!result.ok) {
           setConnecting(false);

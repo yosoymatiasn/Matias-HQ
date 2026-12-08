@@ -2,6 +2,8 @@ import { comparisonRenderers } from '../compat/rendering-mode';
 import { hqBeta } from '../domain/release-mode';
 import { pauseFocusAudio, toggleFocusAudio } from '../state/focus-audio';
 import {
+  spotifyBackgroundPlaylists,
+  spotifyBackgroundPreset,
   spotifyLink,
   spotifyReference,
   spotifyReferencePattern,
@@ -39,7 +41,7 @@ import {
   supportsSpotifySignIn,
 } from './spotify-auth.js';
 import { taskLists } from './task-dates.js';
-export const defaultBackgroundMusic = 'spotify:playlist:37i9dQZF1DX3SiCzCxMDOH';
+export const defaultBackgroundMusic = spotifyBackgroundPlaylists[0].uri;
 export { spotifyLink, spotifyReference, spotifyReferencePattern };
 export const musicSessionKey = 'personal-hq-music-session-v1';
 export const musicBackgroundSessionKey = 'personal-hq-music-background-v1';
@@ -836,7 +838,7 @@ export function backgroundMusic() {
   return state.preferences.music?.background ?? defaultBackgroundMusic;
 }
 export function backgroundMusicLabel() {
-  return backgroundMusic() === defaultBackgroundMusic ? 'Café jazz' : 'Background playlist';
+  return spotifyBackgroundPreset(backgroundMusic())?.title ?? 'Background playlist';
 }
 /** @type {typeof import('../compat/runtime-contracts').showMusicDock} */
 export function showMusicDock(open) {
@@ -1364,7 +1366,16 @@ export function openMusicSettings() {
   const form = musicSettings.querySelector('form');
   const current = spotifyConnection;
   form.elements.clientId.value = current?.clientId ?? '';
-  form.elements.background.value = spotifyLink(backgroundMusic());
+  const playlist = backgroundMusic();
+  const preset = spotifyBackgroundPreset(playlist);
+  const presets = form.elements.backgroundPreset;
+  presets.replaceChildren(
+    ...spotifyBackgroundPlaylists.map(({ title, uri }) => new Option(title, uri)),
+    new Option('Custom playlist', 'custom'),
+  );
+  presets.value = preset?.uri ?? 'custom';
+  form.elements.background.value = preset ? '' : spotifyLink(playlist);
+  musicSettings.querySelector('[data-music-custom-playlist]').hidden = Boolean(preset);
   const supported = supportsSpotifySignIn();
   musicSettings.querySelector('[data-music-redirect]').textContent = supported
     ? spotifyRedirectUri()
@@ -1477,17 +1488,23 @@ export function initializeMusic() {
     showMusicDock(false);
     musicDock.querySelector('[data-music-action="expand"]').focus();
   });
+  musicSettings.addEventListener('change', (event) => {
+    if (musicSettings.dataset.reactMusicSettings !== undefined) return;
+    if (event.target.name === 'backgroundPreset')
+      musicSettings.querySelector('[data-music-custom-playlist]').hidden =
+        event.target.value !== 'custom';
+  });
   musicSettings.addEventListener('submit', async (event) => {
     if (musicSettings.dataset.reactMusicSettings !== undefined) return;
     const action = event.submitter?.value;
     if (action === 'cancel') return;
     event.preventDefault();
-    const { clientId, background } = event.target.elements;
+    const { clientId, background, backgroundPreset } = event.target.elements;
     const message = musicSettings.querySelector('[data-music-settings-message]');
     const result = applyMusicSettings(
       {
         clientId: clientId.value,
-        background: background.value,
+        background: backgroundPreset.value === 'custom' ? background.value : backgroundPreset.value,
       },
       action,
     );

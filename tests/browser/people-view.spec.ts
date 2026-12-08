@@ -24,13 +24,28 @@ test('Directory preserves sorted literal names, reminder counts, encoded routes 
   page,
 }) => {
   await page.setViewportSize({ width: 1760, height: 950 });
-  await page.goto('/#relationships/people');
+  await page.goto('/#relationships');
+  const areaGrid = page.locator('#main > .portal-grid');
+  const overview = {
+    title: (await page.locator('.app-top-bar').boundingBox())!,
+    tabs: (await page.locator('.portal-tab-bar').boundingBox())!,
+    content: await areaGrid.evaluate((element) => {
+      const { x, width } = element.getBoundingClientRect();
+      return { x, width };
+    }),
+  };
+
+  await page.locator('.portal-tab-list').getByRole('link', { name: 'People', exact: true }).click();
   await expect(directory(page)).toHaveAttribute('data-react-people-view', '');
-  const title = (await page.locator('.app-top-bar').boundingBox())!;
-  const tabs = (await page.locator('.portal-tab-bar').boundingBox())!;
-  const roster = (await directory(page).locator('.people-roster').boundingBox())!;
-  expect(Math.abs(title.x - roster.x)).toBeLessThanOrEqual(1);
-  expect(Math.abs(tabs.x - roster.x)).toBeLessThanOrEqual(1);
+  const people = {
+    title: (await page.locator('.app-top-bar').boundingBox())!,
+    tabs: (await page.locator('.portal-tab-bar').boundingBox())!,
+    content: (await directory(page).boundingBox())!,
+  };
+  for (const part of ['title', 'tabs', 'content'] as const) {
+    expect(Math.abs(people[part].x - overview[part].x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(people[part].width - overview[part].width)).toBeLessThanOrEqual(1);
+  }
   const skip = page.getByRole('link', { name: 'Skip to content' });
   await skip.focus();
   await skip.press('Enter');

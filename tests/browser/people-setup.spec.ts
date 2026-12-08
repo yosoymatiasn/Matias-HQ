@@ -1,4 +1,8 @@
 import { expect, test } from '@playwright/test';
+import { createRequire } from 'node:module';
+
+const { migrationFixture } = createRequire(import.meta.url)('../helpers/fixtures.cjs');
+const workspaceKey = 'personal-hq-v1';
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, timezoneId: 'America/New_York' });
 
@@ -87,8 +91,83 @@ test('an existing Area can add a People tab without moving its cards or duplicat
   await expect(page.locator('.portal-grid [data-card]')).toHaveCount(existingCards);
   await page.getByRole('button', { name: 'Add tab', exact: true }).tap();
   await expect(editor.getByRole('button', { name: 'Add People tab' })).toHaveCount(0);
-  const workspace = await page.evaluate(() => JSON.parse(localStorage.getItem('personal-hq-v1')!));
-  expect(workspace.areas.filter(({ id }: { id: string }) => id === 'relationships')).toHaveLength(
-    1,
+  await editor.getByRole('button', { name: 'Cancel', exact: true }).tap();
+  const workspace = () =>
+    page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), workspaceKey);
+  const before = await workspace();
+  const central = before.areas.filter(({ id }: { id: string }) => id === 'relationships');
+  expect(central).toHaveLength(1);
+
+  await tabs.getByRole('link', { name: 'People', exact: true }).tap();
+  const options = page.getByLabel('Options for People', { exact: true });
+  const confirm = page.locator('#hq-confirm');
+  await options.tap();
+  await expect(page.getByRole('button', { name: 'Rename tab', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Remove tab', exact: true }).tap();
+  await expect(confirm).toContainText('Everyone stays in the People directory.');
+  await confirm.getByRole('button', { name: 'Cancel', exact: true }).tap();
+  await expect(options).toBeFocused();
+  expect(await workspace()).toEqual(before);
+
+  await options.tap();
+  await page.getByRole('button', { name: 'Remove tab', exact: true }).tap();
+  await confirm.getByRole('button', { name: 'Remove', exact: true }).tap();
+  await expect(page).toHaveURL(areaURL);
+  await expect(page.getByRole('button', { name: 'Portal details' })).toBeFocused();
+  await expect(directory).toHaveCount(0);
+  const expectedAreas = structuredClone(before.areas);
+  delete expectedAreas.find(({ name }: { name: string }) => name === 'Family').peopleTab;
+  expect((await workspace()).areas).toEqual(expectedAreas);
+
+  await page.reload();
+  await expect(page.getByRole('navigation', { name: 'Family tabs' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Portal details' }).tap();
+  await editor.getByRole('button', { name: 'Add tab…' }).tap();
+  await editor.getByRole('button', { name: 'Add People tab' }).tap();
+  await expect(directory.getByRole('link', { name: 'Jo', exact: true })).toHaveAttribute(
+    'href',
+    profileURL,
   );
+  await page.goto('/#relationships/people');
+  await expect(options).toHaveCount(0);
+});
+
+test('native People tab removal rejects a changed workspace and preserves normal tabs', async ({
+  page,
+  context,
+}) => {
+  const fixture = migrationFixture();
+  fixture.areas[0].peopleTab = true;
+  await page.evaluate(({ key, fixture }) => localStorage.setItem(key, JSON.stringify(fixture)), {
+    key: workspaceKey,
+    fixture,
+  });
+  await page.goto('/?hq-legacy=1#sandbox-example/people');
+  const options = page.getByLabel('Options for People', { exact: true });
+  const confirm = page.locator('#hq-confirm');
+  const askToRemove = async () => {
+    await options.tap();
+    await page.getByRole('button', { name: 'Remove tab', exact: true }).tap();
+    await expect(confirm).toBeVisible();
+  };
+  await askToRemove();
+  const other = await context.newPage();
+  await other.goto('/#home');
+  await other.evaluate((key) => {
+    const backup = JSON.parse(localStorage.getItem(key)!);
+    backup.areas[0].name = 'Restored studio';
+    localStorage.setItem(key, JSON.stringify(backup));
+  }, workspaceKey);
+  await expect(page.locator('h1')).toHaveText('Restored studio');
+  await confirm.getByRole('button', { name: 'Remove', exact: true }).tap();
+  await expect(page.locator('.portal-tab-list [aria-current="page"]')).toHaveText('People');
+
+  await askToRemove();
+  await confirm.getByRole('button', { name: 'Remove', exact: true }).tap();
+  await expect(page).toHaveURL(/#sandbox-example$/);
+  await expect(page.locator('.portal-tab-list a')).toHaveText(['Work', 'Materials and references']);
+  await expect(page.locator('.portal-tab-list [aria-current="page"]')).toBeFocused();
+  await page.goto('/?hq-legacy=1#relationships/people');
+  await expect(page.getByRole('link', { name: /Sam Rivera/ }).first()).toBeVisible();
+  await expect(options).toHaveCount(0);
 });

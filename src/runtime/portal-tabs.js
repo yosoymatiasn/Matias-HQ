@@ -87,6 +87,11 @@ export function visiblePortalCards(portal) {
     ? portal.cards.filter((card) => tabForCard(portal, card)?.id === active.id)
     : portal.cards;
 }
+export function canRemovePeopleTab(portal) {
+  return (
+    portal?.id !== RELATIONSHIPS_ID && portal?.peopleTab === true && isPeopleDirectoryRoute(portal)
+  );
+}
 export function renderPortalTabs(portal, portalId) {
   if (portalId === PROFILE_ROUTE) return '';
   const boardTab = activePortalTab(portal);
@@ -96,6 +101,8 @@ export function renderPortalTabs(portal, portalId) {
   const overview = ownDirectory || !boardTab;
   const people = isPeopleDirectoryRoute(portal);
   const canRename = !people && active !== relationshipsOverview;
+  const canRemove = canRename || canRemovePeopleTab(portal);
+  const activeTitle = people ? 'People' : active.title;
   const tabLink = (href, title, current, reorder = '') => `<a href="${href}" draggable="false"
     ${current ? 'aria-current="page"' : ''}${reorder}>${esc(title)}</a>`;
   return `<div class="portal-tab-bar" data-portal-tabs="${esc(portalId)}">
@@ -107,21 +114,26 @@ export function renderPortalTabs(portal, portalId) {
         ${!ownDirectory && areaHasPeopleTab(portal) ? tabLink(areaPeopleURL(portalId), 'People', people) : ''}
       </nav>
       ${
-        people
-          ? ''
-          : `<div class="portal-tab-actions">
-        <button type="button" class="portal-icon-button portal-tab-add" data-edit="new-tab"
-          aria-label="Add tab" title="Add tab" aria-haspopup="dialog"><span aria-hidden="true">+</span></button>
+        !people || canRemove
+          ? `<div class="portal-tab-actions">
         ${
-          canRename
+          people
+            ? ''
+            : `<button type="button" class="portal-icon-button portal-tab-add" data-edit="new-tab"
+          aria-label="Add tab" title="Add tab" aria-haspopup="dialog"><span aria-hidden="true">+</span></button>`
+        }
+        ${
+          canRemove
             ? `<details class="portal-tab-menu">
-          <summary class="portal-icon-button" aria-label="Options for ${esc(active.title)}" title="Tab options">⋯</summary>
-          <div><button type="button" class="text-button" data-edit="rename-tab">Rename tab</button>
+          <summary class="portal-icon-button" aria-label="Options for ${esc(activeTitle)}" title="Tab options">⋯</summary>
+          <div>
+          ${canRename ? '<button type="button" class="text-button" data-edit="rename-tab">Rename tab</button>' : ''}
           <button type="button" class="text-button nyc-delete" data-edit="remove-tab">Remove tab</button></div>
         </details>`
             : ''
         }
       </div>`
+          : ''
       }
     </div>
     ${
@@ -200,6 +212,35 @@ export function savePortalTabTitle(tab, title) {
     preventScroll: true,
   });
 }
+function focusActiveTab() {
+  (
+    document.querySelector('.portal-tab-list [aria-current="page"]') ??
+    document.querySelector('.area-options')
+  )?.focus();
+}
+export async function removePeopleTab(portal) {
+  const isCurrent = () => state.areas.includes(portal) && canRemovePeopleTab(portal);
+  if (!isCurrent()) return;
+  const menu = document.querySelector('.portal-tab-menu');
+  if (menu) {
+    menu.open = false;
+    menu.querySelector('summary')?.focus({ preventScroll: true });
+  }
+  const restoreId = state.restoreId;
+  if (
+    !(await confirmHqAction(
+      'Remove the People tab from this Area? Everyone stays in the People directory.',
+    )) ||
+    state.restoreId !== restoreId ||
+    !isCurrent()
+  )
+    return;
+  delete portal.peopleTab;
+  save();
+  history.replaceState(history.state, '', portalTabURL(portal.id));
+  render();
+  focusActiveTab();
+}
 export async function removePortalTab(portal, tab) {
   const menu = document.querySelector('.portal-tab-menu');
   if (menu) menu.open = false;
@@ -222,10 +263,7 @@ export async function removePortalTab(portal, tab) {
   save();
   location.hash = portalTabURL(portal.id, remaining[0]?.id);
   render();
-  (
-    document.querySelector('.portal-tab-list [aria-current="page"]') ??
-    document.querySelector('.area-options')
-  )?.focus();
+  focusActiveTab();
 }
 export function movePortalTab(portalId, sourceId, targetId) {
   const portal = portalById(portalId);

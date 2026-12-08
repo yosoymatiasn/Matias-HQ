@@ -368,10 +368,6 @@
   font-size: 12px;
   flex-shrink: 0;
 }
-:where(main:has(> .people-directory)) > :is(.app-top-bar, .portal-tab-bar, .people-directory) {
-  max-width: 1000px;
-  margin-inline: auto;
-}
 main:has(> .people-directory):focus-visible {
   outline: none;
 }

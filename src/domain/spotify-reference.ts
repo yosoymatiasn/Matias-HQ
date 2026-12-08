@@ -14,6 +14,17 @@ export function spotifyReference(value: unknown) {
     if (match) return `spotify:${match[1].toLowerCase()}:${match[2]}`;
   } catch {}
 }
+export const spotifyBackgroundPlaylists = [
+  { title: 'Jazz for Study', uri: 'spotify:playlist:37i9dQZF1DX3SiCzCxMDOH' },
+  { title: 'Peaceful Piano', uri: 'spotify:playlist:37i9dQZF1DX4sWSpwq3LiO' },
+  { title: 'Deep Focus', uri: 'spotify:playlist:37i9dQZF1DWZeKCadgRdKQ' },
+] as const;
+
+export function spotifyBackgroundPreset(value: unknown) {
+  const reference = spotifyReference(value);
+  return spotifyBackgroundPlaylists.find(({ uri }) => uri === reference);
+}
+
 export function spotifyLink(reference?: string | null) {
   const match = spotifyReferencePattern.exec(reference ?? '');
   return match ? `https://open.spotify.com/${match[1]}/${match[2]}` : '';

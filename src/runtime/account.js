@@ -2,7 +2,11 @@ import { comparisonRenderers } from '../compat/rendering-mode';
 import { helpLandingRoute } from '../domain/help-routes';
 import { hqBeta } from '../domain/release-mode';
 import { day, esc, refreshTimeSensitiveContent, save, state, storageOK } from './app.js';
-import { displayNameLimit, normalizeDisplayName } from '../domain/dashboard-greeting';
+import {
+  displayNameLimit,
+  normalizeDisplayName,
+  sidebarHomeLabel,
+} from '../domain/dashboard-greeting';
 import { appearanceSpacingDraft } from './appearance-view.js';
 import { gridSpacingOptions, previewGridSpacing } from './card-layout.js';
 import { profileAvatarMarkup, profileAvatarPhoto } from './profile.js';
@@ -51,6 +55,14 @@ export function saveAppearance(next) {
   save();
   applyAppearance(next);
 }
+export function refreshNativeSidebarHomeLabel() {
+  if (!comparisonRenderers) return;
+  const link = document.querySelector('#sidebar:not([data-react-sidebar]) .brand');
+  if (!link) return;
+  const label = sidebarHomeLabel(state.preferences.displayName);
+  if (link.textContent !== label) link.textContent = label;
+  if (link.title !== label) link.title = label;
+}
 export function openDisplayName(opener) {
   const dialog = document.querySelector('#display-name-dialog');
   if (dialog.open) return;
@@ -71,6 +83,7 @@ export function openDisplayName(opener) {
     if (name) state.preferences.displayName = name;
     else delete state.preferences.displayName;
     save();
+    refreshNativeSidebarHomeLabel();
     refreshTimeSensitiveContent();
   };
   dialog.onclose = () => {

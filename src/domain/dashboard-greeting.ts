@@ -5,6 +5,11 @@ export function normalizeDisplayName(value: unknown): string {
   return name.length <= displayNameLimit ? name : '';
 }
 
+export function sidebarHomeLabel(value: unknown): string {
+  const name = normalizeDisplayName(value);
+  return name ? name + ' HQ' : 'Personal HQ';
+}
+
 export interface DashboardGreeting {
   readonly lead: string;
   readonly name: string;

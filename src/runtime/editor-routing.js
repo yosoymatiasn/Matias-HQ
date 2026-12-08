@@ -9,7 +9,13 @@ import {
   optionalField,
   portalEditor,
 } from './portal-cards.js';
-import { editPerson, currentPerson, personURL, relationshipsArea } from './people.js';
+import {
+  editPerson,
+  currentPerson,
+  isPeopleDirectoryRoute,
+  personURL,
+  relationshipsArea,
+} from './people.js';
 import { editNyc, editNycCategory, NYC_ROUTE } from './nyc.js';
 import { chooseTodayTask } from './today-plan.js';
 import { editProfileAvatar, viewGalleryPhoto, editProfileItem } from './profile.js';
@@ -18,6 +24,7 @@ import {
   addPortalTab,
   activePortalTab,
   renamePortalTab,
+  removePeopleTab,
   removePortalTab,
   portalCardTabs,
 } from './portal-tabs.js';
@@ -59,6 +66,8 @@ export function edit(type, id, cardId, pin, opener) {
   if (type === 'card-settings' && card) return editPortalCard(portal, card, portalId, pin, opener);
   if (type === 'new-tab' && state.areas.includes(portal)) return addPortalTab(portal);
   if (type === 'rename-tab' || type === 'remove-tab') {
+    if (isPeopleDirectoryRoute(portal))
+      return type === 'remove-tab' ? removePeopleTab(portal) : undefined;
     const tab = activePortalTab(portal);
     if (portal?.tabs?.includes(tab))
       return type === 'rename-tab' ? renamePortalTab(tab) : removePortalTab(portal, tab);

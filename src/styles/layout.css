@@ -12,6 +12,7 @@ main:where(#main) > .daily-grid,
 main:where(#main) > .section-head,
 main:where(#main) > .areas,
 main:where(#main) > .portal-grid,
+main:where(#main) > .people-directory,
 main:where(#main) > div,
 main:where(#main) > .footer {
   max-width: 1160px;
@@ -466,7 +467,11 @@ button[aria-pressed='true'] > .pin-icon::before {
   flex-shrink: 0;
 }
 .sidebar-heading .brand {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
   font-size: 14px;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 .sidebar-heading .sidebar-pin {

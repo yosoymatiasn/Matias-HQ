@@ -203,6 +203,11 @@ function HelpTopicContent({ bridge, topic }: { bridge: HelpServices; topic: Help
               app and want the in-app Spotify player. A Spotify link you attach to a task opens in
               Spotify when the advanced player is disconnected.
             </p>
+            <p>
+              Under <strong>Background playlist</strong>, choose Jazz for Study, Peaceful Piano, or
+              Deep Focus. Choose <strong>Custom playlist</strong> to enter your own Spotify playlist
+              link.
+            </p>
           </section>
           <section>
             <h3>Track credits</h3>

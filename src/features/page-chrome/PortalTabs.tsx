@@ -48,20 +48,22 @@ export function PortalTabs({
             </a>
           ))}
         </nav>
-        {!data.people && (
+        {(!data.people || data.canRemove) && (
           <div className="portal-tab-actions">
-            <button
-              type="button"
-              className="portal-icon-button portal-tab-add"
-              data-edit="new-tab"
-              aria-label="Add tab"
-              title="Add tab"
-              aria-haspopup="dialog"
-              onClick={() => bridge.portalTabAction('add', data)}
-            >
-              <span aria-hidden="true">+</span>
-            </button>
-            {data.canRename && (
+            {!data.people && (
+              <button
+                type="button"
+                className="portal-icon-button portal-tab-add"
+                data-edit="new-tab"
+                aria-label="Add tab"
+                title="Add tab"
+                aria-haspopup="dialog"
+                onClick={() => bridge.portalTabAction('add', data)}
+              >
+                <span aria-hidden="true">+</span>
+              </button>
+            )}
+            {data.canRemove && (
               <details className="portal-tab-menu" ref={menu} {...disclosure}>
                 <summary
                   className="portal-icon-button"
@@ -71,19 +73,21 @@ export function PortalTabs({
                   ⋯
                 </summary>
                 <div>
-                  <button
-                    type="button"
-                    className="text-button"
-                    data-edit="rename-tab"
-                    onClick={() => {
-                      if (menu.current) close();
-                      setTitle(data.activeTitle);
-                      input.current?.setCustomValidity('');
-                      setEditing(true);
-                    }}
-                  >
-                    Rename tab
-                  </button>
+                  {data.canRename && (
+                    <button
+                      type="button"
+                      className="text-button"
+                      data-edit="rename-tab"
+                      onClick={() => {
+                        if (menu.current) close();
+                        setTitle(data.activeTitle);
+                        input.current?.setCustomValidity('');
+                        setEditing(true);
+                      }}
+                    >
+                      Rename tab
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="text-button nyc-delete"

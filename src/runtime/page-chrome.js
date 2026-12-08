@@ -15,8 +15,10 @@ import { PROFILE_ROUTE, portalById } from './portal-cards.js';
 import {
   activePortalTab,
   addPortalTab,
+  canRemovePeopleTab,
   portalTabURL,
   relationshipsOverview,
+  removePeopleTab,
   removePortalTab,
   savePortalTabTitle,
 } from './portal-tabs.js';
@@ -82,6 +84,7 @@ export function readPortalTabsSnapshot(ownerId) {
   const active = boardTab ?? (areaHasPeopleTab(portal) ? relationshipsOverview : null);
   if (!portal || !active || ownerId === PROFILE_ROUTE) return null;
   const people = isPeopleDirectoryRoute(portal);
+  const canRename = !people && active !== relationshipsOverview;
   const links = [];
   if (ownerId === RELATIONSHIPS_ID || !boardTab) {
     links.push({
@@ -111,9 +114,10 @@ export function readPortalTabsSnapshot(ownerId) {
     restoreId: state.restoreId,
     label: portal.name,
     people,
-    canRename: !people && active !== relationshipsOverview,
+    canRename,
+    canRemove: canRename || canRemovePeopleTab(portal),
     activeId: active.id,
-    activeTitle: active.title,
+    activeTitle: people ? 'People' : active.title,
     links: Object.freeze(links.map((link) => Object.freeze(link))),
   });
 }
@@ -123,6 +127,7 @@ export function runPortalTabAction(action, source) {
   const portal = state.areas.find((area) => area.id === source.ownerId);
   if (!portal) return;
   if (action === 'add') return addPortalTab(portal);
+  if (action === 'remove' && source.people) return removePeopleTab(portal);
   const tab = portal.tabs?.find((tab) => tab.id === source.activeId);
   if (action === 'remove' && tab) return removePortalTab(portal, tab);
 }

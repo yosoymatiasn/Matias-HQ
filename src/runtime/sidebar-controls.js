@@ -1,3 +1,4 @@
+import { sidebarHomeLabel } from '../domain/dashboard-greeting';
 import { areaNavigationHref, RELATIONSHIPS_ID } from '../domain/people-routes';
 import { comparisonRenderers } from '../compat/rendering-mode';
 import { currentPortalId, persistSidebar, save, state, updateSidebar } from './app.js';
@@ -27,6 +28,7 @@ export function readSidebarSnapshot(activeHref) {
     }));
   const next = {
     activeHref,
+    homeLabel: sidebarHomeLabel(state.preferences.displayName),
     pinned: state.preferences.sidebar.pinned,
     canAddPeople: !state.areas.some(({ id }) => id === RELATIONSHIPS_ID),
     sections,
