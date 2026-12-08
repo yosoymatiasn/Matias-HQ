@@ -10,7 +10,6 @@ const welcomeSeenKey = 'personal-hq-welcome-seen';
 
 export function shouldShowBetaWelcome(params: URLSearchParams) {
   if (params.has('sandbox-preview')) return false;
-  if (params.get('welcome') === 'preview') return true;
   if (location.hash) return false;
   try {
     return (

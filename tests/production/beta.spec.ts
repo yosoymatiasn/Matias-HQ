@@ -5,7 +5,7 @@ test.skip(process.env.VITE_HQ_BETA !== 'true', 'Requires the browser-only beta b
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
-test('the first visit saves a display name and replay can leave it unchanged', async ({
+test('the first visit saves a display name and the retired replay link opens the Dashboard', async ({
   page,
   context,
 }) => {
@@ -80,9 +80,7 @@ test('the first visit saves a display name and replay can leave it unchanged', a
   await expect(page.locator('#sidebar .brand')).toHaveText('Valentina HQ');
 
   await page.goto('/?welcome=preview');
-  await expect(welcome).toBeVisible();
-  await name.fill('Replacement name');
-  await skip.tap();
+  await expect(page.locator('h1[data-dashboard-greeting]')).toContainText('Valentina');
   await expect(welcome).toHaveCount(0);
   await expect(page.locator('#sidebar .brand')).toHaveText('Valentina HQ');
 });

@@ -12,13 +12,13 @@
 
 ### Friends-and-family beta
 
-**Beta v6** went live on December 8, 2026, at 6:42 p.m. Eastern on the existing public beta Site. The welcome adds a staggered title entrance, a traveling caret, four palette shifts, and a quiet name prompt. The name reveal returns to the workspace palette. [Open Personal HQ Beta](https://personal-hq-beta.yosoymatiasn.chatgpt.site) · [Replay the welcome](https://personal-hq-beta.yosoymatiasn.chatgpt.site/?welcome=preview)
+**Beta v6** went live on December 8, 2026, at 6:42 p.m. Eastern on the existing public beta Site. The welcome adds a staggered title entrance, a traveling caret, four palette shifts, and a quiet name prompt. The name reveal returns to the workspace palette. [Open Personal HQ Beta](https://personal-hq-beta.yosoymatiasn.chatgpt.site)
 
 - Local welcome change `3a5b2135ba5785ea622a7f719cb464c97b393a51` applied to the Beta v5 source. Sites source `36f2d9b0c29235ad1e86300d9b58d49cfab7eeaa`. Saved version `appgprj_6b178b869b988191857722d83479ef32~appgver_aeee4ff26248819184d0dc56fc5b12fc`. Deployment `appgdep_6b1895ddb1c08191a065e7243efc0ba4`.
 - Archive `../release-archives/hq-beta-v6-3a5b213-candidate.tgz`. Local gzip SHA-256 `414ae9e5dbf2b1fe40deae752c6554c0e3abec79f6c57d49fd0efc6642fb4c4d`. Sites content hash `sha256:ee29c0c8bb1bf0525b02c934124d175738a88db5132f801f699efade4e77ab6a` (5,160,960 bytes).
 - The two focused production browser tests passed. All 20 hosted app files matched the tested archive after accounting for provider scripts in both HTML responses. Phone-size Chrome verified the moving caret, palette changes, fixed HQ position, name saving, and reduced motion. Physical iPhone Safari and the first tester walkthrough remain open.
 
-**Rollback target is Beta v5.** It went live on December 8, 2026, at 6:16 p.m. Eastern on the existing public beta Site. On a fresh visit, the welcome animation plays before the optional display name prompt appears. Established workspaces can replay it from the preview link. This release removes the in-app feedback guide. [Open Personal HQ Beta](https://personal-hq-beta.yosoymatiasn.chatgpt.site) · [Replay the welcome](https://personal-hq-beta.yosoymatiasn.chatgpt.site/?welcome=preview)
+**Rollback target is Beta v5.** It went live on December 8, 2026, at 6:16 p.m. Eastern on the existing public beta Site. On a fresh visit, the welcome animation plays before the optional display name prompt appears. This version introduced a temporary replay link for established workspaces. This release removes the in-app feedback guide. [Open Personal HQ Beta](https://personal-hq-beta.yosoymatiasn.chatgpt.site)
 
 - Local source `0b07fcb0f08d3f63553d3fa80e7ffb1dae0bee72`. Sites source `5af18566388a75bd587e58e103e9a55f2b66904b`. Saved version `appgprj_6b178b869b988191857722d83479ef32~appgver_9548cf9b88b481918810933234d70e58`. Deployment `appgdep_6b188fc0964c819194a3bcb73437c9f8`.
 - Archive `../release-archives/hq-beta-v5-0b07fcb-candidate.tgz`. Local gzip SHA-256 `cdb28aca80ea36f6b257e0f8feb179b1b2f871be30d962747d84bee82f0953d0`. Sites content hash `sha256:1f8e5f1a54959cc882a819443c6b7553104ef9308b06832b4e1140be7df78d98` (5,150,720 bytes).
