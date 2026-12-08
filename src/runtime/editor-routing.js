@@ -22,7 +22,7 @@ import {
   portalCardTabs,
 } from './portal-tabs.js';
 import { comparisonRenderers } from '../compat/rendering-mode';
-import { commitAreaEditor, removeAreaEditor } from './area-editor.js';
+import { commitAreaEditor, openPeopleDirectory, removeAreaEditor } from './area-editor.js';
 import { editPortalLink } from './link-editor.js';
 import { esc, current, currentPortalId, state, dismissSidebarDrawer } from './app.js';
 
@@ -31,6 +31,10 @@ export function field(label, name, value = '', textarea = false) {
 }
 export function edit(type, id, cardId, pin, opener) {
   if (type === 'area-groups') return editAreaOrganizer();
+  if (type === 'new-people-directory') {
+    dismissSidebarDrawer();
+    return openPeopleDirectory();
+  }
   if (type === 'dashboard-routine') return editDashboardRoutine(id, cardId, opener);
   if (type === 'dashboard-upcoming') return editUpcomingSettings(DASHBOARD_PORTAL_ID, opener);
   if (type === 'new-person' || type === 'person') return editPerson(id);

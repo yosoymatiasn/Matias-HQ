@@ -372,6 +372,46 @@
   max-width: 740px;
   margin-bottom: 22px;
 }
+.people-upcoming {
+  margin-block: 14px 24px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--card);
+}
+.people-directory h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.people-upcoming h2 {
+  margin-block-end: 4px;
+}
+.people-upcoming p {
+  margin: 0;
+  color: var(--muted);
+}
+.people-directory-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-block: 8px;
+}
+.people-directory-header p {
+  margin: 0;
+  max-width: 48ch;
+}
+.people-add,
+.area-people-action {
+  min-height: 44px;
+  padding-inline: 12px;
+  border-radius: 7px;
+}
+.area-people-action {
+  justify-self: start;
+  color: var(--green);
+}
 .people-list {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr));

@@ -6,6 +6,13 @@ export interface PeopleViewTarget {
 export type PeopleViewSnapshot =
   | Readonly<{
       kind: 'directory';
+      upcoming: readonly Readonly<{
+        id: string;
+        title: string;
+        href: string;
+        date: string;
+        dateLabel: string;
+      }>[];
       people: readonly Readonly<{ id: string; name: string; href: string; open: number }>[];
     }>
   | Readonly<{ kind: 'profile'; birthday: string; obsidian: string }>;

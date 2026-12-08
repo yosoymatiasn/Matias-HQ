@@ -40,7 +40,7 @@ export function PersonEditor({
         Name
         <input ref={name} name="personName" defaultValue={initial.name} required maxLength={250} />
       </label>
-      <Disclosure label="Details" summary={opening.summary} detailsRef={details}>
+      <Disclosure label="Birthday and links" summary={opening.summary} detailsRef={details}>
         <fieldset className="person-birthday-fields">
           <legend>Birthday</legend>
           <label>

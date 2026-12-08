@@ -30,10 +30,21 @@ export function AreaEditor({
   }, [session, registerSubmit]);
   if (opening.kind === 'tab')
     return (
-      <label>
-        Tab name
-        <input ref={name} name="tabTitle" maxLength={250} required autoFocus />
-      </label>
+      <>
+        <label>
+          Tab name
+          <input ref={name} name="tabTitle" maxLength={250} required autoFocus />
+        </label>
+        {opening.addPeopleTab && (
+          <button
+            type="button"
+            className="text-button area-people-action"
+            onClick={() => session.addPeopleTab()}
+          >
+            Add People tab
+          </button>
+        )}
+      </>
     );
   const details = (
     <>

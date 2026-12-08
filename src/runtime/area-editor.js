@@ -3,7 +3,8 @@ import { confirmHqAction } from './browser-feedback.js';
 import { dialog, makeArea, onEdit, save, state } from './app.js';
 import { uid } from '../domain/id';
 import { render } from './page-render.js';
-import { RELATIONSHIPS_ID, relationshipsArea } from './people.js';
+import { areaPeopleURL } from '../domain/people-routes';
+import { RELATIONSHIPS_ID, peopleDirectoryURL, relationshipsArea } from './people.js';
 import { basePortalCards, portalEditor } from './portal-cards.js';
 import { addPortalTab, portalCardTabs, portalTabURL } from './portal-tabs.js';
 export // Area content and card/tab identities remain in the existing workspace.
@@ -33,6 +34,35 @@ function commitAreaEditor(id, draft) {
     location.hash = portalTabURL(item.id);
   }
   return true;
+}
+function ensurePeopleDirectory() {
+  if (relationshipsArea()) return;
+  state.areas.push({
+    ...makeArea(RELATIONSHIPS_ID, 'People', '○', ''),
+    cards: [],
+    people: [],
+    peopleHome: true,
+  });
+}
+export function openPeopleDirectory() {
+  const exists = Boolean(relationshipsArea());
+  ensurePeopleDirectory();
+  if (!exists) save();
+  location.hash = peopleDirectoryURL;
+}
+export function canAddPeopleTab(area) {
+  return Boolean(
+    area && area.id !== RELATIONSHIPS_ID && (area.peopleTab !== true || !relationshipsArea()),
+  );
+}
+export function addPeopleTab(id) {
+  const area = state.areas.find((candidate) => candidate.id === id);
+  if (!canAddPeopleTab(area)) return;
+  ensurePeopleDirectory();
+  area.peopleTab = true;
+  save();
+  dialog.close();
+  location.hash = areaPeopleURL(area.id);
 }
 export function commitAreaTab(id, value) {
   const title = value.trim(),
@@ -93,6 +123,7 @@ export function createAreaEditorSession(request, renderer) {
     })),
     includePeople: !area && !relationshipsArea(),
     addTab: Boolean(area && !portalCardTabs(area).length),
+    addPeopleTab: kind === 'tab' && canAddPeopleTab(area),
   });
   let submit;
   const replacing = dialog.open;
@@ -128,6 +159,12 @@ export function createAreaEditorSession(request, renderer) {
     },
     addTab() {
       if (valid() && id && opening.addTab) addPortalTab(state.areas.find((area) => area.id === id));
+    },
+    addPeopleTab() {
+      if (valid() && id && opening.addPeopleTab && !removing) {
+        active = false;
+        addPeopleTab(id);
+      }
     },
     close() {
       if (active) {

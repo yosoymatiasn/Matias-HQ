@@ -1,6 +1,7 @@
+import { areaPeopleURL, RELATIONSHIPS_ID } from '../domain/people-routes';
 import { comparisonRenderers } from '../compat/rendering-mode';
 import { actionDone } from './action-schedule.js';
-import { dialog, esc, state } from './app.js';
+import { currentPortalId, day, dialog, esc, state } from './app.js';
 import { field } from './editor-routing.js';
 import { toast } from './browser-feedback.js';
 import { validCardGridSlots } from './card-layout.js';
@@ -17,9 +18,14 @@ import {
   renderPortalCardGrid,
   validPortalCards,
 } from './portal-cards.js';
-import { localDateOffset, shortTaskDate, validTaskItem } from './task-dates.js';
-export const RELATIONSHIPS_ID = 'relationships';
-export let peopleDirectoryURL;
+import {
+  localDateOffset,
+  shortTaskDate,
+  upcomingTaskEntries,
+  validTaskItem,
+} from './task-dates.js';
+export { RELATIONSHIPS_ID };
+export const peopleDirectoryURL = areaPeopleURL(RELATIONSHIPS_ID);
 export const PERSON_TASK_TYPE = 'person-task';
 export let birthdayMonths;
 export function relationshipsArea(data = state) {
@@ -43,8 +49,15 @@ export function personFromURL(route) {
 export function currentPerson() {
   return personFromURL(location.hash);
 }
-export function isPeopleDirectoryRoute() {
-  return location.hash === peopleDirectoryURL;
+export function areaHasPeopleTab(area) {
+  return (
+    area?.id === RELATIONSHIPS_ID || (area?.peopleTab === true && Boolean(relationshipsArea()))
+  );
+}
+export function isPeopleDirectoryRoute(
+  area = state.areas.find(({ id }) => id === currentPortalId()),
+) {
+  return Boolean(area && areaHasPeopleTab(area) && location.hash === areaPeopleURL(area.id));
 }
 export function isPersonPortal(portal) {
   return relationshipsArea()?.people?.includes(portal) ?? false;
@@ -202,22 +215,61 @@ export function peopleDirectoryEntries(area) {
         ).length,
     }));
 }
-export function peopleDirectoryContents(people) {
-  return `<ul class="people-list">${people
-    .map(
-      (person) => `<li><a href="${person.href}">
+export function peopleDirectoryUpcoming(now = new Date()) {
+  const today = day(now);
+  const days = 30;
+  const birthdays = upcomingBirthdayEntries(today, days).map(({ person, date }) => ({
+    id: 'birthday:' + person.id,
+    title: person.name + '’s birthday',
+    href: personURL(person.id),
+    date,
+  }));
+  const followUps = upcomingTaskEntries([[RELATIONSHIPS_ID]], today, days, {
+    routines: false,
+    hideFocused: false,
+    currentDailyOnly: false,
+    now,
+  })
+    .filter(({ list }) => list.type === PERSON_TASK_TYPE)
+    .map(({ item, list, date }) => ({
+      id: 'follow-up:' + list.cardId + ':' + item.id,
+      title: list.name + ' · ' + item.text,
+      href: list.href,
+      date,
+    }));
+  return [...birthdays, ...followUps]
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map((entry) => ({
+      ...entry,
+      dateLabel: entry.date === today ? 'Today' : shortTaskDate(entry.date),
+    }));
+}
+export function peopleDirectoryContents(people, upcoming) {
+  const entries = upcoming.length
+    ? `<ul class="birthday-list">${upcoming.map(({ title, href, date, dateLabel }) => `<li><a href="${href}"><span>${esc(title)}</span><time datetime="${date}">${esc(dateLabel)}</time></a></li>`).join('')}</ul>`
+    : '<p>Birthdays and dated reminders appear here 30 days ahead.</p>';
+  const events = people.length
+    ? `<section class="people-upcoming" aria-label="Coming up"><h2>Coming up</h2>${entries}</section>`
+    : '';
+  return `
+    <div class="people-directory-header">
+      ${people.length ? '<h2>Directory</h2>' : '<p>Start with a name. Add a birthday for Coming up, or a dated reminder when you want to follow up.</p>'}
+      <button type="button" class="primary people-add" data-edit="new-person">Add person</button>
+    </div>
+    ${events}
+    <ul class="people-list">${people
+      .map(
+        (person) => `<li><a href="${person.href}">
         <span>${esc(person.name)}</span>
         ${person.open ? `<small>${person.open} ${person.open === 1 ? 'reminder' : 'reminders'}</small>` : ''}
       </a></li>`,
-    )
-    .join('')}
-      <li><button type="button" class="panel portal-add-card compact-add" data-edit="new-person"
-        aria-label="Add person" title="Add person"><span aria-hidden="true">+</span>${people.length ? '' : ' Add person'}</button></li>
+      )
+      .join('')}
     </ul>`;
 }
 export function renderPeopleDirectory(area) {
   return `<section class="people-directory" aria-label="People directory" data-people-view="directory">
-    ${peopleDirectoryContents(peopleDirectoryEntries(area))}
+    ${peopleDirectoryContents(peopleDirectoryEntries(area), peopleDirectoryUpcoming())}
   </section>`;
 }
 export function personEditButton(person) {
@@ -256,7 +308,7 @@ export function editPerson(id) {
     `
     ${field('Name', 'personName', person?.name)}
     ${editorDisclosure(
-      'Details',
+      'Birthday and links',
       `<fieldset class="person-birthday-fields">
       <legend>Birthday</legend>
       <label>Month<select name="birthMonth">
@@ -298,7 +350,6 @@ let initialized = false;
 export function initializePeopleModule() {
   if (initialized) return;
   initialized = true;
-  peopleDirectoryURL = `#${RELATIONSHIPS_ID}/people`;
   birthdayMonths = Array.from(
     {
       length: 12,

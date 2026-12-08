@@ -6,7 +6,7 @@ const { peopleFixture } = require('../helpers/fixtures.cjs');
 const key = 'personal-hq-v1';
 const directory = (page: Page) => page.locator('.people-directory');
 const sam = (page: Page) =>
-  directory(page).locator('a[href="#relationships/person/sample-person"]');
+  directory(page).locator('.people-list').locator('a[href="#relationships/person/sample-person"]');
 const save = (page: Page) => page.locator('#edit-form [type=submit]').click();
 const stored = (page: Page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), key);
 test.use({ timezoneId: 'America/New_York' });
@@ -25,7 +25,7 @@ test('Directory preserves sorted literal names, reminder counts, encoded routes 
 }) => {
   await page.goto('/#relationships/people');
   await expect(directory(page)).toHaveAttribute('data-react-people-view', '');
-  expect(await directory(page).locator('a > span').allTextContents()).toEqual([
+  expect(await directory(page).locator('.people-list a > span').allTextContents()).toEqual([
     'Ada <friend> & Co',
     'Sam Rivera',
     'Zoë Martin',
@@ -101,6 +101,13 @@ test('Reminder completion updates counts across profile, directory, other tabs a
   await page.goto('/#relationships/people');
   const other = await context.newPage();
   await other.goto('/#relationships/person/sample-person');
+  await other.evaluate(
+    "personById('sample-person').cards.find((card) => card.id === 'second-reminders').items[0].dueDate='2026-12-03';save();render()",
+  );
+  const followUp = directory(page)
+    .getByRole('region', { name: 'Coming up' })
+    .getByRole('link', { name: /Ask about opening night/ });
+  await expect(followUp.locator('time')).toHaveAttribute('datetime', '2026-12-03');
   await other.locator('[data-react-task-body][data-card=reminders] input[type=checkbox]').click();
   await expect(sam(page).locator('small')).toHaveText('1 reminder');
   await other
@@ -110,6 +117,7 @@ test('Reminder completion updates counts across profile, directory, other tabs a
     .first()
     .click();
   await expect(sam(page).locator('small')).toHaveCount(0);
+  await expect(followUp).toHaveCount(0);
   await page.reload();
   await expect(sam(page).locator('small')).toHaveCount(0);
 });
@@ -142,7 +150,7 @@ test('Empty directory keeps its Add label and Sandbox additions leave personal s
   await page.goto('/#relationships/people');
   const before = await stored(page);
   await page.evaluate('relationshipsArea().people=[];render()');
-  await expect(directory(page).getByRole('button')).toHaveText('+ Add person');
+  await expect(directory(page).getByRole('button')).toHaveText('Add person');
   await expect(directory(page).locator('a')).toHaveCount(0);
   await page.goto('/?sandbox-preview=peoplePage#relationships/people');
   await directory(page).getByRole('button', { name: 'Add person', exact: true }).click();

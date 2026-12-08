@@ -160,6 +160,8 @@ export interface AreaV1 extends ExtensionsV1 {
   slots?: SlotsV1;
   tabs?: { id: string; title: string }[];
   people?: PersonV1[];
+  peopleTab?: boolean;
+  peopleHome?: boolean;
   dashboardRoutine?: RoutineWindowV1;
   routinePortal?: unknown;
 }

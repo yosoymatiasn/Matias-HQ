@@ -1,9 +1,10 @@
+import { areaPeopleURL } from '../domain/people-routes';
 import { comparisonRenderers } from '../compat/rendering-mode';
 import { confirmHqAction } from './browser-feedback.js';
-import { esc, save } from './app.js';
+import { dialog, esc, save, state } from './app.js';
 import { render } from './page-render.js';
-import { commitAreaTab } from './area-editor.js';
-import { RELATIONSHIPS_ID, isPeopleDirectoryRoute, peopleDirectoryURL } from './people.js';
+import { addPeopleTab, canAddPeopleTab, commitAreaTab } from './area-editor.js';
+import { RELATIONSHIPS_ID, areaHasPeopleTab, isPeopleDirectoryRoute } from './people.js';
 import { PROFILE_ROUTE, portalById, portalEditor } from './portal-cards.js';
 import { reorderEntries } from './reorder.js';
 export const actingTabs = [
@@ -88,18 +89,22 @@ export function visiblePortalCards(portal) {
 }
 export function renderPortalTabs(portal, portalId) {
   if (portalId === PROFILE_ROUTE) return '';
-  const active = activePortalTab(portal);
+  const boardTab = activePortalTab(portal);
+  const active = boardTab ?? (areaHasPeopleTab(portal) ? relationshipsOverview : undefined);
   if (!active) return '';
-  const relationships = portalId === RELATIONSHIPS_ID;
-  const people = relationships && isPeopleDirectoryRoute();
+  const ownDirectory = portalId === RELATIONSHIPS_ID;
+  const overview = ownDirectory || !boardTab;
+  const people = isPeopleDirectoryRoute(portal);
   const canRename = !people && active !== relationshipsOverview;
   const tabLink = (href, title, current, reorder = '') => `<a href="${href}" draggable="false"
     ${current ? 'aria-current="page"' : ''}${reorder}>${esc(title)}</a>`;
   return `<div class="portal-tab-bar" data-portal-tabs="${esc(portalId)}">
     <div class="portal-tab-controls">
       <nav class="portal-tab-list" aria-label="${esc(portal.name)} tabs" data-reorder-group data-reorder-layout="grid" data-reorder-tabs="${esc(portalId)}">
-        ${relationships ? tabLink(portalTabURL(portalId), relationshipsOverview.title, !people && active === relationshipsOverview) + tabLink(peopleDirectoryURL, 'People', people) : ''}
+        ${overview ? tabLink(portalTabURL(portalId), relationshipsOverview.title, !people && active === relationshipsOverview) : ''}
+        ${ownDirectory ? tabLink(areaPeopleURL(portalId), 'People', people) : ''}
         ${(portal.tabs ?? []).map((tab) => tabLink(portalTabURL(portalId, tab.id), tab.title, !people && tab === active, ` data-reorder-item="${esc(tab.id)}"`)).join('')}
+        ${!ownDirectory && areaHasPeopleTab(portal) ? tabLink(areaPeopleURL(portalId), 'People', people) : ''}
       </nav>
       ${
         people
@@ -139,12 +144,19 @@ export function addPortalTab(portal) {
   )
     return;
   if (!comparisonRenderers) return;
-  portalEditor(
+  const restoreId = state.restoreId;
+  const form = portalEditor(
     'Add tab',
-    '<label>Tab name<input name="tabTitle" maxlength="250" required autofocus></label>',
+    '<label>Tab name<input name="tabTitle" maxlength="250" required autofocus></label>' +
+      (canAddPeopleTab(portal)
+        ? '<button class="text-button area-people-action" type="button" data-add-people-tab>Add People tab</button>'
+        : ''),
     (fields) => commitAreaTab(portal.id, fields.tabTitle.value),
     'Add tab',
   );
+  form.querySelector('[data-add-people-tab]')?.addEventListener('click', () => {
+    if (dialog.open && restoreId === state.restoreId) addPeopleTab(portal.id);
+  });
 }
 export function renamePortalTab(tab) {
   const form = document.querySelector('#portal-tab-editor');

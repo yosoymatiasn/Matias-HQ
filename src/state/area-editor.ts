@@ -14,10 +14,12 @@ export interface AreaEditorSession {
     groups: readonly Readonly<{ id: string; name: string }>[];
     includePeople: boolean;
     addTab: boolean;
+    addPeopleTab: boolean;
   }>;
   commit(draft: AreaDraft): boolean;
   remove(): Promise<boolean>;
   addTab(): void;
+  addPeopleTab(): void;
   close(): void;
   invalidate(): void;
 }

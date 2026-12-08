@@ -1,3 +1,4 @@
+import { areaPeopleURL } from '../domain/people-routes';
 import { appearance, openAppearance, openDisplayName, saveAppearance } from './account.js';
 import { currentPortalId, state, storageOK } from './app.js';
 import { edit } from './editor-routing.js';
@@ -5,6 +6,7 @@ import { openDailyHistory } from './daily-history.js';
 import { openMediaLibrary } from './media.js';
 import {
   RELATIONSHIPS_ID,
+  areaHasPeopleTab,
   currentPerson,
   isPeopleDirectoryRoute,
   peopleDirectoryURL,
@@ -76,26 +78,19 @@ export function runTopBarAction(action, source, opener) {
 /** @type {typeof import('../compat/runtime-contracts').readPortalTabsSnapshot} */
 export function readPortalTabsSnapshot(ownerId) {
   const portal = portalById(ownerId);
-  const active = activePortalTab(portal);
+  const boardTab = activePortalTab(portal);
+  const active = boardTab ?? (areaHasPeopleTab(portal) ? relationshipsOverview : null);
   if (!portal || !active || ownerId === PROFILE_ROUTE) return null;
-  const relationships = ownerId === RELATIONSHIPS_ID;
-  const people = relationships && isPeopleDirectoryRoute();
-  const links = relationships
-    ? [
-        {
-          id: 'overview',
-          href: portalTabURL(ownerId),
-          title: relationshipsOverview.title,
-          current: !people && active === relationshipsOverview,
-        },
-        {
-          id: 'people',
-          href: peopleDirectoryURL,
-          title: 'People',
-          current: people,
-        },
-      ]
-    : [];
+  const people = isPeopleDirectoryRoute(portal);
+  const links = [];
+  if (ownerId === RELATIONSHIPS_ID || !boardTab) {
+    links.push({
+      id: 'overview',
+      href: portalTabURL(ownerId),
+      title: relationshipsOverview.title,
+      current: !people && active === relationshipsOverview,
+    });
+  }
   for (const tab of portal.tabs ?? [])
     links.push({
       id: `tab:${tab.id}`,
@@ -103,6 +98,13 @@ export function readPortalTabsSnapshot(ownerId) {
       title: tab.title,
       current: !people && tab === active,
       reorderId: tab.id,
+    });
+  if (areaHasPeopleTab(portal))
+    links.splice(ownerId === RELATIONSHIPS_ID ? 1 : links.length, 0, {
+      id: 'people',
+      href: areaPeopleURL(ownerId),
+      title: 'People',
+      current: people,
     });
   return Object.freeze({
     ownerId,

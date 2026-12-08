@@ -1,3 +1,4 @@
+import { areaNavigationHref, RELATIONSHIPS_ID } from '../domain/people-routes';
 import { comparisonRenderers } from '../compat/rendering-mode';
 import { currentPortalId, persistSidebar, save, state, updateSidebar } from './app.js';
 import { edit } from './editor-routing.js';
@@ -19,7 +20,7 @@ export function readSidebarSnapshot(activeHref) {
       collapsed: Boolean(section.collapsed),
       links: section.areas.map((area) => ({
         id: area.id,
-        href: `#${encodeURIComponent(area.id)}`,
+        href: areaNavigationHref(area),
         icon: area.icon,
         label: area.name,
       })),
@@ -27,6 +28,7 @@ export function readSidebarSnapshot(activeHref) {
   const next = {
     activeHref,
     pinned: state.preferences.sidebar.pinned,
+    canAddPeople: !state.areas.some(({ id }) => id === RELATIONSHIPS_ID),
     sections,
   };
   const key = JSON.stringify(next);
@@ -64,6 +66,7 @@ export function toggleSidebarPin() {
 export function openSidebarEditor(kind) {
   if (kind === 'groups') editAreaOrganizer();
   else if (kind === 'area') edit('new-area');
+  else if (kind === 'people') edit('new-people-directory');
 }
 /** @type {typeof import('../compat/runtime-contracts').importSidebarBackup} */
 export function importSidebarBackup(input) {

@@ -65,6 +65,7 @@ import {
   isPersonPortal,
   personFromURL,
   renderPeopleDirectory,
+  relationshipsArea,
 } from './people.js';
 import { PINBOARD_ROUTE } from './pinboard.js';
 import {
@@ -873,11 +874,11 @@ export function areaPageActions() {
 }
 export function renderPortal(portal, id) {
   if (id === PINBOARD_ROUTE) return renderPortalCardGrid(portal, id, portal.cards);
-  const people = id === RELATIONSHIPS_ID && isPeopleDirectoryRoute();
+  const people = isPeopleDirectoryRoute(portal);
   return (
     renderPortalTabs(portal, id) +
     (people
-      ? renderPeopleDirectory(portal)
+      ? renderPeopleDirectory(relationshipsArea())
       : renderPortalCardGrid(portal, id, visiblePortalCards(portal)))
   );
 }

@@ -5,6 +5,7 @@ import {
   editPerson,
   peopleDirectoryContents,
   peopleDirectoryEntries,
+  peopleDirectoryUpcoming,
   personById,
   personMetadata,
   personMetadataContents,
@@ -30,6 +31,7 @@ export function readPeopleView(target) {
     projection = {
       kind: 'directory',
       people: peopleDirectoryEntries(area),
+      upcoming: peopleDirectoryUpcoming(),
     };
   } else if (target.kind === 'profile') {
     const person = personById(target.personId);
@@ -52,7 +54,7 @@ export function restorePeopleView(host, target) {
   host.innerHTML = !data
     ? ''
     : data.kind === 'directory'
-      ? peopleDirectoryContents(data.people)
+      ? peopleDirectoryContents(data.people, data.upcoming)
       : personMetadataContents(data);
 }
 let initialized = false;

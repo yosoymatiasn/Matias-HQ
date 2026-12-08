@@ -6,7 +6,7 @@ import { edit } from './editor-routing.js';
 import { projectCardBoard } from './card-board.js';
 import { gridSpacingFor } from './card-layout.js';
 import { createTopBarSnapshot, readPortalTabsSnapshot } from './page-chrome.js';
-import { currentPerson, isPeopleDirectoryRoute, personURL, RELATIONSHIPS_ID } from './people.js';
+import { currentPerson, isPeopleDirectoryRoute, personURL } from './people.js';
 import { PINBOARD_ROUTE } from './pinboard.js';
 import { DASHBOARD_PORTAL_ID } from './portal-cards.js';
 import { currentWeatherLocation } from './weather.js';
@@ -16,7 +16,7 @@ import { dashboardGreetingView } from '../domain/dashboard-greeting';
 export function projectPageView(context) {
   const now = new Date(),
     date = dashboardDateLabel(now);
-  const directory = context.id === RELATIONSHIPS_ID && isPeopleDirectoryRoute();
+  const directory = isPeopleDirectoryRoute();
   const ownerId = context.nyc
     ? NYC_ROUTE
     : context.home

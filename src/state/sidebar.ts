@@ -14,5 +14,6 @@ export interface SidebarSection {
 export interface SidebarSnapshot {
   readonly activeHref: string;
   readonly pinned: boolean;
+  readonly canAddPeople: boolean;
   readonly sections: readonly SidebarSection[];
 }

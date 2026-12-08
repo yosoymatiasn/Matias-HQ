@@ -1,3 +1,4 @@
+import { areaNavigationHref } from '../domain/people-routes';
 import { PINBOARD_ROUTE } from './pinboard.js';
 import { helpTopicFromHash, helpTopics } from '../domain/help-routes';
 import { hqBeta } from '../domain/release-mode';
@@ -12,6 +13,7 @@ import { renderTopBar } from './account.js';
 import { legacyRoutineDestination } from './daily-routines.js';
 import {
   RELATIONSHIPS_ID,
+  relationshipsArea,
   currentPerson,
   peopleDirectoryURL,
   personEditButton,
@@ -30,7 +32,6 @@ import { esc, state, currentPortalId } from './app.js';
 export let sidebarMarkup;
 export function renderSidebar(area, nyc, sandbox = false, help = false) {
   const pinboard = location.hash === PINBOARD_ROUTE;
-  const areaHref = (id) => `#${encodeURIComponent(id)}`;
   const activeHref =
     sandbox || help
       ? ''
@@ -39,14 +40,15 @@ export function renderSidebar(area, nyc, sandbox = false, help = false) {
         : pinboard
           ? PINBOARD_ROUTE
           : area
-            ? areaHref(area.id)
+            ? areaNavigationHref(area)
             : '#home';
   if (window.hqBridge?.renderSidebar(activeHref)) return;
   if (!comparisonRenderers) return;
   const link = (href, icon, label) => `<a href="${href}">
     <span class="nav-icon" aria-hidden="true">${esc(icon)}</span><span>${esc(label)}</span>
   </a>`;
-  const areaLink = (item) => link(areaHref(item.id), item.icon === '○' ? '' : item.icon, item.name);
+  const areaLink = (item) =>
+    link(areaNavigationHref(item), item.icon === '○' ? '' : item.icon, item.name);
   const sections = sidebarAreaSections();
   const grouped = sections.slice(0, -1).filter((group) => group.areas.length);
   const ungrouped = sections.at(-1).areas;
@@ -71,6 +73,7 @@ export function renderSidebar(area, nyc, sandbox = false, help = false) {
         <button class="sidebar-add" type="button" data-edit="new-area" aria-label="Add area" title="Add area">+</button>
       </div>
     </div>
+    ${relationshipsArea() ? '' : '<button type="button" class="sidebar-add-people" data-edit="new-people-directory">Add People directory</button>'}
     ${groupMarkup}
     ${ungrouped.length ? `<div class="nav-loose-areas">${ungrouped.map(areaLink).join('')}</div>` : ''}
   </div>`;

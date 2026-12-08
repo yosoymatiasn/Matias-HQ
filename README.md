@@ -28,6 +28,8 @@ Data is stored in this browser's localStorage. A fresh workspace starts empty. S
 
 In the beta, open **Profile and preferences → Help** for shareable guides, an inventory of card types, and example workflows. **Start here** on a fresh Dashboard opens the quick walkthrough. Use **Profile and preferences → Workspace** to export or restore a backup.
 
+Use **Add People directory** in the sidebar, or open an Area and choose **Add tab → Add People tab**. In an Area without tabs, open **Portal details → Add tab…** first. Every People tab opens the same profiles. **Add person** needs only a name. Optional birthdays and dated reminders appear under **Coming up** in People for the next 30 days.
+
 On Dashboard, choose **Add task** in **Today’s Focus**. When there are no available tasks to add, HQ opens the task form directly. In a fresh workspace, saving creates the **Tasks** card on Dashboard and adds the task to Focus. Check it off there and open **History** to see the completion.
 
 In the sidebar, select a group heading to collapse or expand it. Areas without a group appear as top-level links. Open **Manage Areas** beside **Areas** to create or rename groups and drag groups and Areas into the order you want. An insertion line shows where a group will land. Dragging a grouped Area reveals a drop target beneath the list that removes it from its group. You can also click a grip for move controls and choose **No group**. **Save changes** applies the arrangement to the sidebar. You can pick an optional group when adding an Area. Backups include group names, membership, order, and expanded state. Use **Add tab** to organize cards within an Area. Removing a tab moves its cards to the first remaining tab or back to the Area.

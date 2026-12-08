@@ -211,14 +211,14 @@ export function PlacesAndPeople() {
       <section>
         <h3>People profiles</h3>
         <p>
-          Choose <strong>Include a People directory</strong> when adding an Area, then open the
-          directory and choose <strong>Add person</strong>. Use each person’s profile for notes,
-          links, checklists, or photos.
+          Choose <strong>Add People directory</strong> in the sidebar, or{' '}
+          <strong>Add tab → Add People tab</strong> in an existing Area. All People tabs open the
+          same directory. Choose <strong>Add person</strong> and start with a name.
         </p>
         <p>
-          Try a gift ideas Note or a Links card for the activities you share. Open{' '}
-          <strong>Media Library</strong> from the avatar menu to reuse photos across cards or your
-          own profile.
+          A birthday or a dated reminder appears under <strong>Coming up</strong> in People when
+          it’s within the next 30 days. Use each person’s profile for their reminders, notes, and
+          other cards. Try a gift ideas Note or a Links card for activities you share.
         </p>
       </section>
     </>

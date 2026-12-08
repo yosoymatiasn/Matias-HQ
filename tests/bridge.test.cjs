@@ -2496,7 +2496,7 @@ test('People targets reject restored/deleted sources and native restoration read
   hq.run(
     "relationshipsArea().people=[];restorePeopleView(document.querySelector('#people-test'),dirTarget)",
   );
-  assert.match(hq.select('#people-test').innerHTML, />\+<\/span> Add person/);
+  assert.match(hq.select('#people-test').innerHTML, />Add person<\/button/);
   assert.equal(hq.run('readPeopleView(profileTarget)'), null);
   hq.run("state.restoreId='new';addPersonFromDirectory(dirTarget)");
   assert.equal(hq.select('#editor').open, undefined);

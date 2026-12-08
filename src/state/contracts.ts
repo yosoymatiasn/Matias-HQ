@@ -354,7 +354,7 @@ export interface HqBridge {
   getSidebar(): SidebarSnapshot;
   toggleSidebarGroup(id: string): void;
   toggleSidebarPin(): void;
-  openSidebarEditor(kind: 'groups' | 'area'): void;
+  openSidebarEditor(kind: 'groups' | 'area' | 'people'): void;
   exportBackup(): void;
   importBackup(input: HTMLInputElement): Promise<void>;
   attachSidebarRenderer(render: () => void): () => void;
