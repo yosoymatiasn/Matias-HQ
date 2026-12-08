@@ -18,6 +18,7 @@ test('a beta visitor can find Help, keep a backup, and restore it in another bro
   await page.getByRole('button', { name: 'Start here' }).tap();
   const help = page.getByRole('dialog', { name: 'Getting started' });
   await expect(help.getByText('Today’s Focus', { exact: true })).toBeVisible();
+  await expect(help.locator('input[type=file]')).toBeHidden();
   await help.getByRole('button', { name: 'Done' }).tap();
   await expect(page.getByRole('button', { name: 'Start here' })).toBeFocused();
 

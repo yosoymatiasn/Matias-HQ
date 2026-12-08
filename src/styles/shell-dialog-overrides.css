@@ -98,6 +98,9 @@ dialog textarea {
 #hq-help {
   width: min(100% - 24px, 440px);
 }
+#hq-help input[hidden] {
+  display: none;
+}
 #hq-help ol {
   padding-inline-start: 1.5em;
   line-height: 1.5;
