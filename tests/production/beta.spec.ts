@@ -62,6 +62,10 @@ test('the first visit saves a display name and replay can leave it unchanged', a
   await expect(welcome.getByText('Your name (optional)', { exact: true })).toHaveCount(0);
   await expect(mark).not.toHaveAttribute('data-palette', /.+/);
   await expect(skip).toBeVisible();
+  const titleBounds = (await wordmark.boundingBox())!;
+  const continueBounds = (await welcome.getByRole('button', { name: 'Continue' }).boundingBox())!;
+  expect(continueBounds.x + continueBounds.width).toBeCloseTo(titleBounds.x + titleBounds.width);
+  expect(continueBounds.y - (titleBounds.y + titleBounds.height)).toBeGreaterThanOrEqual(36);
   expect((await mark.boundingBox())?.x).toBeCloseTo(initialPosition!.x);
   expect((await name.boundingBox())!.x).toBeCloseTo(wordStart);
   expect((await welcome.locator('.hq-welcome-caret').boundingBox())!.x).toBeCloseTo(wordStart);

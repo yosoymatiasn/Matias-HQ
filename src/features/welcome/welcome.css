@@ -37,8 +37,9 @@
 .hq-welcome-form {
   position: relative;
   display: grid;
-  justify-items: center;
-  gap: 17px;
+  grid-template-columns: minmax(0, max-content);
+  justify-content: center;
+  gap: clamp(36px, 7vh, 64px);
   width: 100%;
 }
 
@@ -153,6 +154,7 @@
 .hq-welcome-actions {
   display: flex;
   align-items: start;
+  justify-content: end;
   gap: 8px;
   min-height: 44px;
 }
