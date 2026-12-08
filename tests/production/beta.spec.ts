@@ -25,6 +25,7 @@ test('the first visit saves a display name and replay can leave it unchanged', a
 
   const wordmark = welcome.locator('.hq-welcome-wordmark');
   const word = welcome.locator('.hq-welcome-word');
+  const wordStart = (await word.boundingBox())!.x;
   const originalReveal = await word.evaluate((element) =>
     parseFloat(getComputedStyle(element).getPropertyValue('--welcome-reveal')),
   );
@@ -36,7 +37,10 @@ test('the first visit saves a display name and replay can leave it unchanged', a
       parseFloat(getComputedStyle(element).getPropertyValue('--welcome-reveal')),
     ),
   ).toBeLessThan(originalReveal);
-  await expect(mark).toHaveAttribute('data-palette', 'cafe');
+  for (const palette of ['cafe', 'dusk', 'orbit', 'harbor']) {
+    await expect(mark).toHaveAttribute('data-palette', palette);
+    expect((await word.boundingBox())!.x).toBeCloseTo(wordStart);
+  }
 
   const name = welcome.getByRole('textbox', { name: 'Your name (optional)' });
   await expect(name).toBeVisible({ timeout: 10000 });
@@ -44,6 +48,9 @@ test('the first visit saves a display name and replay can leave it unchanged', a
   await expect(mark).not.toHaveAttribute('data-palette', /.+/);
   await expect(skip).toBeVisible();
   expect((await mark.boundingBox())?.x).toBeCloseTo(initialPosition!.x);
+  expect((await name.boundingBox())!.x).toBeCloseTo(wordStart);
+  expect((await welcome.locator('.hq-welcome-caret').boundingBox())!.x).toBeCloseTo(wordStart);
+  await expect(name).toHaveCSS('text-align', 'start');
   await name.fill('  Valentina  ');
   await name.press('Enter');
   await expect(welcome).toBeHidden();
