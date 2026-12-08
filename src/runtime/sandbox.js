@@ -9,7 +9,8 @@ import {
   setAppearance,
   themePalettes,
 } from './account.js';
-import { day, emptyHqState, esc, makeArea, state } from './app.js';
+import { day, emptyHqState, makeArea, state } from './app.js';
+import { esc } from './html.js';
 import { edit } from './editor-routing.js';
 import { toast } from './browser-feedback.js';
 import { defaultSidebar } from './backup.js';

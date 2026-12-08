@@ -102,3 +102,16 @@ For the complete dated audits, milestone checks, release evidence and earlier pr
 git show b0b88b42:MIGRATION.md
 git show b0b88b42:PROJECT.md
 ```
+
+### Legacy code review after the beta audit
+
+The December 8 review started from `4850e1d`. It covered startup and renderer ownership, the static import graph and test bindings, v1 workspace loading and restore, old routes, the beta release flags, the Sandbox build, and shared form and presentation code.
+
+| Boundary | Finding |
+| --- | --- |
+| Schedule editors | The native and React editors each assembled recurring schedules and Around Town event drafts. They now use the same readers and recurrence options. Removed the unused native normalization wrapper. The native task editor passes its already-read schedule into the commit instead of parsing it again. |
+| Runtime dependencies | HTTP and Obsidian URL acceptance now lives in [domain helpers](src/domain), and native templates import HTML escaping from [html.js](src/runtime/html.js). The static graph went from 543 cyclic import edges across 71 modules to 520 across 69. The metric counts edges inside a strongly connected component. The checked-in cycle allowance now reflects the actual graph. |
+| Backups and routes | Opening and restoring older v1 workspaces still uses ordered migrations before activation. Reserved People IDs, old routine and Around Town URLs, and historical task references are live compatibility contracts. The existing validation and backup tests cover unknown fields and keep failed restores from replacing active data. |
+| Renderers and delivery | Production pages use React. The native comparison editors still support dev and browser regression tests. The opaque Sandbox builds the same React entry into a self-contained script and uses native preview hosts. The beta and everyday site retain separate feature flags and storage origins. All 33 React renderer registrations have matching teardown calls. The before-and-after beta builds produced byte-identical stylesheets. Gzipped JavaScript shrank by 14 bytes for the app and 94 bytes for Sandbox. The beta and its Sandbox artifact omit the test-only global bindings. |
+
+The remaining concentration of dependencies is in [app.js](src/runtime/app.js), [portal-cards.js](src/runtime/portal-cards.js), and workspace validation and migrations. When that code next needs a change, extract validators or migrations one feature at a time. Compare which old backups are accepted, the migrated IDs and references, and whether a second migration changes anything. Keep renderer comparison coverage until the equivalent production behavior and geometry assertions exist for the feature.

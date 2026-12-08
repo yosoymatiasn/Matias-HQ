@@ -1,20 +1,22 @@
-import { validActionSchedule, actionRepeat, actionOccurs } from '../domain/recurrence';
-export { validActionSchedule, actionRepeat, actionOccurs };
-import { checked } from './task-view.js';
-import { day, esc, state } from './app.js';
-import { uid } from '../domain/id';
-import { taskLogId } from './daily-history.js';
-import { routineDate } from './dashboard.js';
-import { editorDisclosure } from './portal-cards.js';
 import {
-  readRecurrenceFields,
-  recurrenceDateFields,
-  recurrenceFields,
+  validActionSchedule,
+  actionRepeat,
+  actionOccurs,
   recurrenceLabel,
   recurrenceOccurs,
   validCalendarDate,
   validRecurrence,
-} from './recurrence.js';
+} from '../domain/recurrence';
+import { readRecurrenceDraft } from '../components/schedule/read-recurrence';
+export { validActionSchedule, actionRepeat, actionOccurs };
+import { checked } from './task-view.js';
+import { day, state } from './app.js';
+import { esc } from './html.js';
+import { uid } from '../domain/id';
+import { taskLogId } from './daily-history.js';
+import { routineDate } from './dashboard.js';
+import { editorDisclosure } from './portal-cards.js';
+import { recurrenceDateFields, recurrenceFields } from './recurrence.js';
 import { localDateOffset, shortTaskDate, taskDueDate } from './task-dates.js';
 export function actionDate(type, area, card, now = new Date()) {
   return type === 'routine' ? routineDate(area, card, now) : day(now);
@@ -76,7 +78,7 @@ export function actionScheduleField(item, type) {
   );
 }
 export function readActionSchedule(fields) {
-  const schedule = readRecurrenceFields(fields);
+  const schedule = readRecurrenceDraft(fields);
   const dueDate = fields.dueDate.value;
   if (!validActionSchedule(schedule) || (dueDate && !validCalendarDate(dueDate))) return;
   return {

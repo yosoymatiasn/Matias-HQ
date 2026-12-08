@@ -18,7 +18,8 @@ import { musicTaskButton } from './music.js';
 import { routineReadingMarkup } from './spanish-reading.js';
 import { todayTaskAction } from './today-plan.js';
 import { linkVisualMarkup } from './link-visuals.js';
-import { state, esc } from './app.js';
+import { state } from './app.js';
+import { esc } from './html.js';
 
 export function checked(id, date) {
   return (state.completions[date] ?? []).includes(id);

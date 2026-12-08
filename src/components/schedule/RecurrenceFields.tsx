@@ -1,8 +1,11 @@
 import type { ReactNode } from 'react';
 import type { ActionSchedule } from '../../state/action-details';
-const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const order = [1, 2, 3, 4, 5, 6, 0];
-const ordinals = ['First', 'Second', 'Third', 'Fourth', 'Fifth'];
+import {
+  recurrenceModes,
+  recurrenceOrdinals,
+  recurrenceWeekdayOrder,
+  recurrenceWeekdays,
+} from '../../domain/recurrence';
 export function RecurrenceFields({
   schedule,
   once = false,
@@ -20,9 +23,11 @@ export function RecurrenceFields({
         Repeat
         <select name="actionRepeat" defaultValue={schedule.repeat}>
           {once && <option value="once">One time</option>}
-          <option value="daily">Every day</option>
-          <option value="weekly">Selected days</option>
-          <option value="monthly">Monthly</option>
+          {Object.entries(recurrenceModes).map(([mode, label]) => (
+            <option key={mode} value={mode}>
+              {label}
+            </option>
+          ))}
         </select>
       </label>
       {onceFields}
@@ -39,7 +44,7 @@ export function RecurrenceFields({
       <label className="recurrence-monthly recurrence-week-number">
         Week of the month
         <select name="actionWeek" defaultValue={schedule.week ?? 1}>
-          {ordinals.map((label, i) => (
+          {recurrenceOrdinals.map((label, i) => (
             <option key={i} value={i + 1}>
               {label}
             </option>
@@ -59,15 +64,15 @@ export function RecurrenceFields({
       </label>
       <fieldset className="recurrence-weekdays">
         <legend>Days of the week</legend>
-        {order.map((day) => (
+        {recurrenceWeekdayOrder.map((day) => (
           <label key={day}>
             <input
               type="checkbox"
               name={`actionDay${day}`}
-              aria-label={weekdays[day]}
+              aria-label={recurrenceWeekdays[day]}
               defaultChecked={schedule.days?.includes(day)}
             />{' '}
-            {weekdays[day].slice(0, 3)}
+            {recurrenceWeekdays[day].slice(0, 3)}
           </label>
         ))}
       </fieldset>

@@ -17,7 +17,7 @@ import { validPortalTabs } from '../runtime/portal-tabs.js';
 import { validPeople } from '../runtime/people.js';
 import { validDashboardRoutine } from '../runtime/dashboard.js';
 import { validTaskItem } from '../runtime/task-dates.js';
-import { safePortalLink } from '../runtime/obsidian-references.js';
+import { safePortalLink } from '../domain/obsidian-references';
 import { validLinkVisual } from '../runtime/link-visuals.js';
 
 export function validFocus(value: unknown) {

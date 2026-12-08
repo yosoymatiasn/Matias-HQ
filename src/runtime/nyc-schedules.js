@@ -1,14 +1,13 @@
-import { esc, safeURL } from './app.js';
+import { esc } from './html.js';
+import { safeURL } from '../domain/links';
 import { nycEventRange, nycURL } from './nyc.js';
+import { recurrenceDateFields, recurrenceFields } from './recurrence.js';
 import {
-  readRecurrenceFields,
-  recurrenceDateFields,
-  recurrenceFields,
   recurrenceOccurs,
+  singleRecurrenceDate,
   validCalendarDate,
   validRecurrence,
-} from './recurrence.js';
-import { singleRecurrenceDate } from '../domain/recurrence';
+} from '../domain/recurrence';
 import { localDateOffset } from './task-dates.js';
 import {
   browserEventTimeZone,
@@ -333,24 +332,6 @@ export function nycScheduleFields(schedule = { repeat: 'once', timeZone: browser
     </details>
     <button type="button" class="text-button nyc-delete" data-remove-schedule>Remove schedule</button>
   </fieldset>`;
-}
-export function readNycScheduleDrafts(editor) {
-  return [...editor.querySelectorAll('.nyc-schedule-rule')].map((rule) => {
-    const value = (key) => rule.querySelector(`[name="schedule-${key}"]`).value;
-    const repeat = readRecurrenceFields(rule.elements);
-    return {
-      ...repeat,
-      date: repeat.repeat === 'once' ? value('date') : undefined,
-      label: value('label'),
-      time: value('time'),
-      endTime: value('end-time'),
-      timeZone: value('time-zone'),
-      url: value('url'),
-    };
-  });
-}
-export function readNycSchedules(editor) {
-  return normalizeNycSchedules(readNycScheduleDrafts(editor));
 }
 export function normalizeNycSchedules(drafts) {
   const schedules = [];

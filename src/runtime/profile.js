@@ -1,7 +1,9 @@
 import { hqCardOwners } from '../persistence/media-validation';
 import { updatePhotoCropAvailability } from '../components/media/photo-crop';
 import { comparisonRenderers } from '../compat/rendering-mode';
-import { dialog, esc, makeArea, safeURL, state } from './app.js';
+import { dialog, makeArea, state } from './app.js';
+import { esc } from './html.js';
+import { safeURL } from '../domain/links';
 import { uid } from '../domain/id';
 import { commitProfileAvatar } from './avatar-editor.js';
 import { taskLogId } from './daily-history.js';

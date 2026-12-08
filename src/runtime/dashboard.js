@@ -1,7 +1,8 @@
 import { comparisonRenderers } from '../compat/rendering-mode';
 import { dashboardGreetingView } from '../domain/dashboard-greeting';
 import { isPeopleDirectoryStore } from '../domain/people-routes';
-import { day, dialog, esc, state } from './app.js';
+import { day, dialog, state } from './app.js';
+import { esc } from './html.js';
 import { uid } from '../domain/id';
 import {
   cardGridAttributes,

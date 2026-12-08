@@ -3,7 +3,7 @@ import { dialog, save, state } from './app.js';
 import { uid } from '../domain/id';
 import { render } from './page-render.js';
 import { toast } from './browser-feedback.js';
-import { safePortalLink } from './obsidian-references.js';
+import { safePortalLink } from '../domain/obsidian-references';
 import { portalCardLabel, portalEditor } from './portal-cards.js';
 import {
   editReading,

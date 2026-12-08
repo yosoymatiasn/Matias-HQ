@@ -1,4 +1,5 @@
-import { esc, save, state } from './app.js';
+import { save, state } from './app.js';
+import { esc } from './html.js';
 import { render } from './page-render.js';
 import { NYC_ROUTE } from './nyc.js';
 import { DASHBOARD_PORTAL_ID, portalById, syncLiveCardWidthNote } from './portal-cards.js';

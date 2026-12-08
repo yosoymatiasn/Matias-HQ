@@ -2,7 +2,7 @@ import { actionRepeat, updateActionSchedule, validActionSchedule } from './actio
 import { actionTextItem, actionTextSource } from './action-text.js';
 import { dialog } from './app.js';
 import { setMusicAlbumFinished, spotifyLink, updateMusicAttachment } from './music.js';
-import { safePortalLink } from './obsidian-references.js';
+import { safePortalLink } from '../domain/obsidian-references';
 import { PERSON_TASK_TYPE } from './people.js';
 import { PINBOARD_ROUTE } from './pinboard.js';
 import {
@@ -13,7 +13,7 @@ import {
   portalEditor,
 } from './portal-cards.js';
 import { tabForCard } from './portal-tabs.js';
-import { readRecurrenceFields, recurrenceLabel, validCalendarDate } from './recurrence.js';
+import { recurrenceLabel, validCalendarDate } from '../domain/recurrence';
 import { readingRotationOptions } from './spanish-reading.js';
 import { moveAreaTask, removeTaskWithUndo, shortTaskDate, updateTaskNotes } from './task-dates.js';
 import { snapshotTodayTask } from './today-plan.js';
@@ -191,12 +191,11 @@ export function commitActionDetails(opening, draft) {
     ok: true,
   };
 }
-export function nativeActionDetailsDraft(fields, links) {
+export function nativeActionDetailsDraft(fields, links, timing) {
   return {
     text: fields.taskText.value,
     notes: fields.taskNotes.value,
-    schedule: readRecurrenceFields(fields),
-    dueDate: fields.dueDate.value,
+    ...timing,
     music: fields.taskMusic.value,
     albumFinished: fields.albumFinished?.checked,
     links,

@@ -1,5 +1,6 @@
 import { comparisonRenderers } from '../compat/rendering-mode';
-import { day, dialog, esc, state } from './app.js';
+import { day, dialog, state } from './app.js';
+import { esc } from './html.js';
 import { describeUpcomingSettings } from './card-settings.js';
 import { nycOccurrences, renderNycUpcomingList } from './nyc-schedules.js';
 import { nycEntries, nycUnsorted } from './nyc.js';

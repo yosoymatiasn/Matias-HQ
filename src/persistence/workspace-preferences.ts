@@ -3,7 +3,7 @@ import { themePalettes } from '../runtime/account.js';
 import { validGridSpacing } from '../runtime/card-layout.js';
 import { validWeatherLocation, weatherPlaceKey } from '../runtime/weather.js';
 import { spotifyReferencePattern, defaultBackgroundMusic } from '../runtime/music.js';
-import { obsidianNoteURL, safePortalLink } from '../runtime/obsidian-references.js';
+import { obsidianNoteURL, safePortalLink } from '../domain/obsidian-references';
 import { defaultDailyInputs } from '../runtime/daily-history.js';
 
 export function validSidebarPreferences(value: unknown) {

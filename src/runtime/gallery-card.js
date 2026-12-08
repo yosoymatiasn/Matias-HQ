@@ -1,6 +1,7 @@
 import { comparisonRenderers } from '../compat/rendering-mode';
 import { cacheActionRowProjection } from './action-row.js';
-import { safeURL, state } from './app.js';
+import { state } from './app.js';
+import { safeURL } from '../domain/links';
 import { dashboardCardPin } from './dashboard.js';
 import { photoPreview } from './media.js';
 import { galleryCardSource, portalById, portalCardItems, portalCardLabel } from './portal-cards.js';

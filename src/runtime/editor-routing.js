@@ -26,7 +26,8 @@ import {
 import { comparisonRenderers } from '../compat/rendering-mode';
 import { commitAreaEditor, openPeopleDirectory, removeAreaEditor } from './area-editor.js';
 import { editPortalLink } from './link-editor.js';
-import { esc, current, currentPortalId, state, dismissSidebarDrawer } from './app.js';
+import { current, currentPortalId, state, dismissSidebarDrawer } from './app.js';
+import { esc } from './html.js';
 
 export function field(label, name, value = '', textarea = false) {
   return `<label>${label}${textarea ? `<textarea name="${name}">${esc(value)}</textarea>` : `<input name="${name}" value="${esc(value)}" required maxlength="250">`}</label>`;

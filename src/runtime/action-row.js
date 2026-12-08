@@ -9,7 +9,7 @@ import {
   musicTaskElapsed,
   musicTaskProgressLabel,
 } from './music.js';
-import { recurrenceLabel } from './recurrence.js';
+import { recurrenceLabel } from '../domain/recurrence';
 import { routineReadingView } from './spanish-reading.js';
 import { taskDueDateView, usesInlineTaskEdit } from './task-dates.js';
 /** @type {typeof import('../compat/runtime-contracts').actionRowSnapshots} */

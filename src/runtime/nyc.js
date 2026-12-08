@@ -1,6 +1,8 @@
-import { readSiteIconChoice } from '../domain/links';
+import { readSiteIconChoice, safeURL } from '../domain/links';
+import { readEventSchedules } from '../components/schedule/read-event-schedules';
 import { comparisonRenderers } from '../compat/rendering-mode';
-import { dialog, esc, linkKey, removeListItem, safeURL, save, state, storageOK } from './app.js';
+import { dialog, linkKey, removeListItem, save, state, storageOK } from './app.js';
+import { esc } from './html.js';
 import { render } from './page-render.js';
 import { toast } from './browser-feedback.js';
 import {
@@ -21,7 +23,6 @@ import { commitNycCategory, removeNycCategory } from './nyc-category.js';
 import { archiveNycFromEditor, commitNycLink } from './nyc-editor.js';
 import {
   nycScheduleFields,
-  readNycScheduleDrafts,
   renderNycUpcoming,
   validNycSchedule,
   wireNycScheduleEditor,
@@ -899,7 +900,7 @@ export function editNyc(id, categoryId) {
         neighborhood: fields.neighborhood.value,
         tags: fields.tags.value,
         flags: Object.keys(nycFlagLabels).filter((flag) => fields[flag].checked),
-        schedules: readNycScheduleDrafts(editor),
+        schedules: readEventSchedules(editor),
         icon: fields.linkIcon?.value,
         mediaId: fields.linkMedia?.value,
         hideFavicon: readSiteIconChoice(fields.siteIcon?.value),

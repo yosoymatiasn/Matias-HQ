@@ -2,7 +2,8 @@ import { comparisonRenderers } from '../compat/rendering-mode';
 import { backupsHelpRoute, feedbackHelpRoute, helpLandingRoute } from '../domain/help-routes';
 import { peopleDirectoryURL } from '../domain/people-routes';
 import { hqBeta } from '../domain/release-mode';
-import { day, esc, refreshTimeSensitiveContent, save, state, storageOK } from './app.js';
+import { day, refreshTimeSensitiveContent, save, state, storageOK } from './app.js';
+import { esc } from './html.js';
 import {
   displayNameLimit,
   normalizeDisplayName,

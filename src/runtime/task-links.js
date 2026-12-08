@@ -1,6 +1,7 @@
-import { esc, safeURL } from './app.js';
+import { esc } from './html.js';
+import { safeURL } from '../domain/links';
 import { uid } from '../domain/id';
-import { safePortalLink } from './obsidian-references.js';
+import { safePortalLink } from '../domain/obsidian-references';
 import { makePortalCard, portalCardItems } from './portal-cards.js';
 import { taskLists } from './task-dates.js';
 export function validTaskLinks(links) {

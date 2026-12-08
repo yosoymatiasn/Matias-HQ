@@ -1,7 +1,8 @@
 import { areaPeopleURL } from '../domain/people-routes';
 import { comparisonRenderers } from '../compat/rendering-mode';
 import { confirmHqAction } from './browser-feedback.js';
-import { dialog, esc, save, state } from './app.js';
+import { dialog, save, state } from './app.js';
+import { esc } from './html.js';
 import { render } from './page-render.js';
 import { addPeopleTab, canAddPeopleTab, commitAreaTab } from './area-editor.js';
 import { RELATIONSHIPS_ID, areaHasPeopleTab, isPeopleDirectoryRoute } from './people.js';

@@ -7,16 +7,8 @@ import {
   actionRepeat,
 } from './action-schedule.js';
 import { confirmHqAction, releaseDialogToast, toast } from './browser-feedback.js';
-import {
-  day,
-  dialog,
-  esc,
-  removeListItem,
-  save,
-  saveInlineEdits,
-  state,
-  storageOK,
-} from './app.js';
+import { day, dialog, removeListItem, save, saveInlineEdits, state, storageOK } from './app.js';
+import { esc } from './html.js';
 import { uid } from '../domain/id';
 import { checkInNote } from '../domain/check-ins';
 import { render } from './page-render.js';
@@ -39,7 +31,7 @@ import {
   updateHistoryViewMarker,
 } from './history-view.js';
 import { nycValidDate } from './nyc-schedules.js';
-import { obsidianNoteURL } from './obsidian-references.js';
+import { obsidianNoteURL } from '../domain/obsidian-references';
 import { PERSON_TASK_TYPE, personReminderList } from './people.js';
 import { PINBOARD_ROUTE } from './pinboard.js';
 import {

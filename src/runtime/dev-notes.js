@@ -1,4 +1,5 @@
-import { day, esc, queueInlineEdit, save, saveInlineEdits, state, storageOK } from './app.js';
+import { day, queueInlineEdit, save, saveInlineEdits, state, storageOK } from './app.js';
+import { esc } from './html.js';
 import { uid } from '../domain/id';
 import { areaPeopleURL, isPeopleDirectoryStore } from '../domain/people-routes';
 import { dailyRoutineURL } from './daily-routines.js';

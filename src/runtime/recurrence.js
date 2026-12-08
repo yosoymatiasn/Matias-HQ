@@ -1,24 +1,10 @@
-import { esc } from './app.js';
+import { esc } from './html.js';
 import {
   recurrenceWeekdays,
   recurrenceWeekdayOrder,
   recurrenceOrdinals,
   recurrenceModes,
-  validCalendarDate,
-  validRecurrence,
-  recurrenceOccurs,
-  recurrenceLabel,
 } from '../domain/recurrence';
-export {
-  recurrenceWeekdays,
-  recurrenceWeekdayOrder,
-  recurrenceOrdinals,
-  recurrenceModes,
-  validCalendarDate,
-  validRecurrence,
-  recurrenceOccurs,
-  recurrenceLabel,
-};
 export function recurrenceFields(schedule, { onceFields = '', dateFields = '' } = {}) {
   const modes = onceFields
     ? {
@@ -76,25 +62,4 @@ export function recurrenceDateFields(schedule) {
     <label>From date <input type="date" name="actionSince" value="${esc(schedule.since)}"></label>
     <label>Through date <input type="date" name="actionUntil" value="${esc(schedule.until)}"></label>
   </div>`;
-}
-export function readRecurrenceFields(fields) {
-  const repeat = fields.actionRepeat.value;
-  if (repeat === 'once')
-    return {
-      repeat,
-    };
-  const schedule = {
-    repeat,
-  };
-  if (fields.actionSince?.value) schedule.since = fields.actionSince.value;
-  if (fields.actionUntil?.value) schedule.until = fields.actionUntil.value;
-  if (repeat === 'daily') return schedule;
-  if (repeat === 'monthly' && fields.actionMonthPattern.value === 'date') {
-    const monthDay = fields.actionMonthDay.value;
-    schedule.monthDay = monthDay === 'last' ? monthDay : Number(monthDay);
-    return schedule;
-  }
-  schedule.days = recurrenceWeekdayOrder.filter((day) => fields[`actionDay${day}`]?.checked);
-  if (repeat === 'monthly') schedule.week = Number(fields.actionWeek.value);
-  return schedule;
 }

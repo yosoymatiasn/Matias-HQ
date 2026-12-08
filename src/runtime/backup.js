@@ -44,7 +44,7 @@ import {
 } from './browser-feedback.js';
 
 import { defaultBackgroundMusic } from './music.js';
-import { defaultObsidianSettings } from './obsidian-references.js';
+import { defaultObsidianSettings } from '../domain/obsidian-references';
 
 export const legacySidebarKey = 'personal-hq-sidebar-v1';
 export const defaultSidebar = {

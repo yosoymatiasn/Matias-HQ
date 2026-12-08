@@ -1,5 +1,6 @@
-import { readSiteIconChoice, siteIconChoice, siteIconChoices } from '../domain/links';
-import { esc, safeURL, state } from './app.js';
+import { readSiteIconChoice, siteIconChoice, siteIconChoices, safeURL } from '../domain/links';
+import { state } from './app.js';
+import { esc } from './html.js';
 import { hqMediaAsset } from './media.js';
 import { editorDisclosure } from './portal-cards.js';
 export function validLinkVisual(value) {

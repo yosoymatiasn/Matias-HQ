@@ -4,7 +4,8 @@ import { isCheckInCard } from '../domain/check-ins';
 import { normalizeSearchText } from '../domain/search-text';
 import { isPeopleDirectoryStore, peopleDirectoryURL } from '../domain/people-routes';
 import { comparisonRenderers } from '../compat/rendering-mode';
-import { currentPortalId, esc, save, state } from './app.js';
+import { currentPortalId, save, state } from './app.js';
+import { esc } from './html.js';
 import { render } from './page-render.js';
 import { NYC_ROUTE, nycEntries, nycFilters, nycMatches, nycUnsorted } from './nyc.js';
 import {

@@ -1,6 +1,7 @@
 import { comparisonRenderers } from '../compat/rendering-mode';
 import { cacheActionRowProjection } from './action-row.js';
-import { day, esc, state } from './app.js';
+import { day, state } from './app.js';
+import { esc } from './html.js';
 import { dashboardUpcomingHead } from './dashboard.js';
 import { nycOccurrences, nycUpcomingView } from './nyc-schedules.js';
 import { nycEntries } from './nyc.js';

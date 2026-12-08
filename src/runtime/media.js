@@ -18,7 +18,8 @@ export {
 };
 import { comparisonRenderers } from '../compat/rendering-mode';
 import { confirmHqAction } from './browser-feedback.js';
-import { dialog, esc, save, state } from './app.js';
+import { dialog, save, state } from './app.js';
+import { esc } from './html.js';
 import { uid } from '../domain/id';
 import { portalEditor } from './portal-cards.js';
 import { headshotPreview } from './profile.js';

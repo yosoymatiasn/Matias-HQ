@@ -5,7 +5,7 @@ import type { ActionDetailsDraft } from '../../../state/action-details';
 export function readActionDetailsDraft(form: HTMLFormElement): ActionDetailsDraft {
   const fields = new FormData(form);
   const value = (name: string) => String(fields.get(name) ?? '');
-  const schedule = readRecurrenceDraft(form);
+  const schedule = readRecurrenceDraft(form.elements);
   return {
     text: value('taskText'),
     notes: value('taskNotes'),

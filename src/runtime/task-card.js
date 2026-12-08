@@ -1,7 +1,8 @@
 import { comparisonRenderers } from '../compat/rendering-mode';
 import { cacheActionRowProjection } from './action-row.js';
 import { addForm, taskCardGroups, taskCardRows } from './task-view.js';
-import { addTaskFromInlineForm, esc, state } from './app.js';
+import { addTaskFromInlineForm, state } from './app.js';
+import { esc } from './html.js';
 import { PERSON_TASK_TYPE, RELATIONSHIPS_ID, isPersonPortal, personReminderId } from './people.js';
 import { portalById, portalCardItems } from './portal-cards.js';
 import { setTaskDetailsExpanded } from './task-dates.js';

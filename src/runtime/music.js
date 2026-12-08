@@ -8,7 +8,8 @@ import {
   spotifyReference,
   spotifyReferencePattern,
 } from '../domain/spotify-reference';
-import { currentPortalId, esc, removeListItem, save, state, storageOK } from './app.js';
+import { currentPortalId, removeListItem, save, state, storageOK } from './app.js';
+import { esc } from './html.js';
 import { render } from './page-render.js';
 import { toast } from './browser-feedback.js';
 import {

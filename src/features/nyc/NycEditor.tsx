@@ -4,7 +4,7 @@ import type { NycEditorHosts, NycEditorSession } from '../../state/nyc-editor';
 import { readSiteIconChoice, siteIconChoice, siteIconChoices } from '../../domain/links';
 import { Disclosure } from '../../components/editor/Disclosure';
 import { NycScheduleFields } from './NycScheduleFields';
-import { readRecurrenceDraft } from '../../components/schedule/read-recurrence';
+import { readEventSchedules } from '../../components/schedule/read-event-schedules';
 export function NycEditor({
   hosts,
   session,
@@ -37,20 +37,7 @@ export function NycEditor({
         icon: value('linkIcon'),
         mediaId: value('linkMedia'),
         hideFavicon: readSiteIconChoice(value('siteIcon')),
-        schedules: [...scope.querySelectorAll('.nyc-schedule-rule')].map((rule) => {
-          const v = (name: string) =>
-            rule.querySelector<HTMLInputElement>(`[name="schedule-${name}"]`)!.value;
-          const recurrence = readRecurrenceDraft(rule);
-          return {
-            ...recurrence,
-            date: recurrence.repeat === 'once' ? v('date') : undefined,
-            label: v('label'),
-            time: v('time'),
-            endTime: v('end-time'),
-            timeZone: v('time-zone'),
-            url: v('url'),
-          };
-        }),
+        schedules: readEventSchedules(scope),
       });
       if (result.ok || result.field === 'schedule') setError(result.ok ? '' : (result.error ?? ''));
       if (!result.ok && result.field === 'schedule') {

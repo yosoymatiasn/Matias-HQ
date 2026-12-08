@@ -10,7 +10,6 @@ import {
   collection,
   day,
   dialog,
-  esc,
   queueInlineEdit,
   removeListItem,
   save,
@@ -18,6 +17,7 @@ import {
   state,
   storageOK,
 } from './app.js';
+import { esc } from './html.js';
 import { uid } from '../domain/id';
 import { field } from './editor-routing.js';
 import { render } from './page-render.js';

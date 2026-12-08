@@ -228,26 +228,6 @@ export function finishRoutineNoteEdit(field, collapse = () => field.remove()) {
     };
   else collapse();
 }
-export const esc = (s) =>
-  String(s ?? '').replace(
-    /[&<>"']/g,
-    (c) =>
-      ({
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        '"': '&quot;',
-        "'": '&#39;',
-      })[c],
-  );
-export function safeURL(s) {
-  try {
-    return ['http:', 'https:'].includes(new URL(s).protocol);
-  } catch {
-    return false;
-  }
-}
-
 export function restoreListPosition(items, item, index, previousId, nextId) {
   const before = items.findIndex((entry) => entry.id === nextId);
   const after = items.findIndex((entry) => entry.id === previousId);

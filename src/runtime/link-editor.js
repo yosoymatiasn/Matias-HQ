@@ -6,7 +6,7 @@ import { uid } from '../domain/id';
 import { field } from './editor-routing.js';
 import { toast } from './browser-feedback.js';
 import { linkVisualFields, linkVisualFromDraft } from './link-visuals.js';
-import { safePortalLink } from './obsidian-references.js';
+import { safePortalLink } from '../domain/obsidian-references';
 import { portalById, portalCardItems, portalEditor } from './portal-cards.js';
 export // Both renderers share source resolution, validation, writes and deletion/undo.
 function editPortalLink(portalId, cardId, id) {

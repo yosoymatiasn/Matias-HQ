@@ -10,12 +10,13 @@ import {
   personTextDetailLimits,
 } from '../domain/person-details';
 import { actionDone } from './action-schedule.js';
-import { currentPortalId, day, dialog, esc, makeArea, state } from './app.js';
+import { currentPortalId, day, dialog, makeArea, state } from './app.js';
+import { esc } from './html.js';
 import { field } from './editor-routing.js';
 import { toast } from './browser-feedback.js';
 import { validCardGridSlots } from './card-layout.js';
 import { nycValidDate } from './nyc-schedules.js';
-import { safePortalLink } from './obsidian-references.js';
+import { safePortalLink } from '../domain/obsidian-references';
 import {
   addExistingPersonToArea,
   commitPerson,

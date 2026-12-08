@@ -2,7 +2,8 @@ import { comparisonRenderers } from '../compat/rendering-mode';
 import { completionPriority, completionTarget } from './action-completion.js';
 import { actionDate, actionDone, actionOccurs } from './action-schedule.js';
 import { actionTextItem, actionTextSource } from './action-text.js';
-import { dialog, esc } from './app.js';
+import { dialog } from './app.js';
+import { esc } from './html.js';
 import { editTaskDate, taskDetailsLabel, taskRowDetailsButton } from './task-dates.js';
 import {
   removeTodayPriority,

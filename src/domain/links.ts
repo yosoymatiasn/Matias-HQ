@@ -39,3 +39,11 @@ export function describeLink(link: LinkSnapshot) {
     };
   return { visual, external: !obsidian, subtitle: obsidian ? 'Obsidian' : url.hostname };
 }
+
+export function safeURL(value: unknown) {
+  try {
+    return ['http:', 'https:'].includes(new URL(value as string).protocol);
+  } catch {
+    return false;
+  }
+}

@@ -41,6 +41,7 @@ Start with the feature's React component and typed state contract; follow its co
 | Actions/Focus/Routines/Upcoming | Respective `features/` directories; `runtime/task-dates.js`, `action-schedule.js`, `today-plan.js`, `daily-routines.js`, `upcoming.js`; `domain/calendar.ts`, `recurrence.ts` |
 | History | `features/history/HistoryView.tsx`, `HistoryLog.tsx`, `HistoryCheckIns.tsx`, `HistoryInputManager.tsx`; `state/history-view.ts`, `history-log.ts`; `runtime/daily-history.js`, `history-view.js`, `history-log.js` |
 | Sidebar/page chrome | `features/sidebar/`, `features/page-chrome/`; `runtime/sidebar-controls.js`, `area-organizer.js`, `portal-tabs.js`, `account.js` |
+| Schedule fields and URL rules | `domain/recurrence.ts`, `components/schedule/`, `domain/links.ts`, `domain/obsidian-references.ts` |
 | People/NYC | `features/people/`, `features/nyc/`; `runtime/people.js`, `nyc.js`, `nyc-schedules.js` and their view/editor adapters |
 | Galleries/media/avatar | `features/gallery/`, `features/profile/`; `runtime/profile.js`, `media.js`, `gallery-dialog.js`, `media-library.js`, `avatar-editor.js` |
 | Shared editor disclosure | `components/editor/Disclosure.tsx` |

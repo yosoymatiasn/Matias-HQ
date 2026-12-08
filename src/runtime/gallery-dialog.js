@@ -1,5 +1,6 @@
 import { cacheActionRowProjection } from './action-row.js';
-import { dialog, removeListItem, safeURL, state } from './app.js';
+import { dialog, removeListItem, state } from './app.js';
+import { safeURL } from '../domain/links';
 import { uid } from '../domain/id';
 import { toast } from './browser-feedback.js';
 import { hqMediaAsset, photoPreview, storeHqPreview } from './media.js';

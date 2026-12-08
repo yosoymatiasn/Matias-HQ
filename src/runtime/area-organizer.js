@@ -1,5 +1,6 @@
 import { comparisonRenderers } from '../compat/rendering-mode';
-import { dismissSidebarDrawer, esc, state } from './app.js';
+import { dismissSidebarDrawer, state } from './app.js';
+import { esc } from './html.js';
 import { uid } from '../domain/id';
 import { isPeopleDirectoryStore } from '../domain/people-routes';
 import { showAreaOrganizerError } from './area-organizer-view.js';

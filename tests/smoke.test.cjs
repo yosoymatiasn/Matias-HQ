@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const {test} = require('node:test');
+const {recurrenceOccurs} = require('../src/domain/recurrence.ts');
 const {openHq, createArea, stateKey, html} = require('./helpers/hq.cjs');
 
 test('Manage Areas keeps changes in a draft and saves ordering, memberships, and labels', async () => {
@@ -2299,9 +2300,9 @@ test('monthly recurrence supports calendar dates, weekday ordinals, bounds, and 
   assert.equal(restored.run("actionOccurs(item, 'area-task', '2028-01-31')"), false);
   assert.equal(restored.run("actionOccurs(item, 'area-task', '2028-03-31')"), true);
   assert.equal(restored.run("actionOccurs(item, 'area-task', '2028-04-30')"), false);
-  assert.equal(restored.run("recurrenceOccurs({repeat: 'monthly', monthDay: 31}, '2028-02-29')"), false);
-  assert.equal(restored.run("recurrenceOccurs({repeat: 'monthly', days: [0], week: 5}, '2028-02-27')"), false);
-  assert.equal(restored.run("recurrenceOccurs({repeat: 'monthly', days: [0], week: 5}, '2028-04-30')"), true);
+  assert.equal(recurrenceOccurs({repeat: 'monthly', monthDay: 31}, '2028-02-29'), false);
+  assert.equal(recurrenceOccurs({repeat: 'monthly', days: [0], week: 5}, '2028-02-27'), false);
+  assert.equal(recurrenceOccurs({repeat: 'monthly', days: [0], week: 5}, '2028-04-30'), true);
   assert.equal(restored.run("setTaskDone('area-task', areaId, 'tasks', item, true, '2028-02-29')"), true);
   assert.equal(restored.run("nextActionDate(item, 'area-task', areaId, 'tasks', '2028-02-29', '2028-03-31')"), '2028-03-31');
   assert.equal(restored.run("dailyEntry('2028-02-29').tasks[0].text"), 'Review the budget');

@@ -1,6 +1,7 @@
 import { hqCardOwners } from '../persistence/media-validation';
 import { repairRoutineStepIds } from '../persistence/routine-step-identity';
-import { esc, makeArea, state } from './app.js';
+import { makeArea, state } from './app.js';
+import { esc } from './html.js';
 import { uid } from '../domain/id';
 import { taskLogId } from './daily-history.js';
 import { dashboardRoutineGridId } from './dashboard.js';

@@ -28,7 +28,8 @@ import {
 import { renderDashboard } from './dashboard.js';
 import { refreshDashboardWeather } from './weather.js';
 import { revealHqTarget } from './search.js';
-import { esc, state, currentPortalId } from './app.js';
+import { state, currentPortalId } from './app.js';
+import { esc } from './html.js';
 
 export let sidebarMarkup;
 export function renderSidebar(area, nyc, sandbox = false, help = false) {

@@ -17,16 +17,8 @@ import {
   validActionSchedule,
 } from './action-schedule.js';
 import { actionTextItem, actionTextSource } from './action-text.js';
-import {
-  collection,
-  day,
-  dialog,
-  esc,
-  removeListItem,
-  save,
-  saveInlineEdits,
-  state,
-} from './app.js';
+import { collection, day, dialog, removeListItem, save, saveInlineEdits, state } from './app.js';
+import { esc } from './html.js';
 import { uid } from '../domain/id';
 import { field } from './editor-routing.js';
 import { render } from './page-render.js';
@@ -51,7 +43,7 @@ import {
   portalEditor,
 } from './portal-cards.js';
 import { portalTabURL, tabForCard } from './portal-tabs.js';
-import { validCalendarDate } from './recurrence.js';
+import { validCalendarDate } from '../domain/recurrence';
 import {
   readingRotationOptions,
   routineReadingField,
@@ -576,7 +568,10 @@ export function editTaskDate(type, areaId, cardId, id) {
       }
       const links = readTaskLinks(editor);
       if (!links) return false;
-      const result = commitActionDetails(opening, nativeActionDetailsDraft(fields, links));
+      const result = commitActionDetails(
+        opening,
+        nativeActionDetailsDraft(fields, links, schedule),
+      );
       if (!result.ok && result.field === 'music') {
         editor.querySelector('details:has([name="taskMusic"])').open = true;
         fields.taskMusic.focus();

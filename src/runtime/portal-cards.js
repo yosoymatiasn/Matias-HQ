@@ -7,14 +7,14 @@ import { confirmHqAction, toast } from './browser-feedback.js';
 import {
   day,
   dialog,
-  esc,
   restoreListPosition,
-  safeURL,
   save,
   setEditorSubmit,
   state,
   storageOK,
 } from './app.js';
+import { esc } from './html.js';
+import { safeURL } from '../domain/links';
 import { uid } from '../domain/id';
 import { edit } from './editor-routing.js';
 import { quickLaunchRows } from './task-view.js';
@@ -58,7 +58,7 @@ import {
 import { migrateHqMedia } from './media.js';
 import { renderMusicFavorites, validMusicFavorite } from './music.js';
 import { nycValidDate } from './nyc-schedules.js';
-import { safePortalLink } from './obsidian-references.js';
+import { safePortalLink } from '../domain/obsidian-references';
 import {
   RELATIONSHIPS_ID,
   isPeopleDirectoryRoute,

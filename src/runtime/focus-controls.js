@@ -5,9 +5,9 @@ import { actionDate, actionOccurs, actionRepeat } from './action-schedule.js';
 import { actionTextSource } from './action-text.js';
 import { dialog, save } from './app.js';
 import { render } from './page-render.js';
-import { safePortalLink } from './obsidian-references.js';
+import { safePortalLink } from '../domain/obsidian-references';
 import { portalEditor } from './portal-cards.js';
-import { recurrenceLabel } from './recurrence.js';
+import { recurrenceLabel } from '../domain/recurrence';
 import { routineReadingView } from './spanish-reading.js';
 import {
   editTaskDate,

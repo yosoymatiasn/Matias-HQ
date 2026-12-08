@@ -2,7 +2,7 @@ import type { PreferencesV1, WorkspaceV1 } from './workspace-v1';
 import { backupPayload } from './workspace-storage';
 import { valid } from './workspace-validation';
 import { initializeHqState } from './workspace-migrations';
-import { defaultObsidianSettings } from '../runtime/obsidian-references.js';
+import { defaultObsidianSettings } from '../domain/obsidian-references';
 
 // Preparation mutates only the parsed candidate; the browser controller still writes it
 // successfully before replacing the active workspace. Never restore on a failed write.
