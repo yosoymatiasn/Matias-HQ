@@ -15,7 +15,7 @@ export interface MusicSettingsOpening {
 export interface MusicSettingsSession {
   readonly opening: MusicSettingsOpening;
   submit(
-    action: 'save' | 'connect',
+    action: 'save' | 'connect' | 'play',
     draft: MusicSettingsDraft,
   ): Promise<{ ok: boolean; error?: string }>;
   copyRedirect(): Promise<string | undefined>;

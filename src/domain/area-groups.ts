@@ -34,6 +34,26 @@ export function migrateAreaGroups(data: WorkspaceV1) {
   }
   return true;
 }
+export function pruneUnusedStarterAreaGroups(data: WorkspaceV1) {
+  if (data.starterAreaGroupsPruned === true) return false;
+  const groups = data.areaGroups ?? [];
+  const starters = defaultAreaGroups();
+  const assigned = new Set(data.areas.map(({ groupId }) => groupId));
+  const [first, second] = starters.map(({ id }) => groups.findIndex((group) => group.id === id));
+  const reordered = second >= 0 && first > second;
+  data.areaGroups = groups.filter(
+    (group) =>
+      reordered ||
+      assigned.has(group.id) ||
+      Object.keys(group).length !== 3 ||
+      !starters.some(
+        ({ id, name, collapsed }) =>
+          group.id === id && group.name === name && group.collapsed === collapsed,
+      ),
+  );
+  data.starterAreaGroupsPruned = true;
+  return true;
+}
 export function validAreaGroups(value: unknown) {
   const groups = value as WorkspaceV1['areaGroups'];
   if (groups === undefined) return true;

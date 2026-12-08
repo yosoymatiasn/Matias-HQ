@@ -15,7 +15,7 @@ export function PersonEditor({
   const { opening } = session;
   const { initial } = opening;
   const name = useRef<HTMLInputElement>(null);
-  const obsidian = useRef<HTMLInputElement>(null);
+  const referenceLink = useRef<HTMLInputElement>(null);
   const month = useRef<HTMLSelectElement>(null);
   const day = useRef<HTMLInputElement>(null);
   const year = useRef<HTMLInputElement>(null);
@@ -24,7 +24,7 @@ export function PersonEditor({
     registerSubmit(() => {
       const result = session.commit({
         name: name.current!.value,
-        obsidian: obsidian.current!.value,
+        referenceLink: referenceLink.current!.value,
         month: month.current!.value,
         day: day.current!.value,
         year: year.current!.value,
@@ -78,12 +78,12 @@ export function PersonEditor({
           </label>
         </fieldset>
         <label>
-          Obsidian note link
+          Reference link
           <input
-            ref={obsidian}
+            ref={referenceLink}
             type="text"
-            name="personObsidian"
-            defaultValue={initial.obsidian}
+            name="personReference"
+            defaultValue={initial.referenceLink}
             maxLength={500}
           />
         </label>

@@ -15,6 +15,7 @@ import {
   optionalField,
   portalCardLabel,
   portalEditor,
+  renderAddCardTile,
   renderPortalCardGrid,
   validPortalCards,
 } from './portal-cards.js';
@@ -95,6 +96,14 @@ export function validBirthday(birthday) {
 }
 export function isObsidianPersonLink(value) {
   return typeof value === 'string' && value.startsWith('obsidian://') && safePortalLink(value);
+}
+export function validPersonReferenceLink(value) {
+  return typeof value === 'string' && safePortalLink(value);
+}
+export function personReferenceLink(person) {
+  return validPersonReferenceLink(person?.referenceLink)
+    ? person.referenceLink
+    : (person?.obsidian ?? '');
 }
 export function validPeople(people) {
   if (people === undefined) return true;
@@ -264,11 +273,11 @@ export function peopleDirectoryContents(people, upcoming) {
   return `<div class="people-roster">
     <div class="people-directory-header">
       ${people.length ? '<span class="people-roster-label">Name</span>' : '<p>Start with a name. Birthdays and dated reminders show up here when they’re coming up.</p>'}
-      <button type="button" class="primary people-add" data-edit="new-person">Add person</button>
     </div>
     ${names}
   </div>
-  ${events}`;
+  ${events}
+  ${renderAddCardTile('new-person', 'Add person')}`;
 }
 export function renderPeopleDirectory(area) {
   return `<section class="people-directory" aria-label="People directory" data-people-view="directory">
@@ -280,18 +289,22 @@ export function personEditButton(person) {
     aria-label="Edit ${esc(person.name)}" title="Edit person">✎</button>`;
 }
 export function personMetadata(person) {
+  const referenceLink = personReferenceLink(person);
   return {
     birthday: person.birthday ? personBirthdayLabel(person.birthday) : '',
-    obsidian: person.obsidian,
+    referenceLink,
+    externalReference: Boolean(referenceLink && !isObsidianPersonLink(referenceLink)),
   };
 }
 export function personMetadataContents(data) {
+  const target = data.externalReference ? ' target="_blank" rel="noopener noreferrer"' : '';
+  const label = data.externalReference ? 'Open reference' : 'Open in Obsidian';
   return `${data.birthday ? `<span>Birthday · ${esc(data.birthday)}</span>` : ''}
-    ${data.obsidian ? `<a href="${esc(data.obsidian)}">Open in Obsidian ↗</a>` : ''}`;
+    ${data.referenceLink ? `<a href="${esc(data.referenceLink)}"${target}>${label} ↗</a>` : ''}`;
 }
 export function renderPersonProfile(person) {
   return `${
-    person.birthday || person.obsidian
+    person.birthday || personReferenceLink(person)
       ? `<div class="person-meta" data-people-view="profile" data-person-id="${esc(person.id)}">
     ${personMetadataContents(personMetadata(person))}
   </div>`
@@ -321,13 +334,13 @@ export function editPerson(id) {
       <label>Day<input type="number" name="birthDay" min="1" max="31" value="${esc(birthday?.day)}"></label>
       <label>Year<input type="number" name="birthYear" min="1" max="9999" value="${esc(birthday?.year)}"></label>
     </fieldset>
-    ${optionalField('Obsidian note link', 'personObsidian', person?.obsidian)}`,
-      birthday ? personBirthdayLabel(birthday) : person?.obsidian ? 'Obsidian note linked' : '',
+    ${optionalField('Reference link', 'personReference', personReferenceLink(person))}`,
+      birthday ? personBirthdayLabel(birthday) : personReferenceLink(person) ? 'Link added' : '',
     )}`,
     (fields) => {
       const result = commitPerson(id, {
         name: fields.personName.value,
-        obsidian: fields.personObsidian.value,
+        referenceLink: fields.personReference.value,
         month: fields.birthMonth.value,
         day: fields.birthDay.value,
         year: fields.birthYear.value,

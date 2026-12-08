@@ -829,6 +829,19 @@ dialog .task-notes-field textarea {
   padding: 0;
   accent-color: var(--green);
 }
+.music-playlists {
+  margin-block: 16px;
+}
+.music-playlists h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.music-playlists .dialog-actions {
+  margin-block-start: 10px;
+}
+.music-playlists [role='status']:empty {
+  display: none;
+}
 .music-setup-help {
   font-size: 12px;
   color: var(--muted);

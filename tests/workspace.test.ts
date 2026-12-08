@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import {
   defaultAreaGroups,
   migrateAreaGroups,
+  pruneUnusedStarterAreaGroups,
   validAreaGroups,
 } from '../src/domain/area-groups.ts';
 import type { WorkspaceV1 } from '../src/persistence/workspace-v1';
@@ -36,6 +37,41 @@ test('area-group migration preserves explicit assignments and runs only once', (
       { id: 'a', name: 'B', collapsed: true },
     ]),
     false,
+  );
+});
+
+test('only unchanged empty starter groups are pruned once', () => {
+  const stored = { areaGroups: defaultAreaGroups(), areas: [] } as unknown as WorkspaceV1;
+  assert.equal(pruneUnusedStarterAreaGroups(stored), true);
+  assert.deepEqual(stored.areaGroups, []);
+  const existing = {
+    areaGroups: [...defaultAreaGroups(), { id: 'other', name: 'Personal', collapsed: false }],
+    areas: [{ groupId: 'practice' }],
+  } as unknown as WorkspaceV1;
+  assert.equal(pruneUnusedStarterAreaGroups(existing), true);
+  assert.deepEqual(
+    existing.areaGroups!.map(({ id }) => id),
+    ['practice', 'other'],
+  );
+  existing.areas = [];
+  assert.equal(pruneUnusedStarterAreaGroups(existing), false);
+  assert.deepEqual(
+    existing.areaGroups!.map(({ id }) => id),
+    ['practice', 'other'],
+  );
+  const customized = { areaGroups: defaultAreaGroups(), areas: [] } as unknown as WorkspaceV1;
+  customized.areaGroups![0].name = 'Studio';
+  customized.areaGroups![1].collapsed = true;
+  assert.equal(pruneUnusedStarterAreaGroups(customized), true);
+  assert.equal(customized.areaGroups!.length, 2);
+  const reordered = {
+    areaGroups: defaultAreaGroups().reverse(),
+    areas: [],
+  } as unknown as WorkspaceV1;
+  assert.equal(pruneUnusedStarterAreaGroups(reordered), true);
+  assert.deepEqual(
+    reordered.areaGroups!.map(({ id }) => id),
+    ['personal', 'practice'],
   );
 });
 

@@ -401,13 +401,11 @@ main:has(> .people-directory):focus-visible > .app-top-bar h1 {
   font-size: 19px;
 }
 .people-directory-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  min-height: 60px;
-  padding: 8px 14px;
+  padding: 12px 14px;
+}
+.people-directory > .portal-card-footer {
+  flex: 0 0 100%;
+  margin-block-start: 0;
 }
 .people-directory-header p {
   max-width: 46ch;
@@ -418,7 +416,6 @@ main:has(> .people-directory):focus-visible > .app-top-bar h1 {
   color: var(--muted);
   font-weight: 600;
 }
-.people-add,
 .area-people-action {
   min-height: 44px;
   padding-inline: 12px;

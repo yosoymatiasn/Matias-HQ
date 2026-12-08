@@ -462,22 +462,24 @@
       <form method="dialog">
         <h2 id="music-settings-title">Music settings</h2>
         <p class="music-setup-help" data-music-connection></p>
-        <label>
-          Background playlist
-          <select name="backgroundPreset"></select>
-        </label>
-        <div hidden data-music-custom-playlist>
+        <div data-music-playlist-choices>
           <label>
-            Spotify playlist link
-            <input
-              name="background"
-              type="text"
-              inputmode="url"
-              maxlength="400"
-              placeholder="Paste a Spotify playlist link"
-              autocomplete="off"
-            />
+            Background playlist
+            <select name="backgroundPreset"></select>
           </label>
+          <div hidden data-music-custom-playlist>
+            <label>
+              Spotify playlist link
+              <input
+                name="background"
+                type="text"
+                inputmode="url"
+                maxlength="400"
+                placeholder="Paste a Spotify playlist link"
+                autocomplete="off"
+              />
+            </label>
+          </div>
         </div>
         <label
           >Spotify Client ID<input
@@ -509,6 +511,7 @@
           <button type="submit" value="cancel">Close</button>
           <button type="submit" value="save">Save playlist</button>
           <button type="submit" value="connect" class="primary">Connect Spotify</button>
+          <button type="submit" value="play" hidden>Play playlist</button>
         </div>
       </form>
     </dialog>

@@ -72,7 +72,7 @@ export function LinkFields({
         + Add link
       </button>
       <p className="quiet-message task-links-error" data-task-links-error role="alert">
-        {error ? 'Enter a label and a web or Obsidian address for each link.' : ''}
+        {error ? 'Enter a label and a valid address for each link.' : ''}
       </p>
     </fieldset>
   );

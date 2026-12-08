@@ -204,9 +204,10 @@ function HelpTopicContent({ bridge, topic }: { bridge: HelpServices; topic: Help
               Spotify when the advanced player is disconnected.
             </p>
             <p>
-              Under <strong>Background playlist</strong>, choose Jazz for Study, Peaceful Piano, or
-              Deep Focus. Choose <strong>Custom playlist</strong> to enter your own Spotify playlist
-              link.
+              Once connected, open <strong>Music settings</strong> from the dock. Under{' '}
+              <strong>Spotify playlists</strong>, choose Jazz for Study, Peaceful Piano, or Deep
+              Focus and select <strong>Play playlist</strong>. Choose{' '}
+              <strong>Custom playlist</strong> to enter your own link.
             </p>
           </section>
           <section>

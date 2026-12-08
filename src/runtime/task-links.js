@@ -67,7 +67,7 @@ export function readTaskLinks(editor) {
     const url = address.value.trim();
     if (!name && !url) continue;
     if (!name || !safePortalLink(url)) {
-      error.textContent = 'Enter a label and a web or Obsidian address for each link.';
+      error.textContent = 'Enter a label and a valid address for each link.';
       const disclosure = row.closest('details');
       if (disclosure) disclosure.open = true;
       (name ? address : label).focus();

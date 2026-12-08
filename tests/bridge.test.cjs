@@ -2479,12 +2479,12 @@ test('Person metadata projections preserve leap birthdays, optional years and ex
   );
   const first = hq.run('readPeopleView(personTarget)');
   assert.equal(first.birthday, 'February 29, 2000');
-  assert.equal(first.obsidian, 'obsidian://open?vault=Example&file=People%2FSam');
+  assert.equal(first.referenceLink, 'obsidian://open?vault=Example&file=People%2FSam');
   hq.run("delete personById('sample-person').birthday.year");
   assert.equal(hq.run('readPeopleView(personTarget).birthday'), 'February 29');
   hq.run("delete personById('sample-person').birthday;personById('sample-person').obsidian=''");
   assert.equal(hq.run('readPeopleView(personTarget).birthday'), '');
-  assert.equal(hq.run('readPeopleView(personTarget).obsidian'), '');
+  assert.equal(hq.run('readPeopleView(personTarget).referenceLink'), '');
 });
 test('People targets reject restored/deleted sources and native restoration reads current data', () => {
   const { peopleFixture } = require('./helpers/fixtures.cjs');
@@ -2496,7 +2496,7 @@ test('People targets reject restored/deleted sources and native restoration read
   hq.run(
     "relationshipsArea().people=[];restorePeopleView(document.querySelector('#people-test'),dirTarget)",
   );
-  assert.match(hq.select('#people-test').innerHTML, />Add person<\/button/);
+  assert.match(hq.select('#people-test').innerHTML, /portal-card-footer[\s\S]*Add person/);
   assert.equal(hq.run('readPeopleView(profileTarget)'), null);
   hq.run("state.restoreId='new';addPersonFromDirectory(dirTarget)");
   assert.equal(hq.select('#editor').open, undefined);
@@ -2525,15 +2525,15 @@ test('Person editor freezes only opening fields and preserves birthday/Obsidian 
   assert.equal(opening.initial.month, '2');
   assert.equal(hq.run("Object.isFrozen(personById('sample-person').birthday)"), false);
   hq.run("delete personById('sample-person').birthday;editPerson('sample-person')");
-  assert.equal(hq.run('personSession.opening.summary'), 'Obsidian note linked');
+  assert.equal(hq.run('personSession.opening.summary'), 'Link added');
   assert.equal(openPersonEditorFixture(false).run('personSession.opening.editing'), false);
 });
-test('Person validation rejects blanks, non-Obsidian URLs and incomplete/impossible birthdays before writes', () => {
+test('Person validation rejects blanks, unsafe reference URLs and incomplete/impossible birthdays before writes', () => {
   const hq = openPersonEditorFixture();
   const before = JSON.stringify(hq.state());
   for (const change of [
     { name: '  ' },
-    { obsidian: 'https://example.com' },
+    { referenceLink: 'javascript:void(0)' },
     { month: '2', day: '30' },
     { month: '', day: '2' },
     { month: '2', day: '29', year: '2001' },
@@ -2559,7 +2559,7 @@ test('Person validation rejects blanks, non-Obsidian URLs and incomplete/impossi
 test('Person edits copy birthday fields and preserve cards/slots and another tab reminder changes', () => {
   const hq = openPersonEditorFixture();
   hq.run(
-    "state=structuredClone(state);personById('sample-person').cards[1].items[0].done=true;const draft={...personSession.opening.initial,name:'  Renamed  ',obsidian:'  obsidian://open?vault=Example&file=Changed  ',day:'28'};const saved=personSession.commit(draft);draft.day='1';",
+    "state=structuredClone(state);personById('sample-person').cards[1].items[0].done=true;const draft={...personSession.opening.initial,name:'  Renamed  ',referenceLink:'  obsidian://open?vault=Example&file=Changed  ',day:'28'};const saved=personSession.commit(draft);draft.day='1';",
   );
   assert.equal(hq.run('saved.ok'), true);
   const person = hq
@@ -2575,7 +2575,9 @@ test('Person edits copy birthday fields and preserve cards/slots and another tab
 test('Person creation gets independent default cards and later clearing optional metadata preserves them', () => {
   const hq = openPersonEditorFixture(false);
   assert.equal(
-    hq.run("personSession.commit({name:' New friend ',obsidian:'',month:'',day:'',year:''}).ok"),
+    hq.run(
+      "personSession.commit({name:' New friend ',referenceLink:'',month:'',day:'',year:''}).ok",
+    ),
     true,
   );
   const person = hq
@@ -2588,7 +2590,7 @@ test('Person creation gets independent default cards and later clearing optional
   );
   assert.equal(hq.location.hash, '#relationships/person/' + person.id);
   hq.run(
-    "editPerson('sample-person');personSession.commit({...personSession.opening.initial,month:'',day:'',year:'',obsidian:''})",
+    "editPerson('sample-person');personSession.commit({...personSession.opening.initial,month:'',day:'',year:'',referenceLink:''})",
   );
   assert.equal(hq.run("personById('sample-person').birthday"), undefined);
   assert.equal(hq.run("personById('sample-person').cards.length"), 3);

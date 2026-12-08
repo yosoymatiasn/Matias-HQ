@@ -140,6 +140,7 @@ export interface PersonV1 extends ExtensionsV1 {
   id: string;
   name: string;
   obsidian: string;
+  referenceLink?: string;
   birthday?: { month: number; day: number; year?: number };
   cards?: WorkspaceCardV1[];
   slots?: SlotsV1;
@@ -283,6 +284,7 @@ export interface WorkspaceV1 extends ExtensionsV1 {
   tasks: TaskV1[];
   completions: Record<string, string[]>;
   areaGroups?: { id: string; name: string; collapsed: boolean }[];
+  starterAreaGroupsPruned?: boolean;
   preferences?: PreferencesV1;
   dashboard?: { cards: (WorkspaceCardV1 | PinV1)[]; slots?: SlotsV1; upcoming?: UpcomingV1 };
   profile?: ProfileV1;

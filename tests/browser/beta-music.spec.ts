@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
-const { album, musicFixture } = require('../helpers/music.cjs');
+const { album, musicFixture, setupPlayback } = require('../helpers/music.cjs');
 
 test.skip(process.env.VITE_HQ_BETA !== 'true', 'Requires the browser-only beta build');
 
@@ -29,8 +29,34 @@ test('Music offers built-in playback and keeps Spotify in advanced setup', async
 
   await dialog.getByText('Advanced Spotify setup', { exact: true }).click();
   await expect(dialog.getByRole('textbox', { name: 'Spotify Client ID' })).toBeVisible();
-  const preset = dialog.getByRole('combobox', { name: 'Background playlist' });
-  const customLink = dialog.getByRole('textbox', { name: 'Spotify playlist link' });
+  await expect(dialog.getByRole('combobox', { name: 'Background playlist' })).toHaveCount(0);
+  await expect(dialog.getByRole('button', { name: 'Connect Spotify', exact: true })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Disconnect Spotify' })).toHaveCount(0);
+
+  const savedPlaylist = 'spotify:playlist:0000000000000000000003';
+  await page.evaluate(
+    `state.preferences.music={background:'${savedPlaylist}'};save();beginSpotifySignIn=(id)=>Promise.resolve(window.connectedClientId=id)`,
+  );
+  await dialog.getByRole('textbox', { name: 'Spotify Client ID' }).fill('a'.repeat(32));
+  await dialog.getByRole('textbox', { name: 'Spotify Client ID' }).press('Enter');
+  await expect.poll(() => page.evaluate('window.connectedClientId')).toBe('a'.repeat(32));
+  expect(await page.evaluate('backgroundMusic()')).toBe(savedPlaylist);
+});
+
+test('Connected Spotify playlists sit outside setup and play and save the selected preset', async ({
+  page,
+}) => {
+  await page.goto('/#home');
+  await page.evaluate(setupPlayback);
+  await page.evaluate(
+    "spotifyConnection.accessToken='fixture';spotifyConnection.expiresAt=Date.now()+120000",
+  );
+  const dock = page.locator('#music-dock');
+  await dock.getByRole('button', { name: 'Music settings', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Music', exact: true });
+  const playlistPanel = dialog.getByRole('region', { name: 'Spotify playlists' });
+  const preset = playlistPanel.getByRole('combobox', { name: 'Background playlist' });
+  const customLink = playlistPanel.getByRole('textbox', { name: 'Spotify playlist link' });
   await expect(preset.locator('option')).toHaveText([
     'Jazz for Study',
     'Peaceful Piano',
@@ -42,15 +68,21 @@ test('Music offers built-in playback and keeps Spotify in advanced setup', async
   await expect(customLink).toBeVisible();
   await preset.selectOption({ label: 'Deep Focus' });
   await expect(customLink).toBeHidden();
-  await expect(dialog.getByRole('button', { name: 'Connect Spotify', exact: true })).toBeVisible();
-  await expect(dialog.getByRole('button', { name: 'Disconnect Spotify' })).toHaveCount(0);
-  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  const setup = dialog.locator('details').filter({ hasText: 'Advanced Spotify setup' });
+  await setup.locator('summary').click();
+  await expect(setup.getByRole('textbox', { name: 'Spotify Client ID' })).toBeVisible();
+  await expect(setup.getByRole('combobox', { name: 'Background playlist' })).toHaveCount(0);
 
-  await page.evaluate(
-    "putSpotifyConnection({clientId:'a'.repeat(32),refreshToken:'synthetic'});syncMusicDock()",
+  await page.route('https://api.spotify.com/v1/me/player/play?*', (route) =>
+    route.fulfill({ status: 204 }),
   );
-  await expect(dock.getByRole('button', { name: 'Show music controls' })).toBeVisible();
-  await expect(dock.getByRole('button', { name: /Play Jazz for Study/ })).toBeVisible();
+  const request = page.waitForRequest('https://api.spotify.com/v1/me/player/play?*');
+  await playlistPanel.getByRole('button', { name: 'Play playlist', exact: true }).click();
+  expect((await request).postDataJSON()).toMatchObject({
+    context_uri: 'spotify:playlist:37i9dQZF1DWZeKCadgRdKQ',
+  });
+  await expect(dialog).toBeHidden();
+  expect(await page.evaluate('backgroundMusic()')).toBe('spotify:playlist:37i9dQZF1DWZeKCadgRdKQ');
 });
 
 test('Music attached to a task opens Spotify when the beta player is disconnected', async ({

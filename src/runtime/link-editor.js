@@ -78,7 +78,7 @@ export function commitPortalLink(source, id, draft) {
   const name = draft.name.trim();
   const url = draft.url.trim();
   if (!safePortalLink(url) || !name) {
-    toast('Enter a name and a web or Obsidian note address.');
+    toast('Enter a name and a valid link.');
     return false;
   }
   const visual =

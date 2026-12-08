@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { FormEvent } from 'react';
 import { hqBeta } from '../../domain/release-mode';
 import {
   spotifyBackgroundPlaylists,
@@ -16,12 +17,10 @@ export function MusicSettings({ session }: { session: MusicSettingsSession }) {
     ),
     [clientId, setClientId] = useState(opening.initial.clientId),
     [message, setMessage] = useState(''),
+    [playlistMessage, setPlaylistMessage] = useState(''),
     [connecting, setConnecting] = useState(false);
-  const settings = (
+  const playlists = (
     <>
-      <p className="music-setup-help" data-music-connection>
-        {opening.connectionLabel}
-      </p>
       <label>
         Background playlist
         <select
@@ -52,6 +51,14 @@ export function MusicSettings({ session }: { session: MusicSettingsSession }) {
           />
         </label>
       </div>
+    </>
+  );
+  const settings = (
+    <>
+      <p className="music-setup-help" data-music-connection>
+        {opening.connectionLabel}
+      </p>
+      {!hqBeta && playlists}
       <label>
         Spotify Client ID
         <input
@@ -106,59 +113,97 @@ export function MusicSettings({ session }: { session: MusicSettingsSession }) {
       )}
     </>
   );
-  const settingsActions = (
-    <>
-      <button type="submit" value="save">
-        Save playlist
-      </button>
-      <button
-        type="submit"
-        value="connect"
-        className="primary"
-        disabled={!opening.supported || connecting}
-      >
-        {opening.connectLabel}
-      </button>
-    </>
-  );
-  return (
-    <form
-      method="dialog"
-      onSubmit={async (e) => {
-        const action = (e.nativeEvent as SubmitEvent).submitter?.getAttribute('value') ?? 'save';
-        if (action === 'cancel') return;
-        e.preventDefault();
-        if (action !== 'save' && action !== 'connect') return;
-        if (action === 'connect') setConnecting(true);
-        const background = backgroundPreset === 'custom' ? customBackground : backgroundPreset;
-        const result = await session.submit(action, { background, clientId });
-        if (!result.ok) {
-          setConnecting(false);
-          if (result.error) setMessage(result.error);
-        }
-      }}
+  const connectButton = (
+    <button
+      type="submit"
+      value="connect"
+      className="primary"
+      disabled={!opening.supported || connecting}
     >
-      <h2 id="music-settings-title">{hqBeta ? 'Music' : 'Music settings'}</h2>
-      {hqBeta ? (
-        <>
-          <FocusTracks toggle={session.toggleFocusTrack} />
-          <Disclosure
-            label="Advanced Spotify setup"
-            summary={opening.connected ? 'Connected' : undefined}
-          >
-            {settings}
-            <div className="dialog-actions">{settingsActions}</div>
-          </Disclosure>
-        </>
-      ) : (
-        settings
+      {opening.connectLabel}
+    </button>
+  );
+  const saveButton = (
+    <button type="submit" value="save">
+      Save playlist
+    </button>
+  );
+  const closeButton = (
+    <button type="submit" value="cancel">
+      Close
+    </button>
+  );
+  const submit = async (
+    event: FormEvent<HTMLFormElement>,
+    fallback: 'connect' | 'save' | 'play',
+  ) => {
+    const action = (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value') ?? fallback;
+    if (action === 'cancel') return;
+    event.preventDefault();
+    if (action !== 'save' && action !== 'connect' && action !== 'play') return;
+    if (action === 'connect') {
+      setConnecting(true);
+      setMessage('');
+    } else if (hqBeta) {
+      setPlaylistMessage('');
+    } else {
+      setMessage('');
+    }
+    const background = backgroundPreset === 'custom' ? customBackground : backgroundPreset;
+    const result = await session.submit(action, { background, clientId });
+    if (!result.ok) {
+      setConnecting(false);
+      if (result.error) {
+        if (hqBeta && action !== 'connect') setPlaylistMessage(result.error);
+        else setMessage(result.error);
+      }
+    }
+  };
+  if (!hqBeta)
+    return (
+      <form method="dialog" onSubmit={(event) => void submit(event, 'save')}>
+        <h2 id="music-settings-title">Music settings</h2>
+        {settings}
+        <div className="dialog-actions">
+          {closeButton}
+          {saveButton}
+          {connectButton}
+        </div>
+      </form>
+    );
+  return (
+    <>
+      <h2 id="music-settings-title">Music</h2>
+      <FocusTracks toggle={session.toggleFocusTrack} />
+      {opening.connected && (
+        <section className="music-playlists" aria-labelledby="music-playlists-title">
+          <h3 id="music-playlists-title">Spotify playlists</h3>
+          <form method="dialog" onSubmit={(event) => void submit(event, 'play')}>
+            {playlists}
+            <p className="music-setup-help" role="status">
+              {playlistMessage}
+            </p>
+            <div className="dialog-actions">
+              <button type="submit" value="play" className="primary">
+                Play playlist
+              </button>
+              {saveButton}
+            </div>
+          </form>
+        </section>
       )}
-      <div className="dialog-actions">
-        <button type="submit" value="cancel">
-          Close
-        </button>
-        {!hqBeta && settingsActions}
-      </div>
-    </form>
+      <Disclosure
+        label="Advanced Spotify setup"
+        summary={opening.connected ? 'Connected' : undefined}
+      >
+        <form method="dialog" onSubmit={(event) => void submit(event, 'connect')}>
+          {settings}
+          <div className="dialog-actions">{connectButton}</div>
+        </form>
+      </Disclosure>
+      <form method="dialog">
+        <div className="dialog-actions">{closeButton}</div>
+      </form>
+    </>
   );
 }

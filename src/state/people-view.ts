@@ -15,4 +15,9 @@ export type PeopleViewSnapshot =
       }>[];
       people: readonly Readonly<{ id: string; name: string; href: string; open: number }>[];
     }>
-  | Readonly<{ kind: 'profile'; birthday: string; obsidian: string }>;
+  | Readonly<{
+      kind: 'profile';
+      birthday: string;
+      referenceLink: string;
+      externalReference: boolean;
+    }>;

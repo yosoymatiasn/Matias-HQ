@@ -205,7 +205,7 @@ export const readingCopy = {
     empty: 'No readings yet.',
     caughtUp: 'You’re caught up.',
     title: 'Title',
-    url: 'Web or Obsidian link',
+    url: 'Link',
     text: 'Reading text',
     details: 'Source, format, and duration',
     source: 'Source',
@@ -217,7 +217,7 @@ export const readingCopy = {
     save: 'Save',
     open: 'Open reading',
     close: 'Close',
-    invalid: 'Enter a title and add reading text or a valid web or Obsidian link.',
+    invalid: 'Enter a title and add reading text or a valid link.',
   },
   es: {
     manage: 'Editar lecturas',
@@ -231,7 +231,7 @@ export const readingCopy = {
     empty: 'Todavía no hay lecturas.',
     caughtUp: 'Ya leíste todo.',
     title: 'Título',
-    url: 'Enlace web o de Obsidian',
+    url: 'Enlace',
     text: 'Texto de la lectura',
     details: 'Fuente, formato y duración',
     source: 'Fuente',
@@ -243,7 +243,7 @@ export const readingCopy = {
     save: 'Guardar',
     open: 'Abrir lectura',
     close: 'Cerrar',
-    invalid: 'Ingresá un título y agregá un texto o un enlace web o de Obsidian válido.',
+    invalid: 'Ingresá un título y agregá un texto o un enlace válido.',
   },
 };
 /** @type {typeof import('../compat/runtime-contracts').readingLocale} */

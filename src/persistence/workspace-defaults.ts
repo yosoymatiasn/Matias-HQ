@@ -1,11 +1,11 @@
 import type { PreferencesV1, WorkspaceV1 } from './workspace-v1';
-import { defaultAreaGroups } from '../domain/area-groups';
 
 export function emptyHqState(preferences: PreferencesV1): WorkspaceV1 {
   return {
     version: 1,
     areas: [],
-    areaGroups: defaultAreaGroups(),
+    areaGroups: [],
+    starterAreaGroupsPruned: true,
     priorities: [],
     tasks: [],
     completions: {},

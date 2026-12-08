@@ -65,6 +65,7 @@ test('fresh Dashboard offers one starting action and a name-only Area', () => {
   const hq = openHq();
   assert.equal(hq.storage.size, 0);
   assert.deepEqual(hq.state().areas, []);
+  assert.deepEqual(hq.state().areaGroups, []);
   assert.match(hq.view(), /Create your first area/);
   assert.doesNotMatch(hq.view(), /\+ Add photos/);
 

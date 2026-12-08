@@ -10,9 +10,11 @@ import {
   peopleDirectoryURL,
   personBirthdayLabel,
   personById,
+  personReferenceLink,
   personURL,
   relationshipsArea,
   validBirthday,
+  validPersonReferenceLink,
 } from './people.js';
 import { portalEditor } from './portal-cards.js';
 export // Shared validation and transactions; card contents and reminder identities stay authoritative.
@@ -24,11 +26,11 @@ function commitPerson(id, draft) {
     return {
       ok: false,
     };
-  const obsidian = draft.obsidian.trim();
-  if (obsidian && !isObsidianPersonLink(obsidian))
+  const referenceLink = draft.referenceLink.trim();
+  if (referenceLink && !validPersonReferenceLink(referenceLink))
     return {
       ok: false,
-      error: 'Paste the note’s Obsidian URL.',
+      error: 'Enter a valid reference link.',
     };
   const birthday =
     draft.month || draft.day || draft.year
@@ -51,10 +53,10 @@ function commitPerson(id, draft) {
     id: uid(),
     cards: makePersonCards(),
   };
-  Object.assign(next, {
-    name,
-    obsidian,
-  });
+  const obsidian = isObsidianPersonLink(referenceLink) ? referenceLink : '';
+  Object.assign(next, { name, obsidian });
+  if (referenceLink && !obsidian) next.referenceLink = referenceLink;
+  else delete next.referenceLink;
   if (birthday) next.birthday = birthday;
   else delete next.birthday;
   if (!current) {
@@ -98,17 +100,14 @@ export function createPersonEditorSession(id, renderer) {
   if (!area || (id && !person)) return;
   const restoreId = state.restoreId;
   const birthday = person?.birthday;
+  const referenceLink = personReferenceLink(person);
   const opening = cacheActionRowProjection(new Map(), 'opening', {
     editing: Boolean(person),
-    summary: birthday
-      ? personBirthdayLabel(birthday)
-      : person?.obsidian
-        ? 'Obsidian note linked'
-        : '',
+    summary: birthday ? personBirthdayLabel(birthday) : referenceLink ? 'Link added' : '',
     months: [...birthdayMonths],
     initial: {
       name: person?.name ?? '',
-      obsidian: person?.obsidian ?? '',
+      referenceLink,
       month: String(birthday?.month ?? ''),
       day: String(birthday?.day ?? ''),
       year: String(birthday?.year ?? ''),

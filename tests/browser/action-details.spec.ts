@@ -87,7 +87,7 @@ test('details cancel drafts and validate links before saving source, Focus and r
   await links.last().locator('[data-task-link-name]').fill('Scene');
   await links.last().locator('[data-task-link-url]').fill('javascript:alert(1)');
   await save(page);
-  await expect(fields(page).locator('[data-task-links-error]')).toContainText('web or Obsidian');
+  await expect(fields(page).locator('[data-task-links-error]')).toContainText('valid address');
   await expect(links.last().locator('[data-task-link-url]')).toBeFocused();
   expect((await stored(page)).areas[0].tasks[0].text).not.toBe('Revised take');
   await links

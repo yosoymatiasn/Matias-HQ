@@ -14,7 +14,7 @@ export function CardReference() {
     },
     {
       name: 'Links',
-      use: 'Keep websites and Obsidian links together by topic.',
+      use: 'Keep links to websites, documents, and notes together by topic.',
       tip: (
         <>
           Choose <strong>Add link</strong> and give it a name you’ll recognize in Search. Try one
@@ -80,9 +80,9 @@ export function CardReference() {
       use: 'Cycle through articles, books, or notes at your own pace.',
       tip: (
         <>
-          Open <strong>Manage readings → Add reading</strong> and add text or a web or Obsidian
-          link. Use <strong>Another</strong> to switch or <strong>Mark as read</strong> to log
-          progress. A routine step can point to the same rotation.
+          Open <strong>Manage readings → Add reading</strong> and add text or a link. Use{' '}
+          <strong>Another</strong> to switch or <strong>Mark as read</strong> to log progress. A
+          routine step can point to the same rotation.
         </>
       ),
     },
@@ -213,7 +213,8 @@ export function PlacesAndPeople() {
         <p>
           Choose <strong>Add People directory</strong> in the sidebar, or{' '}
           <strong>Add tab → Add People tab</strong> in an existing Area. All People tabs open the
-          same directory. Choose <strong>Add person</strong> and start with a name.
+          same directory. Choose <strong>Add person</strong> and start with a name. Add a{' '}
+          <strong>Reference link</strong> to a website, document, or note in the person’s details.
         </p>
         <p>
           On an Area’s People tab, use <strong>Options for People → Remove tab</strong> to remove

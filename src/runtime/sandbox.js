@@ -1,3 +1,4 @@
+import { defaultAreaGroups } from '../domain/area-groups';
 import { nativePreviewMarkup } from '../compat/rendering-mode';
 import {
   appearance,
@@ -90,6 +91,7 @@ export function sandboxFixture(preferences) {
       }),
     ),
   });
+  data.areaGroups = defaultAreaGroups();
   const card = (id, type, title, items = [], options = {}) => ({
     id,
     type,

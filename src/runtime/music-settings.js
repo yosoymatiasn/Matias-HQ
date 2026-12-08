@@ -3,9 +3,11 @@ import { pauseFocusAudio } from '../state/focus-audio';
 import { save, state } from './app.js';
 import {
   backgroundMusic,
+  backgroundMusicLabel,
   defaultBackgroundMusic,
   disconnectMusicPlayer,
   musicBackgroundSessionKey,
+  musicCommand,
   musicPending,
   musicSessionKey,
   musicSettings,
@@ -49,25 +51,32 @@ export function musicSettingsOpening() {
   });
 }
 export function applyMusicSettings(draft, action) {
-  const uri = draft.background.trim() ? spotifyReference(draft.background) : defaultBackgroundMusic;
+  const clientIdError = {
+    ok: false,
+    error: 'Enter the Client ID from your Spotify developer dashboard.',
+  };
+  const validClientId = action !== 'connect' || spotifyClientIdPattern.test(draft.clientId.trim());
+  if (hqBeta && action === 'connect') return validClientId ? { ok: true } : clientIdError;
+  if (hqBeta && !spotifyConnection?.refreshToken)
+    return { ok: false, error: 'Connect Spotify to use playlists in HQ.' };
+  const uri =
+    draft.background.trim() || hqBeta ? spotifyReference(draft.background) : defaultBackgroundMusic;
   if (!uri?.startsWith('spotify:playlist:'))
     return {
       ok: false,
       error: 'Paste a Spotify playlist link for background music.',
     };
-  if (action === 'connect' && !spotifyClientIdPattern.test(draft.clientId.trim()))
-    return {
-      ok: false,
-      error: 'Enter the Client ID from your Spotify developer dashboard.',
-    };
-  state.preferences.music = {
-    background: uri,
-  };
+  if (!validClientId) return clientIdError;
+  state.preferences.music = { ...state.preferences.music, background: uri };
   save();
   syncMusicDock();
   return {
     ok: true,
   };
+}
+export function playMusicSettingsPlaylist() {
+  showMusicDock(true);
+  void musicCommand('play', backgroundMusic(), backgroundMusicLabel());
 }
 export async function copyMusicRedirect() {
   try {
@@ -118,9 +127,10 @@ export function createMusicSettingsSession(renderer) {
         };
       const result = applyMusicSettings(draft, action);
       if (!result.ok) return result;
-      if (action === 'save') {
+      if (action !== 'connect') {
         active = false;
         musicSettings.close();
+        if (action === 'play') playMusicSettingsPlaylist();
         return result;
       }
       connecting = true;

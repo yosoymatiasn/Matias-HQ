@@ -21,6 +21,7 @@ import {
 import { commitFavoritePlacement, removeMusicFavoriteFromView } from './music-favorites.js';
 import {
   applyMusicSettings,
+  playMusicSettingsPlaylist,
   copyMusicRedirect,
   disconnectMusicSettings,
 } from './music-settings.js';
@@ -1365,7 +1366,11 @@ export function openMusicSettings() {
   if (!comparisonRenderers) return;
   const form = musicSettings.querySelector('form');
   const current = spotifyConnection;
+  const connected = Boolean(current?.refreshToken);
   form.elements.clientId.value = current?.clientId ?? '';
+  form.querySelector('[data-music-playlist-choices]').hidden = hqBeta && !connected;
+  form.querySelector('[value="save"]').hidden = hqBeta && !connected;
+  form.querySelector('[value="play"]').hidden = !hqBeta || !connected;
   const playlist = backgroundMusic();
   const preset = spotifyBackgroundPreset(playlist);
   const presets = form.elements.backgroundPreset;
@@ -1514,10 +1519,12 @@ export function initializeMusic() {
     }
     if (action !== 'connect') {
       musicSettings.close();
+      if (action === 'play') playMusicSettingsPlaylist();
       return;
     }
     try {
       event.submitter.disabled = true;
+      if (hqBeta) pauseFocusAudio(true);
       await beginSpotifySignIn(clientId.value.trim(), musicPending);
     } catch (error) {
       message.textContent = error.message;

@@ -52,6 +52,10 @@ test('Directory preserves sorted literal names, reminder counts, encoded routes 
   await expect(page.locator('#main')).toBeFocused();
   await expect(page.locator('#main')).toHaveCSS('outline-style', 'none');
   await expect(page.locator('.app-top-bar h1')).toHaveCSS('outline-style', 'solid');
+  const add = (await directory(page).locator('.portal-card-footer').boundingBox())!;
+  const roster = (await directory(page).locator('.people-roster').boundingBox())!;
+  expect(add.y).toBeGreaterThanOrEqual(roster.y + roster.height);
+  expect(Math.abs(add.width - people.content.width)).toBeLessThanOrEqual(1);
   expect(await directory(page).locator('.people-list a > span').allTextContents()).toEqual([
     'Ada <friend> & Co',
     'Sam Rivera',
@@ -108,10 +112,10 @@ test('Add person opens once, validates and saves through the retained editor; ca
   await page.keyboard.press('Enter');
   await page.locator('[name=personName]').fill('  Beatriz  ');
   await page.locator('#fields summary').click();
-  await page.locator('[name=personObsidian]').fill('https://example.com');
+  await page.locator('[name=personReference]').fill('javascript:void(0)');
   await save(page);
   await expect(page.locator('#editor')).toBeVisible();
-  await page.locator('[name=personObsidian]').fill('obsidian://open?vault=Example&file=Beatriz');
+  await page.locator('[name=personReference]').fill('obsidian://open?vault=Example&file=Beatriz');
   await save(page);
   await expect(page.locator('h1')).toHaveText('Beatriz');
   await expect(page.locator('.person-meta')).toContainText('Open in Obsidian');
@@ -120,6 +124,19 @@ test('Add person opens once, validates and saves through the retained editor; ca
   const people = (await stored(page)).areas.find((a: any) => a.id === 'relationships').people;
   expect(people).toHaveLength(4);
   expect(people.at(-1).cards.map((c: any) => c.type)).toEqual(['notes', 'tasks']);
+});
+test('A web reference replaces an existing Obsidian link and survives reload', async ({ page }) => {
+  await page.goto('/#relationships/person/sample-person');
+  await page.getByRole('button', { name: 'Edit Sam Rivera', exact: true }).click();
+  await page.locator('#fields summary').click();
+  await page.getByLabel('Reference link').fill('https://example.com/shared-note');
+  await save(page);
+  const reference = page.getByRole('link', { name: 'Open reference' });
+  await expect(reference).toHaveAttribute('href', 'https://example.com/shared-note');
+  await expect(reference).toHaveAttribute('target', '_blank');
+  await page.reload();
+  await expect(reference).toHaveAttribute('href', 'https://example.com/shared-note');
+  await expect(page.getByRole('link', { name: 'Open in Obsidian' })).toHaveCount(0);
 });
 test('Reminder completion updates counts across profile, directory, other tabs and reload', async ({
   context,
@@ -178,7 +195,7 @@ test('Empty directory keeps its Add label and Sandbox additions leave personal s
   await page.goto('/#relationships/people');
   const before = await stored(page);
   await page.evaluate('relationshipsArea().people=[];render()');
-  await expect(directory(page).getByRole('button')).toHaveText('Add person');
+  await expect(directory(page).getByRole('button')).toHaveText('+ Add person');
   await expect(directory(page).locator('a')).toHaveCount(0);
   await page.goto('/?sandbox-preview=peoplePage#relationships/people');
   await directory(page).getByRole('button', { name: 'Add person', exact: true }).click();

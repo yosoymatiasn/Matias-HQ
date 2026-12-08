@@ -1,3 +1,4 @@
+import { AddTile } from '../boards/AddCardTile';
 import type { PeopleServices } from './services';
 import { useCallback, useSyncExternalStore } from 'react';
 
@@ -18,7 +19,15 @@ export function PeopleView({
     return (
       <>
         {data.birthday && <span>Birthday · {data.birthday}</span>}
-        {data.obsidian && <a href={data.obsidian}>Open in Obsidian ↗</a>}
+        {data.referenceLink && (
+          <a
+            href={data.referenceLink}
+            target={data.externalReference ? '_blank' : undefined}
+            rel={data.externalReference ? 'noopener noreferrer' : undefined}
+          >
+            {data.externalReference ? 'Open reference ↗' : 'Open in Obsidian ↗'}
+          </a>
+        )}
       </>
     );
   return (
@@ -32,15 +41,6 @@ export function PeopleView({
               Start with a name. Birthdays and dated reminders show up here when they’re coming up.
             </p>
           )}
-          <button
-            type="button"
-            className="primary people-add"
-            data-edit="new-person"
-            data-react-people-button=""
-            onClick={() => bridge.addPersonFromDirectory(target)}
-          >
-            Add person
-          </button>
         </div>
         {data.people.length > 0 && (
           <ul className="people-list">
@@ -74,6 +74,11 @@ export function PeopleView({
           </ul>
         </section>
       )}
+      <AddTile
+        action="new-person"
+        label="Add person"
+        onAdd={() => bridge.addPersonFromDirectory(target)}
+      />
     </>
   );
 }

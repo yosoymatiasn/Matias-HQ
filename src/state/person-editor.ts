@@ -1,6 +1,6 @@
 export interface PersonDraft {
   name: string;
-  obsidian: string;
+  referenceLink: string;
   month: string;
   day: string;
   year: string;

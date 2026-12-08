@@ -1,7 +1,7 @@
 import type { PreferencesV1, WorkspaceV1 } from './workspace-v1';
 import { addPortalStarters } from './legacy-starters';
 import { materializeHqDefaults } from './workspace-preferences';
-import { migrateAreaGroups } from '../domain/area-groups';
+import { migrateAreaGroups, pruneUnusedStarterAreaGroups } from '../domain/area-groups';
 import { addNycBookmarks, addNycCategories } from '../runtime/nyc.js';
 import { addNycSchedules } from '../runtime/nyc-schedules.js';
 import { initializePortalCards, migrateLegacyNoteCards } from '../runtime/portal-cards.js';
@@ -62,6 +62,7 @@ export function initializeHqState(data: WorkspaceV1, preferences: PreferencesV1)
   if (migrateLegacyNoteCards(data)) changed = true;
   if (initializeReadingRotations(data)) changed = true;
   if (migrateAreaGroups(data)) changed = true;
+  if (pruneUnusedStarterAreaGroups(data)) changed = true;
   if (pruneDashboardPins(data)) changed = true;
   if (data.profile!.avatar && !profileAvatarPhoto(data.profile, data.profile!.avatar, data)) {
     delete data.profile!.avatar;
