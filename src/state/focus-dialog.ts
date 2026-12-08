@@ -8,6 +8,7 @@ export type FocusDialogOpening =
   | Readonly<{
       mode: 'create';
       draft: string;
+      canReturnToPicker: boolean;
       destinations: readonly Readonly<{ value: string; label: string }>[];
     }>;
 export interface FocusDialogSession {

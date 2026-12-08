@@ -25,6 +25,43 @@ test.beforeEach(async ({ context, page }) => {
   );
 });
 
+test('a fresh workspace opens task creation directly and records completion in History', async ({
+  baseURL,
+  browser,
+}) => {
+  const context = await browser.newContext({
+    baseURL,
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+  });
+  try {
+    await context.route('https://**', (route) => route.abort());
+    const page = await context.newPage();
+    await page.goto('/#home');
+    const panel = page.getByRole('region', { name: 'Today’s focus' });
+    await panel.getByRole('button', { name: 'Add task' }).tap();
+    const dialog = page.getByRole('dialog', { name: 'Add a task to Focus' });
+    const task = dialog.getByRole('textbox', { name: 'Task', exact: true });
+    await expect(task).toBeFocused();
+    await expect(dialog.getByRole('searchbox')).toHaveCount(0);
+    await expect(dialog.getByRole('button', { name: /Save to|Back to tasks/ })).toHaveCount(0);
+    await task.fill('Water the basil');
+    await dialog.getByRole('button', { name: 'Create task' }).tap();
+    const checkoff = panel.getByRole('checkbox', { name: /Water the basil/ });
+    await checkoff.tap();
+    await page.reload();
+    await expect(checkoff).toBeChecked();
+    await page.getByRole('button', { name: /Open daily history/ }).tap();
+    const history = page.getByRole('dialog', { name: 'Daily history' });
+    await history.getByText('Completed', { exact: true }).tap();
+    await expect(
+      history.getByRole('button', { name: 'Remove from History: Water the basil' }),
+    ).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});
+
 test('Focus intention preserves multiline input, keyboard commit, navigation and reload', async ({
   page,
 }) => {

@@ -1754,10 +1754,8 @@ test('Focus can find an existing task or create one directly in a chosen source 
   const area = hq.state().areas[0].id;
   hq.location.hash = '#home';
   hq.clickButton({edit: 'today-task'});
-  assert.match(hq.select('#fields').innerHTML, /No open tasks to add/);
-  hq.select('[name="todayTaskSearch"]').value = 'Open the script';
-  hq.select('[data-create-focus-task]').dispatch('click');
-  assert.match(hq.select('#fields').innerHTML, /value="Open the script"/);
+  assert.match(hq.select('#fields').innerHTML, /name="taskText"/);
+  assert.doesNotMatch(hq.select('#fields').innerHTML, /name="todayTaskSearch"/);
   assert.match(hq.select('#fields').innerHTML, /Studio · Next actions/);
   assert.match(hq.select('#fields').innerHTML, /Dashboard · Tasks/);
   hq.submitEditor({taskText: 'Open the script', taskList: JSON.stringify(['area-task', area, 'tasks'])});

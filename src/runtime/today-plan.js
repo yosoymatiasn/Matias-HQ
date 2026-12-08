@@ -495,6 +495,7 @@ export function chooseTodayTask(query = '') {
   if (window.hqBridge?.tryFocusDialog('pick', query)) return;
   if (!comparisonRenderers) return;
   const choices = focusTaskChoices();
+  if (!choices.length) return createTodayTask(query);
   const editor = portalEditor(
     'Add to Today’s Focus',
     `
@@ -510,7 +511,7 @@ export function chooseTodayTask(query = '') {
         )
         .join('')}
     </div>
-    <p data-today-empty class="empty" role="status"${choices.length ? ' hidden' : ''}>${choices.length ? 'No matching tasks.' : 'No open tasks to add.'}</p>`,
+    <p data-today-empty class="empty" role="status" hidden>No matching tasks.</p>`,
     (_, submitter) => {
       const option =
         submitter?.dataset.todayChoice !== undefined && !submitter.hidden
@@ -543,30 +544,34 @@ export function chooseTodayTask(query = '') {
 export function createTodayTask(draft = '') {
   if (window.hqBridge?.tryFocusDialog('create', draft)) return;
   if (!comparisonRenderers) return;
-  const options = focusTaskDestinations()
-    .map(({ value, label }) => `<option value="${esc(value)}">${esc(label)}</option>`)
-    .join('');
+  const canReturnToPicker = focusTaskChoices().length > 0;
+  const destinations = focusTaskDestinations();
+  const options =
+    canReturnToPicker || destinations.length > 1
+      ? destinations
+          .map(({ value, label }) => `<option value="${esc(value)}">${esc(label)}</option>`)
+          .join('')
+      : '';
   portalEditor(
-    'New task in Focus',
+    canReturnToPicker ? 'New task in Focus' : 'Add a task to Focus',
     `
     ${field('Task', 'taskText', draft)}
-    <label>Save to<select name="taskList">
-      ${options}
-    </select></label>`,
+    ${options ? `<label>Save to<select name="taskList">${options}</select></label>` : ''}`,
     (fields) => {
-      const result = commitFocusTaskCreation(fields.taskText.value, fields.taskList.value);
+      const result = commitFocusTaskCreation(fields.taskText.value, fields.taskList?.value ?? '');
       if (result.unavailable) showUnavailableFocusDestination(result.text);
       return result.ok;
     },
     'Create task',
     {
-      secondaryAction:
-        '<button type="button" class="text-button" data-return-focus-picker>Back to tasks</button>',
+      secondaryAction: canReturnToPicker
+        ? '<button type="button" class="text-button" data-return-focus-picker>Back to tasks</button>'
+        : '',
     },
   );
   dialog
     .querySelector('[data-return-focus-picker]')
-    .addEventListener('click', () => chooseTodayTask(draft));
+    ?.addEventListener('click', () => chooseTodayTask(draft));
 }
 export function moveTodayPriority(sourceId, targetId) {
   const plan = todayPlan();

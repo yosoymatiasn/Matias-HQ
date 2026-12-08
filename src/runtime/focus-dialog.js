@@ -74,9 +74,11 @@ export function showUnavailableFocusDestination(text) {
   createTodayTask(text);
 }
 /** @type {typeof import('../compat/runtime-contracts').createFocusDialogSession} */
-export function createFocusDialogSession(mode, draft, renderer) {
+export function createFocusDialogSession(requestedMode, draft, renderer) {
   const target = focusPanelTarget();
-  const choices = mode === 'pick' ? focusTaskChoices() : [];
+  const choices = focusTaskChoices();
+  const canReturnToPicker = choices.length > 0;
+  const mode = canReturnToPicker ? requestedMode : 'create';
   const opening = cacheActionRowProjection(
     new Map(),
     'opening',
@@ -92,12 +94,17 @@ export function createFocusDialogSession(mode, draft, renderer) {
       : {
           mode,
           draft,
+          canReturnToPicker,
           destinations: focusTaskDestinations(),
         },
   );
   let submit;
   const fields = portalEditor(
-    mode === 'pick' ? 'Add to Today’s Focus' : 'New task in Focus',
+    mode === 'pick'
+      ? 'Add to Today’s Focus'
+      : canReturnToPicker
+        ? 'New task in Focus'
+        : 'Add a task to Focus',
     '',
     (_, submitter) => submit?.(submitter) ?? false,
     mode === 'pick' ? 'Add task' : 'Create task',
@@ -120,7 +127,7 @@ export function createFocusDialogSession(mode, draft, renderer) {
     switchMode(text) {
       if (!valid()) return;
       if (mode === 'pick') createTodayTask(text);
-      else chooseTodayTask(text);
+      else if (canReturnToPicker) chooseTodayTask(text);
     },
     close() {
       if (active) {

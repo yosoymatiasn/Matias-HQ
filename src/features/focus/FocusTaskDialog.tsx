@@ -30,7 +30,7 @@ export function FocusTaskDialog({
   useLayoutEffect(() => {
     registerSubmit((submitter) => {
       if (opening.mode === 'create')
-        return session.create(text.current!.value, destination.current!.value);
+        return session.create(text.current!.value, destination.current?.value ?? '');
       const selected = submitter?.dataset.todayChoice;
       const index =
         selected !== undefined && visible.some((item) => item.index === Number(selected))
@@ -71,7 +71,7 @@ export function FocusTaskDialog({
             ))}
           </div>
           <p data-today-empty="" className="empty" role="status" hidden={visible.length > 0}>
-            {opening.choices.length ? 'No matching tasks.' : 'No open tasks to add.'}
+            No matching tasks.
           </p>
         </>
       ) : (
@@ -86,7 +86,9 @@ export function FocusTaskDialog({
               maxLength={250}
             />
           </label>
-          <FocusDestinationPicker field={destination} destinations={opening.destinations} />
+          {(opening.canReturnToPicker || opening.destinations.length > 1) && (
+            <FocusDestinationPicker field={destination} destinations={opening.destinations} />
+          )}
         </>
       )}
       {createPortal(
@@ -99,7 +101,7 @@ export function FocusTaskDialog({
           >
             New task
           </button>
-        ) : (
+        ) : opening.canReturnToPicker ? (
           <button
             type="button"
             className="text-button"
@@ -108,7 +110,7 @@ export function FocusTaskDialog({
           >
             Back to tasks
           </button>
-        ),
+        ) : null,
         hosts.secondary,
       )}
     </>
