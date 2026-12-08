@@ -70,18 +70,19 @@ test('a beta visitor can find Help, keep a backup, and restore it in another bro
 }) => {
   await context.route('https://**', (route) => route.abort());
   await page.goto('/#home');
-  await expect(page.getByText('Your workspace is saved in this browser.')).toBeVisible();
   await expect(page.locator('#dev-open')).toBeHidden();
 
-  await page.getByRole('button', { name: 'Start here' }).tap();
+  const guide = page.getByRole('button', { name: 'Getting started', exact: true });
+  await guide.tap();
   const help = page.getByRole('dialog', { name: 'Getting started' });
   await expect(help.getByText('Today’s Focus', { exact: true })).toBeVisible();
+  await expect(help.getByText('Your workspace is saved in this browser.')).toBeVisible();
   await expect(help.getByRole('link', { name: 'Open Help Center' })).toHaveAttribute(
     'href',
     '#help/getting-started',
   );
   await help.getByRole('button', { name: 'Done' }).tap();
-  await expect(page.getByRole('button', { name: 'Start here' })).toBeFocused();
+  await expect(guide).toBeFocused();
 
   await page.locator('#account-menu summary').tap();
   await page.getByRole('button', { name: 'Workspace', exact: true }).tap();
@@ -89,13 +90,12 @@ test('a beta visitor can find Help, keep a backup, and restore it in another bro
   await page.locator('#account-menu summary').tap();
 
   const focus = page.getByRole('region', { name: 'Today’s focus' });
-  await page.getByRole('button', { name: 'Add your first task' }).tap();
+  await focus.getByRole('button', { name: '+ Add task', exact: true }).tap();
   const taskEditor = page.getByRole('dialog', { name: 'Add a task to Focus' });
   await taskEditor.getByRole('textbox', { name: 'Task', exact: true }).fill('Water the basil');
   await taskEditor.getByRole('button', { name: 'Create task' }).tap();
   await focus.getByRole('checkbox', { name: /Water the basil/ }).tap();
-  await expect(page.getByRole('button', { name: 'Add your first task' })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Getting started' })).toBeVisible();
+  await expect(guide).toBeVisible();
 
   await page.getByRole('button', { name: 'Menu', exact: true }).tap();
   await expect(page.getByRole('button', { name: 'Dev', exact: true })).toHaveCount(0);
@@ -155,6 +155,35 @@ test('a beta visitor can find Help, keep a backup, and restore it in another bro
   } finally {
     await restoredBrowser.close();
   }
+});
+
+test('the Dashboard keeps its regular Focus control after the last task is deleted', async ({
+  page,
+}) => {
+  await page.goto('/#home');
+  const focus = page.getByRole('region', { name: 'Today’s focus' });
+  const addTask = focus.getByRole('button', { name: '+ Add task', exact: true });
+  const guide = page.getByRole('button', { name: 'Getting started', exact: true });
+  const firstTask = page.getByRole('button', { name: 'Add your first task', exact: true });
+
+  await expect(firstTask).toHaveCount(0);
+  await expect(guide).toBeVisible();
+  await addTask.tap();
+  const editor = page.getByRole('dialog', { name: 'Add a task to Focus' });
+  await editor.getByRole('textbox', { name: 'Task', exact: true }).fill('Water the basil');
+  await editor.getByRole('button', { name: 'Create task' }).tap();
+
+  await focus.locator('[data-inline-task-details]').press('Enter');
+  await page.getByRole('button', { name: 'Delete task', exact: true }).tap();
+  await expect(focus.getByRole('checkbox', { name: /Water the basil/ })).toHaveCount(0);
+  await expect(firstTask).toHaveCount(0);
+  await expect(addTask).toBeVisible();
+  await expect(guide).toBeVisible();
+
+  await page.reload();
+  await expect(addTask).toBeVisible();
+  await expect(firstTask).toHaveCount(0);
+  await expect(guide).toBeVisible();
 });
 
 test('Help has shareable topics with clear navigation and focus', async ({ page }) => {
@@ -252,10 +281,9 @@ test('a storage failure offers a direct backup with the unsaved task', async ({
     };
   });
   await page.goto('/#home');
-  await page.getByRole('button', { name: 'Start here' }).tap();
   await page
-    .getByRole('dialog', { name: 'Getting started' })
-    .getByRole('button', { name: 'Add a task' })
+    .getByRole('region', { name: 'Today’s focus' })
+    .getByRole('button', { name: '+ Add task', exact: true })
     .tap();
   const editor = page.getByRole('dialog', { name: 'Add a task to Focus' });
   await editor.getByRole('textbox', { name: 'Task', exact: true }).fill('Keep this draft');

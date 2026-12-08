@@ -73,27 +73,12 @@ dialog textarea {
 [data-hq-beta] #sidebar .sidebar-bottom {
   display: none;
 }
-.dashboard-beta-help {
-  margin-block: 4px 0;
-  color: var(--muted);
-  font-size: 14px;
-}
-.dashboard-beta-help p {
-  margin-block: 4px 0;
-}
-.dashboard-beta-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  margin-block: 8px 5px;
-}
-.dashboard-beta-actions button,
-.dashboard-beta-guide {
-  min-height: 44px;
-}
 .dashboard-beta-guide {
   display: inline-flex;
   align-items: center;
+  min-height: 44px;
+  padding-inline: 0;
+  color: var(--muted);
   font-size: 14px;
 }
 .sidebar-menu-label {
