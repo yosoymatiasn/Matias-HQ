@@ -1,5 +1,5 @@
 import { comparisonRenderers } from '../compat/rendering-mode';
-import { helpLandingRoute } from '../domain/help-routes';
+import { backupsHelpRoute, feedbackHelpRoute, helpLandingRoute } from '../domain/help-routes';
 import { peopleDirectoryURL } from '../domain/people-routes';
 import { hqBeta } from '../domain/release-mode';
 import { day, esc, refreshTimeSensitiveContent, save, state, storageOK } from './app.js';
@@ -264,7 +264,7 @@ export function renderTopBar({
       </div>`
             : ''
       }
-      ${storageOK ? '' : '<small>Export to keep your changes</small>'}
+      ${storageOK ? '' : '<div class="workspace-save-warning"><small role="status">Your latest changes are only in this tab.</small><button type="button" class="text-button" data-export-unsaved>Export backup</button></div>'}
     </div>
     <div class="app-top-actions">
     <button type="button" class="app-toolbar-button" data-open-daily-history
@@ -291,12 +291,14 @@ export function renderTopBar({
         <button type="button" data-open-appearance aria-haspopup="dialog">Appearance</button>
         <button type="button" data-account-section="workspace" aria-expanded="false" aria-controls="account-workspace-actions">Workspace</button>
         <div class="account-menu-group" id="account-workspace-actions" hidden>
+          ${hqBeta ? '<p class="workspace-local-note">Saved in this browser.</p>' : ''}
           <button type="button" data-account-backup="export">Export backup</button>
           <button type="button" data-account-backup="file">Restore backup</button>
+          ${hqBeta ? `<a href="${backupsHelpRoute}" data-account-help>How backups work</a>` : ''}
         </div>
         <button type="button" data-edit="media-library" aria-haspopup="dialog">Media Library</button>
         <a href="${peopleDirectoryURL}" data-account-people${location.hash === peopleDirectoryURL ? ' aria-current="page"' : ''}>People directory</a>
-        ${hqBeta ? `<a href="${helpLandingRoute}" data-account-help>Help</a>` : ''}
+        ${hqBeta ? `<a href="${helpLandingRoute}" data-account-help>Help</a><a href="${feedbackHelpRoute}" data-account-help>Give feedback</a>` : ''}
       </div>
     </details>
     </div>
@@ -328,6 +330,10 @@ export function initializeAccountModule() {
     once: true,
   });
   document.addEventListener('click', (event) => {
+    if (event.target.closest?.('[data-export-unsaved]')) {
+      document.getElementById('export')?.click();
+      return;
+    }
     const menu = document.querySelector('#account-menu');
     if (!menu || menu.closest('[data-react-top-bar]')) return;
     const opener = menu.querySelector('summary');

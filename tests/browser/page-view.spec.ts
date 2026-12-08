@@ -110,7 +110,7 @@ test('React page ownership cleans up across NYC and retained Sandbox pages and r
             : route === 'home'
               ? 'Personal HQ'
               : route === 'relationships/people'
-                ? 'Relationships · Personal HQ'
+                ? 'People directory · Personal HQ'
                 : 'Creative practice · Personal HQ',
       );
     await expect(page.locator('#main[data-react-page]')).toHaveCount(route === 'sandbox' ? 0 : 1);

@@ -1,5 +1,10 @@
 import type { PageChromeServices } from './services';
-import { helpLandingRoute, helpTopicFromHash } from '../../domain/help-routes';
+import {
+  backupsHelpRoute,
+  feedbackHelpRoute,
+  helpLandingRoute,
+  helpTopicFromHash,
+} from '../../domain/help-routes';
 import { peopleDirectoryURL } from '../../domain/people-routes';
 import { hqBeta } from '../../domain/release-mode';
 import { usePageMenu } from '../../components/use-page-menu';
@@ -52,8 +57,8 @@ export function TopBar({
               <a
                 className="portal-icon-button app-parent-link"
                 href={data.parentHref}
-                aria-label="Back to People"
-                title="Back to People"
+                aria-label={data.parentLabel}
+                title={data.parentLabel}
               >
                 ←
               </a>
@@ -89,7 +94,14 @@ export function TopBar({
             )}
           </div>
         ) : null}
-        {!data.storageOK && <small>Export to keep your changes</small>}
+        {!data.storageOK && (
+          <div className="workspace-save-warning">
+            <small role="status">Your latest changes are only in this tab.</small>
+            <button type="button" className="text-button" onClick={bridge.exportBackup}>
+              Export backup
+            </button>
+          </div>
+        )}
       </div>
       <div className="app-top-actions">
         <button
@@ -210,6 +222,7 @@ export function TopBar({
               id="account-workspace-actions"
               hidden={section !== 'workspace'}
             >
+              {hqBeta && <p className="workspace-local-note">Saved in this browser.</p>}
               <button
                 type="button"
                 onClick={() => {
@@ -232,6 +245,11 @@ export function TopBar({
                   void bridge.importBackup(event.currentTarget);
                 }}
               />
+              {hqBeta && (
+                <a href={backupsHelpRoute} onClick={closeAccount}>
+                  How backups work
+                </a>
+              )}
               {workspaceSyncConfig && (
                 <button
                   type="button"
@@ -263,13 +281,26 @@ export function TopBar({
               People directory
             </a>
             {hqBeta && (
-              <a
-                href={helpLandingRoute}
-                aria-current={helpTopicFromHash(location.hash) ? 'page' : undefined}
-                onClick={closeAccount}
-              >
-                Help
-              </a>
+              <>
+                <a
+                  href={helpLandingRoute}
+                  aria-current={
+                    helpTopicFromHash(location.hash) === 'getting-started' ? 'page' : undefined
+                  }
+                  onClick={closeAccount}
+                >
+                  Help
+                </a>
+                <a
+                  href={feedbackHelpRoute}
+                  aria-current={
+                    helpTopicFromHash(location.hash) === 'feedback' ? 'page' : undefined
+                  }
+                  onClick={closeAccount}
+                >
+                  Give feedback
+                </a>
+              </>
             )}
           </div>
         </details>

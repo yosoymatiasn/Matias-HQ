@@ -204,9 +204,10 @@ export function PlacesAndPeople() {
           category.
         </p>
         <p>
-          Add a <strong>Schedule</strong> for dated or repeating events. Its time zone defaults to
-          your browser’s time zone. Use <strong>Nearby</strong>, <strong>Free</strong>, and{' '}
-          <strong>Drop-in</strong> to narrow the list, or look in <strong>Coming up</strong> for{' '}
+          Add a <strong>Schedule</strong> and enter the <strong>Event date</strong> for a one-time
+          event. Change <strong>Repeat</strong> for a recurring event. The time zone defaults to
+          your browser’s time zone. Mark places <strong>Nearby</strong>, <strong>Free</strong>, or{' '}
+          <strong>Drop-in</strong> to filter later, or look in <strong>Coming up</strong> for{' '}
           <strong>Tonight</strong>, <strong>This weekend</strong>, and <strong>Next 3 days</strong>.
         </p>
         <a className="hq-help-text-link" href="#around-nyc">
@@ -231,7 +232,10 @@ export function PlacesAndPeople() {
         <p>
           In an Area, choose <strong>Add tab → Add People tab</strong>. If the Area has no tabs,
           start from <strong>Portal details → Add tab…</strong>. The <strong>People</strong> tab
-          shows that Area’s roster. Use <strong>All people</strong> to return to the directory.
+          shows that Area’s roster. Use <strong>All people</strong> to return to the directory. If
+          you used an older beta, find your existing profiles under{' '}
+          <strong>By Area → No Area</strong>
+          until you add them to a roster.
         </p>
         <p>
           Choose <strong>Add person</strong> from a roster and type a name. Select a matching

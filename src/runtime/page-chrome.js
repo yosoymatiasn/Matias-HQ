@@ -9,7 +9,7 @@ import {
   areaHasPeopleTab,
   currentPerson,
   isPeopleDirectoryRoute,
-  peopleDirectoryURL,
+  personReturnLink,
 } from './people.js';
 import { PROFILE_ROUTE, portalById } from './portal-cards.js';
 import {
@@ -38,6 +38,7 @@ export function readTopBarSnapshot(host) {
 export function createTopBarSnapshot({ title, date, dashboard, areaPage, personId }) {
   const photo = profileAvatarPhoto(state.profile);
   const crop = state.profile.avatar;
+  const parent = personId ? personReturnLink() : undefined;
   return Object.freeze({
     title,
     date,
@@ -46,7 +47,8 @@ export function createTopBarSnapshot({ title, date, dashboard, areaPage, personI
     ownerId: currentPortalId(),
     personId,
     personLabel: currentPerson()?.name ?? '',
-    parentHref: personId ? peopleDirectoryURL : '',
+    parentHref: parent?.href ?? '',
+    parentLabel: parent?.label ?? '',
     storageOK,
     avatar: photo
       ? Object.freeze({

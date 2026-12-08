@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import type { NycScheduleDraft } from '../../state/nyc-editor';
 import { RecurrenceFields, RecurrenceDates } from '../../components/schedule/RecurrenceFields';
 import { Disclosure } from '../../components/editor/Disclosure';
+import { singleRecurrenceDate } from '../../domain/recurrence';
 import { browserEventTimeZone, eventTimeZone } from '../../domain/event-time-zone';
 export function NycScheduleFields({
   initial,
@@ -50,7 +51,20 @@ export function NycScheduleFields({
                 placeholder="Uses the saved link’s name"
               />
             </label>
-            <RecurrenceFields schedule={schedule} />
+            <RecurrenceFields
+              schedule={singleRecurrenceDate(schedule) ? { ...schedule, repeat: 'once' } : schedule}
+              once
+              onceFields={
+                <label className="action-due-field">
+                  Event date{' '}
+                  <input
+                    type="date"
+                    name="schedule-date"
+                    defaultValue={singleRecurrenceDate(schedule)}
+                  />
+                </label>
+              }
+            />
             <div className="nyc-schedule-pair">
               <label>
                 Starts at <input type="time" name="schedule-time" defaultValue={schedule.time} />
@@ -111,7 +125,7 @@ export function NycScheduleFields({
           pending.current = key;
           setRows([
             ...rows,
-            { key, schedule: { repeat: 'weekly', timeZone: browserEventTimeZone() } },
+            { key, schedule: { repeat: 'once', timeZone: browserEventTimeZone() } },
           ]);
         }}
       >

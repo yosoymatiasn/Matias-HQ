@@ -1,3 +1,5 @@
+import { normalizeSearchText } from './search-text';
+
 export const personDetailLabels = {
   birthday: 'Birthday',
   basedIn: 'Location',
@@ -14,12 +16,19 @@ export function personDetailsSummary(count: number) {
   return count ? `${count} added` : '';
 }
 
-function personSearchName(value: string) {
-  return value.normalize('NFKC').toLocaleLowerCase().trim().replace(/\s+/g, ' ');
+export function personSearchText(value: string) {
+  return normalizeSearchText(value.normalize('NFKC')).replace(/\s+/g, ' ');
 }
 
 export function matchingPeople<T extends { name: string }>(people: readonly T[], query: string) {
-  const needle = personSearchName(query);
+  const needle = personSearchText(query);
   if (!needle) return [];
-  return people.filter(({ name }) => personSearchName(name).includes(needle)).slice(0, 8);
+  const exact: T[] = [];
+  const partial: T[] = [];
+  for (const person of people) {
+    const text = personSearchText(person.name);
+    if (text === needle) exact.push(person);
+    else if (text.includes(needle)) partial.push(person);
+  }
+  return [...exact, ...partial].slice(0, 8);
 }

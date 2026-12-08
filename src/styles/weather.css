@@ -434,3 +434,12 @@
     column-gap: 4px;
   }
 }
+
+[data-hq-beta] .dashboard-weather:has(.weather-city[data-unset]) {
+  border-color: transparent;
+  background: transparent;
+}
+[data-hq-beta] .dashboard-weather .weather-city[data-unset] {
+  color: var(--muted);
+  font-weight: 500;
+}

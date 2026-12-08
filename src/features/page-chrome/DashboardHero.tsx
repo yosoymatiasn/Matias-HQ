@@ -1,3 +1,4 @@
+import { helpLandingRoute } from '../../domain/help-routes';
 import { hqBeta } from '../../domain/release-mode';
 import type { PageChromeServices } from './services';
 import { usePageRefreshState } from '../../state/page-refresh';
@@ -42,12 +43,28 @@ export function DashboardHero({
           {view.weatherNote}
         </p>
         {view.starting && hqBeta && (
-          <p className="dashboard-beta-help">
-            <span>Your workspace is saved in this browser.</span>{' '}
-            <button type="button" className="text-button" data-open-hq-help aria-haspopup="dialog">
-              Start here
-            </button>
-          </p>
+          <div className="dashboard-beta-help">
+            <p>Plan your day and keep your projects, lists, and notes together.</p>
+            <div className="dashboard-beta-actions">
+              <button type="button" className="primary" data-hq-first-task>
+                Add your first task
+              </button>
+              <button
+                type="button"
+                className="text-button"
+                data-open-hq-help
+                aria-haspopup="dialog"
+              >
+                Start here
+              </button>
+            </div>
+            <p>Your workspace is saved in this browser.</p>
+          </div>
+        )}
+        {hqBeta && !view.starting && (
+          <a className="dashboard-beta-guide" href={helpLandingRoute}>
+            Getting started
+          </a>
         )}
         {view.starting && !hqBeta && (
           <button

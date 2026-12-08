@@ -518,3 +518,8 @@ dialog :is(.nyc-checkboxes, .recurrence-weekdays) input {
     flex: 1 1 0;
   }
 }
+
+.nyc-schedule-rule:has(select[name='actionRepeat'] option[value='once']:checked)
+  .recurrence-date-fields {
+  display: none;
+}

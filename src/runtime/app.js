@@ -1,3 +1,4 @@
+import { hqBeta } from '../domain/release-mode';
 import { edit } from './editor-routing.js';
 import { setSidebarMarkup, render } from './page-render.js';
 import { pageScrollContainer, phoneLayoutQuery } from './page-scroll.js';
@@ -60,7 +61,13 @@ import { nycDateSignature } from './nyc-schedules.js';
 import { setNycRange, toggleNycCategory, toggleNycFilter, toggleNycStar } from './nyc-view.js';
 import { NYC_ROUTE, moveNycLink, restoreNycLink } from './nyc.js';
 
-import { PERSON_TASK_TYPE, RELATIONSHIPS_ID, currentPerson, personReminderList } from './people.js';
+import {
+  PERSON_TASK_TYPE,
+  RELATIONSHIPS_ID,
+  currentPerson,
+  personReminderList,
+  rememberPersonRoster,
+} from './people.js';
 import { PINBOARD_ROUTE } from './pinboard.js';
 import {
   PROFILE_ROUTE,
@@ -74,7 +81,7 @@ import { movePortalTab, requestedPortalTabId } from './portal-tabs.js';
 import { personalPhotoPortal, profileAvatarPhoto } from './profile.js';
 import { bindReordering, reorderEntries } from './reorder.js';
 import { initializeSandbox, sandboxFixture, sandboxPreview } from './sandbox.js';
-import { revealHqSearchResult } from './search.js';
+import { hqSearchDialog, pendingSearchResult, revealHqSearchResult } from './search.js';
 import { toggleSidebarGroup, toggleSidebarPin } from './sidebar-controls.js';
 
 import {
@@ -375,8 +382,10 @@ export function updateSidebar() {
   sidebar.inert = !open;
   document.querySelector('#main').inert = drawer;
   sidebarToggle.setAttribute('aria-expanded', String(open));
-  sidebarToggle.setAttribute('aria-label', open ? 'Hide sidebar' : 'Show sidebar');
-  sidebarToggle.title = open ? 'Hide sidebar' : 'Show sidebar';
+  const sidebarLabel =
+    hqBeta && mobile ? (open ? 'Close menu' : 'Menu') : open ? 'Hide sidebar' : 'Show sidebar';
+  sidebarToggle.setAttribute('aria-label', sidebarLabel);
+  sidebarToggle.title = sidebarLabel;
   if (sidebar.dataset.reactSidebar === undefined) {
     sidebarPin.setAttribute('aria-pressed', String(pinned));
     sidebarPin.title = pinned ? 'Unpin sidebar' : 'Pin sidebar';
@@ -770,6 +779,8 @@ export function initializeAppModule({ deferRender = false } = {}) {
   window.addEventListener('hashchange', (event) => {
     const previous = new URL(event.oldURL).hash;
     const current = location.hash;
+    if (hqSearchDialog?.open) hqSearchDialog.close();
+    if (pendingSearchResult?.href !== current) rememberPersonRoster(previous, current);
     const isTab = (hash) => hash.endsWith('/people') || hash.includes('/tab/');
     const withinPortal =
       previous.split('/')[0] === current.split('/')[0] &&

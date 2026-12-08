@@ -13,8 +13,14 @@ export function mountBetaHelp() {
   document.addEventListener(
     'click',
     (event) => {
-      if (event.target instanceof Element && event.target.closest('[data-open-hq-help]')) {
-        if (!dialog.open) dialog.showModal();
+      if (!(event.target instanceof Element)) return;
+      if (event.target.closest('[data-hq-first-task]')) {
+        if (dialog.open) dialog.close();
+        const addTask = document.querySelector<HTMLButtonElement>('#today-add-task');
+        addTask?.focus({ preventScroll: true });
+        addTask?.click();
+      } else if (event.target.closest('[data-open-hq-help]') && !dialog.open) {
+        dialog.showModal();
       }
     },
     { signal },

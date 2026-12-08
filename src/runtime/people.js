@@ -6,6 +6,7 @@ import {
   personDetailKeys,
   personDetailLabels,
   personDetailsSummary,
+  personSearchText,
   personTextDetailLimits,
 } from '../domain/person-details';
 import { actionDone } from './action-schedule.js';
@@ -111,6 +112,36 @@ export function personFromURL(route) {
 }
 export function currentPerson() {
   return personFromURL(location.hash);
+}
+export function rememberPersonRoster(previous, current) {
+  if (
+    !personFromURL(current) ||
+    !window.history?.replaceState ||
+    window.history.state?.hqPersonRoster
+  )
+    return;
+  const area = state.areas.find(
+    ({ id, peopleTab }) =>
+      id !== RELATIONSHIPS_ID && peopleTab === true && areaPeopleURL(id) === previous,
+  );
+  if (!area) return;
+  window.history.replaceState(
+    {
+      ...window.history.state,
+      hqPersonRoster: { areaId: area.id, restoreId: state.restoreId },
+    },
+    '',
+  );
+}
+export function personReturnLink() {
+  const roster = window.history?.state?.hqPersonRoster;
+  const area =
+    roster && roster.restoreId === state.restoreId
+      ? state.areas.find(({ id, peopleTab }) => id === roster.areaId && peopleTab === true)
+      : undefined;
+  return area
+    ? { href: areaPeopleURL(area.id), label: 'Back to ' + area.name + ' People' }
+    : { href: peopleDirectoryURL, label: 'Back to People' };
 }
 export function areaHasPeopleTab(area) {
   return area?.id === RELATIONSHIPS_ID || area?.peopleTab === true;
@@ -314,7 +345,14 @@ export function peopleDirectoryProjection(areaId) {
   const area = areas.find(({ id }) => id === areaId);
   if (areaId !== undefined && (!area || !state.areas.find(({ id }) => id === areaId)?.peopleTab))
     return null;
-  const people = [...(relationshipsArea()?.people ?? [])]
+  const directory = relationshipsArea()?.people ?? [];
+  const unassigned = area && directory.some((person) => !personAreaIds(person).length);
+  const emptyMessage = area
+    ? unassigned
+      ? 'People without an Area are in All people. Choose Add person and type a name to add an existing profile here.'
+      : 'Choose Add person to create a profile or add someone from All people.'
+    : 'Start with a name. Birthdays and dated reminders show up here when they’re coming up.';
+  const people = [...directory]
     .sort((a, b) => a.name.localeCompare(b.name))
     .map((person) => ({
       id: person.id,
@@ -344,6 +382,7 @@ export function peopleDirectoryProjection(areaId) {
     kind: 'directory',
     area,
     directoryHref: peopleDirectoryURL,
+    emptyMessage,
     people,
     groups,
     upcoming: peopleDirectoryUpcoming().filter(({ href }) => !memberHrefs || memberHrefs.has(href)),
@@ -382,29 +421,33 @@ function peopleRosterList(people, { area, showAreas } = {}) {
   return `<ul class="people-list">${people
     .map((person) => {
       const names = person.areas.map(({ name }) => name).join(', ');
-      return `<li data-people-entry="${esc([person.name, names].join(' ').toLowerCase())}">
+      return `<li data-people-entry="${esc(personSearchText([person.name, names].join(' ')))}">
         <a href="${person.href}">
           <span class="people-entry-name">${esc(person.name)}${showAreas && names ? `<small>${esc(names)}</small>` : ''}</span>
           ${person.open ? `<small>${person.open} ${person.open === 1 ? 'reminder' : 'reminders'}</small>` : ''}
         </a>
-        ${area ? `<button type="button" class="text-button people-remove" data-people-remove="${esc(person.id)}" aria-label="${esc('Remove ' + person.name + ' from ' + area.name)}">Remove</button>` : ''}
+        ${area ? `<button type="button" class="text-button people-remove" data-people-remove="${esc(person.id)}" aria-label="${esc('Remove ' + person.name + ' from ' + area.name)}">Remove from Area</button>` : ''}
       </li>`;
     })
     .join('')}</ul>`;
 }
-export function peopleDirectoryContents({ area, directoryHref, people, groups, upcoming }) {
+export function peopleDirectoryContents({
+  area,
+  directoryHref,
+  emptyMessage,
+  people,
+  groups,
+  upcoming,
+}) {
   const controls = area
     ? `<h2>People</h2><a class="text-button people-directory-link" href="${directoryHref}">All people</a>`
     : people.length
-      ? `<input type="search" aria-label="Search people" placeholder="Search people" data-people-query>
+      ? `<label class="people-search">Search people<input type="search" data-people-query></label>
         <div class="people-view-modes" role="group" aria-label="Browse people">
           <button type="button" class="text-button" data-people-mode="everyone" aria-pressed="true">Everyone</button>
           <button type="button" class="text-button" data-people-mode="areas" aria-pressed="false">By Area</button>
         </div>`
       : '';
-  const empty = area
-    ? 'Add someone who belongs in this Area. You can create a profile or use one you already have.'
-    : 'Start with a name. Birthdays and dated reminders show up here when they’re coming up.';
   const names = !people.length
     ? ''
     : `<div data-people-panel="everyone">
@@ -430,7 +473,7 @@ export function peopleDirectoryContents({ area, directoryHref, people, groups, u
       </section>`
     : '';
   return `<div class="people-roster">
-    <div class="people-directory-header">${controls}${people.length ? '' : `<p>${empty}</p>`}</div>
+    <div class="people-directory-header">${controls}${people.length ? '' : `<p>${esc(emptyMessage)}</p>`}</div>
     ${names}
   </div>
   ${events}

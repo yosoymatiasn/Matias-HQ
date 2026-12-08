@@ -1,4 +1,5 @@
 import { useCallback, useState, useSyncExternalStore } from 'react';
+import { personSearchText } from '../../domain/person-details';
 import { AddTile } from '../boards/AddCardTile';
 import type {
   PeopleDirectorySnapshot,
@@ -46,7 +47,7 @@ function PeopleList({
                   directory?.querySelector<HTMLElement>('[data-edit="new-person"]')?.focus();
               }}
             >
-              Remove
+              Remove from Area
             </button>
           )}
         </li>
@@ -66,11 +67,9 @@ function PeopleDirectory({
 }) {
   const [query, setQuery] = useState('');
   const [byArea, setByArea] = useState(false);
-  const term = query.trim().toLowerCase();
-  const matching = data.people.filter((person) =>
-    [person.name, ...person.areas.map(({ name }) => name)].some((label) =>
-      label.toLowerCase().includes(term),
-    ),
+  const term = personSearchText(query);
+  const matching = data.people.filter(({ name, areas }) =>
+    personSearchText([name, ...areas.map((area) => area.name)].join(' ')).includes(term),
   );
   const matchingIds = new Set(matching.map(({ id }) => id));
   return (
@@ -87,13 +86,14 @@ function PeopleDirectory({
           ) : (
             data.people.length > 0 && (
               <>
-                <input
-                  type="search"
-                  aria-label="Search people"
-                  placeholder="Search people"
-                  value={query}
-                  onChange={(event) => setQuery(event.currentTarget.value)}
-                />
+                <label className="people-search">
+                  Search people
+                  <input
+                    type="search"
+                    value={query}
+                    onChange={(event) => setQuery(event.currentTarget.value)}
+                  />
+                </label>
                 <div className="people-view-modes" role="group" aria-label="Browse people">
                   <button
                     type="button"
@@ -115,13 +115,7 @@ function PeopleDirectory({
               </>
             )
           )}
-          {data.people.length === 0 && (
-            <p>
-              {data.area
-                ? 'Add someone who belongs in this Area. You can create a profile or use one you already have.'
-                : 'Start with a name. Birthdays and dated reminders show up here when they’re coming up.'}
-            </p>
-          )}
+          {data.people.length === 0 && <p>{data.emptyMessage}</p>}
         </div>
         {data.people.length > 0 &&
           (matching.length === 0 ? (

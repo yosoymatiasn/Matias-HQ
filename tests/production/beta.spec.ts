@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
 
 test.skip(process.env.VITE_HQ_BETA !== 'true', 'Requires the browser-only beta build');
 
@@ -31,14 +32,15 @@ test('a beta visitor can find Help, keep a backup, and restore it in another bro
   await page.locator('#account-menu summary').tap();
 
   const focus = page.getByRole('region', { name: 'Today’s focus' });
-  await focus.getByRole('button', { name: 'Add task' }).tap();
+  await page.getByRole('button', { name: 'Add your first task' }).tap();
   const taskEditor = page.getByRole('dialog', { name: 'Add a task to Focus' });
   await taskEditor.getByRole('textbox', { name: 'Task', exact: true }).fill('Water the basil');
   await taskEditor.getByRole('button', { name: 'Create task' }).tap();
   await focus.getByRole('checkbox', { name: /Water the basil/ }).tap();
-  await expect(page.getByRole('button', { name: 'Start here' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Add your first task' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Getting started' })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Show sidebar' }).tap();
+  await page.getByRole('button', { name: 'Menu', exact: true }).tap();
   await expect(page.getByRole('button', { name: 'Dev', exact: true })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Around Town' })).toHaveAttribute(
     'href',
@@ -48,7 +50,7 @@ test('a beta visitor can find Help, keep a backup, and restore it in another bro
   await expect(
     page.locator('#sidebar').getByRole('link', { name: 'Help', exact: true }),
   ).toHaveCount(0);
-  await page.getByRole('button', { name: 'Hide sidebar' }).tap();
+  await page.getByRole('button', { name: 'Close menu', exact: true }).tap();
   const account = page.locator('#account-menu');
   await account.locator('summary').tap();
   await account.getByRole('link', { name: 'Help', exact: true }).tap();
@@ -149,4 +151,71 @@ test('Help has shareable topics with clear navigation and focus', async ({ page 
     'Favorites',
   ]);
   expect(await page.locator('#main').evaluate((page) => page.scrollWidth)).toBe(390);
+});
+
+test('beta feedback is searchable and turns typed notes into an explicit reply', async ({
+  page,
+  context,
+}) => {
+  await context.route('https://**', (route) => route.abort());
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator.clipboard, 'writeText', {
+      configurable: true,
+      value: async (text: string) => {
+        document.body.dataset.auditClipboard = text;
+      },
+    });
+  });
+  await page.goto('/#home');
+  await page.locator('#account-menu summary').tap();
+  await page.getByRole('link', { name: 'Give feedback', exact: true }).tap();
+  const notes = page.getByRole('textbox', { name: 'Feedback notes' });
+  await notes.fill('I had trouble finding the checklist.');
+  await page.getByRole('button', { name: 'Copy feedback' }).tap();
+  await expect(page.locator('body')).toHaveAttribute(
+    'data-audit-clipboard',
+    'I had trouble finding the checklist.',
+  );
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Paste your notes into a reply' }),
+  ).toBeVisible();
+
+  await page.getByRole('button', { name: 'Search HQ', exact: true }).tap();
+  await page.locator('#hq-search-input').fill('backup');
+  await page
+    .locator('#hq-search-results')
+    .getByRole('button', { name: /Backups/ })
+    .tap();
+  await expect(page).toHaveURL(/#help\/backups$/);
+  await expect(page.getByText(/Open or reload HQ with an internet connection/)).toBeVisible();
+});
+
+test('a storage failure offers a direct backup with the unsaved task', async ({
+  page,
+  context,
+}) => {
+  await context.route('https://**', (route) => route.abort());
+  await page.addInitScript(() => {
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (this === localStorage && key === 'personal-hq-v1')
+        throw new DOMException('Audit quota failure', 'QuotaExceededError');
+      return write.call(this, key, value);
+    };
+  });
+  await page.goto('/#home');
+  await page.getByRole('button', { name: 'Start here' }).tap();
+  await page
+    .getByRole('dialog', { name: 'Getting started' })
+    .getByRole('button', { name: 'Add a task' })
+    .tap();
+  const editor = page.getByRole('dialog', { name: 'Add a task to Focus' });
+  await editor.getByRole('textbox', { name: 'Task', exact: true }).fill('Keep this draft');
+  await editor.getByRole('button', { name: 'Create task' }).tap();
+  const warning = page.locator('.workspace-save-warning');
+  await expect(warning).toContainText('Your latest changes are only in this tab.');
+  const requested = page.waitForEvent('download');
+  await warning.getByRole('button', { name: 'Export backup' }).tap();
+  const backupPath = await (await requested).path();
+  expect(await readFile(backupPath!, 'utf8')).toContain('Keep this draft');
 });

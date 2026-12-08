@@ -16,6 +16,7 @@ import {
   currentPerson,
   peopleDirectoryURL,
   personEditButton,
+  personReturnLink,
   renderPersonProfile,
   renderPeopleDirectory,
 } from './people.js';
@@ -163,8 +164,9 @@ export function render() {
     !window.hqBridge?.tryPageView({ home, nyc, help, id, personId: person?.id, title, areaPage }) &&
     comparisonRenderers
   ) {
-    const beforeTitle = person
-      ? `<a class="portal-icon-button app-parent-link" href="${peopleDirectoryURL}" aria-label="Back to People" title="Back to People">←</a>`
+    const parent = person ? personReturnLink() : undefined;
+    const beforeTitle = parent
+      ? `<a class="portal-icon-button app-parent-link" href="${esc(parent.href)}" aria-label="${esc(parent.label)}" title="${esc(parent.label)}">←</a>`
       : '';
     const pageActions = person ? personEditButton(person) : areaPage ? areaPageActions() : '';
     const content = help

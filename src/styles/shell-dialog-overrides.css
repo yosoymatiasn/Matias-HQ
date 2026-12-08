@@ -78,9 +78,26 @@ dialog textarea {
   color: var(--muted);
   font-size: 14px;
 }
-.dashboard-beta-help button {
+.dashboard-beta-help p {
+  margin-block: 4px 0;
+}
+.dashboard-beta-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-block: 8px 5px;
+}
+.dashboard-beta-actions button,
+.dashboard-beta-guide {
   min-height: 44px;
-  padding-inline: 6px;
+}
+.dashboard-beta-guide {
+  display: inline-flex;
+  align-items: center;
+  font-size: 14px;
+}
+.sidebar-menu-label {
+  display: none;
 }
 #hq-help {
   width: min(100% - 24px, 440px);

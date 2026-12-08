@@ -82,7 +82,9 @@ test('an existing Area can add a People tab without moving its cards or duplicat
   await editor.getByRole('button', { name: 'Create new person', exact: true }).tap();
   await expect(page.getByRole('heading', { name: 'Jo', exact: true })).toBeVisible();
   const profileURL = new URL(page.url()).hash;
-  await page.getByRole('link', { name: 'Back to People' }).tap();
+  await page.reload();
+  await page.getByRole('link', { name: 'Back to Family People' }).tap();
+  await expect(page).toHaveURL(areaURL + '/people');
   await expect(directory.getByRole('link', { name: /Jo/ })).toHaveAttribute('href', profileURL);
 
   await page.goto(areaURL + '/people');
@@ -146,9 +148,9 @@ test('one person can join multiple Area rosters and be removed from one without 
   await page.locator('#account-menu summary').tap();
   await page.getByRole('link', { name: 'People directory', exact: true }).tap();
   await roster.getByRole('button', { name: 'Add person', exact: true }).tap();
-  await name.fill('Jordan Lee');
+  await name.fill('José García');
   await editor.getByRole('button', { name: 'Add person', exact: true }).tap();
-  await expect(page.getByRole('heading', { name: 'Jordan Lee', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'José García', exact: true })).toBeVisible();
   const profileHash = new URL(page.url()).hash;
   await page.getByRole('link', { name: 'Back to People', exact: true }).tap();
   await roster.getByRole('button', { name: 'By Area', exact: true }).tap();
@@ -166,37 +168,42 @@ test('one person can join multiple Area rosters and be removed from one without 
     await expect(roster.getByRole('link', { name: 'All people', exact: true })).toBeVisible();
     return page.url();
   };
-  const addJordan = async (area: string) => {
+  const addJose = async (area: string) => {
     await roster.getByRole('button', { name: 'Add person', exact: true }).tap();
-    await name.fill('Jor');
-    await editor.getByRole('button', { name: 'Add Jordan Lee to ' + area, exact: true }).tap();
-    await expect(roster.getByRole('link', { name: 'Jordan Lee', exact: true })).toHaveAttribute(
+    await name.fill('Jose Garcia');
+    await editor.getByRole('button', { name: 'Add José García to ' + area, exact: true }).tap();
+    await expect(roster.getByRole('link', { name: 'José García', exact: true })).toHaveAttribute(
       'href',
       profileHash,
     );
   };
   const acting = await openNewRoster('Acting');
-  await addJordan('Acting');
+  await expect(roster.getByText(/People without an Area are in All people/)).toBeVisible();
+  await addJose('Acting');
   await openNewRoster('Friends');
-  await addJordan('Friends');
+  await addJose('Friends');
   await page.reload();
-  await expect(roster.getByRole('link', { name: 'Jordan Lee', exact: true })).toHaveAttribute(
+  await expect(roster.getByRole('link', { name: 'José García', exact: true })).toHaveAttribute(
     'href',
     profileHash,
   );
   await roster.getByRole('link', { name: 'All people', exact: true }).tap();
-  await expect(roster.getByRole('link', { name: /Jordan Lee/ })).toHaveCount(1);
-  await expect(roster.getByRole('link', { name: /Jordan Lee/ })).toContainText('Acting, Friends');
+  await roster.getByRole('searchbox', { name: 'Search people' }).fill('Jose Garcia');
+  await expect(roster.getByRole('link', { name: /José García/ })).toHaveCount(1);
+  await expect(roster.getByRole('link', { name: /José García/ })).toContainText('Acting, Friends');
   await roster.getByRole('button', { name: 'By Area', exact: true }).tap();
   await expect(roster.getByRole('link', { name: 'Acting', exact: true })).toBeVisible();
   await expect(roster.getByRole('link', { name: 'Friends', exact: true })).toBeVisible();
-  await expect(roster.getByRole('link', { name: 'Jordan Lee', exact: true })).toHaveCount(2);
+  await expect(roster.getByRole('link', { name: 'José García', exact: true })).toHaveCount(2);
 
   await page.goto(acting);
-  await roster.getByRole('button', { name: 'Remove Jordan Lee from Acting', exact: true }).tap();
-  await expect(roster.getByRole('link', { name: 'Jordan Lee', exact: true })).toHaveCount(0);
+  await roster.getByRole('button', { name: 'Remove José García from Acting', exact: true }).tap();
+  await expect(roster.getByRole('link', { name: 'José García', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Undo', exact: true }).tap();
+  await expect(roster.getByRole('link', { name: 'José García', exact: true })).toBeVisible();
+  await roster.getByRole('button', { name: 'Remove José García from Acting', exact: true }).tap();
   await roster.getByRole('link', { name: 'All people', exact: true }).tap();
-  const person = roster.getByRole('link', { name: /Jordan Lee/ });
+  const person = roster.getByRole('link', { name: /José García/ });
   await expect(person).toHaveCount(1);
   await expect(person).toContainText('Friends');
   await expect(person).not.toContainText('Acting');

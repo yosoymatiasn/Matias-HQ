@@ -8,6 +8,7 @@ import {
   validCalendarDate,
   validRecurrence,
 } from './recurrence.js';
+import { singleRecurrenceDate } from '../domain/recurrence';
 import { localDateOffset } from './task-dates.js';
 import {
   browserEventTimeZone,
@@ -268,7 +269,7 @@ export function nycUpcomingView(
         : (showDate ? nycUpcomingDate : nycShortWeekday).format(date);
   const time = schedule.time ? nycTimeText(schedule.time) : '';
   const hours = showEndTime && schedule.endTime ? `${time}–${nycTimeText(schedule.endTime)}` : time;
-  const calendarLabel = quietCalendar ? '+ Calendar' : 'Add to calendar';
+  const calendarLabel = quietCalendar ? '+ Calendar' : 'Add to Google Calendar';
   const name = schedule.label || entry.name;
   const timeZone = eventTimeZone(schedule.timeZone);
   const zoneLabel =
@@ -312,13 +313,13 @@ export function renderNycUpcomingList(events, options = {}) {
     })
     .join('')}</ul>`;
 }
-export function nycScheduleFields(schedule = { timeZone: browserEventTimeZone() }) {
+export function nycScheduleFields(schedule = { repeat: 'once', timeZone: browserEventTimeZone() }) {
+  const date = singleRecurrenceDate(schedule);
   return `<fieldset class="nyc-schedule-rule">
     <legend>Schedule</legend>
     <label>Event name <input name="schedule-label" maxlength="120" value="${esc(schedule.label)}" placeholder="Uses the saved link’s name"></label>
-    ${recurrenceFields({
-      repeat: 'weekly',
-      ...schedule,
+    ${recurrenceFields(date ? { ...schedule, repeat: 'once' } : schedule, {
+      onceFields: `<label class="action-due-field">Event date <input type="date" name="schedule-date" value="${esc(date)}"></label>`,
     })}
     <div class="nyc-schedule-pair">
       <label>Starts at <input type="time" name="schedule-time" value="${esc(schedule.time)}"></label>
@@ -336,8 +337,10 @@ export function nycScheduleFields(schedule = { timeZone: browserEventTimeZone() 
 export function readNycScheduleDrafts(editor) {
   return [...editor.querySelectorAll('.nyc-schedule-rule')].map((rule) => {
     const value = (key) => rule.querySelector(`[name="schedule-${key}"]`).value;
+    const repeat = readRecurrenceFields(rule.elements);
     return {
-      ...readRecurrenceFields(rule.elements),
+      ...repeat,
+      date: repeat.repeat === 'once' ? value('date') : undefined,
       label: value('label'),
       time: value('time'),
       endTime: value('end-time'),
@@ -351,13 +354,17 @@ export function readNycSchedules(editor) {
 }
 export function normalizeNycSchedules(drafts) {
   const schedules = [];
-  for (const draft of drafts) {
+  for (const { date, ...draft } of drafts) {
+    if (draft.repeat === 'once' && !validCalendarDate(date))
+      return { error: 'Choose a date for the one-time event.' };
+    const recurrence = draft.repeat === 'once' ? { repeat: 'daily', since: date, until: date } : {};
     const rawUrl = draft.url?.trim();
     const timeZone = draft.timeZone?.trim();
     if (draft.timeZone !== undefined && !isEventTimeZone(timeZone))
       return { error: 'Enter a time zone such as America/Los_Angeles or Europe/London.' };
     const schedule = {
       ...draft,
+      ...recurrence,
       ...(draft.days
         ? {
             days: [...draft.days],

@@ -22,6 +22,7 @@ export interface PeopleDirectorySnapshot {
   readonly kind: 'directory';
   readonly area?: PeopleAreaLink;
   readonly directoryHref: string;
+  readonly emptyMessage: string;
   readonly people: readonly PeopleEntry[];
   readonly groups: readonly Readonly<{ area?: PeopleAreaLink; people: readonly PeopleEntry[] }>[];
   readonly upcoming: readonly Readonly<{

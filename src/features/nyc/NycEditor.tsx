@@ -40,8 +40,10 @@ export function NycEditor({
         schedules: [...scope.querySelectorAll('.nyc-schedule-rule')].map((rule) => {
           const v = (name: string) =>
             rule.querySelector<HTMLInputElement>(`[name="schedule-${name}"]`)!.value;
+          const recurrence = readRecurrenceDraft(rule);
           return {
-            ...readRecurrenceDraft(rule),
+            ...recurrence,
+            date: recurrence.repeat === 'once' ? v('date') : undefined,
             label: v('label'),
             time: v('time'),
             endTime: v('end-time'),

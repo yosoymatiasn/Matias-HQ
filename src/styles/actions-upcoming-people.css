@@ -413,8 +413,15 @@ main:has(> .people-directory):focus-visible > .app-top-bar h1 {
   margin: 0;
   font-size: 17px;
 }
-.people-directory-header > input {
+.people-search {
+  display: grid;
+  gap: 4px;
   flex: 1 1 12rem;
+  min-width: 0;
+  color: var(--ink);
+  font-size: 13px;
+}
+.people-search input {
   min-width: 0;
   min-height: 44px;
   padding: 8px 10px;

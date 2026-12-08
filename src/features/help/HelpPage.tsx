@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { helpTopics } from '../../domain/help-routes';
 import type { HelpTopic } from '../../domain/help-routes';
 import type { HqBridge } from '../../state/contracts';
@@ -15,7 +15,8 @@ export function GettingStartedSteps() {
       </li>
       <li>Write down one thing you want to do, then save it and check it off when it’s done.</li>
       <li>
-        Open <strong>History</strong> and look under <strong>Completed</strong> for the task.
+        Open <strong>History</strong> from the clock-arrow button at the top and look under{' '}
+        <strong>Completed</strong> for the task.
       </li>
     </ol>
   );
@@ -27,7 +28,8 @@ function BackupGuide({ bridge }: { bridge: HelpServices }) {
     <>
       <p>
         This beta saves your workspace in the browser you’re using. Other browsers and devices have
-        their own workspace. On iPhone, the Home Screen app has its own workspace too.
+        their own workspace. On iPhone, the Home Screen app has its own workspace too. Open or
+        reload HQ with an internet connection.
       </p>
       <p>
         Export a backup before changing browsers or devices. Restore that file in the other browser
@@ -53,6 +55,46 @@ function BackupGuide({ bridge }: { bridge: HelpServices }) {
           hidden
           onChange={(event) => void bridge.importBackup(event.currentTarget)}
         />
+      </div>
+    </>
+  );
+}
+
+function FeedbackGuide() {
+  const notes = useRef<HTMLTextAreaElement>(null);
+  const [message, setMessage] = useState('');
+  const copy = async () => {
+    const field = notes.current;
+    if (!field) return;
+    try {
+      await navigator.clipboard.writeText(field.value);
+      setMessage('Copied. Paste your notes into a reply to the person who invited you.');
+    } catch {
+      field.focus();
+      field.select();
+      setMessage('Your notes are selected. Use your browser’s Copy action.');
+    }
+  };
+  return (
+    <>
+      <p>
+        Reply to the person who shared the beta link with you. Tell them what you tried, where you
+        got stuck, and what device or browser you used.
+      </p>
+      <div className="hq-feedback-notes">
+        <label>
+          Feedback notes
+          <textarea
+            ref={notes}
+            rows={7}
+            defaultValue={'What I tried:\n\nWhat happened:\n\nDevice and browser:\n'}
+            onChange={() => setMessage('')}
+          />
+        </label>
+        <button type="button" className="primary" onClick={() => void copy()}>
+          Copy feedback
+        </button>
+        <p role="status">{message}</p>
       </div>
     </>
   );
@@ -150,15 +192,16 @@ function HelpTopicContent({ bridge, topic }: { bridge: HelpServices; topic: Help
             <h3>Make room for a project</h3>
             <ol>
               <li>
-                On a phone, open the sidebar from the lower-left button and tap{' '}
+                On a phone, open <strong>Menu</strong> in the lower left and tap{' '}
                 <strong>Add area</strong> beside <strong>Areas</strong>. On desktop, use the{' '}
                 <strong>+</strong> in the same row. Enter a unique name and choose{' '}
                 <strong>Create area</strong>. Capitalization and extra spaces still count as the
                 same name.
               </li>
               <li>
-                Inside the Area, use <strong>Add card</strong> to create a{' '}
-                <a href="#help/card-reference">Checklist, Note, or another card type</a>.
+                The Area starts with a routine, checklist, links, and note. Try{' '}
+                <strong>Next actions</strong> first, or use <strong>Add card</strong> to choose{' '}
+                <a href="#help/card-reference">another card type</a>.
               </li>
               <li>
                 For the first tab, open <strong>Portal details</strong> from the three dots beside
@@ -198,6 +241,8 @@ function HelpTopicContent({ bridge, topic }: { bridge: HelpServices; topic: Help
       return <ExampleWorkflows />;
     case 'places-people':
       return <PlacesAndPeople />;
+    case 'feedback':
+      return <FeedbackGuide />;
     case 'backups':
       return <BackupGuide bridge={bridge} />;
     case 'music':

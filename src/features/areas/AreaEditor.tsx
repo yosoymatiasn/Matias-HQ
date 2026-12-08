@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { hqBeta } from '../../domain/release-mode';
 import type { AreaEditorHosts, AreaEditorSession } from '../../state/area-editor';
 export function AreaEditor({
   hosts,
@@ -90,6 +91,9 @@ export function AreaEditor({
         details
       ) : (
         <>
+          {hqBeta && (
+            <p className="quiet-message">Starts with a routine, checklist, links, and a note.</p>
+          )}
           {opening.groups.length ? (
             <label>
               Group

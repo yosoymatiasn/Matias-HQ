@@ -2096,7 +2096,7 @@ test('NYC event rows link to Google Calendar drafts using the occurrence time an
   const row = hq.run("renderNycUpcomingList([fixtureEvent('2026-12-31', {label: 'Doors & music', time: '20:30'})])");
   assert.match(row, /class="nyc-upcoming-link" href="https:\/\/example.com\//);
   assert.match(row, /class="nyc-calendar-link" href="https:\/\/calendar.google.com\/calendar\/r\/eventedit/);
-  assert.match(row, /aria-label="Add to calendar for Doors &amp; music">Add to calendar<\/a>/);
+  assert.match(row, /aria-label="Add to Google Calendar for Doors &amp; music">Add to Google Calendar<\/a>/);
   assert.doesNotMatch(row, /nyc-upcoming-arrow|nyc-calendar-icon/);
 });
 

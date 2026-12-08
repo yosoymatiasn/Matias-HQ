@@ -1,3 +1,5 @@
+import { helpTopics } from '../domain/help-routes';
+import { hqBeta } from '../domain/release-mode';
 import { isCheckInCard } from '../domain/check-ins';
 import { normalizeSearchText } from '../domain/search-text';
 import { isPeopleDirectoryStore, peopleDirectoryURL } from '../domain/people-routes';
@@ -37,6 +39,18 @@ export function collectHqSearchResults() {
       scope: RELATIONSHIPS_ID,
     },
   ];
+  if (hqBeta) {
+    for (const [topic, title] of Object.entries(helpTopics)) {
+      results.push({
+        title: topic === 'getting-started' ? 'Help Center' : title,
+        context: 'HQ Help',
+        type: 'Page',
+        href: '#help/' + topic,
+        scope: '#help',
+        keywords: topic === 'getting-started' ? 'getting started help guide' : undefined,
+      });
+    }
+  }
   const people = relationshipsArea()?.people ?? [];
   const portals = [
     {

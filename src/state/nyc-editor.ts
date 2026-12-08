@@ -1,5 +1,6 @@
 import type { ActionSchedule } from './action-details';
 export interface NycScheduleDraft extends ActionSchedule {
+  readonly date?: string;
   readonly label?: string;
   readonly time?: string;
   readonly endTime?: string;

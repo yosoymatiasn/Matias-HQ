@@ -1,3 +1,5 @@
+import { personSearchText } from '../domain/person-details';
+import { toast } from './browser-feedback.js';
 import { comparisonRenderers } from '../compat/rendering-mode';
 import { cacheActionRowProjection } from './action-row.js';
 import { save, state } from './app.js';
@@ -47,7 +49,9 @@ export function addPersonFromDirectory(target) {
 }
 /** @type {import('../state/contracts').HqBridge['removePersonFromDirectory']} */
 export function removePersonFromDirectory(target, personId) {
-  if (target.kind !== 'directory' || !target.areaId || !readPeopleView(target)) return false;
+  if (target.kind !== 'directory' || !target.areaId) return false;
+  const area = readPeopleView(target)?.area;
+  if (!area) return false;
   const person = personById(personId);
   if (!person) return false;
   const areas = personAreaIds(person);
@@ -57,6 +61,20 @@ export function removePersonFromDirectory(target, personId) {
     areas.filter((id) => id !== target.areaId),
   );
   save();
+  toast('Removed from ' + area.name + '.', () => {
+    const current = personById(personId);
+    if (!current || !readPeopleView(target)?.area) {
+      toast();
+      return;
+    }
+    setPersonAreaIds(current, [...personAreaIds(current), area.id]);
+    save();
+    const host = document.querySelector(
+      '[data-people-view="directory"]:not([data-react-people-view])',
+    );
+    if (host?.dataset.areaId === area.id) restorePeopleView(host, target);
+    toast('Added back to ' + area.name + '.');
+  });
   return true;
 }
 /** @type {typeof import('../compat/runtime-contracts').restorePeopleView} */
@@ -70,7 +88,7 @@ export function restorePeopleView(host, target) {
       : personMetadataContents(data.details, data.areas);
 }
 function filterNativeRoster(host) {
-  const term = host.querySelector('[data-people-query]')?.value.trim().toLowerCase() ?? '';
+  const term = personSearchText(host.querySelector('[data-people-query]')?.value ?? '');
   for (const row of host.querySelectorAll('[data-people-entry]')) {
     row.hidden = !row.dataset.peopleEntry.includes(term);
   }

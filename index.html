@@ -22,6 +22,7 @@
       title="Hide sidebar"
     >
       <span class="sidebar-icon" aria-hidden="true"></span>
+      <span class="sidebar-menu-label" aria-hidden="true">Menu</span>
     </button>
     <div id="sidebar-backdrop" hidden></div>
     <aside id="sidebar" aria-label="Personal HQ sidebar">
@@ -598,7 +599,8 @@
       <div data-hq-help-steps></div>
       <a class="hq-help-text-link" href="#help/getting-started">Open Help Center</a>
       <form method="dialog" class="dialog-actions">
-        <button type="submit" class="primary" autofocus>Done</button>
+        <button type="submit">Done</button>
+        <button type="button" class="primary" data-hq-first-task autofocus>Add a task</button>
       </form>
     </dialog>
     <dialog id="display-name-dialog" aria-labelledby="display-name-title">

@@ -28,6 +28,11 @@ export function validCalendarDate(value: unknown): value is string {
   const date = new Date(`${value}T00:00:00Z`);
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
+export function singleRecurrenceDate(schedule: ActionScheduleV1) {
+  return schedule.repeat === 'daily' && schedule.since === schedule.until
+    ? schedule.since
+    : undefined;
+}
 export function validRecurrence(value: unknown): boolean {
   const schedule = value as Record<string, unknown> | null;
   if (

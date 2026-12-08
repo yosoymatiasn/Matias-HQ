@@ -7,6 +7,7 @@ export interface TopBarSnapshot {
   readonly personId: string;
   readonly personLabel: string;
   readonly parentHref: string;
+  readonly parentLabel: string;
   readonly storageOK: boolean;
   readonly avatar: Readonly<{ image: string; x: number; y: number; zoom: number }> | null;
 }

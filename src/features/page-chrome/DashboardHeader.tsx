@@ -72,6 +72,7 @@ export function DashboardHeader({
           type="button"
           className="weather-city"
           data-open-weather-location=""
+          data-unset={!view.city || undefined}
           aria-haspopup="dialog"
           aria-label={view.city ? `Change weather location, ${view.city}` : 'Set weather location'}
           title={view.city || undefined}

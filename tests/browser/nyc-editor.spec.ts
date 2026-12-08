@@ -75,6 +75,7 @@ test('NYC schedule add/remove retains drafts and focus; weekly, monthly and time
   await reveal(page, 'Schedule');
   await page.locator('[data-add-schedule]').click();
   await expect(schedule(page).locator('[name=schedule-label]')).toBeFocused();
+  await schedule(page).locator('[name=actionRepeat]').selectOption('weekly');
   await schedule(page).locator('[name=schedule-label]').fill('Weekday event');
   await save(page);
   await expect(page.locator('[data-schedule-error]')).toHaveText(
@@ -129,6 +130,47 @@ test('NYC schedule add/remove retains drafts and focus; weekly, monthly and time
   await page.reload();
   await expect(page.locator('.nyc-upcoming')).toContainText('Weekday event');
 });
+test('a new schedule defaults to one date and reopens without repeat settings', async ({
+  page,
+}) => {
+  await page.goto('/#around-nyc');
+  await open(page, '');
+  await page.locator('[name=url]').fill('https://example.org/winter-reading');
+  await page.locator('[name=title]').fill('Winter reading');
+  await reveal(page, 'Schedule');
+  await page.locator('[data-add-schedule]').click();
+  const rule = schedule(page);
+  await expect(rule.locator('[name=actionRepeat]')).toHaveValue('once');
+  await expect(rule.getByRole('group', { name: 'Days of the week' })).toHaveCount(0);
+  await save(page);
+  await expect(page.locator('[data-schedule-error]')).toHaveText(
+    'Choose a date for the one-time event.',
+  );
+  await rule.getByLabel('Event date').fill('2026-12-03');
+  await rule.getByLabel('Starts at').fill('18:00');
+  await save(page);
+  const entry = (await stored(page)).nyc.at(-1);
+  expect(entry.schedules).toEqual([
+    {
+      repeat: 'daily',
+      since: '2026-12-03',
+      until: '2026-12-03',
+      time: '18:00',
+      timeZone: 'America/New_York',
+    },
+  ]);
+  await page.reload();
+  await expect(
+    page
+      .locator('.nyc-upcoming')
+      .getByRole('link', { name: /Add to Google Calendar for Winter reading/ }),
+  ).toHaveCount(1);
+  await open(page, entry.id);
+  await reveal(page, 'Schedule');
+  await expect(schedule(page).locator('[name=actionRepeat]')).toHaveValue('once');
+  await expect(schedule(page).getByLabel('Event date')).toHaveValue('2026-12-03');
+});
+
 test.describe('Around Town outside New York', () => {
   test.use({ timezoneId: 'America/Los_Angeles' });
 
@@ -147,6 +189,7 @@ test.describe('Around Town outside New York', () => {
     await page.locator('[data-add-schedule]').click();
     const timeZone = page.getByLabel('Time zone');
     await expect(timeZone).toHaveValue('America/Los_Angeles');
+    await schedule(page).locator('[name=actionRepeat]').selectOption('weekly');
     await schedule(page).locator('[name=actionDay3]').check();
     await schedule(page).locator('[name=schedule-time]').fill('18:00');
     await schedule(page).locator('[name=schedule-end-time]').fill('19:00');
@@ -164,7 +207,7 @@ test.describe('Around Town outside New York', () => {
 
     await page.reload();
     await page.getByRole('button', { name: 'Tonight', exact: true }).click();
-    const calendar = page.getByRole('link', { name: 'Add to calendar for Local show' });
+    const calendar = page.getByRole('link', { name: 'Add to Google Calendar for Local show' });
     const url = new URL((await calendar.getAttribute('href'))!);
     expect(url.searchParams.get('stz')).toBe('America/Los_Angeles');
     expect(url.searchParams.get('dates')).toBe('20261203T020000Z/20261203T030000Z');
