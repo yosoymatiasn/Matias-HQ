@@ -10,6 +10,14 @@
 
 **Outstanding verification.** Physical iPhone Safari checks remain open for [display names](https://trello.com/c/gIwQdosw), the [icon picker](https://trello.com/c/a1HkZ1zU), Focus destination search, History controls, and routine restore. Continue the existing Mac–iPhone sync, History, check-in, Spotify, Home Screen spacing, card moves, and Checklist acceptance checks. [Sync](https://trello.com/c/44M2Xy4t) · [History](https://trello.com/c/QTl2WCKE) · [Check-ins](https://trello.com/c/GsOJax8w) · [iPhone Spotify](https://trello.com/c/1kUw0nMm) · [Mobile layout](https://trello.com/c/C9xrpm6H) · [Card moves](https://trello.com/c/ey6O3lBt) · [Checklists](https://trello.com/c/gsQxl68k)
 
+### Account staging
+
+The first working account build was deployed on December 9, 2026, to the separate [Netlify staging site](https://personal-hq-accounts-staging.netlify.app/). Source commit `5854a35`. Netlify deploy `6b198f33d3c5a09a2d7eb629`. Its database is the new Personal HQ Accounts Staging project (`bdprdfotjlufjkjmfass`), with all six migrations through `20261209100300` applied. Public signup is disabled.
+
+Hosted synthetic checks verified HTTPS headers, clean routes, the offline shell asset, code verification, isolated workspaces, record changes across two sessions, private preview storage, and revoking another device. The sign-in check used a challenge generated through the staging Auth API. A disposable Chrome session exported a workspace, replaced it from that backup, and confirmed the restored content after reload and in Postgres. Email delivery, physical iPhone Safari, and provider-level database and object storage recovery remain open. [Account sync and hosting](SYNC.md#hosted-configuration)
+
+This is the first usable staging deploy. If it must be withdrawn before pilot acceptance, take the staging site offline and retain the staging database for recovery.
+
 ### Friends-and-family beta
 
 **Beta v11** went live on December 8, 2026, at 10:51 p.m. Eastern on the existing public beta Site. On touch devices, a blinking caret marks the empty name field. Tapping the field gives it focus and opens the keyboard. The beta remains browser-local. [Open Personal HQ Beta](https://personal-hq-beta.yosoymatiasn.chatgpt.site)
