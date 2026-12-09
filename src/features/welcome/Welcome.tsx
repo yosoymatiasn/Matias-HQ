@@ -90,9 +90,11 @@ function WelcomeWord({ frame }: { frame: Frame }) {
 
 export function Welcome({
   motion,
+  tapToFocus,
   onFinish,
 }: {
   motion: MediaQueryList;
+  tapToFocus: boolean;
   onFinish: (name: string) => void;
 }) {
   const [frame, setFrame] = useState(() => (motion.matches ? frames.length : 0));
@@ -105,8 +107,9 @@ export function Welcome({
 
   useLayoutEffect(() => {
     const field = input.current;
-    if (entryOpen && field?.closest('dialog')?.open) field.focus({ preventScroll: true });
-  }, [entryOpen]);
+    if (entryOpen && !tapToFocus && field?.closest('dialog')?.open)
+      field.focus({ preventScroll: true });
+  }, [entryOpen, tapToFocus]);
 
   useEffect(() => {
     if (!current) return;
@@ -159,7 +162,6 @@ export function Welcome({
                 ref={input}
                 type="text"
                 aria-label="Your name (optional)"
-                placeholder="Your name"
                 autoComplete="off"
                 autoCapitalize="words"
                 spellCheck={false}
@@ -167,6 +169,9 @@ export function Welcome({
                 value={name}
                 onChange={(event) => setName(event.currentTarget.value)}
               />
+              {tapToFocus && name === '' && (
+                <span className="hq-welcome-entry-caret" aria-hidden="true" />
+              )}
             </div>
           ) : (
             <span className="hq-welcome-typing" aria-hidden="true">

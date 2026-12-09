@@ -56,9 +56,15 @@ test('the first visit saves a display name and the retired replay link opens the
   ).toBe('#0d1626');
 
   const name = welcome.getByRole('textbox', { name: 'Your name (optional)' });
-  await expect(name).toBeFocused({ timeout: 10000 });
+  const caret = welcome.locator('.hq-welcome-entry-caret');
+  await expect(caret).toBeVisible({ timeout: 10000 });
+  await expect(name).not.toBeFocused();
   await expect(form).toHaveAttribute('data-theme', 'dark');
   await expect(activeWash).toHaveAttribute('data-palette', 'orbit');
+  expect((await caret.boundingBox())!.x).toBeCloseTo(wordStart);
+  await name.tap();
+  await expect(name).toBeFocused();
+  await expect(caret).toBeHidden();
   expect(await name.evaluate((input: HTMLInputElement) => input.selectionStart)).toBe(0);
   await page.keyboard.type('Val');
   await expect(name).toHaveValue('Val');
@@ -121,7 +127,8 @@ test('reduced motion opens the optional name field immediately and Skip leaves H
   const welcome = page.getByRole('dialog', { name: 'Welcome to Personal HQ' });
   const name = welcome.getByRole('textbox', { name: 'Your name (optional)' });
   await expect(name).toBeVisible();
-  await expect(name).toBeFocused();
+  await expect(name).not.toBeFocused();
+  await expect(welcome.locator('.hq-welcome-entry-caret')).toHaveCSS('animation-name', 'none');
   await expect(welcome.locator('.hq-welcome-wash[data-active]')).toHaveCount(0);
   await name.fill('Unsaved draft');
   await welcome.getByRole('button', { name: 'Skip' }).tap();
@@ -132,23 +139,18 @@ test('reduced motion opens the optional name field immediately and Skip leaves H
   await expect(welcome).toHaveCount(0);
 });
 
-test('the phone welcome shows where to tap if autofocus is blocked', async ({ page }) => {
-  await page.addInitScript(() => {
-    const focus = HTMLInputElement.prototype.focus;
-    HTMLInputElement.prototype.focus = function (options) {
-      if (!this.closest('.hq-welcome-entry')) focus.call(this, options);
-    };
-  });
+test('the phone welcome blinks at the empty field and waits for a tap', async ({ page }) => {
   await page.goto('/');
   const welcome = page.getByRole('dialog', { name: 'Welcome to Personal HQ' });
-  const name = welcome.getByPlaceholder('Your name', { exact: true });
-  await expect(name).toBeVisible({ timeout: 12000 });
+  const name = welcome.getByRole('textbox', { name: 'Your name (optional)' });
+  const caret = welcome.locator('.hq-welcome-entry-caret');
+  await expect(caret).toBeVisible({ timeout: 12000 });
+  await expect(caret).toHaveCSS('animation-name', 'hq-welcome-caret-blink');
+  await expect(name).not.toHaveAttribute('placeholder');
   await expect(name).not.toBeFocused();
-  expect(await name.evaluate((input) => getComputedStyle(input, '::placeholder').opacity)).toBe(
-    '1',
-  );
   await name.tap();
   await expect(name).toBeFocused();
+  await expect(caret).toBeHidden();
   await page.keyboard.insertText('Maya');
   await expect(name).toHaveValue('Maya');
   await welcome.getByRole('button', { name: 'Continue' }).tap();
@@ -158,6 +160,7 @@ test('the phone welcome shows where to tap if autofocus is blocked', async ({ pa
 test('a name entered with reduced motion appears immediately in the greeting', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
+  await page.getByRole('textbox', { name: 'Your name (optional)' }).tap();
   await page.keyboard.type('Ana');
   await page.keyboard.press('Enter');
   await expect(page.locator('h1[data-dashboard-greeting]')).toHaveAccessibleName(/Ana\./);

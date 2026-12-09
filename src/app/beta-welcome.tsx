@@ -29,6 +29,7 @@ export function mountBetaWelcome() {
   document.body.append(dialog);
   const root = createRoot(dialog);
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const tapToFocus = window.matchMedia('(pointer: coarse)').matches;
   const restoreId = state.restoreId;
   let closing = false;
   let fade: Animation | undefined;
@@ -79,8 +80,11 @@ export function mountBetaWelcome() {
     event.preventDefault();
     finish('');
   });
-  flushSync(() => root.render(<Welcome motion={motion} onFinish={finish} />));
-  const initialFocus = dialog.querySelector('input') ?? dialog.querySelector('h2');
+  flushSync(() =>
+    root.render(<Welcome motion={motion} tapToFocus={tapToFocus} onFinish={finish} />),
+  );
+  const initialFocus =
+    (tapToFocus ? null : dialog.querySelector('input')) ?? dialog.querySelector('h2');
   initialFocus?.setAttribute('autofocus', '');
   dialog.showModal();
   return () => {
