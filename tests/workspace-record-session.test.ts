@@ -12,6 +12,7 @@ import type {
   WorkspaceRecordStore,
 } from '../src/persistence/workspace-record-store.ts';
 import type { RecordReceipt } from '../src/persistence/workspace-record-http.ts';
+import { SupabaseWorkspaceError } from '../src/persistence/supabase-workspace.ts';
 
 const workspaceId = 'synthetic-workspace';
 const snapshot = (first = 'one', second = 'two') =>
@@ -34,6 +35,8 @@ function harness(initial = snapshot()) {
   const delivered: string[] = [];
   function createDevice() {
     let dropNext = false;
+    let rejectNext: number | undefined;
+    let dropPull = false;
     const local = new Map<string, WorkspaceRecord>(remote);
     let checkpoint: RecordCheckpoint = { workspaceId, cursor: headCursor, pending: [] };
     const store: WorkspaceRecordStore = {
@@ -50,6 +53,10 @@ function harness(initial = snapshot()) {
     };
     const client: WorkspaceRecordTransport = {
       async pull(cursor) {
+        if (dropPull) {
+          dropPull = false;
+          throw new TypeError('The next pull was interrupted.');
+        }
         return {
           workspaceId,
           cursor: headCursor,
@@ -59,11 +66,17 @@ function harness(initial = snapshot()) {
           records: [...remote.values()].filter((row) => row.version > cursor),
         };
       },
-      async save(_workspace, id, changes) {
+      async save(_workspace, id, changes, restoreCursor) {
         delivered.push(id);
+        if (rejectNext) {
+          const status = rejectNext;
+          rejectNext = undefined;
+          throw new SupabaseWorkspaceError(status);
+        }
         const prior = receipts.get(id);
         if (prior) return prior;
         if (
+          (restoreCursor !== undefined && restoreCursor !== headCursor) ||
           changes.some(
             ({ key, expectedVersion }) => (remote.get(key)?.version ?? 0) !== expectedVersion,
           )
@@ -94,6 +107,12 @@ function harness(initial = snapshot()) {
       },
       dropNextReceipt() {
         dropNext = true;
+      },
+      rejectNextSave(status: number) {
+        rejectNext = status;
+      },
+      dropNextPull() {
+        dropPull = true;
       },
       simulateOldPausedCheckpoint() {
         checkpoint = {
@@ -218,18 +237,10 @@ test('a saved note version survives reload and can be applied without replacing 
     await desktop.sync();
     await phone.sync();
     assert.equal(phone.read(), state('desktop note', 'a later desktop task'));
-    await phone.resolveSavedNote(
-      saved.mutation.operationId,
-      '["dashboard","cards","note"]',
-      'note',
-      'phone note',
-    );
-    await phone.resolveSavedNote(
-      saved.mutation.operationId,
-      '["dashboard","cards","note"]',
-      'note',
-      'already resolved',
-    );
+    const key = '["dashboard","cards","note"]';
+    const reviewedVersion = phone.syncedNote(key, 'note')!.version;
+    await phone.resolveSavedNote(saved.mutation.operationId, key, 'note', reviewedVersion, true);
+    await phone.resolveSavedNote(saved.mutation.operationId, key, 'note', reviewedVersion, false);
     await phone.sync();
     assert.equal(remote(), state('phone note', 'a later desktop task'));
     assert.deepEqual(phone.savedEdits(), []);
@@ -277,5 +288,112 @@ test('a device paused on the prior build resumes and keeps its original edit', a
     assert.equal(remote(), snapshot('desktop edit', 'a different task'));
   } finally {
     await Promise.all([phone.close(), desktop.close()]);
+  }
+});
+
+test('a rejected edit survives restart for recovery and releases a correction and unrelated work', async () => {
+  const { createDevice, delivered, remote } = harness();
+  const device = createDevice();
+  let phone = device.session();
+  try {
+    await phone.stage(snapshot('oversized edit'));
+    device.rejectNextSave(413);
+    device.dropNextPull();
+    await phone.sync();
+    await phone.close();
+    phone = device.session();
+    await phone.stage(snapshot('smaller correction'));
+    await phone.stage(snapshot('smaller correction', 'independent task'));
+    await phone.sync();
+    assert.equal(phone.status(), 'synced');
+    assert.equal(remote(), snapshot('smaller correction', 'independent task'));
+    assert.equal(phone.savedEdits()?.[0]?.reason, 'too-large');
+    assert.equal(phone.savedEdits()?.[0]?.backup, snapshot('oversized edit'));
+    assert.equal(delivered.filter((id) => id === delivered[0]).length, 1);
+  } finally {
+    await phone.close();
+  }
+});
+
+test('a disjoint cloud edit blocks an old restore, including one that looks unchanged locally', async () => {
+  for (const backup of [snapshot('backup note'), snapshot()]) {
+    const { createDevice, remote } = harness();
+    const mac = createDevice().session();
+    const phone = createDevice().session();
+    try {
+      await phone.stageReplacement(backup);
+      await mac.stage(snapshot('one', 'new cloud task'));
+      await mac.sync();
+      await phone.sync();
+      assert.equal(remote(), snapshot('one', 'new cloud task'));
+      assert.equal(phone.savedEdits()?.[0]?.backup, backup);
+      assert.equal(phone.read(), remote());
+    } finally {
+      await Promise.all([phone.close(), mac.close()]);
+    }
+  }
+});
+
+test('a restore can follow this device’s own contiguous save and retry its receipt', async () => {
+  const { createDevice, delivered, remote } = harness();
+  const device = createDevice();
+  const phone = device.session();
+  try {
+    await phone.stage(snapshot('earlier local edit'));
+    await phone.stageReplacement(snapshot('restored backup'));
+    device.dropNextReceipt();
+    await phone.sync();
+    await phone.sync();
+    assert.equal(delivered[0], delivered[1]);
+    assert.equal(remote(), snapshot('restored backup'));
+    assert.equal(phone.savedEdits()?.length ?? 0, 0);
+  } finally {
+    await phone.close();
+  }
+});
+
+test('note review uses the confirmed text and choosing a version retires earlier saved drafts', async () => {
+  const key = '["dashboard","cards","note"]';
+  const state = (note: string, task = 'original task') =>
+    JSON.stringify({
+      version: 1,
+      dashboard: { cards: [{ id: 'note', type: 'notes', note }] },
+      tasks: [{ id: 'task', text: task }],
+    });
+  const { createDevice, remote } = harness(state('original note'));
+  const desktop = createDevice().session();
+  const phone = createDevice().session();
+  try {
+    await desktop.stage(state('desktop note'));
+    await phone.stage(state('older draft'));
+    await phone.stage(state('older draft', 'independent task'));
+    await phone.stage(state('newest draft', 'independent task'));
+    await desktop.sync();
+    await phone.sync();
+    const [old, latest] = phone.savedEdits()!;
+    const version = phone.syncedNote(key, 'note')!.version;
+    assert.equal(phone.syncedNote(key, 'note')?.text, 'desktop note');
+    await assert.rejects(
+      phone.resolveSavedNote(old.mutation.operationId, key, 'note', version, true),
+      /newer version/,
+    );
+    await phone.stage(state('another pending draft', 'independent task'));
+    assert.equal(phone.syncedNote(key, 'note')?.text, 'desktop note');
+    await assert.rejects(
+      phone.resolveSavedNote(latest.mutation.operationId, key, 'note', version, false),
+      /still syncing/,
+    );
+    await phone.sync();
+    await assert.rejects(
+      phone.resolveSavedNote(latest.mutation.operationId, key, 'note', version, false),
+      /newer version/,
+    );
+    const synced = phone.syncedNote(key, 'note')!;
+    await phone.resolveSavedNote(latest.mutation.operationId, key, 'note', synced.version, true);
+    await phone.sync();
+    assert.deepEqual(phone.savedEdits(), []);
+    assert.equal(remote(), state('newest draft', 'independent task'));
+  } finally {
+    await Promise.all([desktop.close(), phone.close()]);
   }
 });

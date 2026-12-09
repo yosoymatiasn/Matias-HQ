@@ -22,7 +22,7 @@ export interface WorkspaceSyncActions {
   openLatest(): Promise<void>;
   exportCurrent(): void;
   exportRecovered(): void;
-  exportRejected(): void;
+  exportRejected?(): void;
   savedEdits?(): SavedWorkspaceEdit[] | undefined;
   exportSavedEdit?(backup: string): void;
   signOut(): Promise<void>;
@@ -190,14 +190,20 @@ export function WorkspaceSyncDialog({
             HQ keeps syncing. Check the affected note for both versions or download the saved edits
             here.
           </p>
-          {savedEdits.map(({ backup, mutation }, index) => (
-            <button
-              type="button"
-              key={mutation.operationId}
-              onClick={() => actions.exportSavedEdit?.(backup)}
-            >
-              Download saved edits{savedEdits.length > 1 ? ' ' + (index + 1) : ''}
-            </button>
+          {savedEdits.map(({ backup, mutation, reason }, index) => (
+            <div key={mutation.operationId}>
+              {reason === 'too-large' && <p>This edit was too large to upload.</p>}
+              {reason === 'rejected' && <p>This edit could not be uploaded.</p>}
+              {mutation.replacement && !reason && (
+                <p>
+                  HQ could not confirm this restore against the synced workspace. You can download
+                  the backup or restore it again from the current workspace.
+                </p>
+              )}
+              <button type="button" onClick={() => actions.exportSavedEdit?.(backup)}>
+                Download saved edits{savedEdits.length > 1 ? ' ' + (index + 1) : ''}
+              </button>
+            </div>
           ))}
         </details>
       ) : null}

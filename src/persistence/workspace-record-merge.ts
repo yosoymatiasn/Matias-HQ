@@ -47,6 +47,7 @@ export function rebaseRecordValue(
   before: RecordValue | undefined,
   local: RecordValue,
   remote: RecordValue,
+  beforeRejected?: RecordValue,
 ): RecordValue | undefined {
   if (equivalent(local, remote)) return remote;
   if (before === undefined) return;
@@ -70,13 +71,18 @@ export function rebaseRecordValue(
   const draft = fields(local);
   const latest = fields(remote);
   if (!original || !draft || !latest) return;
+  const rejectedBase = beforeRejected === undefined ? undefined : fields(beforeRejected);
   const merged = new Map(latest);
   for (const name of new Set([...original.keys(), ...draft.keys()])) {
     const old = original.get(name);
     const changed = draft.get(name);
     const current = latest.get(name);
     if (equivalent(old, changed) || equivalent(changed, current)) continue;
-    if (!equivalent(old, current)) return;
+    if (
+      !equivalent(old, current) &&
+      (!rejectedBase || !equivalent(rejectedBase.get(name), current))
+    )
+      return;
     if (changed) merged.set(name, changed);
     else merged.delete(name);
   }
@@ -102,6 +108,16 @@ export function changedNoteText(
     return;
   const decoded: unknown = JSON.parse(text);
   if (typeof decoded === 'string') return decoded;
+}
+
+export function noteText(value: RecordValue, field: string) {
+  if (!value) return;
+  const record = fields(value);
+  if (!record) return;
+  const entry = record.get(JSON.stringify(field));
+  if (!entry) return '';
+  const text: unknown = entry[1] === undefined ? undefined : JSON.parse(entry[1]);
+  if (typeof text === 'string') return text;
 }
 
 export function withNoteText(value: RecordValue, field: string, text: string) {

@@ -461,8 +461,10 @@ test('both devices can keep syncing while a note has saved versions', async ({
     const versions = phone.locator('.note-sync-versions');
     await expect(versions.getByText('Mac version', { exact: true })).toBeVisible();
     await expect(versions.getByText('Phone version', { exact: true })).toBeVisible();
+    await expect(note(phone)).not.toBeEditable();
     await versions.getByRole('button', { name: 'Use my edit' }).click();
     await expect(note(phone)).toHaveValue('Phone version');
+    await expect(note(phone)).toBeEditable();
     await expect(versions).toHaveCount(0);
     await sync(phone);
     await sync(page);

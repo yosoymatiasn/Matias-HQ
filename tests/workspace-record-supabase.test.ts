@@ -245,6 +245,9 @@ test(
       batchOp(stagedConflictId, 0, false, [change('note:a', 1, { text: 'backup' })]),
       owner,
     );
+    // Starting a new staged operation must not hide an earlier operation’s committed receipt.
+    assert.deepEqual(await call(batchRpc, stage, owner), { status: 'pending' });
+    assert.deepEqual(await call(batchRpc, finish, owner), result);
     await call(saveRpc, saveOp([change('note:a', 1, { text: 'other-device change' })]), owner);
     const stagedConflict = batchOp(stagedConflictId, 1, true, [
       change('note:unexpected', 0, { text: 'do not write' }),
@@ -278,6 +281,40 @@ test(
     assert.equal(largeConflict.records.length, 1);
     assert.equal(largeConflict.records[0].key, 'note:large-a');
     assert.equal((await get(owner, 137)).headCursor, 137);
+
+    const checkedNoChange = { ...saveOp([]), p_expected_cursor: 137 };
+    const noChange = { status: 'saved', records: [] };
+    assert.deepEqual(await call(saveRpc, checkedNoChange, owner), noChange);
+    const staleRestore = {
+      ...saveOp([change('note:a', 135, { text: 'from a stale backup' })]),
+      p_expected_cursor: 136,
+    };
+    assert.deepEqual(await call(saveRpc, staleRestore, owner), { status: 'conflict', records: [] });
+    assert.deepEqual((await get(owner, 137)).records, []);
+
+    const guardedId = randomUUID();
+    assert.deepEqual(
+      await call(
+        batchRpc,
+        { ...batchOp(guardedId, 0, false, [change('note:a', 135, null)]), p_expected_cursor: 137 },
+        owner,
+      ),
+      { status: 'pending' },
+    );
+    const guardedFinal = {
+      ...batchOp(guardedId, 1, true, [change('note:untouched', 0, { text: 'from backup' })]),
+      p_expected_cursor: 137,
+    };
+    await call(batchRpc, { ...guardedFinal, p_expected_cursor: 138 }, owner, 400);
+    const disjoint = await call(
+      saveRpc,
+      saveOp([change('note:newer', 0, { text: 'disjoint change' })]),
+      owner,
+    );
+    assert.deepEqual(await call(batchRpc, guardedFinal, owner), { status: 'conflict' });
+    assert.deepEqual((await get(owner, 137)).records, disjoint.records);
+    assert.deepEqual(await call(saveRpc, checkedNoChange, owner), noChange);
+    await call(saveRpc, { ...checkedNoChange, p_expected_cursor: 138 }, owner, 400);
     assert.equal(
       (await response('get_hq_workspace_records', { p_cursor: 0, p_limit: 1 })).ok,
       false,

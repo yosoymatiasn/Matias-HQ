@@ -139,7 +139,9 @@ export async function importHqBackup(event, report = toast) {
   }
   activateWorkspace(restored);
   clearWorkspaceSaveWarning();
-  toast('Backup restored.');
+  toast(
+    workspaceUsesSync() ? 'Backup restored on this device. Sync will follow.' : 'Backup restored.',
+  );
 }
 
 function activateWorkspace(next) {

@@ -21,6 +21,7 @@ export function NotesCard({ bridge, source }: CardFeatureProps<NotesServices>) {
         aria-label={note.label}
         placeholder="Add a note…"
         value={note.text}
+        readOnly={savedVersions.length > 0}
         onChange={(event) =>
           bridge.updateNote(source.ownerId, source.cardId, event.currentTarget.value)
         }
@@ -31,19 +32,24 @@ export function NotesCard({ bridge, source }: CardFeatureProps<NotesServices>) {
           <dl>
             <div>
               <dt>Synced note</dt>
-              <dd>{note.text || 'Empty note'}</dd>
+              <dd>{version.syncedText || 'Empty note'}</dd>
             </div>
             <div>
               <dt>Your saved edit</dt>
               <dd>{version.text || 'Empty note'}</dd>
             </div>
           </dl>
+          <p>
+            {version.pending
+              ? 'Another edit to this note is waiting to sync.'
+              : 'Choose a version to edit the note again.'}
+          </p>
           <div className="note-sync-actions">
             {[true, false].map((useDeviceEdit) => (
               <button
                 type="button"
                 className="text-button"
-                disabled={busy}
+                disabled={busy || version.pending}
                 key={String(useDeviceEdit)}
                 onClick={() => {
                   setBusy(true);

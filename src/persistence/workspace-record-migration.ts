@@ -1,6 +1,7 @@
 import { recordBatchSize, workspaceRecordHttp } from './workspace-record-http.ts';
 import { workspaceRecordMedia } from './workspace-record-media.ts';
 import { encodeWorkspaceRecords } from './workspace-record-codec.ts';
+import { SupabaseWorkspaceError } from './supabase-workspace.ts';
 import type { WorkspaceRecordEdit } from './workspace-record-store.ts';
 import { accountWorkspaceSnapshot } from './workspace-record-session.ts';
 import type { WorkspaceRecordTransport } from './workspace-record-session.ts';
@@ -13,7 +14,7 @@ export function workspaceRecordBatches<T extends object>(entries: T[]): T[][] {
   let size = 2;
   for (const entry of entries) {
     const bytes = new TextEncoder().encode(JSON.stringify(entry)).byteLength + 1;
-    if (bytes >= batchBytes) throw new Error('An individual HQ record is too large to sync.');
+    if (bytes >= batchBytes) throw new SupabaseWorkspaceError(413);
     if (size + bytes > batchBytes || batch.length === recordBatchSize) {
       batches.push(batch);
       batch = [];
@@ -40,13 +41,13 @@ export function workspaceRecordsClient(ownerId: string) {
       }
       return { ...page, records };
     },
-    async save(workspaceId, operationId, changes) {
+    async save(workspaceId, operationId, changes, restoreCursor) {
       const packed: WorkspaceRecordEdit[] = [];
       for (const { key, expectedVersion, value } of changes)
         packed.push({ key, expectedVersion, value: value && (await media.pack(value)) });
       const batches = workspaceRecordBatches(packed);
       if (batches.length === 1) {
-        const receipt = await http.save(workspaceId, operationId, packed);
+        const receipt = await http.save(workspaceId, operationId, packed, restoreCursor);
         if (receipt.status === 'conflict') return { status: 'conflict', records: [] };
         const values = new Map(changes.map(({ key, value }) => [key, value]));
         return {
@@ -60,7 +61,14 @@ export function workspaceRecordsClient(ownerId: string) {
       }
       for (const [batchIndex, batch] of batches.entries()) {
         const final = batchIndex === batches.length - 1;
-        const receipt = await http.stageSave(workspaceId, operationId, batchIndex, final, batch);
+        const receipt = await http.stageSave(
+          workspaceId,
+          operationId,
+          batchIndex,
+          final,
+          batch,
+          restoreCursor,
+        );
         if (receipt.status === 'conflict') return { status: 'conflict', records: [] };
         if (!final) continue;
         if (receipt.status !== 'saved') throw new Error('HQ could not confirm the staged save.');

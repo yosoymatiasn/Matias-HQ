@@ -84,9 +84,15 @@ export function workspaceRecordHttp(ownerId: string) {
       workspaceId: string,
       operationId: string,
       changes: WorkspaceRecordEdit[],
+      expectedCursor?: number,
     ): Promise<RecordReceipt> {
       const body = await (
-        await request('records-save', ownerId, { workspaceId, operationId, changes })
+        await request('records-save', ownerId, {
+          workspaceId,
+          operationId,
+          changes,
+          expectedCursor,
+        })
       ).json();
       if (!['saved', 'conflict'].includes(body?.status))
         throw new Error('HQ received an invalid save receipt.');
@@ -105,6 +111,7 @@ export function workspaceRecordHttp(ownerId: string) {
       batchIndex: number,
       final: boolean,
       changes: WorkspaceRecordEdit[],
+      expectedCursor?: number,
     ): Promise<
       | { status: 'pending' | 'conflict' }
       | { status: 'saved'; stamps: { key: string; version: number }[] }
@@ -116,6 +123,7 @@ export function workspaceRecordHttp(ownerId: string) {
           batchIndex,
           final,
           changes,
+          expectedCursor,
         })
       ).json();
       if (body?.status === 'pending' || body?.status === 'conflict') return { status: body.status };

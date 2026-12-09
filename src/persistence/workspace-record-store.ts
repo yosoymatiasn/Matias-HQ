@@ -18,11 +18,16 @@ export interface RecordMutation {
   operationId: string;
   changes: LocalWorkspaceRecordEdit[];
   replacement?: true;
+  restoreCursor?: number;
+  replacementSnapshot?: string;
 }
+
+export type RejectedRecordSave = 'too-large' | 'rejected';
 
 export interface SavedWorkspaceEdit {
   mutation: RecordMutation;
   backup: string;
+  reason?: RejectedRecordSave;
 }
 
 export interface RecordCheckpoint {
@@ -31,6 +36,7 @@ export interface RecordCheckpoint {
   pending: RecordMutation[];
   inFlight?: string;
   conflict?: boolean;
+  rejectedHead?: RejectedRecordSave;
   recovered?: string;
   savedEdits?: SavedWorkspaceEdit[];
 }

@@ -412,6 +412,15 @@ test('record pages, versioned edits and idempotent import batches reach the expe
           serverOnly: true,
         });
       case '/rest/v1/rpc/save_hq_workspace_records':
+        if (body && typeof body === 'object' && 'p_expected_cursor' in body) {
+          assert.deepEqual(body, {
+            p_workspace_id: workspaceId,
+            p_operation_id: operationId,
+            p_expected_cursor: 0,
+            p_changes: [],
+          });
+          return Response.json({ status: 'conflict', records: [] });
+        }
         assert.deepEqual(body, {
           p_workspace_id: workspaceId,
           p_operation_id: operationId,
@@ -464,6 +473,11 @@ test('record pages, versioned edits and idempotent import batches reach the expe
   });
   const save = { action: 'records-save', ownerId: ownerA, workspaceId, operationId };
   assert.equal((await send({ ...save, changes: [] }, jar)).status, 400);
+  assert.equal((await send({ ...save, changes: [], expectedCursor: -1 }, jar)).status, 400);
+  assert.deepEqual(await (await send({ ...save, changes: [], expectedCursor: 0 }, jar)).json(), {
+    status: 'conflict',
+    records: [],
+  });
   assert.equal(
     (
       await send(
@@ -524,6 +538,7 @@ test('record pages, versioned edits and idempotent import batches reach the expe
   assert.deepEqual(calls, [
     '/auth/v1/verify',
     '/rest/v1/rpc/get_hq_workspace_records',
+    '/rest/v1/rpc/save_hq_workspace_records',
     '/rest/v1/rpc/save_hq_workspace_records',
     '/rest/v1/rpc/save_hq_workspace_record_batch',
     '/rest/v1/rpc/import_hq_workspace_records',

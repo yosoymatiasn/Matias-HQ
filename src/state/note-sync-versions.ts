@@ -3,6 +3,9 @@ import { useSyncExternalStore } from 'react';
 export interface NoteSyncVersion {
   id: string;
   text: string;
+  syncedText: string;
+  syncedVersion: number;
+  pending: boolean;
   ownerId: string;
   cardId: string;
   choose(useDeviceEdit: boolean): Promise<void>;

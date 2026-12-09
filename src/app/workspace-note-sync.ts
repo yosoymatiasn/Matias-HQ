@@ -17,14 +17,11 @@ function ownerFor(path: string[]) {
 }
 
 export function mountWorkspaceNoteSync(session: WorkspaceRecordSession) {
-  let last: ReturnType<typeof session.savedEdits>;
+  let last: NoteSyncVersion[] = [];
   function refresh() {
-    const saved = session.savedEdits();
-    if (saved === last) return;
-    last = saved;
-    const notes: NoteSyncVersion[] = [];
-    for (const { mutation } of saved ?? []) {
-      if (mutation.replacement || mutation.changes.length !== 1) continue;
+    const notes = new Map<string, NoteSyncVersion>();
+    for (const { mutation, reason } of session.savedEdits() ?? []) {
+      if (reason || mutation.replacement || mutation.changes.length !== 1) continue;
       const [edit] = mutation.changes;
       const path = edit.key.startsWith('[') ? (JSON.parse(edit.key) as string[]) : [];
       const isCard = path.at(-2) === 'cards';
@@ -33,22 +30,39 @@ export function mountWorkspaceNoteSync(session: WorkspaceRecordSession) {
       const cardId = isCard ? path.at(-1)! : 'notes';
       const field = isCard ? 'note' : 'notes';
       const text = changedNoteText(edit.previous, edit.value, field);
-      if (text === undefined) continue;
-      notes.push({
+      const synced = session.syncedNote(edit.key, field);
+      if (text === undefined || !synced) continue;
+      notes.set(edit.key, {
         id: mutation.operationId,
         ownerId,
         cardId,
         text,
+        syncedText: synced.text,
+        syncedVersion: synced.version,
+        pending: synced.pending,
         choose: (useDeviceEdit) =>
           session.resolveSavedNote(
             mutation.operationId,
             edit.key,
             field,
-            useDeviceEdit ? text : undefined,
+            synced.version,
+            useDeviceEdit,
           ),
       });
     }
-    publishNoteSyncVersions(notes);
+    const current = [...notes.values()];
+    if (
+      current.length === last.length &&
+      current.every(
+        (entry, index) =>
+          entry.id === last[index].id &&
+          entry.syncedVersion === last[index].syncedVersion &&
+          entry.pending === last[index].pending,
+      )
+    )
+      return;
+    last = current;
+    publishNoteSyncVersions(current);
   }
   refresh();
   const unsubscribe = session.subscribe(refresh);

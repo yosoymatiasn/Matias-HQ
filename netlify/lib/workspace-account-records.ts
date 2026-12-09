@@ -20,8 +20,8 @@ function batch(value: unknown, allowEmpty: boolean): unknown[] {
   return value;
 }
 
-function accountChanges(value: unknown) {
-  return batch(value, false).map((change) => {
+function accountChanges(value: unknown, allowEmpty = false) {
+  return batch(value, allowEmpty).map((change) => {
     if (
       !isRecord(change) ||
       !validKey(change.key) ||
@@ -51,14 +51,19 @@ export function accountRecordAction(
         kind: body.action,
       };
     case 'records-save': {
-      if (!uuid(body.workspaceId) || !uuid(body.operationId))
+      if (
+        !uuid(body.workspaceId) ||
+        !uuid(body.operationId) ||
+        (body.expectedCursor !== undefined && !cursor(body.expectedCursor))
+      )
         throw new RequestError(400, 'Invalid workspace record save.');
       return {
         path: '/rest/v1/rpc/save_hq_workspace_records',
         body: {
           p_workspace_id: body.workspaceId,
           p_operation_id: body.operationId,
-          p_changes: accountChanges(body.changes),
+          p_changes: accountChanges(body.changes, body.expectedCursor !== undefined),
+          p_expected_cursor: body.expectedCursor,
         },
         kind: body.action,
       };
@@ -68,7 +73,8 @@ export function accountRecordAction(
         !uuid(body.workspaceId) ||
         !uuid(body.operationId) ||
         !revision(body.batchIndex) ||
-        typeof body.final !== 'boolean'
+        typeof body.final !== 'boolean' ||
+        (body.expectedCursor !== undefined && !cursor(body.expectedCursor))
       )
         throw new RequestError(400, 'Invalid workspace record save batch.');
       return {
@@ -79,6 +85,7 @@ export function accountRecordAction(
           p_batch_index: body.batchIndex,
           p_final: body.final,
           p_changes: accountChanges(body.changes),
+          p_expected_cursor: body.expectedCursor,
         },
         kind: body.action,
       };

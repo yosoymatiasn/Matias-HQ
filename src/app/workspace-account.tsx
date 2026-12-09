@@ -348,10 +348,6 @@ function attachWorkspaceControls(
               const raw = active.recovered();
               if (raw) exportWorkspaceCopy(raw);
             },
-            exportRejected() {
-              const raw = active.rejected();
-              if (raw) exportWorkspaceCopy(raw.snapshot);
-            },
             async refresh() {
               if (active.needsLocalSave()) await active.stage(workspaceSnapshot());
               await active.sync();
