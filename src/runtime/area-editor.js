@@ -9,7 +9,7 @@ import {
   personAreaIds,
   RELATIONSHIPS_ID,
   relationshipsArea,
-  setPersonAreaIds,
+  clearPeopleAreaMemberships,
 } from './people.js';
 import { basePortalCards, portalEditor } from './portal-cards.js';
 import { addPortalTab, portalCardTabs, portalTabURL } from './portal-tabs.js';
@@ -106,11 +106,7 @@ export async function removeAreaEditor(id, valid = () => true) {
 
   state.areas = state.areas.filter((candidate) => candidate.id !== id);
   if (id === RELATIONSHIPS_ID && area.people?.length) ensurePeopleStore().people = area.people;
-  for (const person of relationshipsArea()?.people ?? []) {
-    if (Array.isArray(person.areaIds) && person.areaIds.includes(id)) {
-      setPersonAreaIds(person, personAreaIds(person));
-    }
-  }
+  clearPeopleAreaMemberships(id);
   save();
   dialog.close();
   location.hash = 'home';

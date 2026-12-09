@@ -203,7 +203,12 @@ export function parseDashboardForecast({ current, daily, hourly }, received) {
   };
 }
 export function showDashboardWeather(row, forecast, updated = '') {
-  if (!window.hqBridge?.updateDashboardHeader(row, dashboardWeatherPatch(forecast, updated))) {
+  if (
+    !window.hqBridge?.updateDashboardHeader(row, {
+      city: currentWeatherLocation()?.name ?? '',
+      ...dashboardWeatherPatch(forecast, updated),
+    })
+  ) {
     if (forecast) {
       row.querySelector('[data-weather-icon]').textContent = forecast.symbol;
       row.querySelector('[data-weather-temperature]').textContent = forecast.temperature;

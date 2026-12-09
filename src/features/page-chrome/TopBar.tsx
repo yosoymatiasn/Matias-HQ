@@ -5,7 +5,7 @@ import { hqBeta } from '../../domain/release-mode';
 import { usePageMenu } from '../../components/use-page-menu';
 import { DashboardHeader } from './DashboardHeader';
 import { workspaceSyncConfig } from '../../persistence/workspace-sync-config';
-import { useRef, useState } from 'react';
+import { useRef, useState, useSyncExternalStore } from 'react';
 import type { CSSProperties } from 'react';
 
 import type { TopBarAction, TopBarSnapshot } from '../../state/page-chrome';
@@ -24,6 +24,24 @@ export function TopBar({
   const { ref: menu, close, disclosure } = usePageMenu(false);
   const [section, setSection] = useState<'profile' | 'workspace' | null>(null);
   const backupInput = useRef<HTMLInputElement>(null);
+  const accountName = useSyncExternalStore(bridge.subscribe, bridge.getAccountMenuName);
+  const avatar = data.avatar ? (
+    <img
+      className="avatar-photo"
+      src={data.avatar.image}
+      alt=""
+      draggable={false}
+      style={
+        {
+          '--avatar-x': `${data.avatar.x}%`,
+          '--avatar-y': `${data.avatar.y}%`,
+          '--avatar-zoom': data.avatar.zoom / 100,
+        } as CSSProperties
+      }
+    />
+  ) : (
+    <span aria-hidden="true">HQ</span>
+  );
   const closeAccount = () => {
     const opener = menu.current?.querySelector('summary');
     close();
@@ -145,147 +163,143 @@ export function TopBar({
             title="Profile and preferences"
             onClick={() => setSection(null)}
           >
-            {data.avatar ? (
-              <img
-                className="avatar-photo"
-                src={data.avatar.image}
-                alt=""
-                draggable={false}
-                style={
-                  {
-                    '--avatar-x': `${data.avatar.x}%`,
-                    '--avatar-y': `${data.avatar.y}%`,
-                    '--avatar-zoom': data.avatar.zoom / 100,
-                  } as CSSProperties
-                }
-              />
-            ) : (
-              <span aria-hidden="true">HQ</span>
-            )}
+            {avatar}
           </summary>
           <div className="account-menu-panel">
-            <button
-              type="button"
-              data-account-section="profile"
-              aria-expanded={section === 'profile'}
-              aria-controls="account-profile-actions"
-              onClick={() => setSection(section === 'profile' ? null : 'profile')}
-            >
-              Profile
-            </button>
-            <div
-              className="account-menu-group"
-              id="account-profile-actions"
-              hidden={section !== 'profile'}
-            >
-              <button
-                type="button"
-                data-open-display-name
-                aria-haspopup="dialog"
-                onClick={() => accountAction('display-name')}
-              >
-                Display name
-              </button>
-              <button
-                type="button"
-                data-edit="profile-avatar"
-                aria-haspopup="dialog"
-                onClick={() => accountAction('profile-avatar')}
-              >
-                Profile picture
-              </button>
+            <div className="account-menu-identity">
+              <span className="account-menu-identity-avatar" aria-hidden="true">
+                {avatar}
+              </span>
+              <strong>{accountName}</strong>
             </div>
-            <button
-              type="button"
-              data-open-appearance
-              aria-haspopup="dialog"
-              onClick={() => accountAction('appearance')}
-            >
-              Appearance
-            </button>
-            <button
-              type="button"
-              data-account-section="workspace"
-              aria-expanded={section === 'workspace'}
-              aria-controls="account-workspace-actions"
-              onClick={() => setSection(section === 'workspace' ? null : 'workspace')}
-            >
-              Workspace
-            </button>
-            <div
-              className="account-menu-group"
-              id="account-workspace-actions"
-              hidden={section !== 'workspace'}
-            >
-              {hqBeta && <p className="workspace-local-note">Saved in this browser.</p>}
+            <div className="account-menu-section">
               <button
                 type="button"
-                onClick={() => {
-                  closeAccount();
-                  bridge.exportBackup();
-                }}
+                data-account-section="profile"
+                aria-expanded={section === 'profile'}
+                aria-controls="account-profile-actions"
+                onClick={() => setSection(section === 'profile' ? null : 'profile')}
               >
-                Export backup
+                Profile
               </button>
-              <button type="button" onClick={() => backupInput.current?.click()}>
-                Restore backup
-              </button>
-              <input
-                ref={backupInput}
-                type="file"
-                accept="application/json"
-                hidden
-                onChange={(event) => {
-                  closeAccount();
-                  void bridge.importBackup(event.currentTarget);
-                }}
-              />
-              {hqBeta && (
-                <a href={backupsHelpRoute} onClick={closeAccount}>
-                  How backups work
-                </a>
-              )}
-              {workspaceSyncConfig && (
+              <div
+                className="account-menu-group"
+                id="account-profile-actions"
+                hidden={section !== 'profile'}
+              >
                 <button
                   type="button"
+                  data-open-display-name
                   aria-haspopup="dialog"
-                  onClick={() => {
-                    const opener = closeAccount();
-                    document.dispatchEvent(
-                      new CustomEvent('hq-workspace-sync', { detail: opener }),
-                    );
-                  }}
+                  onClick={() => accountAction('display-name')}
                 >
-                  Workspace sync
+                  Display name
                 </button>
-              )}
+                <button
+                  type="button"
+                  data-edit="profile-avatar"
+                  aria-haspopup="dialog"
+                  onClick={() => accountAction('profile-avatar')}
+                >
+                  Profile picture
+                </button>
+              </div>
+              <button
+                type="button"
+                data-open-appearance
+                aria-haspopup="dialog"
+                onClick={() => accountAction('appearance')}
+              >
+                Appearance
+              </button>
             </div>
-            <button
-              type="button"
-              data-edit="media-library"
-              aria-haspopup="dialog"
-              onClick={() => accountAction('media-library')}
-            >
-              Media Library
-            </button>
-            <a
-              href={peopleDirectoryURL}
-              aria-current={location.hash === peopleDirectoryURL ? 'page' : undefined}
-              onClick={closeAccount}
-            >
-              People directory
-            </a>
-            {hqBeta && (
+            <div className="account-menu-section">
+              <button
+                type="button"
+                data-edit="media-library"
+                aria-haspopup="dialog"
+                onClick={() => accountAction('media-library')}
+              >
+                Media Library
+              </button>
               <a
-                href={helpLandingRoute}
-                aria-current={
-                  helpTopicFromHash(location.hash) === 'getting-started' ? 'page' : undefined
-                }
+                href={peopleDirectoryURL}
+                aria-current={location.hash === peopleDirectoryURL ? 'page' : undefined}
                 onClick={closeAccount}
               >
-                Help
+                People directory
               </a>
-            )}
+            </div>
+            <div className="account-menu-section">
+              <button
+                type="button"
+                data-account-section="workspace"
+                aria-expanded={section === 'workspace'}
+                aria-controls="account-workspace-actions"
+                onClick={() => setSection(section === 'workspace' ? null : 'workspace')}
+              >
+                Workspace
+              </button>
+              <div
+                className="account-menu-group"
+                id="account-workspace-actions"
+                hidden={section !== 'workspace'}
+              >
+                {hqBeta && <p className="workspace-local-note">Saved in this browser.</p>}
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeAccount();
+                    bridge.exportBackup();
+                  }}
+                >
+                  Export backup
+                </button>
+                <button type="button" onClick={() => backupInput.current?.click()}>
+                  Restore backup
+                </button>
+                <input
+                  ref={backupInput}
+                  type="file"
+                  accept="application/json"
+                  hidden
+                  onChange={(event) => {
+                    closeAccount();
+                    void bridge.importBackup(event.currentTarget);
+                  }}
+                />
+                {hqBeta && (
+                  <a href={backupsHelpRoute} onClick={closeAccount}>
+                    How backups work
+                  </a>
+                )}
+                {workspaceSyncConfig && (
+                  <button
+                    type="button"
+                    aria-haspopup="dialog"
+                    onClick={() => {
+                      const opener = closeAccount();
+                      document.dispatchEvent(
+                        new CustomEvent('hq-workspace-sync', { detail: opener }),
+                      );
+                    }}
+                  >
+                    Workspace sync
+                  </button>
+                )}
+              </div>
+              {hqBeta && (
+                <a
+                  href={helpLandingRoute}
+                  aria-current={
+                    helpTopicFromHash(location.hash) === 'getting-started' ? 'page' : undefined
+                  }
+                  onClick={closeAccount}
+                >
+                  Help
+                </a>
+              )}
+            </div>
           </div>
         </details>
       </div>

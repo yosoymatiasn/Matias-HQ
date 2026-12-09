@@ -73,6 +73,69 @@ test('Weather search validates cities, saves once, preserves drafts and focuses 
   await open(page);
   await expect(rows(page)).toHaveCount(2);
 });
+test('The Dashboard immediately follows the first and new default location with requests in flight', async ({
+  page,
+  context,
+}) => {
+  const paris = {
+    ...madrid,
+    name: 'Paris',
+    admin1: 'Île-de-France',
+    country: 'France',
+    latitude: 48.8,
+    longitude: 2.3,
+    timezone: 'Europe/Paris',
+  };
+  const forecasts = new Map<string, Route>();
+  await context.route('https://api.open-meteo.com/**', (route) => {
+    const lat = new URL(route.request().url()).searchParams.get('latitude')!;
+    forecasts.set(Number(lat).toString(), route);
+  });
+  await context.route(geocode, (route) => {
+    const name = new URL(route.request().url()).searchParams.get('name');
+    return route.fulfill({ json: { results: [name === 'Madrid' ? madrid : paris] } });
+  });
+  await page.goto('/#home');
+  await page.evaluate('state.preferences.savedWeatherLocations=[];save();render()');
+  const picker = page.locator('[data-open-weather-location]');
+  const forecast = page.locator('[data-open-weather-forecast]');
+  await expect(picker).toHaveAccessibleName('Set weather location');
+  await expect(forecast).toBeHidden();
+
+  async function add(name: string, label: string) {
+    await city(page).fill(name);
+    await city(page).press('Enter');
+    await page.getByRole('button', { name: label, exact: true }).click();
+  }
+  const close = () => page.getByRole('button', { name: 'Close weather location' }).click();
+
+  await open(page);
+  await add('Madrid', 'Save Madrid <city>, Madrid, Spain');
+  await close();
+  await expect(picker).toHaveAccessibleName('Change weather location, Madrid <city>');
+  await expect(forecast).toHaveAccessibleName('Open forecast for Madrid <city>');
+  await expect.poll(() => forecasts.has('40.4')).toBe(true);
+
+  await open(page);
+  await add('Paris', 'Save Paris, Île-de-France, France');
+  await rows(page).last().locator('[data-reorder-handle]').press('ArrowUp');
+  await close();
+  await expect(picker).toHaveAccessibleName('Change weather location, Paris');
+  await expect(forecast).toHaveAccessibleName('Open forecast for Paris');
+  await expect.poll(() => forecasts.has('48.8')).toBe(true);
+  const parisForecast = forecastFixture();
+  parisForecast.current.temperature_2m = 64;
+  await forecasts.get('48.8')!.fulfill({ json: parisForecast });
+  await expect(forecast.locator('[data-weather-temperature]')).toHaveText('64°F');
+
+  await forecasts.get('40.4')!.fulfill({ json: forecastFixture() });
+  await open(page);
+  await expect(rows(page).last().locator('.weather-saved-reading')).toHaveText('44°F');
+  await close();
+  await expect(picker).toHaveAccessibleName('Change weather location, Paris');
+  await expect(forecast.locator('[data-weather-temperature]')).toHaveText('64°F');
+});
+
 test('Weather discards superseded/closed search responses and shows no-match and failure states', async ({
   page,
   context,

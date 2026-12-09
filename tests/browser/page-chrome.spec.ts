@@ -94,6 +94,12 @@ test('phone Workspace groups backup actions and restores the same workspace form
   const workspace = account.getByRole('button', { name: 'Workspace', exact: true });
   const restore = account.getByRole('button', { name: 'Restore backup', exact: true });
   await summary.press('Enter');
+  const panel = account.locator('.account-menu-panel');
+  await expect(panel.locator('.account-menu-identity')).toContainText('Personal HQ');
+  await expect(panel.locator('.account-menu-section')).toHaveCount(3);
+  const bounds = (await panel.boundingBox())!;
+  expect(bounds.x).toBeGreaterThanOrEqual(0);
+  expect(bounds.x + bounds.width).toBeLessThanOrEqual(390);
   await profile.press('Enter');
   await expect(profile).toHaveAttribute('aria-expanded', 'true');
   await workspace.press('Enter');
@@ -351,7 +357,7 @@ test('top bar avatar preserves saved media and crop coordinates across routes', 
   }, key);
   await page.reload();
   await ready(page);
-  const avatar = page.locator('#account-menu .avatar-photo');
+  const avatar = page.locator('#account-menu summary .avatar-photo');
   await expect(avatar).toHaveCount(1);
   await expect(avatar).toHaveCSS('--avatar-x', '25%');
   await expect(avatar).toHaveCSS('--avatar-y', '75%');

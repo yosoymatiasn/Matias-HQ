@@ -247,6 +247,9 @@ export function dashboardDateLabel(now) {
     year: 'numeric',
   });
 }
+export function accountMenuName() {
+  return normalizeDisplayName(state.preferences.displayName) || 'Personal HQ';
+}
 export function renderTopBar({
   dashboard = false,
   areaPage = false,
@@ -257,6 +260,7 @@ export function renderTopBar({
 } = {}) {
   const now = new Date();
   const date = dashboardDateLabel(now);
+  const avatar = profileAvatarMarkup(profileAvatarPhoto(state.profile), state.profile.avatar);
   return `<header class="app-top-bar${dashboard ? '' : ' app-top-bar--compact'}${areaPage ? ' app-top-bar--area' : ''}" data-top-bar-title="${esc(title)}" data-top-bar-date="${esc(date)}" data-dashboard="${dashboard}" data-area-page="${areaPage}" data-person-id="${esc(personId)}">
     <div class="app-top-content">
       ${
@@ -285,24 +289,34 @@ export function renderTopBar({
       </svg><span class="app-toolbar-label">Search</span>
     </button>
     <details class="account-menu" id="account-menu">
-      <summary class="account-avatar" aria-label="Profile and preferences" title="Profile and preferences">${profileAvatarMarkup(profileAvatarPhoto(state.profile), state.profile.avatar)}</summary>
+      <summary class="account-avatar" aria-label="Profile and preferences" title="Profile and preferences">${avatar}</summary>
       <div class="account-menu-panel">
-        <button type="button" data-account-section="profile" aria-expanded="false" aria-controls="account-profile-actions">Profile</button>
-        <div class="account-menu-group" id="account-profile-actions" hidden>
-          <button type="button" data-open-display-name aria-haspopup="dialog">Display name</button>
-          <button type="button" data-edit="profile-avatar" aria-haspopup="dialog">Profile picture</button>
+        <div class="account-menu-identity">
+          <span class="account-menu-identity-avatar" aria-hidden="true">${avatar}</span>
+          <strong>${esc(accountMenuName())}</strong>
         </div>
-        <button type="button" data-open-appearance aria-haspopup="dialog">Appearance</button>
-        <button type="button" data-account-section="workspace" aria-expanded="false" aria-controls="account-workspace-actions">Workspace</button>
-        <div class="account-menu-group" id="account-workspace-actions" hidden>
-          ${hqBeta ? '<p class="workspace-local-note">Saved in this browser.</p>' : ''}
-          <button type="button" data-account-backup="export">Export backup</button>
-          <button type="button" data-account-backup="file">Restore backup</button>
-          ${hqBeta ? `<a href="${backupsHelpRoute}" data-account-help>How backups work</a>` : ''}
+        <div class="account-menu-section">
+          <button type="button" data-account-section="profile" aria-expanded="false" aria-controls="account-profile-actions">Profile</button>
+          <div class="account-menu-group" id="account-profile-actions" hidden>
+            <button type="button" data-open-display-name aria-haspopup="dialog">Display name</button>
+            <button type="button" data-edit="profile-avatar" aria-haspopup="dialog">Profile picture</button>
+          </div>
+          <button type="button" data-open-appearance aria-haspopup="dialog">Appearance</button>
         </div>
-        <button type="button" data-edit="media-library" aria-haspopup="dialog">Media Library</button>
-        <a href="${peopleDirectoryURL}" data-account-people${location.hash === peopleDirectoryURL ? ' aria-current="page"' : ''}>People directory</a>
-        ${hqBeta ? `<a href="${helpLandingRoute}" data-account-help>Help</a>` : ''}
+        <div class="account-menu-section">
+          <button type="button" data-edit="media-library" aria-haspopup="dialog">Media Library</button>
+          <a href="${peopleDirectoryURL}" data-account-people${location.hash === peopleDirectoryURL ? ' aria-current="page"' : ''}>People directory</a>
+        </div>
+        <div class="account-menu-section">
+          <button type="button" data-account-section="workspace" aria-expanded="false" aria-controls="account-workspace-actions">Workspace</button>
+          <div class="account-menu-group" id="account-workspace-actions" hidden>
+            ${hqBeta ? '<p class="workspace-local-note">Saved in this browser.</p>' : ''}
+            <button type="button" data-account-backup="export">Export backup</button>
+            <button type="button" data-account-backup="file">Restore backup</button>
+            ${hqBeta ? `<a href="${backupsHelpRoute}" data-account-help>How backups work</a>` : ''}
+          </div>
+          ${hqBeta ? `<a href="${helpLandingRoute}" data-account-help>Help</a>` : ''}
+        </div>
       </div>
     </details>
     </div>
@@ -341,7 +355,10 @@ export function initializeAccountModule() {
     const menu = document.querySelector('#account-menu');
     if (!menu || menu.closest('[data-react-top-bar]')) return;
     const opener = menu.querySelector('summary');
-    if (opener.contains(event.target)) setAccountSection(menu);
+    if (opener.contains(event.target)) {
+      setAccountSection(menu);
+      menu.querySelector('.account-menu-identity strong').textContent = accountMenuName();
+    }
     if (!menu.open) return;
     const action = event.target.closest(
       '.account-menu-panel button, [data-account-help], [data-account-people]',

@@ -350,6 +350,7 @@ export interface HqBridge {
   attachActionTextEdit(finish: (options: FinishActionTextOptions) => void): () => void;
   finishActionTextEdit(options?: FinishActionTextOptions): void;
   getTopBar(host: HTMLElement): TopBarSnapshot;
+  getAccountMenuName(): string;
   getThemeLabel(): string;
   topBarAction(action: TopBarAction, source: TopBarSnapshot, opener?: HTMLElement): void;
   getPortalTabs(ownerId: string): PortalTabsSnapshot | null;

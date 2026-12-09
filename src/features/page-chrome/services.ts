@@ -6,6 +6,7 @@ export type PageChromeServices = Pick<
   | 'attachDashboardHeader'
   | 'attachDashboardHero'
   | 'exportBackup'
+  | 'getAccountMenuName'
   | 'importBackup'
   | 'openPageEditor'
   | 'portalTabAction'

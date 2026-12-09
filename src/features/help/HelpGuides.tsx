@@ -242,8 +242,8 @@ export function PlacesAndPeople() {
           <strong>Area membership</strong>.
         </p>
         <p>
-          Use <strong>Options for People → Remove tab</strong> to hide the roster. Its memberships
-          are still available in the directory.
+          Use <strong>Options for People → Remove tab</strong> to remove the roster and clear its
+          Area memberships. The profiles and their other memberships stay in the directory.
         </p>
       </section>
       <section>

@@ -104,6 +104,16 @@ export function setPersonAreaIds(person, ids, data = state) {
   }
   return writePersonAreaIds(person, next);
 }
+export function clearPeopleAreaMemberships(areaId) {
+  for (const person of relationshipsArea()?.people ?? []) {
+    if (Array.isArray(person.areaIds) && person.areaIds.includes(areaId)) {
+      writePersonAreaIds(
+        person,
+        personAreaIds(person).filter((id) => id !== areaId),
+      );
+    }
+  }
+}
 export function personById(id) {
   return relationshipsArea()?.people?.find((person) => person.id === id);
 }

@@ -113,7 +113,8 @@ test('an existing Area can add a People tab without moving its cards or duplicat
   await options.tap();
   await expect(page.getByRole('button', { name: 'Rename tab', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Remove tab', exact: true }).tap();
-  await expect(confirm).toContainText('Everyone stays in the People directory.');
+  await expect(confirm).toContainText('unlink everyone from this Area');
+  await expect(confirm).toContainText('Their profiles stay in the People directory.');
   await confirm.getByRole('button', { name: 'Cancel', exact: true }).tap();
   await expect(options).toBeFocused();
   expect(await workspace()).toEqual(before);
@@ -126,6 +127,7 @@ test('an existing Area can add a People tab without moving its cards or duplicat
   await expect(directory).toHaveCount(0);
   const expectedAreas = structuredClone(before.areas);
   delete expectedAreas.find(({ name }: { name: string }) => name === 'Family').peopleTab;
+  delete expectedAreas.find(({ id }: { id: string }) => id === 'relationships').people[0].areaIds;
   expect((await workspace()).areas).toEqual(expectedAreas);
 
   await page.reload();
@@ -133,13 +135,16 @@ test('an existing Area can add a People tab without moving its cards or duplicat
   await page.getByRole('button', { name: 'Portal details' }).tap();
   await editor.getByRole('button', { name: 'Add tab…' }).tap();
   await editor.getByRole('button', { name: 'Add People tab' }).tap();
+  await expect(directory.getByRole('link', { name: 'Jo', exact: true })).toHaveCount(0);
+  await page.goto('/#relationships/people');
+  await expect(page).toHaveURL(/#\/people-directory$/);
+  await expect(options).toHaveCount(0);
+  await directory.getByRole('button', { name: 'By Area', exact: true }).tap();
+  await expect(directory.getByRole('heading', { name: 'No Area', exact: true })).toBeVisible();
   await expect(directory.getByRole('link', { name: 'Jo', exact: true })).toHaveAttribute(
     'href',
     profileURL,
   );
-  await page.goto('/#relationships/people');
-  await expect(page).toHaveURL(/#\/people-directory$/);
-  await expect(options).toHaveCount(0);
 });
 
 test('one person can join multiple Area rosters and be removed from one without deleting the profile', async ({
@@ -228,6 +233,9 @@ test('native People tab removal rejects a changed workspace and preserves normal
 }) => {
   const fixture = migrationFixture();
   fixture.areas[0].peopleTab = true;
+  fixture.areas[1].peopleTab = true;
+  const person = fixture.areas.find(({ id }: { id: string }) => id === 'relationships').people[0];
+  person.areaIds = ['sandbox-example', 'spanish'];
   await page.evaluate(({ key, fixture }) => localStorage.setItem(key, JSON.stringify(fixture)), {
     key: workspaceKey,
     fixture,
@@ -258,8 +266,16 @@ test('native People tab removal rejects a changed workspace and preserves normal
   await expect(page.locator('.portal-tab-list a')).toHaveText(['Work', 'Materials and references']);
   await expect(page.locator('.portal-tab-list [aria-current="page"]')).toBeFocused();
   await page.goto('/?hq-legacy=1#/people-directory');
-  await expect(page.getByRole('link', { name: /Sam Rivera/ }).first()).toBeVisible();
-  await expect(options).toHaveCount(0);
+  await expect(
+    page.locator('.people-card').getByRole('link', { name: /^Sam Rivera/ }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'By Area', exact: true }).tap();
+  await expect(page.locator('.people-roster-group h2 a')).toHaveText('Spanish');
+  await page.getByRole('link', { name: 'Spanish', exact: true }).last().tap();
+  await expect(page).toHaveURL(/#spanish\/people$/);
+  await expect(
+    page.locator('.people-card').getByRole('link', { name: /^Sam Rivera/ }),
+  ).toBeVisible();
 });
 
 test('an existing Relationships tab has its own roster and still shares profiles with the directory', async ({

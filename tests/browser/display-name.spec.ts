@@ -55,6 +55,9 @@ test('Account edits the optional name, including keyboard save, reload and backu
   await expect(menu).toBeFocused();
   await expect(heading).toHaveText('Good morning, Élodie Rivera.');
   await expect(brand).toHaveText('Élodie Rivera HQ');
+  await menu.press('Enter');
+  await expect(page.locator('.account-menu-identity strong')).toHaveText('Élodie Rivera');
+  await page.keyboard.press('Escape');
   await page.reload();
   await expect(heading).toHaveText('Good morning, Élodie Rivera.');
   await expect(brand).toHaveText('Élodie Rivera HQ');

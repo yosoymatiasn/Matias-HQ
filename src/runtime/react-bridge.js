@@ -1,4 +1,5 @@
 // @ts-check
+import { accountMenuName } from './account.js';
 import { createCardHeaderBridge } from './bridges/card-header.js';
 import { createReadingBridge } from './bridges/reading.js';
 import { createLinksBridge } from './bridges/links.js';
@@ -373,6 +374,7 @@ export function initializeReactBridgeModule() {
     },
     finishActionTextEdit,
     getTopBar: readTopBarSnapshot,
+    getAccountMenuName: accountMenuName,
     getThemeLabel: () =>
       document.documentElement.dataset.theme === 'dark' ? 'Light mode' : 'Dark mode',
     topBarAction: runTopBarAction,

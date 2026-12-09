@@ -15,7 +15,7 @@ export interface DashboardHeaderView {
 export type DashboardHeaderPatch = Partial<
   Pick<
     DashboardHeaderView,
-    'clock' | 'clockTime' | 'weatherVisible' | 'symbol' | 'temperature' | 'summary'
+    'clock' | 'clockTime' | 'city' | 'weatherVisible' | 'symbol' | 'temperature' | 'summary'
   >
 >;
 export function createDashboardHeaderStore(initial: DashboardHeaderView) {

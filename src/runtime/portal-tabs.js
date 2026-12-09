@@ -5,7 +5,12 @@ import { dialog, save, state } from './app.js';
 import { esc } from './html.js';
 import { render } from './page-render.js';
 import { addPeopleTab, canAddPeopleTab, commitAreaTab } from './area-editor.js';
-import { RELATIONSHIPS_ID, areaHasPeopleTab, isPeopleDirectoryRoute } from './people.js';
+import {
+  RELATIONSHIPS_ID,
+  areaHasPeopleTab,
+  clearPeopleAreaMemberships,
+  isPeopleDirectoryRoute,
+} from './people.js';
 import { PROFILE_ROUTE, portalById, portalEditor } from './portal-cards.js';
 import { reorderEntries } from './reorder.js';
 export const actingTabs = [
@@ -230,13 +235,14 @@ export async function removePeopleTab(portal) {
   const restoreId = state.restoreId;
   if (
     !(await confirmHqAction(
-      'Remove the People tab from this Area? Everyone stays in the People directory.',
+      'Remove the People tab and unlink everyone from this Area? Their profiles stay in the People directory.',
     )) ||
     state.restoreId !== restoreId ||
     !isCurrent()
   )
     return;
   delete portal.peopleTab;
+  clearPeopleAreaMemberships(portal.id);
   save();
   history.replaceState(history.state, '', portalTabURL(portal.id));
   render();
