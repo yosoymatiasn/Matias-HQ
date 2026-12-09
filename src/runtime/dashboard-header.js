@@ -28,7 +28,10 @@ export function restoreDashboardHeader(host, view) {
   host.querySelector('[data-weather-icon]').textContent = view.symbol;
   host.querySelector('[data-weather-temperature]').textContent = view.temperature;
   const summary = host.querySelector('[data-weather-summary]');
-  if (summary) summary.textContent = view.summary;
+  if (summary) {
+    summary.textContent = view.summary;
+    host.querySelector('[data-open-weather-forecast]').title = view.summary;
+  }
 }
 export function dashboardWeatherPatch(forecast, updated) {
   return {

@@ -62,12 +62,14 @@ test('Manage Areas keeps changes in a draft and saves ordering, memberships, and
   assert.equal(restored.state().areaGroups[0].collapsed, false);
 });
 
-test('fresh Dashboard offers one starting action and a name-only Area', () => {
+test('fresh Dashboard shows a Focus cue until a first workspace edit', () => {
   const hq = openHq();
   assert.equal(hq.storage.size, 0);
   assert.deepEqual(hq.state().areas, []);
   assert.deepEqual(hq.state().areaGroups, []);
-  assert.match(hq.view(), /Create your first area/);
+  assert.match(hq.view(), /focus-first-action/);
+  hq.run("setDisplayName('Riley')");
+  assert.match(openHq(hq.storage).view(), /focus-first-action/);
   assert.doesNotMatch(hq.view(), /\+ Add photos/);
 
   hq.run("edit('new-area')");
@@ -85,7 +87,7 @@ test('fresh Dashboard offers one starting action and a name-only Area', () => {
   assert.equal(openHq(hq.storage).state().areas[0].name, 'Studio');
   hq.location.hash = '#home';
   hq.run('render()');
-  assert.doesNotMatch(hq.view(), /Create your first area/);
+  assert.doesNotMatch(hq.view(), /focus-first-action/);
 });
 
 test('compact page headers retain navigation while Dashboard keeps date, clock and weather', () => {
@@ -100,7 +102,7 @@ test('compact page headers retain navigation while Dashboard keeps date, clock a
   hq.clickButton({openDailyHistory: ''});
   assert.equal(hq.select('#daily-history-dialog').open, true);
   hq.select('#daily-history-dialog').close();
-  assert.match(hq.view(), /<h1 data-dashboard-greeting>(?:Go to sleep\.|Good (?:morning|afternoon|evening)\.)<\/h1>/);
+  assert.match(hq.view(), /<h1 class="dashboard-title">Today<\/h1>/);
 
   createArea(hq, 'Studio');
   assert.match(header(), /app-top-bar--compact/);
@@ -133,7 +135,7 @@ test('compact page headers retain navigation while Dashboard keeps date, clock a
   assert.equal(hq.select('#daily-history-dialog').open, true);
 });
 
-test('the open Dashboard updates its greeting without redrawing Focus', () => {
+test('the open Dashboard keeps its title and draft as the clock changes', () => {
   const hq = openHq();
   hq.run(`
     state.preferences.displayName = 'Riley <Stage>';
@@ -144,12 +146,12 @@ test('the open Dashboard updates its greeting without redrawing Focus', () => {
     };
     refreshTimeSensitiveContent();
   `);
-  assert.match(hq.run('renderDashboard()'), /data-dashboard-greeting>Go to sleep, <strong>Riley &lt;Stage&gt;\.<\/strong>/);
+  assert.match(hq.run('renderDashboard()'), /<h1 class="dashboard-title">Today<\/h1>/);
   const main = hq.select('#main');
   main.innerHTML = 'Dashboard with a draft';
-  for (const [hour, text] of [[5, 'Good morning'], [12, 'Good afternoon'], [18, 'Good evening']]) {
+  for (const hour of [5, 12, 18]) {
     hq.run(`greetingClock = new RealDate(2026, 11, 1, ${hour}); refreshTimeSensitiveContent()`);
-    assert.equal(hq.select('[data-dashboard-greeting]').innerHTML, `${text}, Riley &lt;Stage&gt;.`);
+    assert.match(hq.run('renderDashboard()'), /<h1 class="dashboard-title">Today<\/h1>/);
     assert.equal(main.innerHTML, 'Dashboard with a draft');
   }
 });

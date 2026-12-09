@@ -47,12 +47,18 @@ test('Dashboard weather display receives late responses on route return and open
   });
   await page.goto('/#home');
   await expect.poll(() => Boolean(pending)).toBe(true);
+  const initialForecast = pending;
   await page.goto('/#pinboard');
   await pending!.fulfill({ json: forecastFixture() });
   await page.goto('/#home');
   await expect(page.locator('[data-weather-temperature]')).toHaveText('44°F');
+  await expect(page.locator('main')).not.toContainText('Bundle up in a winter coat.');
   await page.locator('[data-open-weather-forecast]').click();
-  await expect(page.locator('#weather-forecast-dialog')).toBeVisible();
+  await expect.poll(() => pending !== initialForecast).toBe(true);
+  await pending!.fulfill({ json: forecastFixture() });
+  await expect(page.locator('#weather-forecast-dialog .weather-clothing-note')).toContainText(
+    'Bundle up in a winter coat.',
+  );
   await page.keyboard.press('Escape');
   await expect(page.locator('[data-open-weather-forecast]')).toBeFocused();
   await page.locator('[data-open-weather-location]').click();
@@ -70,7 +76,10 @@ test('Dashboard header preserves stale and missing weather presentation without 
   );
   await expect(page.locator('[data-weather-temperature]')).toHaveText('72°F');
   await expect(page.locator('[data-weather-summary]')).toHaveText('Clear · Earlier forecast');
-  await expect(page.locator('[data-weather-note]')).toBeHidden();
+  await expect(page.locator('[data-open-weather-forecast]')).toHaveAttribute(
+    'title',
+    'Clear · Earlier forecast',
+  );
   await page.evaluate(
     "showDashboardWeather(document.querySelector('[data-dashboard-weather]'),undefined,'Unavailable')",
   );

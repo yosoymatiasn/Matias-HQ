@@ -62,8 +62,8 @@ export function CardReference() {
           <strong>Yes</strong>, <strong>No</strong>, and <strong>Not logged</strong>. The note icon
           beside the dates opens today’s note. To fill in a past day, pick it in{' '}
           <strong>History</strong> and look under <strong>Check-ins</strong>. Choose{' '}
-          <strong>Show unlogged</strong> if the check-in is missing. Dashboard’s{' '}
-          <strong>Log yesterday</strong> reminder starts counting from the day you create the card.
+          <strong>Show unlogged</strong> if the check-in is missing. Dashboard’s check-in reminder
+          in <strong>Today’s Focus</strong> starts counting from the day you create the card.
         </>
       ),
     },

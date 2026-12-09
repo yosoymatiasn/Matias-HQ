@@ -14,11 +14,9 @@ import {
   personMetadata,
   personURL,
 } from './people.js';
-import { isPeopleDirectoryStore } from '../domain/people-routes';
 import { PINBOARD_ROUTE } from './pinboard.js';
 import { DASHBOARD_PORTAL_ID } from './portal-cards.js';
 import { currentWeatherLocation } from './weather.js';
-import { dashboardGreetingView } from '../domain/dashboard-greeting';
 
 /** @returns {import('../state/page-view').PageView | null} */
 export function projectPageView(context) {
@@ -69,15 +67,6 @@ export function projectPageView(context) {
       : undefined,
     nyc: context.nyc ? projectNycPage(now) : undefined,
     help: context.help,
-    hero: context.home
-      ? Object.freeze({
-          greeting: dashboardGreetingView(now, state.preferences.displayName),
-          weatherNote: '',
-          starting:
-            !state.areas.some((area) => !isPeopleDirectoryStore(area)) &&
-            !state.dashboard.cards.length,
-        })
-      : undefined,
     tabs: context.areaPage ? readPortalTabsSnapshot(context.id) : null,
     people,
     board,

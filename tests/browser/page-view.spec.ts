@@ -48,38 +48,12 @@ test('main React pages navigate without invoking legacy page or card markup', as
   await page.keyboard.press('Escape');
   await expect(page.getByRole('button', { name: 'Add card', exact: true })).toBeFocused();
 });
-test('greeting emphasis and clothing note update inside the live React hero without replacing it', async ({
-  page,
-}) => {
+test('existing workspaces open Today without the first-action prompt', async ({ page }) => {
   await page.goto('/#home');
-  await page.evaluate("state.preferences.displayName = 'Riley'; refreshDashboardWeather()");
-  const heading = await page.locator('[data-dashboard-greeting]').elementHandle();
-  const before = await page.evaluate("localStorage.getItem('personal-hq-v1')");
-  for (const [hour, text, emphasized] of [
-    [4, 'Go to sleep, Riley.', true],
-    [5, 'Good morning, Riley.', false],
-    [12, 'Good afternoon, Riley.', false],
-    [18, 'Good evening, Riley.', false],
-  ] as const) {
-    await page.evaluate((hour) => {
-      const now = new Date();
-      now.setHours(hour);
-      window.eval(`refreshDashboardGreeting(new Date(${now.getTime()}))`);
-    }, hour);
-    await expect(page.locator('[data-dashboard-greeting]')).toHaveText(text);
-    await expect(page.locator('[data-dashboard-greeting] strong')).toHaveCount(emphasized ? 1 : 0);
-    expect(await heading!.evaluate((element) => element.isConnected)).toBe(true);
-  }
-  await page.evaluate(
-    "showDashboardWeather(document.querySelector('[data-dashboard-weather]'), {symbol:'☁',temperature:'44°F',text:'Cloudy',note:'Bring a warm layer.'})",
-  );
-  await expect(page.locator('[data-weather-note]')).toHaveText('Bring a warm layer.');
-  await expect(page.locator('[data-weather-note]')).toBeVisible();
-  await page.evaluate(
-    "showDashboardWeather(document.querySelector('[data-dashboard-weather]'), undefined, 'Unavailable')",
-  );
-  await expect(page.locator('[data-weather-note]')).toBeHidden();
-  expect(await page.evaluate("localStorage.getItem('personal-hq-v1')")).toBe(before);
+  const title = page.getByRole('heading', { name: 'Today', exact: true });
+  await expect(title).toBeVisible();
+  await expect(page.locator('.dashboard-title + .dashboard-board')).toBeVisible();
+  await expect(page.locator('.focus-first-action')).toHaveCount(0);
 });
 test('React page ownership cleans up across NYC and retained Sandbox pages and rejects stale page commands', async ({
   page,
@@ -120,7 +94,7 @@ test('React page ownership cleans up across NYC and retained Sandbox pages and r
   expect(errors).toEqual([]);
 });
 
-test('empty Dashboard first-area action creates one area and survives reload', async ({
+test('the sidebar creates a first Area and the Focus prompt stays dismissed', async ({
   browser,
   baseURL,
 }) => {
@@ -129,7 +103,8 @@ test('empty Dashboard first-area action creates one area and survives reload', a
   const page = await context.newPage();
   await page.goto('/#home');
   await expect(page.locator('#main[data-react-page]')).toHaveCount(1);
-  await page.getByRole('button', { name: 'Create your first area', exact: true }).click();
+  await expect(page.locator('.focus-first-action')).toBeVisible();
+  await page.getByRole('button', { name: 'Add area', exact: true }).click();
   await expect(page.locator('#fields [name=name]')).toBeFocused();
   await page.locator('#fields [name=name]').fill('My first area');
   await page.locator('#edit-form [type=submit]').click();
@@ -140,10 +115,45 @@ test('empty Dashboard first-area action creates one area and survives reload', a
   await page.reload();
   await expect(page.locator('h1')).toHaveText('My first area');
   await page.locator('#nav a[href="/"]').click();
-  await expect(
-    page.getByRole('button', { name: 'Create your first area', exact: true }),
-  ).toHaveCount(0);
+  await expect(page.locator('.focus-first-action')).toHaveCount(0);
   await context.close();
+});
+
+test('saving an intention or restoring a workspace dismisses the first-action cue', async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({ baseURL });
+  try {
+    await context.route('https://**', (route) => route.abort());
+    const page = await context.newPage();
+    await page.goto('/#home');
+    const hint = page.locator('.focus-first-action');
+    await expect(hint).toBeVisible();
+    const untouched = await page.evaluate<string>('JSON.stringify(state)');
+    const intention = page.getByRole('textbox', { name: 'Today’s intention' });
+    await intention.fill('Make time for a walk');
+    await intention.press('Control+Enter');
+    await expect(hint).toHaveCount(0);
+    await intention.fill('');
+    await intention.press('Control+Enter');
+    await page.reload();
+    await expect(hint).toHaveCount(0);
+
+    await page.locator('#file').setInputFiles({
+      name: 'untouched-workspace.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(untouched),
+    });
+    await page.getByRole('button', { name: 'Restore backup', exact: true }).click();
+    await expect(page.locator('#hq-confirm')).toBeHidden();
+    await expect(page.locator('#toast-message')).toHaveText('Backup restored.');
+    await expect(hint).toHaveCount(0);
+    await page.reload();
+    await expect(hint).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
 });
 
 test('normal startup renders the page directly without a native HTML pass', async ({

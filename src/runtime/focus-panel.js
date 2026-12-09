@@ -21,6 +21,7 @@ export function readFocusPanel(target) {
   const plan = todayPlan(target.day);
   return cacheActionRowProjection(focusPanelSnapshots, JSON.stringify(target), {
     intention: plan?.intention ?? '',
+    showFirstActionHint: state.firstActionPending === true,
     priorities: (plan?.priorities ?? []).map((priority) => focusTarget(priority.id)),
   });
 }

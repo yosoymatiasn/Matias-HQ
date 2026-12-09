@@ -47,6 +47,7 @@ export function DashboardHeader({
           aria-haspopup="dialog"
           aria-label={`Open forecast for ${view.city}`}
           aria-describedby="dashboard-weather-reading"
+          title={view.summary || undefined}
           hidden={!view.city}
         >
           <span className="dashboard-weather-reading" id="dashboard-weather-reading">
@@ -61,7 +62,9 @@ export function DashboardHeader({
                 </span>
                 <strong data-weather-temperature="">{view.temperature}</strong>
               </span>
-              <span data-weather-summary="">{view.summary}</span>
+              <span className="visually-hidden" data-weather-summary="">
+                {view.summary}
+              </span>
             </span>
             <span className="dashboard-weather-forecast-label" aria-hidden="true">
               Forecast
@@ -77,7 +80,7 @@ export function DashboardHeader({
           aria-label={view.city ? `Change weather location, ${view.city}` : 'Set weather location'}
           title={view.city || undefined}
         >
-          <span>{view.city || 'Set weather location'}</span>
+          <span>{view.city || 'Weather'}</span>
           <span className="weather-chevron" aria-hidden="true" />
         </button>
       </div>

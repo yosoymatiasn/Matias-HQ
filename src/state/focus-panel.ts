@@ -5,5 +5,6 @@ export interface FocusPanelTarget {
 }
 export interface FocusPanelSnapshot {
   readonly intention: string;
+  readonly showFirstActionHint: boolean;
   readonly priorities: readonly FocusTarget[];
 }

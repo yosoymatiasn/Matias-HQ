@@ -15,6 +15,7 @@ function ForecastContent({ forecast: f }: { forecast: ForecastDisplay }) {
           </small>
         </div>
       </div>
+      {f.clothingNote && <p className="weather-clothing-note">{f.clothingNote}</p>}
       {f.hours.length > 0 && (
         <section className="weather-forecast-section" aria-labelledby="weather-hours-title">
           <h3 id="weather-hours-title">Next six hours</h3>

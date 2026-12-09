@@ -12,6 +12,7 @@ export function prepareHqBackup(
 ): WorkspaceV1 | undefined {
   const data = backupPayload(backup) as WorkspaceV1;
   if (!valid(data)) return;
+  delete data.firstActionPending;
 
   // Older exports carried existing area content but may predate NYC, cards or preferences.
   data.portalStartersAdded = true;

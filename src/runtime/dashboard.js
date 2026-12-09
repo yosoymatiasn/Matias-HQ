@@ -1,7 +1,5 @@
 import { routeHref } from '../app/navigation';
 import { comparisonRenderers } from '../compat/rendering-mode';
-import { dashboardGreetingView } from '../domain/dashboard-greeting';
-import { isPeopleDirectoryStore } from '../domain/people-routes';
 import { day, dialog, state } from './app.js';
 import { esc } from './html.js';
 import { uid } from '../domain/id';
@@ -442,34 +440,8 @@ export function renderDashboardBoard(now) {
     ${markup.filter((_, index) => !scheduledPins.includes(index)).join('')}
   </div>`;
 }
-export function dashboardGreeting(now) {
-  const greeting = dashboardGreetingView(now, state.preferences.displayName);
-  const name = esc(greeting.name);
-  return greeting.lead + (greeting.emphasizeName ? '<strong>' + name + '</strong>' : name);
-}
-export function refreshDashboardGreeting(now) {
-  const heading = document.querySelector('[data-dashboard-greeting]');
-  if (!heading) return;
-  if (
-    window.hqBridge?.updateDashboardHero(heading, {
-      greeting: dashboardGreetingView(now, state.preferences.displayName),
-    })
-  )
-    return;
-  const greeting = dashboardGreeting(now);
-  if (heading.innerHTML !== greeting) heading.innerHTML = greeting;
-}
 export function renderDashboard() {
-  const now = new Date();
-  const starting =
-    !state.areas.some((area) => !isPeopleDirectoryStore(area)) && !state.dashboard.cards.length;
-  return `<section class="hero dashboard-hero">
-    <div class="dashboard-greeting">
-      <h1 data-dashboard-greeting>${dashboardGreeting(now)}</h1>
-      <p class="dashboard-weather-note" data-weather-note hidden></p>
-      ${starting ? '<button type="button" class="primary dashboard-start-area" data-edit="new-area" aria-haspopup="dialog">Create your first area</button>' : ''}
-    </div>
-  </section>
-  ${renderDashboardBoard(now)}
+  return `<h1 class="dashboard-title">Today</h1>
+  ${renderDashboardBoard(new Date())}
   ${renderAddCardTile('new-card', 'Add card', 'dashboard-add-card')}`;
 }

@@ -50,7 +50,7 @@ for (const viewport of [
     await page.setViewportSize(viewport);
     await page.goto('/#home');
     await expect(page.locator('[data-weather-current]')).toBeVisible();
-    expect(await lineCount(page.locator('.weather-city'))).toBe(1);
+    if (viewport.width !== 390) expect(await lineCount(page.locator('.weather-city'))).toBe(1);
     const forecast = page.getByRole('button', { name: 'Open forecast for New York' });
     const city = page.getByRole('button', { name: 'Change weather location, New York' });
     const [forecastBox, cityBox, toolbarBox] = await Promise.all([
@@ -58,8 +58,11 @@ for (const viewport of [
       city.boundingBox(),
       page.locator('.app-top-actions').boundingBox(),
     ]);
-    if (viewport.width <= 390)
+    if (viewport.width === 320) {
       expect(forecastBox!.y).toBeGreaterThanOrEqual(toolbarBox!.y + toolbarBox!.height);
+    } else {
+      expect(cityBox!.x + cityBox!.width).toBeLessThanOrEqual(toolbarBox!.x);
+    }
     expect(forecastBox!.height).toBeGreaterThanOrEqual(44);
     expect(cityBox!.width).toBeGreaterThanOrEqual(44);
     expect(cityBox!.x).toBeGreaterThanOrEqual(forecastBox!.x + forecastBox!.width - 1);

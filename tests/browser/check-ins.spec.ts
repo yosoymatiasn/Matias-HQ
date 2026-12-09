@@ -337,7 +337,7 @@ test('new check-ins start reminders on their creation date and allow earlier ans
   await page.goto('/#home');
   await createCard(page, 'Evening walk');
   const checkIn = card(page, 'Evening walk');
-  const reminder = page.getByRole('button', { name: 'Log yesterday', exact: true });
+  const reminder = page.getByRole('button', { name: 'Log yesterday’s check-in', exact: true });
   const created = (await stored(page)).dailyInputs.at(-1);
   expect(created.startedOn).toBe('2026-12-02');
   await expect(reminder).toHaveCount(0);
@@ -474,12 +474,14 @@ test.describe('touch shortcuts', () => {
     await expect(voice.locator('time')).toHaveAttribute('data-check-in-day', 'met');
     await expect(checkInCard.locator('.check-in-streak-count')).toHaveText('3 days');
 
-    await page.getByRole('button', { name: 'Log yesterday', exact: true }).tap();
+    await page.getByRole('button', { name: 'Log yesterday’s check-in', exact: true }).tap();
     await expect(dialog.getByRole('heading', { name: 'Check-ins', exact: true })).toBeFocused();
     const no = dialog.getByRole('button', { name: 'No · Late scrolling', exact: true });
     await expect(no).toBeInViewport();
     await no.tap();
     await closeHistory(page);
-    await expect(page.getByRole('button', { name: 'Log yesterday', exact: true })).toHaveCount(0);
+    await expect(
+      page.getByRole('button', { name: 'Log yesterday’s check-in', exact: true }),
+    ).toHaveCount(0);
   });
 });

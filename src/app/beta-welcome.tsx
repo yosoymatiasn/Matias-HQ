@@ -1,6 +1,6 @@
 import { currentRoute } from './navigation';
 import { flushSync } from 'react-dom';
-import { normalizeDisplayName } from '../domain/dashboard-greeting';
+import { normalizeDisplayName } from '../domain/display-name';
 import { Welcome } from '../features/welcome/Welcome';
 import { workspaceStorageKey } from '../persistence/workspace-storage';
 import { setDisplayName } from '../runtime/account.js';
@@ -47,13 +47,7 @@ export function mountBetaWelcome() {
 
     const complete = () => {
       const name = normalizeDisplayName(draft);
-      if (name && state.restoreId === restoreId) {
-        setDisplayName(name);
-        const heading = document.querySelector('[data-dashboard-greeting]');
-        if (heading && !motion.matches) {
-          flushSync(() => window.hqBridge?.updateDashboardHero(heading, { welcomeName: name }));
-        }
-      }
+      if (name && state.restoreId === restoreId) setDisplayName(name);
       try {
         localStorage.setItem(welcomeSeenKey, '1');
       } catch {

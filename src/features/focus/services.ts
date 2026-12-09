@@ -9,6 +9,7 @@ export type FocusServices = ActionsServices &
     | 'focusRowAction'
     | 'getFocusPanel'
     | 'getFocusRow'
+    | 'getMissingYesterdayCheckIns'
     | 'openFocusPicker'
     | 'subscribe'
     | 'updateFocusIntention'

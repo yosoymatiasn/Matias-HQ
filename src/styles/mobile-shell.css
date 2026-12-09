@@ -140,13 +140,6 @@
   .panel:not([data-card-compact], [data-gallery-fill]) .panel-head {
     margin-bottom: 8px;
   }
-  .hero:has(.dashboard-weather-note) {
-    padding-block: 12px 14px;
-    gap: 4px;
-  }
-  .hero:has(.dashboard-weather-note) h1 {
-    margin-block-end: 5px;
-  }
 
   #editor:not([data-live-card-settings]) {
     padding: 0;

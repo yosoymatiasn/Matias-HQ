@@ -3,6 +3,7 @@ import { useCallback, useSyncExternalStore } from 'react';
 
 import type { FocusPanelTarget } from '../../state/focus-panel';
 import { FocusRow } from './FocusRow';
+import { DashboardCheckInNudge } from '../check-ins/DashboardCheckInNudge';
 export function FocusPanel({
   bridge,
   target,
@@ -59,6 +60,9 @@ export function FocusPanel({
           ))}
         </ul>
       )}
+      {data.showFirstActionHint && (
+        <p className="focus-first-action">What’s one thing you’d like to get done today?</p>
+      )}
       <button
         type="button"
         id="today-add-task"
@@ -72,6 +76,7 @@ export function FocusPanel({
       >
         + Add task
       </button>
+      <DashboardCheckInNudge bridge={bridge} />
     </>
   );
 }

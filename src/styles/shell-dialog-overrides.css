@@ -73,19 +73,8 @@ dialog textarea {
 [data-hq-beta] #sidebar .sidebar-bottom {
   display: none;
 }
-.dashboard-beta-guide {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding-inline: 0;
-  color: var(--muted);
-  font-size: 14px;
-}
 .sidebar-menu-label {
   display: none;
-}
-#hq-help {
-  width: min(100% - 24px, 440px);
 }
 #workspace-recovery .dialog-actions {
   flex-wrap: wrap;

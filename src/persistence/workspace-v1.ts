@@ -283,6 +283,7 @@ export interface ProfileV1 extends BoardV1 {
 export interface WorkspaceV1 extends ExtensionsV1 {
   version: 1;
   restoreId?: string;
+  firstActionPending?: true;
   areas: AreaV1[];
   retiredAreaRouteSlugs?: string[];
   priorities: TaskV1[];

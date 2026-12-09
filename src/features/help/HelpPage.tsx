@@ -8,7 +8,7 @@ import { HelpExample } from './HelpExample';
 
 export type HelpServices = Pick<HqBridge, 'exportBackup' | 'importBackup'>;
 
-export function GettingStartedSteps() {
+function GettingStartedSteps() {
   return (
     <ol className="hq-help-steps">
       <li>

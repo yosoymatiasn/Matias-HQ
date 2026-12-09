@@ -7,11 +7,9 @@ import type { PageView } from '../state/page-view';
 import type { CardDraft } from '../features/boards/CardBoard';
 import { TopBar } from '../features/page-chrome/TopBar';
 import { PortalTabs } from '../features/page-chrome/PortalTabs';
-import { DashboardHero } from '../features/page-chrome/DashboardHero';
 import { CardBoard } from '../features/boards/CardBoard';
 import { AddCardTile } from '../features/boards/AddCardTile';
 import { PeopleView } from '../features/people/PeopleView';
-import { DashboardCheckInNudge } from '../features/check-ins/DashboardCheckInNudge';
 
 export function AppPage({
   bridge,
@@ -64,8 +62,7 @@ export function AppPage({
       </header>
       {view.help && <HelpPage bridge={bridge} topic={view.help} />}
       {view.nyc && <NycPage bridge={bridge} initial={view.nyc} initialArchiveOpen={archiveOpen} />}
-      {view.hero && <DashboardHero bridge={bridge} initial={view.hero} target={view.target} />}
-      {topBar.dashboard && <DashboardCheckInNudge bridge={bridge} />}
+      {topBar.dashboard && <h1 className="dashboard-title">Today</h1>}
       {view.tabs && (
         <div className="portal-tab-bar" data-portal-tabs={view.tabs.ownerId} data-react-tabs="">
           <PortalTabs bridge={bridge} data={view.tabs} />

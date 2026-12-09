@@ -31,7 +31,7 @@ test('Account edits the optional name, including keyboard save, reload and backu
   await page.clock.install({ time: new Date('2026-12-02T15:00:00Z') });
   await page.goto('/#home');
 
-  const heading = page.locator('[data-dashboard-greeting]');
+  const heading = page.getByRole('heading', { name: 'Today', exact: true });
   const brand = page.locator('#sidebar .brand');
   const menu = page.locator('#account-menu summary');
   const editor = page.getByRole('dialog', { name: 'Display name' });
@@ -46,24 +46,20 @@ test('Account edits the optional name, including keyboard save, reload and backu
   await expect(page).toHaveTitle('Personal HQ');
   await expect(brand).toHaveText('Personal HQ');
   await expect(brand).toHaveAttribute('href', '/');
-  await expect(heading).toHaveText('Good morning.');
+  await expect(heading).toBeVisible();
   await open();
   await expect(input).toHaveValue('');
   await input.fill('  Élodie Rivera  ');
   await input.press('Enter');
   await expect(editor).toBeHidden();
   await expect(menu).toBeFocused();
-  await expect(heading).toHaveText('Good morning, Élodie Rivera.');
+  await expect(heading).toBeVisible();
   await expect(brand).toHaveText('Élodie Rivera HQ');
   await menu.press('Enter');
   await expect(page.locator('.account-menu-identity strong')).toHaveText('Élodie Rivera');
   await page.keyboard.press('Escape');
   await page.reload();
-  await expect(heading).toHaveText('Good morning, Élodie Rivera.');
   await expect(brand).toHaveText('Élodie Rivera HQ');
-  await page.clock.setSystemTime(new Date('2026-12-02T18:00:00Z'));
-  await page.clock.runFor(31000);
-  await expect(heading).toHaveText('Good afternoon, Élodie Rivera.');
 
   const download = page.waitForEvent('download');
   await page.locator('#sidebar-toggle').click();
@@ -80,22 +76,20 @@ test('Account edits the optional name, including keyboard save, reload and backu
   await page.keyboard.press('Escape');
   await expect(editor).toBeHidden();
   await expect(menu).toBeFocused();
-  await expect(heading).toHaveText('Good afternoon, Élodie Rivera.');
+  await expect(brand).toHaveText('Élodie Rivera HQ');
   await open();
   await input.fill('   ');
   await editor.getByRole('button', { name: 'Save', exact: true }).tap();
-  await expect(heading).toHaveText('Good afternoon.');
   await expect(brand).toHaveText('Personal HQ');
   await page.reload();
-  await expect(heading).toHaveText('Good afternoon.');
+  await expect(brand).toHaveText('Personal HQ');
   await restore(page, backup);
-  await expect(heading).toHaveText('Good afternoon, Élodie Rivera.');
   await expect(brand).toHaveText('Élodie Rivera HQ');
 
   const legacy = migrationFixture();
   delete legacy.preferences;
   await restore(page, legacy);
-  await expect(heading).toHaveText('Good afternoon.');
+  await expect(heading).toBeVisible();
   await expect(brand).toHaveText('Personal HQ');
   await page.goto('/#sandbox-example');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Creative practice');
@@ -103,7 +97,7 @@ test('Account edits the optional name, including keyboard save, reload and backu
   backup.data.preferences.displayName = { previousExtension: true };
   await restore(page, backup);
   await page.goto('/#home');
-  await expect(heading).toHaveText('Good afternoon.');
+  await expect(heading).toBeVisible();
   await expect(brand).toHaveText('Personal HQ');
   await expect
     .poll(() =>
@@ -145,7 +139,10 @@ test('the account disclosure closes even when its action precedes the native tog
   await expect(menu.getByRole('button', { name: 'Display name', exact: true })).toBeVisible();
 });
 
-test('a 60-character display name wraps at 320px', async ({ page, context }) => {
+test('a 60-character sidebar name fits at 320px without changing Today', async ({
+  page,
+  context,
+}) => {
   await context.route('https://**', (route) => route.abort());
   await page.setViewportSize({ width: 320, height: 700 });
   await page.clock.setFixedTime(new Date('2026-12-02T15:00:00Z'));
@@ -159,8 +156,8 @@ test('a 60-character display name wraps at 320px', async ({ page, context }) => 
   await editor.getByRole('textbox', { name: 'Display name' }).fill(displayName);
   await editor.getByRole('button', { name: 'Save', exact: true }).tap();
 
-  const heading = page.locator('[data-dashboard-greeting]');
-  await expect(heading).toHaveText(`Good morning, ${displayName}.`);
+  const heading = page.getByRole('heading', { name: 'Today', exact: true });
+  await expect(heading).toBeVisible();
   expect(await heading.evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(
     await heading.evaluate((element) => element.clientWidth),
   );

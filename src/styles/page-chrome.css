@@ -70,7 +70,7 @@
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr) auto;
   align-items: center;
-  gap: 8px clamp(8px, 1.8vw, 24px);
+  gap: 6px clamp(6px, 1.5vw, 18px);
   container-type: inline-size;
 }
 .app-top-bar[data-dashboard='true'] :is(.app-top-content, .app-day-meta) {
@@ -89,21 +89,18 @@
   grid-area: 1 / 2;
   justify-self: start;
 }
-@container (inline-size < 41rem) {
+@container (inline-size < 22rem) {
   .app-day-meta .app-date-time {
     grid-area: 1 / 1 / auto / -2;
   }
   .app-day-meta .dashboard-weather {
     grid-area: 2 / 1 / auto / -1;
   }
-  .app-day-meta .dashboard-weather:has(.dashboard-weather-forecast:not([hidden])) {
-    justify-self: stretch;
-  }
 }
 .app-date-weekday {
   display: block;
   color: var(--ink);
-  font-size: clamp(19px, 2vw, 24px);
+  font-size: 15px;
   font-weight: 650;
   line-height: 1.12;
   letter-spacing: -0.035em;

@@ -98,23 +98,17 @@ test('the first visit saves a display name and the retired replay link opens the
   await name.fill('  Valentina  ');
   await name.press('Enter');
   await expect(welcome).toBeHidden();
-  const greeting = page.locator('h1[data-dashboard-greeting]');
-  const typing = greeting.locator('.dashboard-welcome-name');
-  await expect(greeting).toBeFocused();
-  await expect(typing).toHaveText('Valentina.');
-  await expect(typing.locator('span').first()).toHaveCSS('animation-delay', '0.1s');
-  await expect(typing.locator('span').last()).toHaveCSS('animation-delay', '0.568s');
-  await expect(greeting).toHaveAccessibleName(/Valentina\./);
-  await expect(typing).toHaveCount(0);
-  await expect(greeting).toContainText('Valentina');
+  const today = page.getByRole('heading', { name: 'Today', exact: true });
+  await expect(today).toBeFocused();
+  await expect(page.locator('.focus-first-action')).toBeVisible();
   await page.reload();
-  await expect(greeting).toContainText('Valentina');
-  await expect(typing).toHaveCount(0);
+  await expect(today).toBeVisible();
+  await expect(page.locator('.focus-first-action')).toBeVisible();
   await expect(welcome).toHaveCount(0);
   await expect(page.locator('#sidebar .brand')).toHaveText('Valentina HQ');
 
   await page.goto('/?welcome=preview');
-  await expect(page.locator('h1[data-dashboard-greeting]')).toContainText('Valentina');
+  await expect(today).toBeVisible();
   await expect(welcome).toHaveCount(0);
   await expect(page.locator('#sidebar .brand')).toHaveText('Valentina HQ');
 });
@@ -134,7 +128,7 @@ test('reduced motion opens the optional name field immediately and Skip leaves H
   await welcome.getByRole('button', { name: 'Skip' }).tap();
   await expect(welcome).toHaveCount(0);
   await expect(page.locator('#sidebar .brand')).toHaveText('Personal HQ');
-  await expect(page.locator('.dashboard-welcome-name')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeFocused();
   await page.reload();
   await expect(welcome).toHaveCount(0);
 });
@@ -154,17 +148,20 @@ test('the phone welcome blinks at the empty field and waits for a tap', async ({
   await page.keyboard.insertText('Maya');
   await expect(name).toHaveValue('Maya');
   await welcome.getByRole('button', { name: 'Continue' }).tap();
-  await expect(page.locator('h1[data-dashboard-greeting]')).toHaveAccessibleName(/Maya\./);
+  await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeFocused();
+  await expect(page.locator('#sidebar .brand')).toHaveText('Maya HQ');
 });
 
-test('a name entered with reduced motion appears immediately in the greeting', async ({ page }) => {
+test('a name entered with reduced motion updates the sidebar and focuses Today', async ({
+  page,
+}) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await page.getByRole('textbox', { name: 'Your name (optional)' }).tap();
   await page.keyboard.type('Ana');
   await page.keyboard.press('Enter');
-  await expect(page.locator('h1[data-dashboard-greeting]')).toHaveAccessibleName(/Ana\./);
-  await expect(page.locator('.dashboard-welcome-name')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeFocused();
+  await expect(page.locator('#sidebar .brand')).toHaveText('Ana HQ');
 });
 
 test('a beta visitor can find Help, keep a backup, and restore it in another browser', async ({
@@ -177,17 +174,9 @@ test('a beta visitor can find Help, keep a backup, and restore it in another bro
   await page.goto('/#home');
   await expect(page.locator('#dev-open')).toBeHidden();
 
-  const guide = page.getByRole('button', { name: 'Getting started', exact: true });
-  await guide.tap();
-  const help = page.getByRole('dialog', { name: 'Getting started' });
-  await expect(help.getByText('Today’s Focus', { exact: true })).toBeVisible();
-  await expect(help.getByText('Your workspace is saved in this browser.')).toBeVisible();
-  await expect(help.getByRole('link', { name: 'Open Help Center' })).toHaveAttribute(
-    'href',
-    '/help/getting-started',
-  );
-  await help.getByRole('button', { name: 'Done' }).tap();
-  await expect(guide).toBeFocused();
+  const firstAction = page.locator('.focus-first-action');
+  await expect(firstAction).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Getting started', exact: true })).toHaveCount(0);
 
   await page.locator('#account-menu summary').tap();
   await page.getByRole('button', { name: 'Workspace', exact: true }).tap();
@@ -200,7 +189,7 @@ test('a beta visitor can find Help, keep a backup, and restore it in another bro
   await taskEditor.getByRole('textbox', { name: 'Task', exact: true }).fill('Water the basil');
   await taskEditor.getByRole('button', { name: 'Create task' }).tap();
   await focus.getByRole('checkbox', { name: /Water the basil/ }).tap();
-  await expect(guide).toBeVisible();
+  await expect(firstAction).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Menu', exact: true }).tap();
   await expect(page.getByRole('button', { name: 'Dev', exact: true })).toHaveCount(0);
@@ -262,17 +251,18 @@ test('a beta visitor can find Help, keep a backup, and restore it in another bro
   }
 });
 
-test('the Dashboard keeps its regular Focus control after the last task is deleted', async ({
-  page,
-}) => {
+test('the one-time Focus cue stays gone after the last task is deleted', async ({ page }) => {
   await page.goto('/#home');
   const focus = page.getByRole('region', { name: 'Today’s focus' });
   const addTask = focus.getByRole('button', { name: '+ Add task', exact: true });
-  const guide = page.getByRole('button', { name: 'Getting started', exact: true });
+  const hint = focus.locator('.focus-first-action');
   const firstTask = page.getByRole('button', { name: 'Add your first task', exact: true });
 
   await expect(firstTask).toHaveCount(0);
-  await expect(guide).toBeVisible();
+  await expect(hint).toBeVisible();
+  await addTask.tap();
+  await page.getByRole('button', { name: 'Cancel', exact: true }).tap();
+  await expect(hint).toBeVisible();
   await addTask.tap();
   const editor = page.getByRole('dialog', { name: 'Add a task to Focus' });
   await editor.getByRole('textbox', { name: 'Task', exact: true }).fill('Water the basil');
@@ -283,12 +273,12 @@ test('the Dashboard keeps its regular Focus control after the last task is delet
   await expect(focus.getByRole('checkbox', { name: /Water the basil/ })).toHaveCount(0);
   await expect(firstTask).toHaveCount(0);
   await expect(addTask).toBeVisible();
-  await expect(guide).toBeVisible();
+  await expect(hint).toHaveCount(0);
 
   await page.reload();
   await expect(addTask).toBeVisible();
   await expect(firstTask).toHaveCount(0);
-  await expect(guide).toBeVisible();
+  await expect(hint).toHaveCount(0);
 });
 
 test('pointer and keyboard focus use quiet, distinct cues across HQ', async ({ page }) => {

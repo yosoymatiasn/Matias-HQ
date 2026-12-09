@@ -89,11 +89,6 @@ export interface HqBridge {
   ): void;
   attachNycPage(update: (view: import('./nyc-view').NycPageView) => void): () => void;
   refreshNycPage(): boolean;
-  attachDashboardHero(
-    host: HTMLElement,
-    update: (patch: import('./page-view').DashboardHeroPatch) => void,
-  ): () => void;
-  updateDashboardHero(element: Element, patch: import('./page-view').DashboardHeroPatch): boolean;
   refreshCardLayout(): void;
   getCardBoard(host: HTMLElement): import('./card-board').CardBoardView | null;
   getCheckInCard(source: CardSource): import('./card-board').CheckInCardSnapshot | null;

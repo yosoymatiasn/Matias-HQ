@@ -488,6 +488,7 @@ ${esc(intention)}</textarea>
     </ul>`
         : ''
     }
+    ${state.firstActionPending === true ? '<p class="focus-first-action">What’s one thing you’d like to get done today?</p>' : ''}
     <button type="button" id="today-add-task" class="text-button focus-add" data-edit="today-task">+ Add task</button>
   </section>`;
 }

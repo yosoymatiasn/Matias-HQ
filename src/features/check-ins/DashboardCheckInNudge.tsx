@@ -9,18 +9,15 @@ export function DashboardCheckInNudge({
   const missing = useSyncExternalStore(bridge.subscribe, bridge.getMissingYesterdayCheckIns);
   if (!missing) return null;
   return (
-    <div className="dashboard-check-in-nudge">
-      <span>
-        {missing === 1 ? '1 check-in is' : `${missing} check-ins are`} missing for yesterday.
-      </span>
+    <footer className="dashboard-check-in-nudge">
       <button
         type="button"
         className="text-button"
         data-open-daily-history="yesterday"
         aria-haspopup="dialog"
       >
-        Log yesterday
+        {missing === 1 ? 'Log yesterday’s check-in' : `Log yesterday’s ${missing} check-ins`}
       </button>
-    </div>
+    </footer>
   );
 }

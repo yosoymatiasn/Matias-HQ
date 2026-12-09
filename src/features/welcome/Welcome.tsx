@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { displayNameLimit } from '../../domain/dashboard-greeting';
+import { displayNameLimit } from '../../domain/display-name';
 
 interface WelcomeName {
   word: string;

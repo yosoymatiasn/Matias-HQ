@@ -5,11 +5,7 @@ import { peopleDirectoryURL } from '../domain/people-routes';
 import { hqBeta } from '../domain/release-mode';
 import { day, refreshTimeSensitiveContent, save, state, storageOK } from './app.js';
 import { esc } from './html.js';
-import {
-  displayNameLimit,
-  normalizeDisplayName,
-  sidebarHomeLabel,
-} from '../domain/dashboard-greeting';
+import { displayNameLimit, normalizeDisplayName, sidebarHomeLabel } from '../domain/display-name';
 import { appearanceSpacingDraft } from './appearance-view.js';
 import { gridSpacingOptions, previewGridSpacing } from './card-layout.js';
 import { profileAvatarMarkup, profileAvatarPhoto } from './profile.js';
@@ -224,13 +220,13 @@ export function renderDashboardHeaderDetails(now, date) {
               <span class="dashboard-weather-icon" data-weather-icon aria-hidden="true"></span>
               <strong data-weather-temperature></strong>
             </span>
-            <span data-weather-summary></span>
+            <span class="visually-hidden" data-weather-summary></span>
           </span>
           <span class="dashboard-weather-forecast-label" aria-hidden="true">Forecast</span>
         </span>
       </button>
       <button type="button" class="weather-city" data-open-weather-location aria-haspopup="dialog"
-        aria-label="${city ? `Change weather location, ${city}` : 'Set weather location'}"${city ? ` title="${city}"` : ''}><span>${city || 'Set weather location'}</span><span class="weather-chevron" aria-hidden="true"></span></button>
+        aria-label="${city ? `Change weather location, ${city}` : 'Set weather location'}"${city ? ` title="${city}"` : ''}><span>${city || 'Weather'}</span><span class="weather-chevron" aria-hidden="true"></span></button>
     </div>
   </div>`;
 }

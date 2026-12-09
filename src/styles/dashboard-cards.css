@@ -1,42 +1,15 @@
 /* Today puts the chosen action ahead of the lists. */
-.dashboard-hero {
-  padding-block: clamp(8px, 1.2vw, 16px) 10px;
-  margin-block-end: 12px;
+.dashboard-title {
+  max-inline-size: 1160px;
+  margin: 0 auto clamp(10px, 1.5vw, 18px);
+  padding-block-start: 2px;
+  font-size: clamp(34px, 4vw, 48px);
+  line-height: 1.05;
 }
-.dashboard-greeting {
-  min-width: 0;
-}
-.dashboard-greeting h1 {
-  margin: 0;
-  font-size: clamp(30px, 4vw, 48px);
-  line-height: 1.12;
-}
-.dashboard-welcome-name > span {
-  animation: hq-dashboard-name-in 1ms both;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .dashboard-welcome-name > span {
-    animation-duration: 70ms;
-    animation-delay: var(--letter-delay);
-  }
-}
-@keyframes hq-dashboard-name-in {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
-}
-.dashboard-greeting .dashboard-weather-note {
-  margin: 5px 0 0;
-  font-size: 14px;
-  line-height: 1.5;
-}
-.dashboard-start-area {
-  margin-top: 16px;
-  min-height: 44px;
+.focus-first-action {
+  margin: 0 0 2px;
+  color: var(--muted);
+  font-size: 13px;
 }
 .area-name-error,
 .editor-field-error {

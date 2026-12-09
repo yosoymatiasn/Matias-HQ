@@ -150,15 +150,13 @@
   font-size: 12px;
 }
 .dashboard-check-in-nudge {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 0 12px;
-  margin-block: 0 12px;
-  color: var(--muted);
+  margin-block: 4px -4px;
+  border-block-start: 1px solid var(--divider);
 }
 .dashboard-check-in-nudge button {
   min-height: 44px;
+  padding-inline: 0;
+  color: var(--muted);
 }
 .check-in-note,
 .check-in-saved-note {

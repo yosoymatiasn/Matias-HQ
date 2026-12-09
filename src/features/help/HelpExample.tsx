@@ -5,7 +5,7 @@ import personProfile from './examples/person-profile.png';
 const examples = {
   dashboard: {
     image: dashboard,
-    height: 822,
+    height: 811,
     alt: 'Dashboard with two Focus priorities, upcoming trip tasks, and a pinned Weekend plan note.',
     caption: 'The Weekend plan note is pinned to Dashboard from the trip Area.',
   },

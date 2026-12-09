@@ -21,11 +21,4 @@ export type BoardsServices = CardsServices &
   RoutinesServices &
   TasksServices &
   UpcomingServices &
-  Pick<
-    HqBridge,
-    | 'openPageEditor'
-    | 'subscribe'
-    | 'getCheckInCard'
-    | 'checkInCardAction'
-    | 'getMissingYesterdayCheckIns'
-  >;
+  Pick<HqBridge, 'openPageEditor' | 'subscribe' | 'getCheckInCard' | 'checkInCardAction'>;

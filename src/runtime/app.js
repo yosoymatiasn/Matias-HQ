@@ -8,7 +8,7 @@ import { pageScrollContainer, phoneLayoutQuery } from './page-scroll.js';
 import { releaseDialogToast, showWorkspaceSaveWarning, toast } from './browser-feedback.js';
 
 import { portalStarters, linkKey, addPortalStarters } from '../persistence/legacy-starters';
-import { emptyHqState } from '../persistence/workspace-defaults';
+import { emptyHqState, hasWorkspaceActivity } from '../persistence/workspace-defaults';
 import { initializeHqState } from '../persistence/workspace-migrations';
 import { validFocus, valid } from '../persistence/workspace-validation';
 export {
@@ -52,7 +52,6 @@ import {
 
 import {
   pruneDashboardPins,
-  refreshDashboardGreeting,
   refreshDashboardRoutineVisibility,
   routineDaySignature,
 } from './dashboard.js';
@@ -176,6 +175,8 @@ export function save() {
   ensureAreaSlugs(state);
   pruneDashboardPins(state);
   if (state.profile.avatar && !profileAvatarPhoto(state.profile)) delete state.profile.avatar;
+  if (state.firstActionPending === true && hasWorkspaceActivity(state))
+    delete state.firstActionPending;
   try {
     const saved = writeHqState(state);
     cancelInlineEditSave();
@@ -350,7 +351,6 @@ export function refreshTimeSensitiveContent() {
     if (dayChanged) updateOpenHistoryPlanning(today);
   } else {
     refreshDashboardClock(now);
-    refreshDashboardGreeting(now);
     refreshDashboardRoutineVisibility(now);
     refreshDashboardWeather(now);
   }
@@ -471,6 +471,7 @@ export function workspaceSnapshot() {
 /** @param {string} snapshot */
 export function prepareSyncedWorkspace(snapshot) {
   const next = validateSyncedWorkspace(snapshot);
+  delete next.firstActionPending;
   initializeHqState(next, state.preferences);
   next.restoreId = uid();
   return () => {
@@ -513,6 +514,7 @@ export function initializeAppModule({ deferRender = false } = {}) {
         ? emptyHqState(startupPreferences)
         : saved;
     if (!valid(state)) throw Error('Invalid saved data');
+    if (!sandboxPreview && saved === undefined) state.firstActionPending = true;
     saveStartupUpdates = initializeHqState(state, startupPreferences);
   } catch {
     state = emptyHqState(startupPreferences);

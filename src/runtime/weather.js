@@ -214,15 +214,12 @@ export function showDashboardWeather(row, forecast, updated = '') {
       row.querySelector('[data-weather-temperature]').textContent = forecast.temperature;
     }
     const summary = row.querySelector('[data-weather-summary]');
-    if (summary) summary.textContent = [forecast?.text, updated].filter(Boolean).join(' · ');
+    if (summary) {
+      summary.textContent = [forecast?.text, updated].filter(Boolean).join(' · ');
+      row.querySelector('[data-open-weather-forecast]').title = summary.textContent;
+    }
     row.querySelector('[data-weather-current]').hidden = !forecast;
   }
-  const note = document.querySelector('[data-weather-note]');
-  if (!note) return;
-  const weatherNote = updated ? '' : (forecast?.note ?? '');
-  if (window.hqBridge?.updateDashboardHero(note, { weatherNote })) return;
-  note.textContent = weatherNote;
-  note.hidden = !note.textContent;
 }
 export function weatherDegrees(value) {
   return Number.isFinite(value) ? `${Math.round(value)}°` : '—';
@@ -278,6 +275,7 @@ export function weatherForecastDisplay(forecast) {
     symbol: forecast.symbol,
     temperature: forecast.temperature,
     condition: forecast.condition,
+    clothingNote: forecast.note ?? '',
     feelsLike: Number.isFinite(forecast.feelsLike) ? weatherDegrees(forecast.feelsLike) : null,
     high: weatherDegrees(daily.temperature_2m_max[0]),
     low: weatherDegrees(daily.temperature_2m_min[0]),
@@ -302,6 +300,7 @@ export function renderWeatherForecast(forecast) {
     .join('');
   return `<div class="weather-forecast-current"><span class="weather-forecast-symbol" aria-hidden="true">${f.symbol}</span><strong>${esc(f.temperature)}</strong>
     <div class="weather-current-conditions"><span>${esc(f.condition)}</span>${f.feelsLike !== null ? `<small>Feels like ${f.feelsLike}</small>` : ''}<small>Today · H ${f.high} / L ${f.low}</small></div></div>
+    ${f.clothingNote ? `<p class="weather-clothing-note">${esc(f.clothingNote)}</p>` : ''}
     ${hours ? `<section class="weather-forecast-section" aria-labelledby="weather-hours-title"><h3 id="weather-hours-title">Next six hours</h3><p>Local time · Chance of precipitation</p><ul class="weather-hour-list">${hours}</ul></section>` : ''}
     <section class="weather-forecast-section" aria-labelledby="weather-days-title"><h3 id="weather-days-title">Next three days</h3><table class="weather-day-table" aria-labelledby="weather-days-title"><thead><tr><th scope="col">Day</th><th scope="col">Conditions</th><th scope="col">High / low</th><th scope="col" title="Highest hourly chance of precipitation">Peak precip.</th></tr></thead><tbody>${days}</tbody></table></section>`;
 }

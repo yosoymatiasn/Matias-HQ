@@ -1,6 +1,5 @@
 import { appEntryPath, currentRoute } from './app/navigation';
 import './styles/index.css';
-import { mountBetaHelp } from './app/beta-help';
 import { mountBetaWelcome, shouldShowBetaWelcome } from './app/beta-welcome';
 import { hqBeta } from './domain/release-mode';
 import { workspaceSyncConfig } from './persistence/workspace-sync-config';
@@ -67,10 +66,7 @@ if (!nativePreviewMarkup && params.has('sandbox-preview')) {
 }
 function mountApplication(legacyOnly: boolean) {
   const showWelcome = hqBeta && !legacyOnly && shouldShowBetaWelcome(params);
-  if (hqBeta) {
-    const disposeBetaHelp = mountBetaHelp();
-    import.meta.hot?.dispose(disposeBetaHelp);
-  }
+  document.documentElement.toggleAttribute('data-hq-beta', hqBeta);
   initializeRuntime({ deferRender: !legacyOnly });
   if (!legacyOnly) {
     const disposeDevPanel = mountDevPanel(window.hqBridge);

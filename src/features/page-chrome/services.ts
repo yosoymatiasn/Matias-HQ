@@ -4,11 +4,9 @@ import type { HqBridge } from '../../state/contracts';
 export type PageChromeServices = Pick<
   HqBridge,
   | 'attachDashboardHeader'
-  | 'attachDashboardHero'
   | 'exportBackup'
   | 'getAccountMenuName'
   | 'importBackup'
-  | 'openPageEditor'
   | 'portalTabAction'
   | 'readDashboardHeader'
   | 'renamePortalTab'

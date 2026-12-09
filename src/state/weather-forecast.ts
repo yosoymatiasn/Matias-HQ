@@ -2,6 +2,7 @@ export interface ForecastDisplay {
   readonly symbol: string;
   readonly temperature: string;
   readonly condition: string;
+  readonly clothingNote: string;
   readonly feelsLike: string | null;
   readonly high: string;
   readonly low: string;
