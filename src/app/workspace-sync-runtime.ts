@@ -4,7 +4,7 @@ import { setWorkspaceStorage } from '../runtime/app.js';
 const foregroundSyncInterval = 30_000;
 
 export function mountSyncedWorkspace(
-  active: WorkspaceSyncSession,
+  active: Pick<WorkspaceSyncSession, 'read' | 'stage' | 'stageReplacement' | 'sync' | 'close'>,
   release: () => void,
   start: () => void,
 ) {

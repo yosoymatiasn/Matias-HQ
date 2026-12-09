@@ -5,15 +5,19 @@ import { WorkspaceSyncDialog } from '../features/workspace-sync/WorkspaceSyncDia
 import { emptyHqState } from '../persistence/workspace-defaults';
 import { workspaceAccountClient as client } from '../persistence/workspace-account-client';
 import { SupabaseWorkspaceError } from '../persistence/supabase-workspace';
-import { createWorkspaceSyncSession, deviceSnapshot } from '../persistence/workspace-sync-session';
-import type { WorkspaceSyncSession } from '../persistence/workspace-sync-session';
+import { deviceSnapshot } from '../persistence/workspace-sync-session';
+import { workspaceRecordsClient } from '../persistence/workspace-record-migration';
+import {
+  collectWorkspaceRecords,
+  createWorkspaceRecordSession,
+  recordsSnapshot,
+} from '../persistence/workspace-record-session';
+import type { WorkspaceRecordSession } from '../persistence/workspace-record-session';
+import { openWorkspaceRecordStore } from '../persistence/workspace-record-store';
+import { registerWorkspaceAccountShell } from './workspace-account-shell';
 import {
   acquireWorkspaceSyncLock,
   openWorkspaceSyncStore,
-} from '../persistence/workspace-sync-store';
-import type {
-  ManagedWorkspaceSession,
-  WorkspaceSyncRecord,
 } from '../persistence/workspace-sync-store';
 import { readAppearance } from '../runtime/account.js';
 import {
@@ -23,12 +27,15 @@ import {
   workspaceSnapshot,
 } from '../runtime/app.js';
 import { defaultSidebar, exportHqBackup, exportWorkspaceCopy } from '../runtime/backup.js';
+import { toast } from '../runtime/browser-feedback.js';
 import { mountSyncedWorkspace } from './workspace-sync-runtime';
 import { initializeRuntimeServices } from './start-runtime';
 
 const accountChanges = 'personal-hq-account';
+const offlineOwnerKey = 'personal-hq-last-authorized-account';
 
 export async function startWorkspaceAccount(start: () => void) {
+  void registerWorkspaceAccountShell();
   let leaving = false;
   const channel = new BroadcastChannel(accountChanges);
   const reload = () => {
@@ -57,25 +64,46 @@ export async function startWorkspaceAccount(start: () => void) {
   host.append(loading);
   document.body.append(host);
 
-  let session: ManagedWorkspaceSession;
-  try {
-    session = await client.session();
-  } catch (error) {
-    if (!(error instanceof SupabaseWorkspaceError && error.status === 401)) throw error;
-    host.className = '';
-    createRoot(host).render(
-      <AccountSignIn
-        requestCode={client.requestCode}
-        verifyCode={async (email, code) => {
-          await client.verifyCode(email, code);
-          accountChanged();
-        }}
-      />,
-    );
-    return;
+  let ownerId: string | null;
+  let offline = !navigator.onLine;
+  if (offline) {
+    ownerId = offlineOwner();
+    if (!ownerId) {
+      renderAccountMessage(
+        host,
+        'Connect to open Personal HQ',
+        'Sign in once online to use your workspace on this device.',
+      );
+      return;
+    }
+  } else {
+    try {
+      ({ userId: ownerId } = await client.session());
+    } catch (error) {
+      if (connectionUnavailable(error)) {
+        offline = true;
+        ownerId = offlineOwner();
+        if (!ownerId) throw error;
+      } else {
+        if (!(error instanceof SupabaseWorkspaceError && error.status === 401)) throw error;
+        rememberOfflineOwner(null);
+        host.className = '';
+        createRoot(host).render(
+          <AccountSignIn
+            requestCode={client.requestCode}
+            verifyCode={async (email, code) => {
+              await client.verifyCode(email, code);
+              rememberOfflineOwner(null);
+              accountChanged();
+            }}
+          />,
+        );
+        return;
+      }
+    }
   }
 
-  const scope = 'account:' + session.userId;
+  const scope = 'account:' + ownerId;
   const release = await acquireWorkspaceSyncLock(scope);
   if (!release) {
     createRoot(host).render(
@@ -96,59 +124,89 @@ export async function startWorkspaceAccount(start: () => void) {
     return;
   }
   try {
-    const store = await openWorkspaceSyncStore(scope);
-    const head = await client.open(session.userId);
-    if (leaving) {
-      release();
-      return;
-    }
-    if (head.schemaVersion !== 1 || (head.snapshot === null && head.revision !== 0))
-      throw new Error('HQ could not open this account’s workspace.');
-    // Saved data uses the same validators as normal startup. Initialize their services first.
+    const store = await openWorkspaceRecordStore(ownerId);
+    const remote = workspaceRecordsClient(ownerId);
+    let { checkpoint, records } = await store.load();
     initializeRuntimeServices();
-    if (head.snapshot !== null) validateSyncedWorkspace(head.snapshot);
-    const cached = await store.read();
-    const matching = cached?.ownerId === session.userId ? cached : undefined;
-    if (
-      matching &&
-      (matching.workspaceId !== head.workspaceId || matching.revision > head.revision)
-    ) {
+    if (!offline) {
+      let head = await remote.pull(0, 1);
+      if (leaving) {
+        release();
+        return;
+      }
+      if (
+        checkpoint &&
+        (checkpoint.workspaceId !== head.workspaceId ||
+          checkpoint.cursor > head.headCursor ||
+          head.migrationRevision !== null)
+      ) {
+        release();
+        renderRecovery(host, recordsSnapshot(records, checkpoint.pending), checkpoint.recovered);
+        return;
+      }
+      if (!checkpoint) {
+        // Keep the old device cache available until the new record cache commits.
+        const legacy = await (await openWorkspaceSyncStore(scope)).read();
+        const previous = legacy?.ownerId === ownerId ? legacy : undefined;
+        const recovered =
+          previous?.draft || previous?.inFlight
+            ? deviceSnapshot(previous)
+            : (previous?.rejected?.snapshot ?? previous?.recovered);
+        if (head.migrationRevision !== null) {
+          const snapshot = await client.open(ownerId);
+          if (
+            snapshot.workspaceId !== head.workspaceId ||
+            snapshot.revision !== head.migrationRevision ||
+            snapshot.schemaVersion !== 1 ||
+            (snapshot.snapshot === null && snapshot.revision !== 0)
+          )
+            throw new Error('The original workspace changed. Reload HQ to retry safely.');
+          const data = snapshot.snapshot ?? initialWorkspace();
+          validateSyncedWorkspace(data);
+          loading.textContent = 'Preparing your workspace…';
+          await remote.migrate(head.workspaceId, snapshot.revision, data);
+          head = await remote.pull(0, 1);
+        }
+        const synced = await collectWorkspaceRecords(remote, head.workspaceId, 0);
+        records = synced.changes;
+        validateSyncedWorkspace(recordsSnapshot(records));
+        checkpoint = {
+          workspaceId: head.workspaceId,
+          cursor: synced.cursor,
+          pending: [],
+          recovered,
+        };
+        await store.write(checkpoint, records);
+      }
+    }
+    if (leaving || !checkpoint) {
       release();
-      renderRecovery(host, matching);
+      if (!leaving)
+        renderAccountMessage(
+          host,
+          'Connect to open Personal HQ',
+          'This device does not have a saved workspace yet.',
+        );
       return;
     }
-
-    const initial: WorkspaceSyncRecord =
-      matching && (matching.draft || matching.inFlight)
-        ? { ...matching, enabled: true, session }
-        : {
-            enabled: true,
-            ownerId: session.userId,
-            workspaceId: head.workspaceId,
-            revision: head.revision,
-            confirmed: head.snapshot ?? initialWorkspace(),
-            session,
-            recovered: matching?.recovered,
-            rejected: matching?.rejected,
-          };
-    validateSyncedWorkspace(initial.draft ?? initial.inFlight?.snapshot ?? initial.confirmed);
-    await store.write(initial);
-    if (leaving) {
-      release();
-      return;
-    }
-    const active = createWorkspaceSyncSession({
-      initial,
-      client,
+    validateSyncedWorkspace(recordsSnapshot(records, checkpoint.pending));
+    if (!offline) rememberOfflineOwner(ownerId);
+    const active = createWorkspaceRecordSession({
+      initial: checkpoint,
+      records,
+      client: remote,
       store,
       canReceive: canApplySyncedWorkspace,
       prepareReceive: prepareSyncedWorkspace,
     });
     const unsubscribe = active.subscribe(() => {
-      if (active.status() === 'sign-in') reload();
+      if (active.status() === 'sign-in') {
+        rememberOfflineOwner(null);
+        reload();
+      }
     });
     window.addEventListener('pagehide', unsubscribe, { once: true });
-    attachWorkspaceControls(active, session.userId, accountChanged);
+    attachWorkspaceControls(active, ownerId, accountChanged);
     mountSyncedWorkspace(active, release, () => {
       host.remove();
       delete document.body.dataset.hqAccountGate;
@@ -157,6 +215,7 @@ export async function startWorkspaceAccount(start: () => void) {
   } catch (error) {
     release();
     if (error instanceof SupabaseWorkspaceError && [401, 409].includes(error.status)) {
+      rememberOfflineOwner(null);
       reload();
       return;
     }
@@ -164,22 +223,55 @@ export async function startWorkspaceAccount(start: () => void) {
   }
 }
 
-function renderRecovery(host: HTMLElement, record: WorkspaceSyncRecord) {
+function connectionUnavailable(error: unknown) {
+  return (
+    error instanceof TypeError ||
+    (error instanceof DOMException && ['NetworkError', 'TimeoutError'].includes(error.name)) ||
+    (error instanceof SupabaseWorkspaceError && error.status >= 500)
+  );
+}
+
+function offlineOwner() {
+  try {
+    const value = localStorage.getItem(offlineOwnerKey);
+    return value && /^[a-f0-9-]{36}$/i.test(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function rememberOfflineOwner(ownerId: string | null) {
+  try {
+    if (ownerId) localStorage.setItem(offlineOwnerKey, ownerId);
+    else localStorage.removeItem(offlineOwnerKey);
+  } catch {
+    // Access remains available online when the browser blocks this device hint.
+  }
+}
+
+function renderAccountMessage(host: HTMLElement, title: string, message: string) {
+  createRoot(host).render(
+    <section className="account-sign-in-panel">
+      <h1>{title}</h1>
+      <p>{message}</p>
+      <button type="button" onClick={() => location.reload()}>
+        Reload HQ
+      </button>
+    </section>,
+  );
+}
+
+function renderRecovery(host: HTMLElement, snapshot: string, recovered?: string) {
   createRoot(host).render(
     <section className="account-sign-in-panel" aria-labelledby="account-recovery-title">
       <h1 id="account-recovery-title">HQ found an earlier account copy</h1>
       <p>This device still has your workspace. Download a backup before reconnecting.</p>
-      <button type="button" onClick={() => exportWorkspaceCopy(deviceSnapshot(record))}>
+      <button type="button" onClick={() => exportWorkspaceCopy(snapshot)}>
         Download this device’s copy
       </button>
-      {record.recovered && (
-        <button type="button" onClick={() => exportWorkspaceCopy(record.recovered!)}>
+      {recovered && (
+        <button type="button" onClick={() => exportWorkspaceCopy(recovered)}>
           Download previous recovery copy
-        </button>
-      )}
-      {record.rejected && (
-        <button type="button" onClick={() => exportWorkspaceCopy(record.rejected!.snapshot)}>
-          Download rejected copy
         </button>
       )}
       <button type="button" onClick={() => location.reload()}>
@@ -201,7 +293,7 @@ function initialWorkspace() {
 }
 
 function attachWorkspaceControls(
-  active: WorkspaceSyncSession,
+  active: WorkspaceRecordSession,
   ownerId: string,
   accountChanged: () => void,
 ) {
@@ -246,6 +338,10 @@ function attachWorkspaceControls(
               await active.stage(workspaceSnapshot());
               await active.useLatest();
             },
+            async signOutOtherDevices() {
+              await client.signOutOtherDevices(ownerId);
+              toast('Signed out on other devices.');
+            },
             async signOut() {
               await active.stage(workspaceSnapshot());
               try {
@@ -258,6 +354,7 @@ function attachWorkspaceControls(
                 });
                 if (current?.userId === ownerId) throw error;
               }
+              rememberOfflineOwner(null);
               accountChanged();
             },
             close: () => dialog.close(),

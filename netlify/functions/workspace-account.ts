@@ -5,6 +5,16 @@ import {
   workspaceAccountOrigin,
 } from '../lib/workspace-account-cookies.ts';
 import type { WorkspaceAccountSession } from '../lib/workspace-account-cookies.ts';
+import { accountMediaAction, transferAccountMedia } from '../lib/workspace-account-media.ts';
+import { accountRecordAction, accountRecordResult } from '../lib/workspace-account-records.ts';
+import {
+  isRecord,
+  readLimitedBytes,
+  RequestError,
+  revision,
+  upstreamFailure,
+  uuid,
+} from '../lib/workspace-account-request.ts';
 
 export const config = { path: '/api/workspace-account' };
 export const workspaceAccountPath = config.path;
@@ -19,35 +29,20 @@ interface WorkspaceAccountConfig {
 const bodyLimit = 5_800_000;
 const snapshotLimit = 5_000_000;
 const shortBodyLimit = 1024;
-const maxRevision = 2_147_483_647;
-const uuidPattern = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-
-class RequestError extends Error {
-  readonly status: number;
-
-  constructor(status: number, message: string) {
-    super(message);
-    this.status = status;
-  }
-}
+const checkSessionPath = '/rest/v1/rpc/check_hq_account_session';
+const bulkActions = new Set([
+  'save',
+  'records-save',
+  'records-save-batch',
+  'records-import',
+  'media-put',
+]);
 
 function reply(value: object, status = 200, extraHeaders?: Headers) {
   const headers = new Headers(extraHeaders);
   headers.set('Cache-Control', 'no-store');
   headers.set('X-Content-Type-Options', 'nosniff');
   return Response.json(value, { status, headers });
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function revision(value: unknown): value is number {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= maxRevision;
-}
-
-function uuid(value: unknown): value is string {
-  return typeof value === 'string' && uuidPattern.test(value);
 }
 
 function emailAddress(value: unknown) {
@@ -58,31 +53,20 @@ function emailAddress(value: unknown) {
 }
 
 async function readBody(request: Request) {
-  if (Number(request.headers.get('content-length')) > bodyLimit)
-    throw new RequestError(413, 'This sync request is too large.');
-  if (!request.body) throw new RequestError(400, 'Invalid workspace request.');
-  const reader = request.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let bytes = 0;
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    bytes += value.byteLength;
-    if (bytes > bodyLimit) {
-      await reader.cancel().catch(() => {});
-      throw new RequestError(413, 'This sync request is too large.');
-    }
-    chunks.push(value);
-  }
+  const bytes = await readLimitedBytes(
+    request,
+    bodyLimit,
+    new RequestError(413, 'This sync request is too large.'),
+  );
   let body: unknown;
   try {
-    body = JSON.parse(Buffer.concat(chunks, bytes).toString('utf8'));
+    body = JSON.parse(bytes.toString('utf8'));
   } catch {
     throw new RequestError(400, 'Invalid workspace request.');
   }
   if (!isRecord(body) || typeof body.action !== 'string')
     throw new RequestError(400, 'Invalid workspace request.');
-  if (body.action !== 'save' && bytes > shortBodyLimit)
+  if (!bulkActions.has(body.action) && bytes.length > shortBodyLimit)
     throw new RequestError(413, 'This workspace request is too large.');
   return body;
 }
@@ -107,7 +91,11 @@ function sessionFrom(value: unknown): WorkspaceAccountSession {
   return session;
 }
 
-function workspaceAction(body: Record<string, unknown>) {
+function workspaceAction(body: Record<string, unknown>): {
+  path: string;
+  body: object;
+  kind: 'read' | 'save';
+} {
   switch (body.action) {
     case 'open':
       return { path: '/rest/v1/rpc/get_or_create_hq_account_workspace', body: {}, kind: 'read' };
@@ -167,14 +155,21 @@ function workspaceResult(value: unknown, kind: string) {
   throw new RequestError(502, 'HQ received an invalid workspace response.');
 }
 
-function upstreamFailure(status: number) {
-  if (status === 401) return new RequestError(401, 'Sign in to open your workspace.');
-  if (status === 403) return new RequestError(403, 'This account cannot open the workspace.');
-  if (status === 413) return new RequestError(413, 'This workspace is too large to sync.');
-  if (status === 429) return new RequestError(429, 'Too many attempts. Try again shortly.');
-  if (status === 400 || status === 422)
-    return new RequestError(400, 'HQ could not accept that workspace request.');
-  return new RequestError(502, 'HQ could not reach its account service.');
+async function sessionRevoked(response: Response) {
+  if (response.status !== 401 && response.status !== 403) return false;
+  const bytes = await readLimitedBytes(
+    response,
+    4096,
+    new RequestError(502, 'HQ received an invalid authorization response.'),
+  );
+  try {
+    const error: unknown = JSON.parse(bytes.toString('utf8'));
+    return (
+      isRecord(error) && error.code === 'PT401' && error.message === 'HQ account session revoked'
+    );
+  } catch {
+    return false;
+  }
 }
 
 export function createWorkspaceAccountHandler(options: WorkspaceAccountConfig, fetcher = fetch) {
@@ -184,19 +179,28 @@ export function createWorkspaceAccountHandler(options: WorkspaceAccountConfig, f
   if (!options.publishableKey.startsWith('sb_publishable_'))
     throw new Error('Workspace accounts require a Supabase publishable key.');
 
-  async function forward(path: string, body: object, session?: WorkspaceAccountSession) {
-    const headers = new Headers({
-      apikey: options.publishableKey,
-      'Content-Type': 'application/json',
-    });
+  function upstream(path: string, request: RequestInit, session?: WorkspaceAccountSession) {
+    const headers = new Headers(request.headers);
+    headers.set('apikey', options.publishableKey);
     if (session) headers.set('Authorization', 'Bearer ' + session.accessToken);
     return fetcher(new URL(path, upstreamOrigin.origin), {
-      method: 'POST',
+      ...request,
       headers,
-      body: JSON.stringify(body),
       redirect: 'error',
       signal: AbortSignal.timeout(12_000),
     });
+  }
+
+  function forward(path: string, body: object, session?: WorkspaceAccountSession) {
+    return upstream(
+      path,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      },
+      session,
+    );
   }
 
   return async (request: Request): Promise<Response> => {
@@ -250,20 +254,21 @@ export function createWorkspaceAccountHandler(options: WorkspaceAccountConfig, f
       if (body.action !== 'session' && body.ownerId !== current.userId)
         throw new RequestError(409, 'The signed-in account changed. Reload HQ to continue.');
 
+      function clearRevokedSession(): never {
+        outgoing.delete('Set-Cookie');
+        cookies.prune(outgoing);
+        cookies.invalidate(outgoing);
+        throw new RequestError(401, 'Sign in to open your workspace.');
+      }
+
       async function refresh(session: WorkspaceAccountSession) {
         const response = await forward('/auth/v1/token?grant_type=refresh_token', {
           refresh_token: session.refreshToken,
         });
-        if ([400, 401, 403].includes(response.status)) {
-          cookies.invalidate(outgoing);
-          throw new RequestError(401, 'Sign in to open your workspace.');
-        }
+        if ([400, 401, 403].includes(response.status)) clearRevokedSession();
         if (!response.ok) throw upstreamFailure(response.status);
         const renewed = sessionFrom(await response.json());
-        if (renewed.userId !== session.userId) {
-          cookies.invalidate(outgoing);
-          throw new RequestError(401, 'Sign in to open your workspace.');
-        }
+        if (renewed.userId !== session.userId) clearRevokedSession();
         cookies.refresh(outgoing, renewed);
         return renewed;
       }
@@ -284,15 +289,62 @@ export function createWorkspaceAccountHandler(options: WorkspaceAccountConfig, f
       }
 
       cookies.prune(outgoing);
-      const action = body.action === 'session' ? undefined : workspaceAction(body);
-      const session =
+      const media = accountMediaAction(body);
+      const record = accountRecordAction(body);
+      const revokeOthers = body.action === 'sign-out-other-devices';
+      const accountOnly = body.action === 'session' || revokeOthers;
+      const action = media || record || accountOnly ? undefined : workspaceAction(body);
+      let session =
         current.expiresAt <= Math.floor(Date.now() / 1000) + 20 ? await refresh(current) : current;
-      if (!action) return reply({ userId: session.userId }, 200, outgoing);
-      let response = await forward(action.path, action.body, session);
-      if (response.status === 401 && session === current)
-        response = await forward(action.path, action.body, await refresh(current));
+
+      async function authorized(send: (auth: WorkspaceAccountSession) => Promise<Response>) {
+        const response = await send(session);
+        if (await sessionRevoked(response)) clearRevokedSession();
+        if (response.status !== 401 || session !== current) return response;
+        session = await refresh(session);
+        const retried = await send(session);
+        if (await sessionRevoked(retried)) clearRevokedSession();
+        return retried;
+      }
+
+      if (accountOnly || media) {
+        // Storage can answer from a CDN and bootstrap does not read a workspace record.
+        const checked = await authorized((auth) => forward(checkSessionPath, {}, auth));
+        if (!checked.ok) throw upstreamFailure(checked.status);
+        await checked.body?.cancel().catch(() => {});
+      }
+
+      if (revokeOthers) {
+        const revoked = await authorized((auth) =>
+          forward('/auth/v1/logout?scope=others', {}, auth),
+        );
+        if (!revoked.ok) throw upstreamFailure(revoked.status);
+        return reply({}, 200, outgoing);
+      }
+
+      if (media) {
+        const result = await transferAccountMedia(media, session.userId, (path, init) =>
+          authorized((auth) => upstream(path, init, auth)),
+        );
+        if (result.kind === 'put') return reply({ hash: result.hash }, 200, outgoing);
+        outgoing.set('Content-Type', 'image/jpeg');
+        outgoing.set('Cache-Control', 'no-store');
+        outgoing.set('X-Content-Type-Options', 'nosniff');
+        outgoing.set('Cross-Origin-Resource-Policy', 'same-origin');
+        return new Response(result.bytes, { headers: outgoing });
+      }
+      const rpc = record ?? action;
+      if (!rpc) return reply({ userId: session.userId }, 200, outgoing);
+      const response = await authorized((auth) => forward(rpc.path, rpc.body, auth));
       if (!response.ok) throw upstreamFailure(response.status);
-      return reply(workspaceResult(await response.json(), action.kind), 200, outgoing);
+      const value: unknown = await response.json();
+      return reply(
+        rpc.kind === 'read' || rpc.kind === 'save'
+          ? workspaceResult(value, rpc.kind)
+          : accountRecordResult(value, rpc.kind),
+        200,
+        outgoing,
+      );
     } catch (error) {
       if (error instanceof RequestError)
         return reply({ message: error.message }, error.status, outgoing);

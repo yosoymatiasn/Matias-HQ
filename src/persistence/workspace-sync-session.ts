@@ -20,10 +20,8 @@ export type WorkspaceSyncStatus =
   | 'upload-rejected'
   | 'invalid';
 
-type ManagedSyncClient = Pick<WorkspaceSyncClient, 'read' | 'save' | 'signOut'>;
-
 interface WorkspaceSyncOptions {
-  client: WorkspaceSyncClient | ManagedSyncClient;
+  client: WorkspaceSyncClient;
   store: WorkspaceSyncStore;
   initial: WorkspaceSyncRecord;
   canReceive(): boolean;
@@ -172,23 +170,11 @@ export function createWorkspaceSyncSession({
 
   async function withAuthorization(action: (authorization: string) => Promise<void>) {
     const session = record.session;
-    if (!session || closed) return;
-    if ('kind' in session) {
-      try {
-        await action(session.userId);
-      } catch (error) {
-        if (!(error instanceof SupabaseWorkspaceError && [401, 409].includes(error.status)))
-          throw error;
-        if (!closed) await persist((current) => ({ ...current, session: null }));
-      }
-      return;
-    }
-    if (!('refreshSession' in client)) throw new Error('Workspace sign-in is unavailable.');
-    const legacyClient = client;
+    if (!session || closed || 'kind' in session) return;
     const refresh = async () => {
       let renewed;
       try {
-        renewed = await legacyClient.refreshSession(session.refreshToken);
+        renewed = await client.refreshSession(session.refreshToken);
       } catch (error) {
         if (error instanceof SupabaseWorkspaceError && [400, 401, 403].includes(error.status)) {
           if (!closed) await persist((current) => ({ ...current, session: null }));
@@ -453,10 +439,8 @@ export function createWorkspaceSyncSession({
     async setPassword(password: string) {
       if (running) await running;
       let saved = false;
-      if (!('setPassword' in client)) throw new Error('Password setup is unavailable.');
-      const legacyClient = client;
       const update = withAuthorization(async (token) => {
-        await legacyClient.setPassword(token, password);
+        await client.setPassword(token, password);
         saved = true;
       });
       running = update.catch(() => {});

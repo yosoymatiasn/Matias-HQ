@@ -1,5 +1,4 @@
-import { saveResultFrom, SupabaseWorkspaceError, workspaceFrom } from './supabase-workspace';
-import type { WorkspaceSave } from './supabase-workspace';
+import { SupabaseWorkspaceError, workspaceFrom } from './supabase-workspace';
 import type { ManagedWorkspaceSession } from './workspace-sync-store';
 
 async function request(action: string, fields: object = {}): Promise<unknown> {
@@ -34,11 +33,8 @@ export const workspaceAccountClient = {
   async open(ownerId: string) {
     return workspaceFrom(await request('open', { ownerId }));
   },
-  async read(ownerId: string, knownRevision?: number) {
-    return workspaceFrom(await request('read', { ownerId, knownRevision }));
-  },
-  async save(ownerId: string, write: WorkspaceSave) {
-    return saveResultFrom(await request('save', { ownerId, write }));
+  async signOutOtherDevices(ownerId: string) {
+    await request('sign-out-other-devices', { ownerId });
   },
   async signOut(ownerId: string) {
     await request('sign-out', { ownerId });

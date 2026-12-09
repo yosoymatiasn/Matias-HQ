@@ -1,6 +1,7 @@
 import { Readable } from 'node:stream';
 import type { Plugin, Connect } from 'vite';
 import workspaceAccount, { workspaceAccountPath } from '../netlify/functions/workspace-account.ts';
+import { accountSecurityHeaders } from './workspace-account-headers.ts';
 
 /** Run the real production handler on Vite’s loopback server for an isolated account test. */
 export function localWorkspaceAccount(): Plugin {
@@ -44,6 +45,16 @@ export function localWorkspaceAccount(): Plugin {
     },
     configurePreviewServer(server) {
       server.middlewares.use(middleware);
+      if (
+        server.config.env.VITE_HQ_ACCOUNT_SYNC === 'true' &&
+        server.config.env.VITE_HQ_BETA !== 'true'
+      ) {
+        server.middlewares.use((_request, response, next) => {
+          for (const [name, value] of Object.entries(accountSecurityHeaders))
+            response.setHeader(name, value);
+          next();
+        });
+      }
     },
   };
 }

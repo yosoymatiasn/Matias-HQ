@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import test from 'node:test';
 import {
   createWorkspaceAccountHandler,
@@ -25,9 +26,17 @@ function head(snapshot: string | null = null) {
 }
 
 function harness(
-  upstream: (request: { path: string; body: object; bearer: string | null }) => Response,
+  upstream: (request: {
+    path: string;
+    body: unknown;
+    bearer: string | null;
+    headers: Headers;
+    method?: string;
+  }) => Response,
+  checkSession?: (bearer: string | null) => Response,
 ) {
   const calls: string[] = [];
+  const sessionChecks: (string | null)[] = [];
   const handler = createWorkspaceAccountHandler(
     {
       supabaseUrl: 'https://db.example.test',
@@ -39,11 +48,22 @@ function harness(
       const url = new URL(String(input));
       assert.equal(url.origin, 'https://db.example.test');
       const path = url.pathname + url.search;
+      const headers = new Headers(init?.headers);
+      if (path === '/rest/v1/rpc/check_hq_account_session') {
+        const bearer = headers.get('Authorization');
+        sessionChecks.push(bearer);
+        return checkSession?.(bearer) ?? Response.json(null);
+      }
       calls.push(path);
       return upstream({
         path,
-        body: JSON.parse(String(init?.body)),
-        bearer: new Headers(init?.headers).get('Authorization'),
+        body:
+          headers.get('Content-Type') === 'application/json'
+            ? JSON.parse(String(init?.body))
+            : init?.body,
+        bearer: headers.get('Authorization'),
+        headers,
+        method: init?.method,
       });
     },
   );
@@ -63,7 +83,7 @@ function harness(
       }),
     );
 
-  return { send, calls };
+  return { send, calls, sessionChecks };
 }
 
 test('hosted requests require the configured deployment origin', async () => {
@@ -371,4 +391,280 @@ test('an unavailable auth service cannot leave the browser signed in after sign-
   assert.equal(signedOut.status, 502);
   updateCookies(signedOut, jar);
   assert.equal((await send({ action: 'session' }, jar)).status, 401);
+});
+
+test('record pages, versioned edits and idempotent import batches reach the expected owner-bound RPCs', async () => {
+  const row = { key: 'task:call', version: 4, value: { text: 'Call the office' } };
+  const missing = { key: 'note:missing', version: 0, value: null };
+  const { send, calls } = harness(({ path, body, bearer }) => {
+    if (path === '/auth/v1/verify') return Response.json(auth(ownerA, 'access-a'));
+    assert.equal(bearer, 'Bearer access-a');
+    switch (path) {
+      case '/rest/v1/rpc/get_hq_workspace_records':
+        assert.deepEqual(body, { p_cursor: 3, p_limit: 128 });
+        return Response.json({
+          workspaceId,
+          cursor: 4,
+          headCursor: 5,
+          hasMore: false,
+          migrationRevision: null,
+          records: [{ ...row, serverOnly: true }],
+          serverOnly: true,
+        });
+      case '/rest/v1/rpc/save_hq_workspace_records':
+        assert.deepEqual(body, {
+          p_workspace_id: workspaceId,
+          p_operation_id: operationId,
+          p_changes: [{ key: 'note:missing', expectedVersion: 13, value: null }],
+        });
+        return Response.json({ status: 'conflict', records: [missing] });
+      case '/rest/v1/rpc/save_hq_workspace_record_batch':
+        assert.deepEqual(body, {
+          p_workspace_id: workspaceId,
+          p_operation_id: operationId,
+          p_batch_index: 1,
+          p_final: true,
+          p_changes: [{ key: row.key, expectedVersion: 0, value: row.value }],
+        });
+        return Response.json({
+          status: 'saved',
+          stamps: [{ key: row.key, version: row.version, other: false }],
+        });
+      case '/rest/v1/rpc/import_hq_workspace_records':
+        assert.deepEqual(body, {
+          p_workspace_id: workspaceId,
+          p_operation_id: operationId,
+          p_legacy_revision: 2,
+          p_batch_index: 1,
+          p_final: true,
+          p_records: [],
+        });
+        return Response.json({ status: 'ready', other: false });
+      default:
+        return assert.fail('Unexpected account RPC');
+    }
+  });
+  const jar = {};
+  updateCookies(
+    await send({ action: 'verify-code', email: 'casey@example.test', code: '123456' }),
+    jar,
+  );
+  const read = { action: 'records-read', ownerId: ownerA, cursor: 3, limit: 128 };
+  assert.equal((await send({ ...read, limit: 129 }, jar)).status, 400);
+  assert.equal((await send({ ...read, cursor: Number.MAX_SAFE_INTEGER + 1 }, jar)).status, 400);
+  assert.equal((await send({ ...read, ownerId: ownerB }, jar)).status, 409);
+  assert.equal(calls.length, 1);
+  assert.deepEqual(await (await send(read, jar)).json(), {
+    workspaceId,
+    cursor: 4,
+    headCursor: 5,
+    hasMore: false,
+    migrationRevision: null,
+    records: [row],
+  });
+  const save = { action: 'records-save', ownerId: ownerA, workspaceId, operationId };
+  assert.equal((await send({ ...save, changes: [] }, jar)).status, 400);
+  assert.equal(
+    (
+      await send(
+        {
+          ...save,
+          changes: [{ key: 'é'.repeat(81), expectedVersion: 0, value: null }],
+        },
+        jar,
+      )
+    ).status,
+    400,
+  );
+  assert.deepEqual(
+    await (
+      await send(
+        {
+          ...save,
+          changes: [{ key: 'note:missing', expectedVersion: 13, value: null }],
+        },
+        jar,
+      )
+    ).json(),
+    { status: 'conflict', records: [missing] },
+  );
+  assert.deepEqual(
+    await (
+      await send(
+        {
+          ...save,
+          action: 'records-save-batch',
+          batchIndex: 1,
+          final: true,
+          changes: [{ key: row.key, expectedVersion: 0, value: row.value }],
+        },
+        jar,
+      )
+    ).json(),
+    { status: 'saved', stamps: [{ key: row.key, version: row.version }] },
+  );
+  assert.deepEqual(
+    await (
+      await send(
+        {
+          action: 'records-import',
+          ownerId: ownerA,
+          workspaceId,
+          operationId,
+          legacyRevision: 2,
+          batchIndex: 1,
+          final: true,
+          records: [],
+        },
+        jar,
+      )
+    ).json(),
+    { status: 'ready' },
+  );
+  assert.deepEqual(calls, [
+    '/auth/v1/verify',
+    '/rest/v1/rpc/get_hq_workspace_records',
+    '/rest/v1/rpc/save_hq_workspace_records',
+    '/rest/v1/rpc/save_hq_workspace_record_batch',
+    '/rest/v1/rpc/import_hq_workspace_records',
+  ]);
+});
+
+const smallPreview = Buffer.from(
+  '/9j/4AAQSkZJRgABAQAASABIAAD/4QBMRXhpZgAATU0AKgAAAAgAAYdpAAQAAAABAAAAGgAAAAAAA6ABAAMAAAABAAEAAKACAAQAAAABAAAAAqADAAQAAAABAAAAAgAAAAD/7QA4UGhvdG9zaG9wIDMuMAA4QklNBAQAAAAAAAA4QklNBCUAAAAAABDUHYzZjwCyBOmACZjs+EJ+/8AAEQgAAgACAwEiAAIRAQMRAf/EAB8AAAEFAQEBAQEBAAAAAAAAAAABAgMEBQYHCAkKC//EALUQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2drh4uPk5ebn6Onq8fLz9PX29/j5+v/EAB8BAAMBAQEBAQEBAQEAAAAAAAABAgMEBQYHCAkKC//EALURAAIBAgQEAwQHBQQEAAECdwABAgMRBAUhMQYSQVEHYXETIjKBCBRCkaGxwQkjM1LwFWJy0QoWJDThJfEXGBkaJicoKSo1Njc4OTpDREVGR0hJSlNUVVZXWFlaY2RlZmdoaWpzdHV2d3h5eoKDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uLj5OXm5+jp6vLz9PX29/j5+v/bAEMAExMTExMTIBMTIC0gICAtPS0tLS09TT09PT09TV1NTU1NTU1dXV1dXV1dXXBwcHBwcIODg4ODk5OTk5OTk5OTk//bAEMBFxgYJSMlQCMjQJloVWiZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmf/dAAQAAf/aAAwDAQACEQMRAD8A7GiiikB//9k=',
+  'base64',
+);
+
+test('the private media route keeps JPEG bytes owner-scoped, immutable, and safe to retry', async () => {
+  const hash = createHash('sha256').update(smallPreview).digest('hex');
+  const key = '/hq-account-media/' + ownerA + '/' + hash + '.jpg';
+  const upload = '/storage/v1/object' + key;
+  const download = '/storage/v1/object/authenticated' + key;
+  let stored = false;
+  let damaged = false;
+  const { send, calls } = harness(({ path, bearer, body, headers, method }) => {
+    if (path === '/auth/v1/verify') return Response.json(auth(ownerA, 'access-a'));
+    assert.equal(bearer, 'Bearer access-a');
+    if (path === upload) {
+      assert.equal(method, 'POST');
+      assert.equal(headers.get('Content-Type'), 'image/jpeg');
+      assert.equal(headers.get('x-upsert'), 'false');
+      assert.equal(headers.get('Cache-Control'), 'no-store, max-age=0');
+      assert.deepEqual(body, smallPreview);
+      if (stored) return Response.json({ error: 'Asset already exists' }, { status: 400 });
+      stored = true;
+      return Response.json({ Key: key });
+    }
+    assert.equal(path, download);
+    assert.equal(method, 'GET');
+    assert.equal(body, undefined);
+    if (!stored) return Response.json({ statusCode: '404', error: 'not_found' }, { status: 400 });
+    return new Response(damaged ? Buffer.alloc(smallPreview.length) : smallPreview);
+  });
+  const jar = {};
+  updateCookies(
+    await send({ action: 'verify-code', email: 'casey@example.test', code: '123456' }),
+    jar,
+  );
+  const get = { action: 'media-get', ownerId: ownerA, hash };
+  const put = {
+    action: 'media-put',
+    ownerId: ownerA,
+    hash,
+    dataUrl: 'data:image/jpeg;base64,' + smallPreview.toString('base64'),
+  };
+  assert.equal((await send(get)).status, 401);
+  assert.equal((await send(get, jar, { Origin: 'https://other.example.test' })).status, 403);
+  assert.equal((await send({ ...put, ownerId: ownerB }, jar)).status, 409);
+  assert.equal((await send({ ...put, hash: '0'.repeat(64) }, jar)).status, 400);
+  assert.equal((await send({ ...get, hash: '../' + hash }, jar)).status, 400);
+  assert.equal((await send({ ...put, dataUrl: put.dataUrl + '!' }, jar)).status, 400);
+  assert.deepEqual(calls, ['/auth/v1/verify']);
+  assert.equal((await send(get, jar)).status, 404);
+
+  assert.deepEqual(await (await send(put, jar)).json(), { hash });
+  assert.deepEqual(await (await send(put, jar)).json(), { hash });
+  const opened = await send(get, jar);
+  assert.equal(opened.status, 200);
+  assert.equal(opened.headers.get('Content-Type'), 'image/jpeg');
+  assert.equal(opened.headers.get('Cache-Control'), 'no-store');
+  assert.equal(opened.headers.get('Cross-Origin-Resource-Policy'), 'same-origin');
+  assert.deepEqual(Buffer.from(await opened.arrayBuffer()), smallPreview);
+  damaged = true;
+  assert.equal((await send(get, jar)).status, 502);
+  assert.deepEqual(calls.slice(1), [download, upload, upload, download, download, download]);
+});
+
+test('signing out other devices keeps the current device and rejects the revoked session before refresh or media access', async () => {
+  let othersRevoked = false;
+  const denial = () =>
+    Response.json({ code: 'PT401', message: 'HQ account session revoked' }, { status: 401 });
+  const revoked = (bearer: string | null) => othersRevoked && bearer === 'Bearer other-device';
+  const { send, calls, sessionChecks } = harness(
+    ({ path, body, bearer }) => {
+      if (path === '/auth/v1/verify') {
+        const { email, token } = body as { email: string; token: string };
+        return Response.json(
+          email === 'jordan@example.test'
+            ? auth(ownerB, 'another-account')
+            : auth(ownerA, token === '123456' ? 'current-device' : 'other-device'),
+        );
+      }
+      if (path === '/auth/v1/logout?scope=others') {
+        assert.equal(bearer, 'Bearer current-device');
+        othersRevoked = true;
+        return new Response(null, { status: 204 });
+      }
+      assert.equal(path, '/rest/v1/rpc/get_hq_workspace_records');
+      assert.ok(revoked(bearer));
+      return denial();
+    },
+    (bearer) => (revoked(bearer) ? denial() : Response.json(null)),
+  );
+  async function signedIn(email: string, code: string) {
+    const jar = {};
+    updateCookies(await send({ action: 'verify-code', email, code }), jar);
+    return jar;
+  }
+  const current = await signedIn('casey@example.test', '123456');
+  const other = await signedIn('casey@example.test', '654321');
+  const separate = await signedIn('jordan@example.test', '123456');
+  const action = { action: 'sign-out-other-devices', ownerId: ownerA };
+  assert.equal((await send(action, separate)).status, 409);
+  assert.equal(
+    (await send(action, current, { Origin: 'https://elsewhere.example.test' })).status,
+    403,
+  );
+  const signedOut = await send(action, current);
+  assert.equal(signedOut.status, 200);
+  assert.deepEqual(await signedOut.json(), {});
+  assert.equal(signedOut.headers.getSetCookie().length, 0);
+  assert.deepEqual(await (await send({ action: 'session' }, current)).json(), { userId: ownerA });
+  assert.deepEqual(await (await send({ action: 'session' }, separate)).json(), { userId: ownerB });
+
+  const record = await send(
+    { action: 'records-read', ownerId: ownerA, cursor: 0, limit: 24 },
+    other,
+  );
+  assert.equal(record.status, 401);
+  assert.match(record.headers.getSetCookie().join(' '), /Max-Age=0/);
+  const bootstrap = await send({ action: 'session' }, other);
+  assert.equal(bootstrap.status, 401);
+  assert.match(bootstrap.headers.getSetCookie().join(' '), /Max-Age=0/);
+  const media = await send({ action: 'media-get', ownerId: ownerA, hash: '0'.repeat(64) }, other);
+  assert.equal(media.status, 401);
+  assert.match(media.headers.getSetCookie().join(' '), /Max-Age=0/);
+  updateCookies(record, other);
+  assert.equal((await send({ action: 'session' }, other)).status, 401);
+  assert.deepEqual(calls.slice(3), [
+    '/auth/v1/logout?scope=others',
+    '/rest/v1/rpc/get_hq_workspace_records',
+  ]);
+  assert.deepEqual(sessionChecks, [
+    'Bearer current-device',
+    'Bearer current-device',
+    'Bearer another-account',
+    'Bearer other-device',
+    'Bearer other-device',
+  ]);
 });

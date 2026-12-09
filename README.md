@@ -1,6 +1,6 @@
 # Personal HQ
 
-A browser-local daily launchpad built with React, TypeScript and Vite, retaining tested JavaScript domain and browser services. [MIGRATION.md](MIGRATION.md) records the React migration and release checks. [SYNC.md](SYNC.md) describes opt-in Mac–iPhone workspace sync and recovery.
+A daily launchpad built with React, TypeScript and Vite. HQ has a browser-local build and an account build that syncs across devices. [MIGRATION.md](MIGRATION.md) records releases. [SYNC.md](SYNC.md) covers account workspaces, local sync testing, and recovery.
 
 Use Node 24.18.0 (`nvm use`), then:
 
@@ -86,7 +86,9 @@ The friends-and-family beta saves in the browser or installed app where you use 
 
 On iPhone, open the live HQ URL in Safari and choose **Share → Add to Home Screen → Open as Web App**. In Chrome on Android, open the menu and choose **Install** under **Install and create shortcut**.
 
-For sync-enabled HQ, start on your existing device. Enable **Profile and preferences → Workspace → Workspace sync** and upload your workspace if you haven't already. Then open HQ from the new Home Screen icon, sign in under **Profile and preferences → Workspace → Workspace sync**, and choose **Open synced workspace** to load the existing copy. iPhone Home Screen apps start with separate browser storage. Launch HQ while online. [Workspace sync and backups](SYNC.md#real-data-cutover-and-rollback)
+For account HQ, open the installed app and sign in with your email code. It opens the same notes, tasks, and History as your other devices. The first open needs an internet connection. Devices with a cached workspace can reopen offline and send pending edits when they reconnect. Use **Profile and preferences → Workspace → Workspace sync → Backups and account** for backups or signing out of other devices. [Account sync and recovery](SYNC.md#account-workspaces)
+
+For the legacy owner-sync build, start on your existing device. Enable **Profile and preferences → Workspace → Workspace sync** and upload your workspace if you haven't already. Then open HQ from the new Home Screen icon, sign in under **Profile and preferences → Workspace → Workspace sync**, and choose **Open synced workspace** to load the existing copy. iPhone Home Screen apps start with separate browser storage. Launch HQ while online. [Workspace sync and backups](SYNC.md#real-data-cutover-and-rollback)
 
 ### Smoke checks
 

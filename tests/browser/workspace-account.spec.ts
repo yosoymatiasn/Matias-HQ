@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
+import { emptyHqState } from '../../src/persistence/workspace-defaults';
 
 test.skip(process.env.HQ_ACCOUNT_BROWSER !== '1', 'Requires isolated Supabase and account build');
 
@@ -66,7 +67,7 @@ test('one sign-in opens the same tasks and notes across devices and isolates ano
   page,
   baseURL,
 }) => {
-  test.setTimeout(80_000);
+  test.setTimeout(120_000);
   const api = localUrl(process.env.API_URL);
   const mail = localUrl(process.env.MAILPIT_URL ?? process.env.INBUCKET_URL);
   const secret = process.env.SECRET_KEY;
@@ -112,7 +113,47 @@ test('one sign-in opens the same tasks and notes across devices and isolates ano
     for (const deviceContext of [context, phoneContext])
       await deviceContext.route('https://**', (route) => route.abort());
 
+    const shell = await page.goto('/');
+    expect(shell?.headers()['content-security-policy']).toContain("script-src 'self'");
+    const preview = await page.evaluate(() => {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 4;
+      canvas.getContext('2d')!.fillRect(0, 0, 4, 4);
+      return canvas.toDataURL('image/jpeg');
+    });
+    const legacy = {
+      ...emptyHqState({
+        appearance: { palette: 'forest', mode: 'light' },
+        sidebar: { pinned: true, open: true },
+        obsidian: null,
+      }),
+      media: [{ id: 'legacy-preview', title: 'Legacy account image', image: preview }],
+      legacyMarker: { preserve: ['future extension'] },
+    };
+    execFileSync(
+      cli,
+      [
+        'db',
+        'query',
+        '--stack',
+        stack,
+        `insert into hq_sync.workspace (owner_id, revision, snapshot, updated_at) values ('${owner.id}'::uuid, 1, $legacy$${JSON.stringify(legacy)}$legacy$::json, now());`,
+      ],
+      { cwd: project, stdio: ['ignore', 'pipe', 'pipe'] },
+    );
+
     await signIn(page, owner.email, mail);
+    const wireRecords = await page.evaluate(async (ownerId) => {
+      const response = await fetch('/api/workspace-account', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'records-read', ownerId, cursor: 0, limit: 128 }),
+      });
+      return response.json();
+    }, owner.id);
+    expect(wireRecords.migrationRevision).toBeNull();
+    expect(JSON.stringify(wireRecords)).toContain('mediaRefs');
+    expect(JSON.stringify(wireRecords)).not.toContain('data:image/jpeg;base64,');
     const sessions = (await context.cookies()).filter((cookie) => cookie.httpOnly);
     expect(sessions.length).toBeGreaterThan(0);
     expect(sessions.every((cookie) => cookie.expires > Date.now() / 1000)).toBe(true);
@@ -142,14 +183,45 @@ test('one sign-in opens the same tasks and notes across devices and isolates ano
       .getByRole('region', { name: 'Today’s focus' })
       .getByRole('checkbox', { name: new RegExp(taskTitle) });
     await expect(phoneTask).toBeVisible();
+    // The same account can reopen offline and replay unrelated edits from two devices.
+    await expect
+      .poll(
+        () =>
+          phone.evaluate(
+            async () => (await navigator.serviceWorker.getRegistration())?.active?.state,
+          ),
+        { timeout: 12_000 },
+      )
+      .toBe('activated');
+    await expect
+      .poll(() => phone.evaluate(() => Boolean(navigator.serviceWorker.controller)))
+      .toBe(true);
+    await phoneContext.setOffline(true);
+    await context.setOffline(true);
     await locateNote(phone).fill('Bring a raincoat and a map.');
     await locateNote(phone).blur();
-    await phoneTask.check();
+    dialog = await syncDialog(phone);
+    await expect(dialog.locator('[data-workspace-sync-status]')).toHaveAttribute(
+      'data-state',
+      'offline',
+    );
+    await dialog.getByRole('button', { name: 'Close' }).click();
+    await phone.reload();
+    await expect(locateNote(phone)).toHaveValue('Bring a raincoat and a map.');
+    const desktopTask = focus.getByRole('checkbox', { name: new RegExp(taskTitle) });
+    await desktopTask.check();
+    await desktopTask.blur();
 
+    await phoneContext.setOffline(false);
     dialog = await syncDialog(phone);
     await expect(dialog.locator('[data-workspace-sync-status]')).toHaveText('Synced');
     await dialog.getByRole('button', { name: 'Close' }).click();
-    await page.reload();
+    await context.setOffline(false);
+    // Receiving a changed record can remount page chrome. Wait for the data before opening the menu.
+    await expect(locateNote(page)).toHaveValue('Bring a raincoat and a map.');
+    dialog = await syncDialog(page);
+    await expect(dialog.locator('[data-workspace-sync-status]')).toHaveText('Synced');
+    await dialog.getByRole('button', { name: 'Close' }).click();
     await expect(locateNote(page)).toHaveValue('Bring a raincoat and a map.');
     await page.locator('[data-open-daily-history]').click();
     const history = page.getByRole('dialog', { name: 'Daily history' });
@@ -158,6 +230,17 @@ test('one sign-in opens the same tasks and notes across devices and isolates ano
       history.getByRole('button', { name: 'Remove from History: ' + taskTitle }),
     ).toBeVisible();
     await page.keyboard.press('Escape');
+
+    dialog = await syncDialog(page);
+    await dialog.getByText('Backups and account', { exact: true }).click();
+    await dialog.getByRole('button', { name: 'Sign out other devices', exact: true }).click();
+    await expect(page.locator('#toast-message')).toHaveText('Signed out on other devices.');
+    await dialog.getByRole('button', { name: 'Close' }).click();
+    await phone.reload();
+    await expect(phone.getByRole('heading', { name: 'Sign in to Personal HQ' })).toBeVisible();
+    await expect(locateNote(phone)).toHaveCount(0);
+    await signIn(phone, owner.email, mail);
+    await expect(locateNote(phone)).toHaveValue('Bring a raincoat and a map.');
 
     const sameBrowserTab = await context.newPage();
     await sameBrowserTab.goto('/');
@@ -177,35 +260,70 @@ test('one sign-in opens the same tasks and notes across devices and isolates ano
     await signIn(page, other.email, mail);
     await expect(locateNote(page)).toHaveCount(0);
     await expect(page.getByText(taskTitle, { exact: true })).toHaveCount(0);
+
+    const largeBackup = {
+      format: 'matias-hq-backup',
+      version: 1,
+      data: {
+        ...legacy,
+        media: [],
+        dashboard: {
+          cards: Array.from({ length: 129 }, (_, index) => ({
+            id: 'imported-note-' + index,
+            type: 'notes',
+            title: 'Imported note ' + index,
+            note: 'Recovered local content',
+            items: [],
+          })),
+        },
+      },
+    };
+    const lastBatch = page.waitForResponse(
+      (response) =>
+        response.url().endsWith('/api/workspace-account') &&
+        response.request().postDataJSON()?.action === 'records-save-batch' &&
+        response.request().postDataJSON()?.final === true,
+    );
+    await page.locator('#file').setInputFiles({
+      name: 'legacy-backup.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(largeBackup)),
+    });
+    await page.getByRole('button', { name: 'Restore backup', exact: true }).last().click();
+    expect((await (await lastBatch).json()).status).toBe('saved');
+    await expect(page.getByRole('textbox', { name: 'Imported note 128' })).toHaveValue(
+      'Recovered local content',
+    );
     await phone.reload();
     await expect(locateNote(phone)).toHaveValue('Bring a raincoat and a map.');
 
-    // A server-side workspace replacement must leave the old device copy available.
-    const endpoint = '**/api/workspace-account';
-    const replacementId = randomUUID();
-    await phone.route(endpoint, async (route) => {
-      if (route.request().postDataJSON().action !== 'open') return route.fallback();
-      const response = await route.fetch();
-      await route.fulfill({
-        response,
-        json: {
-          ...(await response.json()),
-          workspaceId: replacementId,
-          revision: 0,
-          snapshot: null,
-        },
+    // Rehearse a restored server cursor on this synthetic account only.
+    const setupSql = (sql: string) =>
+      execFileSync(cli, ['db', 'query', '--stack', stack, sql], {
+        cwd: project,
+        stdio: ['ignore', 'pipe', 'pipe'],
       });
-    });
-    await phone.reload();
-    await expect(
-      phone.getByRole('heading', { name: 'HQ found an earlier account copy' }),
-    ).toBeVisible();
-    const downloadPending = phone.waitForEvent('download');
-    await phone.getByRole('button', { name: 'Download this device’s copy' }).click();
-    const download = await downloadPending;
-    const backup = await readFile((await download.path())!, 'utf8');
-    expect(backup).toContain('Bring a raincoat and a map.');
-    await phone.unroute(endpoint);
+    setupSql(
+      `update hq_sync.workspace set records_cursor = 0 where owner_id = '${owner.id}'::uuid;`,
+    );
+    try {
+      await phone.reload();
+      await expect(
+        phone.getByRole('heading', { name: 'HQ found an earlier account copy' }),
+      ).toBeVisible();
+      const downloadPending = phone.waitForEvent('download');
+      await phone.getByRole('button', { name: 'Download this device’s copy' }).click();
+      const download = await downloadPending;
+      const backup = await readFile((await download.path())!, 'utf8');
+      const restored = JSON.parse(backup).data;
+      expect(backup).toContain('Bring a raincoat and a map.');
+      expect(restored.media).toEqual(legacy.media);
+      expect(restored.legacyMarker).toEqual(legacy.legacyMarker);
+    } finally {
+      setupSql(`update hq_sync.workspace as w set records_cursor =
+        (select max(version) from hq_sync.workspace_record where workspace_id = w.id)
+        where owner_id = '${owner.id}'::uuid;`);
+    }
     await phone.reload();
     await expect(locateNote(phone)).toHaveValue('Bring a raincoat and a map.');
   } finally {

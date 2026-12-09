@@ -23,6 +23,7 @@ export interface WorkspaceSyncActions {
   exportRecovered(): void;
   exportRejected(): void;
   signOut(): Promise<void>;
+  signOutOtherDevices?(): Promise<void>;
   close(): void;
 }
 
@@ -63,7 +64,8 @@ export function WorkspaceSyncDialog({
   actions: WorkspaceSyncActions;
   setup?: WorkspaceSyncSetup;
   host: HTMLDialogElement;
-  session: WorkspaceSyncSession | undefined;
+  session:
+    Pick<WorkspaceSyncSession, 'subscribe' | 'status' | 'rejected' | 'recovered'> | undefined;
   linkSignIn: boolean;
   passwordSignIn: boolean;
   initialChoice?: Exclude<WorkspaceConnectChoice, 'reauthorize'>;
@@ -353,6 +355,17 @@ export function WorkspaceSyncDialog({
                 {passwordSignIn && !passwordSaved && (
                   <button type="button" disabled={busy} onClick={() => setSettingPassword(true)}>
                     Set password
+                  </button>
+                )}
+                {actions.signOutOtherDevices && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() =>
+                      void run(actions.signOutOtherDevices!, 'Could not sign out other devices.')
+                    }
+                  >
+                    Sign out other devices
                   </button>
                 )}
                 <button
