@@ -43,7 +43,7 @@
 }
 #appearance-dialog input:focus-visible + span {
   outline: 1px solid var(--focus-edge);
-  outline-offset: 3px;
+  outline-offset: -2px;
 }
 .appearance-samples {
   display: grid;

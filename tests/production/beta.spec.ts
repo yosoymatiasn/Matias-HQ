@@ -70,6 +70,18 @@ test('the first visit saves a display name and the retired replay link opens the
   expect((await name.boundingBox())!.x).toBeCloseTo(wordStart);
   expect((await welcome.locator('.hq-welcome-caret').boundingBox())!.x).toBeCloseTo(wordStart);
   await expect(name).toHaveCSS('text-align', 'start');
+  await expect(name).toHaveAttribute('autocomplete', 'off');
+  await name.tap();
+  await expect(name).toHaveCSS('outline-style', 'none');
+  await expect(name).toHaveCSS('box-shadow', 'none');
+  const underline = await name.evaluate(
+    (input) => getComputedStyle(input.parentElement!, '::after').height,
+  );
+  expect(underline).toBe('2px');
+  await page.keyboard.press('Tab');
+  await expect(skip).toBeFocused();
+  await expect(skip).toHaveCSS('outline-style', 'solid');
+  await expect(skip).toHaveCSS('outline-offset', '-1px');
   await name.fill('  Valentina  ');
   await name.press('Enter');
   await expect(welcome).toBeHidden();
@@ -224,6 +236,39 @@ test('the Dashboard keeps its regular Focus control after the last task is delet
   await expect(addTask).toBeVisible();
   await expect(firstTask).toHaveCount(0);
   await expect(guide).toBeVisible();
+});
+
+test('pointer and keyboard focus use quiet, distinct cues across HQ', async ({ page }) => {
+  await page.goto('/#home');
+  const focus = page.getByRole('region', { name: 'Today’s focus' });
+  const addTask = focus.getByRole('button', { name: '+ Add task', exact: true });
+  await addTask.tap();
+  const taskDialog = page.getByRole('dialog', { name: 'Add a task to Focus' });
+  const taskName = taskDialog.getByRole('textbox', { name: 'Task', exact: true });
+  await expect(taskName).toBeFocused();
+  await expect(taskName).toHaveCSS('outline-style', 'none');
+  await expect(taskName).toHaveCSS('box-shadow', /-1px.*inset/);
+  await taskDialog.getByRole('button', { name: 'Cancel', exact: true }).tap();
+  await expect(addTask).toBeFocused();
+  await expect(addTask).toHaveCSS('outline-style', 'none');
+  await expect(addTask).toHaveCSS('text-decoration-line', 'none');
+
+  await addTask.press('Enter');
+  await expect(taskName).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(addTask).toBeFocused();
+  await expect(addTask).toHaveCSS('text-decoration-line', 'underline');
+
+  await page.goto('/#help/getting-started');
+  const title = page.getByRole('heading', { name: 'Getting started', exact: true });
+  await expect(title).toBeFocused();
+  await expect(title).toHaveCSS('outline-style', 'none');
+
+  await page.emulateMedia({ forcedColors: 'active' });
+  await page.goto('/#home');
+  await addTask.press('Enter');
+  await expect(taskName).toBeFocused();
+  await expect(taskName).toHaveCSS('outline-style', 'solid');
 });
 
 test('Help has shareable topics with clear navigation and focus', async ({ page }) => {

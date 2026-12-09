@@ -530,7 +530,12 @@ export function initializeAppModule({ deferRender = false } = {}) {
   document.addEventListener(
     'keydown',
     (event) => {
-      if (event.key === 'Tab') document.documentElement.removeAttribute('data-pointer-focus');
+      if (
+        ['Tab', 'Enter', 'Escape', ' ', 'Home', 'End'].includes(event.key) ||
+        event.key.startsWith('Arrow')
+      ) {
+        document.documentElement.removeAttribute('data-pointer-focus');
+      }
     },
     {
       capture: true,

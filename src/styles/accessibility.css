@@ -1,29 +1,74 @@
-:where(button, a[href], summary, input):focus-visible,
-#main .hq-search-highlight:focus {
-  outline: 1px solid var(--focus-edge);
-  outline-offset: 2px;
-}
-:is(
-    input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']),
-    textarea,
-    select
-  ):not(.inline-text-edit):focus {
-  outline: 1px solid var(--field-focus-edge);
-  outline-offset: -1px;
-}
-.inline-text-edit:focus {
+:where(button, a[href], summary, input, [tabindex='0']):focus-visible {
   outline: none;
 }
-:root:not([data-pointer-focus]) .inline-text-edit:focus-visible {
+
+:where(:root:not([data-pointer-focus]))
+  :where(button, a[href], summary, input, [tabindex='0']):focus-visible {
+  outline: 1px solid var(--focus-edge);
+  outline-offset: -1px;
+}
+
+:where(:root:not([data-pointer-focus])) :where(.primary):focus-visible {
+  outline-color: var(--button-ink);
+}
+
+:where(
+  input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color']),
+  textarea,
+  select,
+  .inline-text-edit
+):focus {
+  outline: none;
+  box-shadow: inset 0 -1px var(--focus-edge);
+}
+
+:where(main, h1, h2, h3, h4, p, article, section, li, div)[tabindex='-1']:focus {
+  outline: none;
+}
+
+:where(:root:not([data-pointer-focus]))
+  :where(
+    .text-button,
+    .task-row-title,
+    .portal-add-card,
+    .card-add-item,
+    .link-row-target,
+    #nav a,
+    .portal-tab-list a
+  ):focus-visible {
+  outline: none;
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+
+:where(:root:not([data-pointer-focus])) .card-grid-grip:focus-visible {
+  outline: none;
+}
+
+:where(:root:not([data-pointer-focus])) .card-grid-grip:focus-visible::before {
   outline: 1px solid var(--focus-edge);
   outline-offset: 2px;
 }
+
+:where(:root:not([data-pointer-focus])) :is(.hq-search-result, .people-list a):focus-visible,
+#main .hq-search-highlight:focus {
+  outline: none;
+  box-shadow: inset 2px 0 var(--focus-edge);
+}
+
 @media (forced-colors: active) {
   select:not([multiple], [size]) {
     appearance: auto;
     padding-inline-end: var(--select-padding-start);
     background-image: none;
   }
+
+  :is(button, a[href], summary, input, textarea, select, [tabindex='0']):focus-visible,
+  #main .hq-search-highlight:focus {
+    outline: 1px solid Highlight;
+    outline-offset: -1px;
+  }
+
   #dev-open {
     border-color: ButtonText;
   }

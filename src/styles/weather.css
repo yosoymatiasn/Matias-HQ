@@ -283,9 +283,6 @@
 .weather-saved-section:not([hidden]) + .weather-location-search {
   margin-top: 16px;
 }
-.weather-location-search:focus-within {
-  border-color: var(--focus-edge);
-}
 .weather-location-search input {
   flex: 1;
   margin: 0;

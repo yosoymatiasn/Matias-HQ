@@ -50,10 +50,6 @@
   color: var(--ink);
   line-height: 1.2;
 }
-.hq-help-article h2:focus-visible {
-  outline: 2px solid var(--green);
-  outline-offset: 3px;
-}
 .hq-help-article p {
   margin: 0 0 14px;
   color: var(--ink);

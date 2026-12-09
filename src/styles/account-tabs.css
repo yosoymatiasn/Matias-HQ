@@ -135,7 +135,7 @@ dialog .avatar-picker-option {
 }
 .avatar-picker-option input:focus-visible + .avatar-picker-thumbnail {
   outline: 1px solid var(--focus-edge);
-  outline-offset: 3px;
+  outline-offset: -2px;
 }
 .account-menu-panel {
   position: absolute;

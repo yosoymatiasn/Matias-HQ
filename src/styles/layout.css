@@ -219,16 +219,11 @@ a:hover {
   position: relative;
   z-index: 1;
 }
-.link-row-target:focus-visible {
-  outline: none;
-}
-.link-row-target:focus-visible::after {
-  outline: 1px solid var(--focus-edge);
-  outline-offset: -1px;
+.resource:hover {
+  border-color: var(--outline);
 }
 .resource:hover,
 .resource:focus-within {
-  border-color: var(--outline);
   background: var(--field-hover);
 }
 .resource > a {

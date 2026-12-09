@@ -108,9 +108,6 @@
   border-radius: 12px;
   background: var(--field);
 }
-.dev-capture:focus-within {
-  border-color: var(--outline);
-}
 .dev-capture textarea {
   min-height: 78px;
   max-height: 30dvh;

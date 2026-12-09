@@ -8,6 +8,7 @@ Product principles and shared layout rules for Personal HQ. See [README.md](READ
 - Carry unfinished work forward by choice. A short practice counts for today while the original task stays available.
 - Give activities the rhythm they need. A daily routine, a planned session, a weekly review, and a one-off task serve different purposes. Test those distinctions in use before adding scheduling controls.
 - Keep the interface quiet. Use plain labels, keep optional actions out of the way, and put longer reflections in Obsidian. Judge success by whether HQ helped you start something that mattered.
+- Give fields a restrained underline while editing. Keep keyboard focus legible on actions and links, including in forced colors. When a page moves focus to a heading or returns it after a pointer action, keep the visual resting state.
 - Lead with the fields and actions people need for the usual workflow. Group specialized settings in a clearly labeled disclosure, and open it when a hidden field needs attention.
 - Put recurrence and date controls behind Schedule in general-purpose editors. Show the saved date or repeat pattern in the collapsed row when it helps.
 - Use plain field labels across dialogs. Let fields be blank when the workflow allows it. Keep delete and remove actions visible in the footer. Use the shared line chevron for expand and collapse controls.

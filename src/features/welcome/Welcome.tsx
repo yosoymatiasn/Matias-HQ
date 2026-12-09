@@ -157,7 +157,7 @@ export function Welcome({
               <input
                 type="text"
                 aria-label="Your name (optional)"
-                autoComplete="given-name"
+                autoComplete="off"
                 autoCapitalize="words"
                 spellCheck={false}
                 maxLength={displayNameLimit}

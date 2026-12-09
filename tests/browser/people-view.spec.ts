@@ -50,7 +50,7 @@ test('Directory preserves sorted literal names, reminder counts, encoded routes 
   await skip.press('Enter');
   await expect(page.locator('#main')).toBeFocused();
   await expect(page.locator('#main')).toHaveCSS('outline-style', 'none');
-  await expect(page.locator('.app-top-bar h1')).toHaveCSS('outline-style', 'solid');
+  await expect(page.locator('.app-top-bar h1')).toHaveCSS('outline-style', 'none');
   const add = (await directory(page).locator('.portal-card-footer').boundingBox())!;
   const roster = (await directory(page).locator('.people-roster').boundingBox())!;
   expect(add.y).toBeGreaterThanOrEqual(roster.y + roster.height);

@@ -204,7 +204,7 @@
 }
 #editor .card-color:has(input:focus-visible) {
   outline: 1px solid var(--focus-edge);
-  outline-offset: 1px;
+  outline-offset: -2px;
 }
 .card-color-swatch {
   display: grid;
