@@ -512,7 +512,7 @@ export function peopleDirectoryContents({
 export function renderPeopleDirectory(areaId) {
   const snapshot = peopleDirectoryProjection(areaId);
   if (!snapshot) return '';
-  return `<section class="people-directory" aria-label="People directory" data-people-view="directory"${areaId ? ` data-area-id="${esc(areaId)}"` : ''}>
+  return `<section class="people-directory" aria-label="People" data-people-view="directory"${areaId ? ` data-area-id="${esc(areaId)}"` : ''}>
     ${peopleDirectoryContents(snapshot)}
   </section>`;
 }

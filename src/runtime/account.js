@@ -304,8 +304,8 @@ export function renderTopBar({
           <button type="button" data-open-appearance aria-haspopup="dialog">Appearance</button>
         </div>
         <div class="account-menu-section">
-          <button type="button" data-edit="media-library" aria-haspopup="dialog">Media Library</button>
-          <a href="${peopleDirectoryURL}" data-account-people${location.hash === peopleDirectoryURL ? ' aria-current="page"' : ''}>People directory</a>
+          <button type="button" data-edit="media-library" aria-haspopup="dialog">Media</button>
+          <a href="${peopleDirectoryURL}" data-account-people${location.hash === peopleDirectoryURL ? ' aria-current="page"' : ''}>People</a>
         </div>
         <div class="account-menu-section">
           <button type="button" data-account-section="workspace" aria-expanded="false" aria-controls="account-workspace-actions">Workspace</button>

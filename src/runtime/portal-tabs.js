@@ -236,7 +236,7 @@ export async function removePeopleTab(portal) {
   const restoreId = state.restoreId;
   if (
     !(await confirmHqAction(
-      'Remove the People tab and unlink everyone from this Area? Their profiles stay in the People directory.',
+      'Remove the People tab and unlink everyone from this Area? Their profiles stay in People.',
     )) ||
     state.restoreId !== restoreId ||
     !isCurrent()

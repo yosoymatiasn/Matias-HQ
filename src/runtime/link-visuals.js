@@ -26,7 +26,7 @@ export function linkVisualFields(visual, automatic = false, label = 'Appearance'
     <label>Icon <input name="linkIcon" maxlength="12" placeholder="Emoji or initials" value="${esc(visual?.icon)}"></label>
     ${
       state.media?.length
-        ? `<label>Image from Media Library<select name="linkMedia">
+        ? `<label>Image from Media<select name="linkMedia">
       <option value="">None</option>
       ${state.media.map((photo, index) => `<option value="${esc(photo.id)}"${photo.id === visual?.mediaId ? ' selected' : ''}>${esc(photo.title || `Photo ${index + 1}`)}</option>`).join('')}
     </select></label>`

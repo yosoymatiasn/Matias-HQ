@@ -5,7 +5,11 @@ export function areaPeopleURL(areaId: string) {
 }
 
 // The leading slash keeps the directory separate from every saved Area ID.
-export const peopleDirectoryURL = '#/people-directory';
+export const peopleDirectoryURL = '#/people';
+
+export function canonicalPeopleHref(href: string) {
+  return href === '#/people-directory' ? peopleDirectoryURL : href;
+}
 
 export function isPeopleDirectoryStore(area?: {
   id: string;

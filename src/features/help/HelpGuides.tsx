@@ -40,9 +40,8 @@ export function CardReference() {
       use: 'Keep visual references, inspiration, or trip photos together.',
       tip: (
         <>
-          Add photos from Media Library or upload them. Open a photo to view it, then use its pencil
-          to edit the caption or crop. The same photo can be reused with a different crop on each
-          card.
+          Add photos from Media or upload them. Open a photo to view it, then use its pencil to edit
+          the caption or crop. The same photo can be reused with a different crop on each card.
         </>
       ),
     },
@@ -215,16 +214,16 @@ export function PlacesAndPeople() {
         </a>
       </section>
       <section>
-        <h3>People directory</h3>
+        <h3>People</h3>
         <p>
-          Open <strong>People directory</strong> from the account menu beside{' '}
-          <strong>Media Library</strong>, or find it in <strong>Search</strong>. It opens even when
-          it’s empty. Choose <strong>Add person</strong> and enter a name to start.{' '}
-          <strong>Everyone</strong> shows each person on one card. <strong>By Area</strong> groups
-          them by roster, with <strong>No Area</strong> for people who haven’t joined one.
+          Open <strong>People</strong> from the account menu beside <strong>Media</strong>, or find
+          it in <strong>Search</strong>. It opens even when it’s empty. Choose{' '}
+          <strong>Add person</strong> and enter a name to start. <strong>Everyone</strong> shows
+          each person on one card. <strong>By Area</strong> groups them by roster, with{' '}
+          <strong>No Area</strong> for people who haven’t joined one.
         </p>
         <a className="hq-help-text-link" href={peopleDirectoryURL}>
-          Open People directory
+          Open People
         </a>
       </section>
       <section>

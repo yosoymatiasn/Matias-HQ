@@ -115,7 +115,7 @@ test('clearing a custom saved-link icon preserves its image and site settings', 
   await expect(icon).toHaveValue('');
   await expect(editor(page).getByRole('button', { name: 'Choose icon' })).toHaveCount(0);
   await icon.fill('💼');
-  await editor(page).getByLabel('Image from Media Library').selectOption('picker-image');
+  await editor(page).getByLabel('Image from Media').selectOption('picker-image');
   await editor(page).getByLabel('Site icon').selectOption('hidden');
   await save(page);
   await page.reload();

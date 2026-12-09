@@ -75,8 +75,8 @@ test('top bar opens shared history, search, profile and media editors', async ({
   await expect(page.locator('#edit-title')).toHaveText('Profile picture');
   await page.locator('#cancel').click();
   await menu(page).locator('summary').click();
-  await menu(page).getByRole('button', { name: 'Media Library', exact: true }).click();
-  await expect(page.locator('#edit-title')).toHaveText('Media Library');
+  await menu(page).getByRole('button', { name: 'Media', exact: true }).click();
+  await expect(page.locator('#edit-title')).toHaveText('Media');
   await page.locator('#cancel').click();
   await menu(page).locator('summary').click();
   await expect(menu(page).getByRole('link', { name: 'Open calendar' })).toHaveCount(0);
@@ -107,7 +107,7 @@ test('phone Workspace groups backup actions and restores the same workspace form
   await expect(profile).toHaveAttribute('aria-expanded', 'false');
   await expect(restore).toBeVisible();
   await expect(account.getByRole('button', { name: 'Workspace sync', exact: true })).toHaveCount(0);
-  await expect(account.getByRole('button', { name: 'Media Library', exact: true })).toBeVisible();
+  await expect(account.getByRole('button', { name: 'Media', exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(summary).toBeFocused();
   await summary.press('Enter');
@@ -151,7 +151,7 @@ test('Area and Person top bars keep their distinct source actions', async ({ pag
   await ready(page);
   await expect(page.getByRole('link', { name: 'Back to People', exact: true })).toHaveAttribute(
     'href',
-    '#/people-directory',
+    '#/people',
   );
   await page.getByRole('button', { name: 'Edit Sam Rivera', exact: true }).click();
   await expect(page.locator('#edit-title')).toHaveText('Edit person');
@@ -162,7 +162,7 @@ test('Area and Person top bars keep their distinct source actions', async ({ pag
   ).toHaveValue('Sam Rivera');
   await page.locator('#cancel').click();
   await page.getByRole('link', { name: 'Back to People', exact: true }).click();
-  await expect(page.locator('h1')).toHaveText('People directory');
+  await expect(page.locator('h1')).toHaveText('People');
   await expect(page.locator('.portal-tab-list')).toHaveCount(0);
   await expect(page.locator('#portal-tab-editor')).toHaveCount(0);
   await page.locator('#nav a[href="#/areas/relationships"]').click();
@@ -296,7 +296,7 @@ for (const width of [1440, 1001, 1000, 390])
       for (const route of [
         '#home',
         '#sandbox-example',
-        '#/people-directory',
+        '#/people',
         '#relationships/person/sample-person',
       ]) {
         const boxes: Array<Array<{ x: number; y: number; width: number; height: number }>> = [];

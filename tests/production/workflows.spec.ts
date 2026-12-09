@@ -159,7 +159,7 @@ test('production action editing, Focus and History persist through reload', asyn
 });
 
 test('production People and NYC editors retain creation and reload behavior', async ({ page }) => {
-  await page.goto('/#/people-directory');
+  await page.goto('/#/people');
   await page.locator('[data-edit="new-person"]').click();
   await owns(page, 'person-editor');
   await close(page);

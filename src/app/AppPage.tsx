@@ -74,7 +74,7 @@ export function AppPage({
       {view.people?.kind === 'directory' ? (
         <section
           className="people-directory"
-          aria-label="People directory"
+          aria-label="People"
           data-people-view="directory"
           data-area-id={view.people.areaId}
           data-react-people-view=""

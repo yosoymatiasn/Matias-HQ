@@ -119,7 +119,7 @@ test('Validation opens Details and preserves drafts; valid leap birthday and tri
 test('Add person retains initial empty fields and default cards; clearing metadata keeps existing cards', async ({
   page,
 }) => {
-  await page.goto('/#/people-directory');
+  await page.goto('/#/people');
   await page.getByRole('button', { name: 'Add person', exact: true }).click();
   await expect(page.locator('[data-delete-person]')).toHaveCount(0);
   await expect(optionalDetails(page).locator('summary')).toHaveText('Optional details');
@@ -239,7 +239,7 @@ test('Quota failures keep person edits exportable; Sandbox person edits remain i
 test('Area rosters link existing people and still allow distinct people with the same name', async ({
   page,
 }) => {
-  await page.goto('/#/people-directory');
+  await page.goto('/#/people');
   await page.evaluate(`state.areas.find(a => a.id === 'spanish').peopleTab = true;
     setPersonAreaIds(personById('sample-person'), ['sandbox-example']); save(); render();`);
   const openRoster = () => page.evaluate("editPerson(undefined, 'spanish')");

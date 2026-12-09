@@ -931,7 +931,7 @@ export function initializeSandboxModule() {
     },
     peoplePage: {
       group: 'Pages',
-      label: 'People directory',
+      label: 'People',
       route: peopleDirectoryURL,
     },
     personPage: {

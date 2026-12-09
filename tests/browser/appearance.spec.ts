@@ -106,7 +106,7 @@ test('Appearance drafts survive board refresh, merge current other-page override
 test('Appearance omits page spacing outside boards and retains exportable quota-failed preferences', async ({
   page,
 }) => {
-  await page.goto('/#/people-directory');
+  await page.goto('/#/people');
   await open(page);
   await expect(modal(page).locator('[name=pageGridSpacing]')).toHaveCount(0);
   await modal(page).getByText('Orbit', { exact: true }).click();
@@ -135,7 +135,7 @@ for (const width of [1440, 1001, 1000, 390])
         await c.addInitScript((f) => localStorage.setItem('personal-hq-v1', JSON.stringify(f)), f);
         const p = await c.newPage(),
           states = [];
-        for (const route of ['sandbox-example', '/people-directory']) {
+        for (const route of ['sandbox-example', '/people']) {
           await p.goto(`/${legacy ? '?hq-legacy=1' : ''}#${route}`);
           await p.evaluate('openAppearance()');
           await expect(modal(p).locator('[name=palette]:checked')).toBeFocused();

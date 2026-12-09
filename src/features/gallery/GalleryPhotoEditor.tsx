@@ -90,7 +90,7 @@ export function GalleryPhotoEditor({
       </label>
       {opening.media.length > 0 && (
         <label>
-          Choose from Media Library
+          Choose from Media
           <select
             ref={picker}
             name="mediaPhoto"

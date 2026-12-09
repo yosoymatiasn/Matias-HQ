@@ -132,7 +132,7 @@ export function NycEditor({
         </label>
         {opening.media.length > 0 && (
           <label>
-            Image from Media Library
+            Image from Media
             <select name="linkMedia" defaultValue={initial.mediaId}>
               <option value="">None</option>
               {opening.media.map((p) => (

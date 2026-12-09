@@ -244,7 +244,7 @@ export function editProfileAvatar(profile) {
         ${choices.map((photo, index) => option(index, photo, photo.title || `Photo ${index + 1}`)).join('')}
       </div>
     </fieldset>
-    ${choices.length ? '' : '<p class="empty">Upload a photo to the Media Library to use it here.</p>'}`,
+    ${choices.length ? '' : '<p class="empty">Upload a photo to Media to use it here.</p>'}`,
     (fields) => {
       const choice = choices[Number(fields.avatarChoice.value)];
       return commitProfileAvatar(choice?.id, readCrop(fields));
@@ -545,7 +545,7 @@ export function editProfileItem(portalId, card, item, galleryCard = card) {
     <input type="file" accept="image/*" name="previewFile"></label>
     ${
       state.media?.length
-        ? `<label>Choose from Media Library<select name="mediaPhoto">
+        ? `<label>Choose from Media<select name="mediaPhoto">
       <option value="">Choose a saved photo</option>
       ${state.media.map((entry, index) => `<option value="${esc(entry.id)}"${entry.id === item?.mediaId ? ' selected' : ''}>${esc(entry.title || `Photo ${index + 1}`)}</option>`).join('')}
     </select></label>`

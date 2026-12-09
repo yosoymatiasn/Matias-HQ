@@ -41,13 +41,13 @@ test.beforeEach(async ({ context }) => {
     { fixture: mediaLibraryFixture(), key },
   );
 });
-test('Media Library opens from the account menu, escapes labels and protects every referenced photo', async ({
+test('Media opens from the account menu, escapes labels and protects every referenced photo', async ({
   page,
 }) => {
   await page.goto('/#home');
   const menu = page.locator('[data-react-top-bar] .account-menu');
   await menu.locator('summary').click();
-  const opener = menu.getByRole('button', { name: 'Media Library', exact: true });
+  const opener = menu.getByRole('button', { name: 'Media', exact: true });
   await opener.click();
   await expect(page.locator('#fields')).toHaveAttribute('data-react-media-library', '');
   await expect(page.locator('#edit-title')).toBeFocused();
@@ -173,7 +173,7 @@ test('preview and capacity failures clear the input and leave media unchanged fo
   await expect(upload(page)).toHaveValue('');
   expect(await stored(page)).toEqual(before);
   await page.evaluate(
-    "window.realStore=storeHqPreview;storeHqPreview=()=>{throw new Error('Photo storage is full. Remove an unused photo from the Media Library to make room.')}",
+    "window.realStore=storeHqPreview;storeHqPreview=()=>{throw new Error('Photo storage is full. Remove an unused photo from Media to make room.')}",
   );
   const file = await imageFile(page);
   await upload(page).setInputFiles(file);
@@ -214,7 +214,7 @@ test('failed storage keeps uploaded media exportable and Sandbox operations rema
   expect(await stored(page)).toEqual(before);
 });
 for (const width of [1440, 1001, 1000, 390])
-  test(`Media Library geometry and focus match the fallback at ${width}px`, async ({ page }) => {
+  test(`Media geometry and focus match the fallback at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     for (const pinned of [true, false]) {

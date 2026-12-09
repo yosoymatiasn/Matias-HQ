@@ -9,7 +9,7 @@ import {
 } from './media.js';
 import { portalEditor } from './portal-cards.js';
 import { headshotPreview } from './profile.js';
-export // Dialog sessions share the existing Media Library writes and reference rules.
+export // Dialog sessions share the existing Media writes and reference rules.
 function createMediaLibrarySession(renderer) {
   const restoreId = state.restoreId;
   const photos = cacheActionRowProjection(
@@ -23,7 +23,7 @@ function createMediaLibrarySession(renderer) {
     })),
   );
   const replacing = dialog.open;
-  const fields = portalEditor('Media Library', '', undefined, '');
+  const fields = portalEditor('Media', '', undefined, '');
   let active = true,
     uploading = false;
   const valid = () => active && dialog.open && state.restoreId === restoreId;
@@ -49,10 +49,7 @@ function createMediaLibrarySession(renderer) {
     },
     async remove(id) {
       if (!valid() || !photos.some((photo) => photo.id === id)) return;
-      if (
-        !(await confirmHqAction('Remove this photo from the Media Library?', 'Remove photo')) ||
-        !valid()
-      )
+      if (!(await confirmHqAction('Remove this photo from Media?', 'Remove photo')) || !valid())
         return;
       removeUnusedMedia(id);
       openMediaLibrary();

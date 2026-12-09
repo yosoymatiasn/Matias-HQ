@@ -202,7 +202,7 @@ export function CardSettings({
                 </label>
                 {initial.media.length > 0 && (
                   <label>
-                    Image from Media Library
+                    Image from Media
                     <select
                       ref={media}
                       name="linkMedia"

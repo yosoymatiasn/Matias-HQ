@@ -120,9 +120,7 @@ export function AvatarEditor({
           ))}
         </div>
       </fieldset>
-      {!opening.photos.length && (
-        <p className="empty">Upload a photo to the Media Library to use it here.</p>
-      )}
+      {!opening.photos.length && <p className="empty">Upload a photo to Media to use it here.</p>}
     </>
   );
 }

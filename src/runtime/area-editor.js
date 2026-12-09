@@ -103,7 +103,7 @@ export async function removeAreaEditor(id, valid = () => true) {
     (person) => id === RELATIONSHIPS_ID || personAreaIds(person).includes(id),
   );
   const message = sharesPeople
-    ? 'Delete this area and its cards? People profiles stay in the People directory.'
+    ? 'Delete this area and its cards? Profiles stay in People.'
     : 'Delete this area and all of its content?';
   if (!(await confirmHqAction(message, 'Delete'))) return false;
 

@@ -28,9 +28,10 @@ export function hqSearchText(value) {
 export function collectHqSearchResults() {
   const results = [
     {
-      title: 'People directory',
+      title: 'People',
       context: 'HQ',
-      type: 'Page',
+      type: 'Directory',
+      keywords: 'people directory',
       href: peopleDirectoryURL,
       scope: peopleDirectoryURL,
     },
@@ -80,10 +81,10 @@ export function collectHqSearchResults() {
   ];
   for (const { portal, href, scope, name, tabs, person } of portals) {
     const areaIds = person ? personAreaIds(portal) : undefined;
-    const context = person ? `People directory › ${name}` : name;
+    const context = person ? `People › ${name}` : name;
     results.push({
       title: name,
-      context: person ? 'People directory' : 'HQ',
+      context: person ? 'People' : 'HQ',
       type: person ? 'Person' : 'Page',
       href,
       scope,
@@ -225,8 +226,7 @@ export function currentHqSearchScope() {
       id: personURL(person.id),
       name: person.name,
     };
-  if (location.hash === peopleDirectoryURL)
-    return { id: peopleDirectoryURL, name: 'People directory' };
+  if (location.hash === peopleDirectoryURL) return { id: peopleDirectoryURL, name: 'People' };
   const area = portalById(currentPortalId());
   return area
     ? {

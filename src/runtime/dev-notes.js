@@ -1,7 +1,11 @@
 import { day, queueInlineEdit, save, saveInlineEdits, state, storageOK } from './app.js';
 import { esc } from './html.js';
 import { uid } from '../domain/id';
-import { areaPeopleURL, isPeopleDirectoryStore } from '../domain/people-routes';
+import {
+  areaPeopleURL,
+  canonicalPeopleHref,
+  isPeopleDirectoryStore,
+} from '../domain/people-routes';
 import { dailyRoutineURL } from './daily-routines.js';
 import { nycValidDate } from './nyc-schedules.js';
 import { NYC_ROUTE } from './nyc.js';
@@ -67,7 +71,7 @@ export function devLinkedPages() {
     ['#home', 'Dashboard'],
     [PINBOARD_ROUTE, 'Pinboard'],
     [NYC_ROUTE, 'Around Town'],
-    [peopleDirectoryURL, 'People directory'],
+    [peopleDirectoryURL, 'People'],
   ]);
   for (const area of state.areas) {
     if (isPeopleDirectoryStore(area)) continue;
@@ -82,12 +86,13 @@ export function devLinkedPages() {
     }
   }
   for (const person of relationshipsArea()?.people ?? [])
-    pages.set(personURL(person.id), `People directory · ${person.name}`);
+    pages.set(personURL(person.id), `People · ${person.name}`);
   return pages;
 }
 export function renderDevNote(note, pages) {
   const date = note.doneDate ?? note.date;
-  const page = pages.get(note.page);
+  const href = canonicalPeopleHref(note.page ?? '');
+  const page = pages.get(href);
   return `<li class="dev-note" data-dev-entry="${esc(note.id)}">
     <button type="button" class="dev-note-check" data-dev-toggle aria-label="${note.doneDate ? 'Reopen note' : 'Mark note done'}"
       title="${note.doneDate ? 'Reopen note' : 'Mark done'}"><span aria-hidden="true">✓</span></button>
@@ -95,7 +100,7 @@ export function renderDevNote(note, pages) {
       <textarea rows="1" maxlength="3000" data-dev-note="${esc(note.id)}" aria-label="Edit Dev note">${esc(note.text)}</textarea>
       <div class="dev-note-meta">
         <time datetime="${date}">${date === day() ? 'Today' : shortTaskDate(date)}</time>
-        ${page ? `<a class="dev-note-page" href="${esc(note.page)}" data-dev-page-link>${esc(page)} <span aria-hidden="true">›</span></a>` : note.page ? '<span>Page unavailable</span>' : ''}
+        ${page ? `<a class="dev-note-page" href="${esc(href)}" data-dev-page-link>${esc(page)} <span aria-hidden="true">›</span></a>` : note.page ? '<span>Page unavailable</span>' : ''}
         <button type="button" class="portal-icon-button dev-note-delete" data-dev-remove aria-label="Delete note" title="Delete note"><span aria-hidden="true">×</span></button>
       </div>
     </div>
@@ -363,14 +368,15 @@ export function readDevPanel(previous) {
     document.activeElement?.matches('[data-dev-note]');
   const project = (note) => {
     const date = note.doneDate ?? note.date;
+    const page = canonicalPeopleHref(note.page ?? '');
     return Object.freeze({
       id: note.id,
       text: note.text,
       date,
       done: Boolean(note.doneDate),
       dateLabel: date === day() ? 'Today' : shortTaskDate(date),
-      page: note.page ?? '',
-      pageLabel: pages.get(note.page) ?? '',
+      page,
+      pageLabel: pages.get(page) ?? '',
     });
   };
   const notes = state.dev?.notes ?? [];

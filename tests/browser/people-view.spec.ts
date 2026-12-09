@@ -35,7 +35,7 @@ test('Directory preserves sorted literal names, reminder counts, encoded routes 
   };
 
   await page.evaluate("personById('sample-person').areaIds = ['sandbox-example'];save()");
-  await page.goto('/#/people-directory');
+  await page.goto('/#/people');
   await expect(directory(page)).toHaveAttribute('data-react-people-view', '');
   const people = {
     title: (await page.locator('.app-top-bar').boundingBox())!,
@@ -100,7 +100,7 @@ test('Person metadata preserves birthday/year and moves old links into an indepe
 test('Add person opens once, validates and saves through the retained editor; cancel leaves data unchanged', async ({
   page,
 }) => {
-  await page.goto('/#/people-directory');
+  await page.goto('/#/people');
   const before = await stored(page);
   await page.evaluate(
     'window.personOpenCount=0;window.nativeEditPerson=editPerson;editPerson=(...args)=>{window.personOpenCount++;return window.nativeEditPerson(...args)}',
@@ -147,7 +147,7 @@ test('Reminder completion updates counts across profile, directory, other tabs a
   context,
   page,
 }) => {
-  await page.goto('/#/people-directory');
+  await page.goto('/#/people');
   const other = await context.newPage();
   await other.goto('/#relationships/person/sample-person');
   await other.evaluate(
@@ -198,12 +198,12 @@ test('Cross-tab person metadata and rename update live; deletion returns to the 
 test('Empty directory keeps its Add label and Sandbox additions leave personal storage unchanged', async ({
   page,
 }) => {
-  await page.goto('/#/people-directory');
+  await page.goto('/#/people');
   const before = await stored(page);
   await page.evaluate('relationshipsArea().people=[];render()');
   await expect(directory(page).getByRole('button')).toHaveText('+ Add person');
   await expect(directory(page).locator('a')).toHaveCount(0);
-  await page.goto('/?sandbox-preview=peoplePage#/people-directory');
+  await page.goto('/?sandbox-preview=peoplePage#/people');
   await directory(page).getByRole('button', { name: 'Add person', exact: true }).click();
   await page.locator('[name=personName]').fill('Sandbox friend');
   await save(page);
@@ -217,7 +217,7 @@ for (const width of [1440, 1001, 1000, 390])
       const results: any[] = [];
       const focus: any[] = [];
       for (const legacy of [true, false]) {
-        await page.goto(`/${legacy ? '?hq-legacy=1' : ''}#/people-directory`);
+        await page.goto(`/${legacy ? '?hq-legacy=1' : ''}#/people`);
         await page.evaluate(`state.preferences.sidebar={pinned:${pinned},open:${pinned}};render()`);
         const states: any[] = [];
         const focused: any[] = [];

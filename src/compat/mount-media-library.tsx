@@ -19,7 +19,7 @@ export function mountMediaLibrary(bridge: HqBridge) {
         show(loaded);
         return;
       }
-      flushSync(() => current.render(<p role="status">Loading Media Library…</p>));
+      flushSync(() => current.render(<p role="status">Loading Media…</p>));
       void import('../features/media/MediaLibrary').then(
         ({ MediaLibrary }) => {
           loaded = MediaLibrary;
@@ -27,9 +27,7 @@ export function mountMediaLibrary(bridge: HqBridge) {
         },
         () => {
           if (root === current)
-            current.render(
-              <p role="alert">Could not load Media Library. Reload HQ to try again.</p>,
-            );
+            current.render(<p role="alert">Could not load Media. Reload HQ to try again.</p>);
         },
       );
     },

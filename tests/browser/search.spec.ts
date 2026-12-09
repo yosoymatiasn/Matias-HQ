@@ -147,18 +147,18 @@ test('Search opens the People directory from an Area before any people exist', a
   await open(page);
   await expect(page.locator('#hq-search-scope')).toHaveValue('sandbox-example');
   await input(page).fill('people directory');
-  await expect(results(page).locator('strong')).toHaveText('People directory');
+  await expect(results(page).locator('strong')).toHaveText('People');
   await input(page).press('Enter');
-  await expect(page).toHaveURL(/#\/people-directory$/);
-  await expect(page.getByRole('heading', { name: 'People directory', exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/#\/people$/);
+  await expect(page.getByRole('heading', { name: 'People', exact: true })).toBeVisible();
   expect(await page.evaluate('JSON.stringify(state)')).toBe(before);
 });
 test('People names outrank matches from link paths while titled items and notes remain searchable', async ({
   page,
 }) => {
-  await page.goto('/#/people-directory');
+  await page.goto('/#/people');
   await open(page);
-  await expect(page.locator('#hq-search-scope')).toHaveValue('#/people-directory');
+  await expect(page.locator('#hq-search-scope')).toHaveValue('#/people');
   for (const query of ['mar', 'marta campos']) {
     await input(page).fill(query);
     await expect(results(page)).toHaveCount(1);
@@ -182,7 +182,7 @@ test('People names outrank matches from link paths while titled items and notes 
   await expect(page.locator('[data-reorder-item=marta-link-0]')).toBeFocused();
 });
 test('People with the same name retain distinct search destinations', async ({ page }) => {
-  await page.goto('/#/people-directory');
+  await page.goto('/#/people');
   await open(page);
   await input(page).fill('claudia santos');
   await expect(results(page).locator('strong')).toHaveText(['Cláudia Santos', 'Cláudia Santos']);

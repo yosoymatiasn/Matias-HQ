@@ -94,11 +94,13 @@ test('Area creation stays separate from the workspace People directory', async (
   await fields(page).getByRole('textbox', { name: 'Name', exact: true }).fill('People');
   await save(page);
   await expect(page.getByRole('heading', { name: 'People', exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/#\/areas\/people$/);
   const regularAreaId = (await stored(page)).areas.at(-1).id;
   expect(regularAreaId).not.toBe('relationships');
-  await page.locator('#account-menu summary').click();
-  await page.getByRole('link', { name: 'People directory', exact: true }).click();
-  await expect(page).toHaveURL(/#\/people-directory$/);
+  const account = page.locator('#account-menu');
+  await account.locator('summary').click();
+  await account.getByRole('link', { name: 'People', exact: true }).click();
+  await expect(page).toHaveURL(/#\/people$/);
   await expect(page.locator('.people-directory')).toBeVisible();
   const areas = (await stored(page)).areas;
   expect(areas.some((a: any) => a.id === 'relationships')).toBe(false);

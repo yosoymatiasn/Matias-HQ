@@ -133,7 +133,7 @@ test('Use default avatar cancels without writes and saves without deleting libra
   await page.evaluate('state.media=[];render()');
   await open(page);
   await expect(page.locator('#fields .empty')).toHaveText(
-    'Upload a photo to the Media Library to use it here.',
+    'Upload a photo to Media to use it here.',
   );
   await expect(page.getByRole('radio')).toHaveCount(1);
   await save(page);

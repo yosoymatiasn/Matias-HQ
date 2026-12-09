@@ -2234,7 +2234,7 @@ function openMediaLibraryFixture() {
   );
   return hq;
 }
-test('Media Library opening projections preserve labels and all current reference protections', () => {
+test('Media opening projections preserve labels and all current reference protections', () => {
   const hq = openMediaLibraryFixture();
   const photos = hq.run('mediaSession.photos');
   assert.equal(photos.length, 6);
@@ -2248,7 +2248,7 @@ test('Media Library opening projections preserve labels and all current referenc
   assert.equal(photos[5].title, 'Photo 6');
   assert.equal(hq.run('Object.isFrozen(state.media[0])'), false);
 });
-test('Media Library uploads deduplicate, retain filename-derived labels and refresh the session', async () => {
+test('Media uploads deduplicate, retain filename-derived labels and refresh the session', async () => {
   const hq = openMediaLibraryFixture();
   hq.run('const previousMediaSession=mediaSession;headshotPreview=async()=>state.media[0].image;');
   await hq.run("mediaSession.upload({name:'same.image.png'})");
@@ -2260,7 +2260,7 @@ test('Media Library uploads deduplicate, retain filename-derived labels and refr
   assert.equal(hq.state().media.length, 7);
   assert.equal(JSON.parse(hq.storage.get(stateKey)).media.length, 7);
 });
-test('Media Library pending uploads reject duplicates and late results after close, replacement or state changes', async () => {
+test('Media pending uploads reject duplicates and late results after close, replacement or state changes', async () => {
   for (const change of [
     'dialog.close()',
     "portalEditor('Other','',null)",
@@ -2280,7 +2280,7 @@ test('Media Library pending uploads reject duplicates and late results after clo
     assert.equal(hq.state().media.length, 6);
   }
 });
-test('Media Library preview/capacity errors leave data unchanged and allow a retry', async () => {
+test('Media preview/capacity errors leave data unchanged and allow a retry', async () => {
   const hq = openMediaLibraryFixture();
   const before = JSON.stringify(hq.state());
   hq.run("headshotPreview=async()=>{throw new Error('Decode failure')};");
@@ -2294,7 +2294,7 @@ test('Media Library preview/capacity errors leave data unchanged and allow a ret
   await hq.run("mediaSession.upload({name:'retry.png'})");
   assert.equal(hq.state().media.length, 7);
 });
-test('Media Library removal rechecks references and rejects stale confirmations', async () => {
+test('Media removal rechecks references and rejects stale confirmations', async () => {
   const hq = openMediaLibraryFixture();
   hq.run(
     "let confirmRemove;confirmHqAction=()=>new Promise(resolve=>confirmRemove=resolve);const pendingRemoval=mediaSession.remove('unused-media');state.profile.avatar.mediaId='unused-media';confirmRemove(true);",
@@ -2322,7 +2322,7 @@ test('Media Library removal rechecks references and rejects stale confirmations'
   assert.equal(removable.state().media.length, 5);
   assert.equal(removable.state().profile.avatar.mediaId, 'avatar-media');
 });
-test('Media Library disposal invalidates its session and retains the native fallback', async () => {
+test('Media disposal invalidates its session and retains the native fallback', async () => {
   const hq = openMediaLibraryFixture();
   hq.run('const staleMedia=mediaSession;disposeMedia();');
   assert.equal(hq.select('#editor').open, false);
@@ -2641,7 +2641,7 @@ test('Person deletion cancels or rejects late confirmations after restore, repla
   assert.equal(hq.select('#editor').open, true);
   hq.run('confirmHqAction=async()=>true');
   assert.equal(await hq.run('personSession.remove()'), true);
-  assert.equal(hq.location.hash, '#/people-directory');
+  assert.equal(hq.location.hash, '#/people');
   assert.equal(hq.run("personById('sample-person')"), undefined);
 });
 
@@ -3368,7 +3368,7 @@ test('Area/tab sessions reject restores and keep first-tab card assignment and P
   assert.equal(hq.run('stale.commit(draft).ok'), false);
   hq.run("state.areas=state.areas.filter(a=>a.id!==RELATIONSHIPS_ID);edit('new-people-directory')");
   assert.equal(hq.run('relationshipsArea()'), undefined);
-  assert.equal(hq.location.hash, '#/people-directory');
+  assert.equal(hq.location.hash, '#/people');
   hq.run("addPeopleTab('sandbox-example')");
   assert.equal(hq.run('relationshipsArea()'), undefined);
   assert.equal(hq.location.hash, '#/areas/creative-practice/people');

@@ -1,5 +1,9 @@
 import { areaNavigationHref, readAreaRoute } from '../domain/area-routes';
-import { areaPeopleURL, isPeopleDirectoryStore } from '../domain/people-routes';
+import {
+  areaPeopleURL,
+  canonicalPeopleHref,
+  isPeopleDirectoryStore,
+} from '../domain/people-routes';
 import { PINBOARD_ROUTE } from './pinboard.js';
 import { helpTopicFromHash, helpTopics } from '../domain/help-routes';
 import { hqBeta } from '../domain/release-mode';
@@ -136,6 +140,9 @@ export function render() {
     window.hqBridge?.afterRender();
     return;
   }
+  const peopleHref = canonicalPeopleHref(location.hash);
+  if (peopleHref !== location.hash)
+    window.history.replaceState(window.history.state, '', peopleHref);
   const legacyRoutine = legacyRoutineDestination(location.hash);
   if (legacyRoutine) window.history.replaceState(null, '', legacyRoutine.href);
   const nyc = location.hash === NYC_ROUTE;
@@ -164,7 +171,7 @@ export function render() {
   const title = help
     ? 'Help Center'
     : centralPeople
-      ? 'People directory'
+      ? 'People'
       : (person?.name ?? (nyc ? 'Around Town' : pinboard ? 'Pinboard' : portal?.name));
   document.title = title
     ? (help ? helpTopics[help] + ' · ' : '') + title + ' · Personal HQ'

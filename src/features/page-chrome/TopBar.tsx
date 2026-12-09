@@ -220,14 +220,14 @@ export function TopBar({
                 aria-haspopup="dialog"
                 onClick={() => accountAction('media-library')}
               >
-                Media Library
+                Media
               </button>
               <a
                 href={peopleDirectoryURL}
                 aria-current={location.hash === peopleDirectoryURL ? 'page' : undefined}
                 onClick={closeAccount}
               >
-                People directory
+                People
               </a>
             </div>
             <div className="account-menu-section">

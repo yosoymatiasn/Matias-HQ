@@ -15,17 +15,20 @@ test.beforeEach(async ({ context, page }) => {
 test('The account menu opens empty People and supports name-only creation and a birthday', async ({
   page,
 }) => {
-  await page.locator('#account-menu summary').tap();
-  await page.getByRole('link', { name: 'People directory', exact: true }).tap();
-  await expect(page).toHaveURL(/#\/people-directory$/);
-  await expect(page.getByRole('heading', { name: 'People directory', exact: true })).toBeVisible();
+  const account = page.locator('#account-menu');
+  await account.locator('summary').tap();
+  await account.getByRole('link', { name: 'People', exact: true }).tap();
+  await expect(page).toHaveURL(/#\/people$/);
+  await expect(page.getByRole('heading', { name: 'People', exact: true })).toBeVisible();
   expect(
     await page.evaluate((key) => {
       const state = JSON.parse(localStorage.getItem(key) ?? '{"areas":[]}');
       return state.areas.some(({ id }: { id: string }) => id === 'relationships');
     }, workspaceKey),
   ).toBe(false);
-  const directory = page.getByRole('region', { name: 'People directory', exact: true });
+  await page.goto('/#/people-directory');
+  await expect(page).toHaveURL(/#\/people$/);
+  const directory = page.getByRole('region', { name: 'People', exact: true });
   await expect(directory.getByText(/Start with a name/)).toBeVisible();
   await directory.getByRole('button', { name: 'Add person', exact: true }).tap();
   const editor = page.locator('#editor');
@@ -75,10 +78,10 @@ test('an existing Area can add a People tab without moving its cards or duplicat
     'aria-current',
     'page',
   );
-  const directory = page.getByRole('region', { name: 'People directory', exact: true });
+  const directory = page.getByRole('region', { name: 'People', exact: true });
   await expect(directory.getByRole('link', { name: 'All people' })).toHaveAttribute(
     'href',
-    '#/people-directory',
+    '#/people',
   );
   await directory.getByRole('button', { name: 'Add person', exact: true }).tap();
   await editor.getByRole('textbox', { name: 'Name', exact: true }).fill('Jo');
@@ -114,7 +117,7 @@ test('an existing Area can add a People tab without moving its cards or duplicat
   await expect(page.getByRole('button', { name: 'Rename tab', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Remove tab', exact: true }).tap();
   await expect(confirm).toContainText('unlink everyone from this Area');
-  await expect(confirm).toContainText('Their profiles stay in the People directory.');
+  await expect(confirm).toContainText('Their profiles stay in People.');
   await confirm.getByRole('button', { name: 'Cancel', exact: true }).tap();
   await expect(options).toBeFocused();
   expect(await workspace()).toEqual(before);
@@ -137,7 +140,7 @@ test('an existing Area can add a People tab without moving its cards or duplicat
   await editor.getByRole('button', { name: 'Add People tab' }).tap();
   await expect(directory.getByRole('link', { name: 'Jo', exact: true })).toHaveCount(0);
   await page.goto('/#relationships/people');
-  await expect(page).toHaveURL(/#\/people-directory$/);
+  await expect(page).toHaveURL(/#\/people$/);
   await expect(options).toHaveCount(0);
   await directory.getByRole('button', { name: 'By Area', exact: true }).tap();
   await expect(directory.getByRole('heading', { name: 'No Area', exact: true })).toBeVisible();
@@ -151,11 +154,12 @@ test('one person can join multiple Area rosters and be removed from one without 
   page,
 }) => {
   const editor = page.locator('#editor');
-  const roster = page.getByRole('region', { name: 'People directory', exact: true });
+  const roster = page.getByRole('region', { name: 'People', exact: true });
   const name = editor.getByRole('textbox', { name: 'Name', exact: true });
 
-  await page.locator('#account-menu summary').tap();
-  await page.getByRole('link', { name: 'People directory', exact: true }).tap();
+  const account = page.locator('#account-menu');
+  await account.locator('summary').tap();
+  await account.getByRole('link', { name: 'People', exact: true }).tap();
   await roster.getByRole('button', { name: 'Add person', exact: true }).tap();
   await name.fill('José García');
   await editor.getByRole('button', { name: 'Add person', exact: true }).tap();
@@ -265,7 +269,7 @@ test('native People tab removal rejects a changed workspace and preserves normal
   await expect(page).toHaveURL(/#\/areas\/creative-practice$/);
   await expect(page.locator('.portal-tab-list a')).toHaveText(['Work', 'Materials and references']);
   await expect(page.locator('.portal-tab-list [aria-current="page"]')).toBeFocused();
-  await page.goto('/?hq-legacy=1#/people-directory');
+  await page.goto('/?hq-legacy=1#/people');
   await expect(
     page.locator('.people-card').getByRole('link', { name: /^Sam Rivera/ }),
   ).toBeVisible();
@@ -309,7 +313,7 @@ test('an existing Relationships tab has its own roster and still shares profiles
   const tabs = page.getByRole('navigation', { name: 'Relationships tabs' });
   await tabs.getByRole('link', { name: 'People', exact: true }).tap();
   await expect(page).toHaveURL(/#\/areas\/relationships\/people$/);
-  const roster = page.getByRole('region', { name: 'People directory', exact: true });
+  const roster = page.getByRole('region', { name: 'People', exact: true });
   const sam = roster.locator('.people-card').getByRole('link', { name: /^Sam Rivera/ });
   const taylor = roster.getByRole('link', { name: 'Taylor Quinn', exact: true });
   const samHref = '#relationships/person/sample-person';
@@ -322,7 +326,7 @@ test('an existing Relationships tab has its own roster and still shares profiles
   await back.tap();
 
   await roster.getByRole('link', { name: 'All people', exact: true }).tap();
-  await expect(page).toHaveURL(/#\/people-directory$/);
+  await expect(page).toHaveURL(/#\/people$/);
   await expect(sam).toHaveAttribute('href', samHref);
   await expect(taylor).toBeVisible();
   await roster.getByRole('button', { name: 'By Area', exact: true }).tap();

@@ -79,9 +79,7 @@ export function storeHqPreview(image, title = '') {
   const existing = state.media?.find((photo) => photo.image === image);
   if (existing) return existing.id;
   if (hqPhotoPreviewChars(state) + image.length > maxHqPreviewChars) {
-    throw new Error(
-      'Photo storage is full. Remove an unused photo from the Media Library to make room.',
-    );
+    throw new Error('Photo storage is full. Remove an unused photo from Media to make room.');
   }
   const photo = {
     id: uid(),
@@ -118,7 +116,7 @@ export function openMediaLibrary() {
   if (!comparisonRenderers) return;
   const photos = state.media ?? [];
   const editor = portalEditor(
-    'Media Library',
+    'Media',
     `
     <label>Upload photo<input type="file" accept="image/*" data-media-upload></label>
     <p class="quiet-message" role="status" data-media-status></p>
@@ -162,8 +160,7 @@ export function openMediaLibrary() {
   for (const button of editor.querySelectorAll('[data-media-remove]')) {
     button.addEventListener('click', async () => {
       const id = button.dataset.mediaRemove;
-      if (!(await confirmHqAction('Remove this photo from the Media Library?', 'Remove photo')))
-        return;
+      if (!(await confirmHqAction('Remove this photo from Media?', 'Remove photo'))) return;
       removeUnusedMedia(id);
       openMediaLibrary();
     });

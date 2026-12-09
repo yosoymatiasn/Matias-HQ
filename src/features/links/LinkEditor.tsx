@@ -55,7 +55,7 @@ export function LinkEditor({
         </label>
         {opening.media.length > 0 && (
           <label>
-            Image from Media Library
+            Image from Media
             <select ref={media} name="linkMedia" defaultValue={initial.mediaId}>
               <option value="">None</option>
               {opening.media.map((item) => (

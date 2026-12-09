@@ -1567,7 +1567,7 @@ test('link appearance reuses media and preserves compact and grid layouts throug
   const area = hq.state().areas[0].id;
   const image = hq.run("storeHqPreview('data:image/jpeg;base64,AAAA', 'Venue')");
   hq.run("edit('link', undefined, 'links')");
-  assert.match(hq.select('#fields').innerHTML, /Image from Media Library/);
+  assert.match(hq.select('#fields').innerHTML, /Image from Media/);
   hq.submitEditor({name: 'Events', url: 'https://example.com/private/path', linkIcon: '', linkMedia: image});
   assert.equal(hq.state().areas[0].links[0].visual.mediaId, image);
   assert.match(hq.view(), /link-visual-photo/);
@@ -1732,7 +1732,7 @@ test('legacy Profile moves to a normal Area with avatar, pinned photos and linke
   restored.location.hash = '#profile';
   restored.run('render()');
   assert.match(restored.view(), /34 × 36/);
-  assert.match(restored.view(), /Media Library/);
+  assert.match(restored.view(), /Media/);
   const reloaded = openHq(restored.storage);
   assert.equal(reloaded.state().areas.length, 2);
   assert.equal(reloaded.run("mediaInUse(state.profile.avatar.mediaId)"), true);
@@ -1741,7 +1741,7 @@ test('legacy Profile moves to a normal Area with avatar, pinned photos and linke
   restored.run("render(); edit('new-card')");
   restored.submitEditor({cardType: 'photos', cardTitle: '', cardWidth: 'half'});
   restored.clickButton({edit: 'profile-item', card: restored.state().pinboard.cards[0].id});
-  assert.match(restored.select('#fields').innerHTML, /Choose from Media Library/);
+  assert.match(restored.select('#fields').innerHTML, /Choose from Media/);
   restored.select('[name="mediaPhoto"]').dispatch('change', {target: {value: media[0].id}});
   restored.submitEditor({itemTitle: '', itemDetail: '', itemURL: '', photoX: '30', photoY: '80'});
   const next = restored.state();
