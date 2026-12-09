@@ -1,4 +1,4 @@
-import { areaPeopleURL } from '../domain/people-routes';
+import { areaRosterHref, areaTabHref } from '../domain/area-routes';
 import { appearance, openAppearance, openDisplayName, saveAppearance } from './account.js';
 import { currentPortalId, state, storageOK } from './app.js';
 import { edit } from './editor-routing.js';
@@ -16,7 +16,6 @@ import {
   activePortalTab,
   addPortalTab,
   canRemovePeopleTab,
-  portalTabURL,
   relationshipsOverview,
   removePeopleTab,
   removePortalTab,
@@ -91,7 +90,7 @@ export function readPortalTabsSnapshot(ownerId) {
   if (ownerId === RELATIONSHIPS_ID || !boardTab) {
     links.push({
       id: 'overview',
-      href: portalTabURL(ownerId),
+      href: areaTabHref(portal),
       title: relationshipsOverview.title,
       current: !people && active === relationshipsOverview,
     });
@@ -99,7 +98,7 @@ export function readPortalTabsSnapshot(ownerId) {
   for (const tab of portal.tabs ?? [])
     links.push({
       id: `tab:${tab.id}`,
-      href: portalTabURL(ownerId, tab.id),
+      href: areaTabHref(portal, tab.id),
       title: tab.title,
       current: !people && tab === active,
       reorderId: tab.id,
@@ -107,7 +106,7 @@ export function readPortalTabsSnapshot(ownerId) {
   if (areaHasPeopleTab(portal))
     links.splice(ownerId === RELATIONSHIPS_ID ? 1 : links.length, 0, {
       id: 'people',
-      href: areaPeopleURL(ownerId),
+      href: areaRosterHref(portal),
       title: 'People',
       current: people,
     });

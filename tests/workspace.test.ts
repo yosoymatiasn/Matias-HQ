@@ -235,3 +235,38 @@ test('Person membership normalizes older and restored workspaces without creatin
     area.id,
   ]);
 });
+
+test('Area routes reserve existing and retired slugs and preserve Area IDs through restore', async () => {
+  const data: WorkspaceV1 = migrationFixture();
+  const base = data.areas[0];
+  base.name = 'Jázź!';
+  delete base.routeSlug;
+  data.retiredAreaRouteSlugs = ['jazz'];
+  data.areas.push({
+    ...structuredClone(base),
+    id: 'another-jazz-id',
+    name: 'Jazz?',
+  });
+  data.areas.push({
+    ...structuredClone(base),
+    id: 'existing-jazz-id',
+    name: 'Previously renamed',
+    routeSlug: 'jazz-2',
+  });
+  const workspace = openHq(new Map([[stateKey, JSON.stringify(data)]]));
+  const routes = (hq: typeof workspace) =>
+    (hq.state() as WorkspaceV1).areas.map(({ id, routeSlug }) => [id, routeSlug]);
+  assert.deepEqual(routes(workspace), [
+    ['sandbox-example', 'jazz-3'],
+    ['spanish', 'spanish'],
+    ['relationships', 'relationships'],
+    ['routines', 'routines'],
+    ['another-jazz-id', 'jazz-4'],
+    ['existing-jazz-id', 'jazz-2'],
+  ]);
+  assert.equal(workspace.run('initializeHqState(state)'), false);
+  const restored = openHq();
+  await restored.restore(await workspace.export());
+  assert.deepEqual(routes(restored), routes(workspace));
+  assert.deepEqual(restored.state().retiredAreaRouteSlugs, ['jazz']);
+});

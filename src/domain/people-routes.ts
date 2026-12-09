@@ -30,7 +30,3 @@ export function isPeopleDirectoryStore(area?: {
     !area.routine?.length
   );
 }
-
-export function areaNavigationHref(area: { id: string }) {
-  return '#' + encodeURIComponent(area.id);
-}

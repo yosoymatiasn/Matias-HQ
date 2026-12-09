@@ -37,7 +37,15 @@ test('New Area preserves group/default cards, hidden options, validation, cancel
   await save(page);
   await expect(page.locator('h1')).toHaveText('New <Area>');
   const area = (await stored(page)).areas.find((a: any) => a.name === 'New <Area>');
-  expect(area).toMatchObject({ description: 'Description', icon: '○', groupId: 'practice' });
+  expect(area).toMatchObject({
+    description: 'Description',
+    icon: '○',
+    groupId: 'practice',
+    routeSlug: 'new-area',
+  });
+  await expect(page).toHaveURL(/#\/areas\/new-area$/);
+  await page.goto('/#' + area.id);
+  await expect(page).toHaveURL(/#\/areas\/new-area$/);
   expect(area.cards.length).toBeGreaterThan(0);
   await page.reload();
   await expect(page.locator('h1')).toHaveText('New <Area>');
@@ -45,7 +53,8 @@ test('New Area preserves group/default cards, hidden options, validation, cancel
 test('Area editing preserves newer cards and local drafts across refresh, and rejects restored/deleted sources', async ({
   page,
 }) => {
-  await page.goto('/#sandbox-example');
+  await page.goto('/#sandbox-example/tab/references');
+  await expect(page).toHaveURL(/#\/areas\/creative-practice\/tab\/references$/);
   await page.getByRole('button', { name: 'Portal details', exact: true }).click();
   await fields(page).locator('[name=name]').fill('Changed title');
   await page.evaluate(
@@ -57,6 +66,11 @@ test('Area editing preserves newer cards and local drafts across refresh, and re
     true,
   );
   await expect(page.locator('h1')).toHaveText('Changed title');
+  await expect(page).toHaveURL(/#\/areas\/creative-practice\/tab\/references$/);
+  expect((await stored(page)).areas[0].id).toBe('sandbox-example');
+  await page.reload();
+  await expect(page.locator('h1')).toHaveText('Changed title');
+  await expect(page).toHaveURL(/#\/areas\/creative-practice\/tab\/references$/);
   await page.getByRole('button', { name: 'Portal details', exact: true }).click();
   await fields(page).locator('[name=name]').fill('Stale title');
   await page.evaluate("state.restoreId='replacement'");
@@ -159,6 +173,14 @@ test('Area deletion confirms once, cancels safely, and ignores an accepted confi
   await page.locator('#hq-confirm [value=confirm]').click();
   await expect(page).toHaveURL(/#home$/);
   expect((await stored(page)).areas.some((a: any) => a.id === 'sandbox-example')).toBe(false);
+  await page.getByRole('button', { name: 'Add area', exact: true }).click();
+  await fields(page).locator('[name=name]').fill('Creative practice');
+  await save(page);
+  await expect(page).toHaveURL(/#\/areas\/creative-practice-2$/);
+  await page.goto('/#/areas/creative-practice');
+  await expect(page.getByRole('heading', { name: 'Creative practice', exact: true })).toHaveCount(
+    0,
+  );
 });
 test('First-tab creation from Area details assigns existing cards, preserves replacement focus and saves new route', async ({
   page,

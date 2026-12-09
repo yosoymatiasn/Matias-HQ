@@ -42,7 +42,8 @@ import {
   portalCardLabel,
   portalEditor,
 } from './portal-cards.js';
-import { portalTabURL, tabForCard } from './portal-tabs.js';
+import { tabForCard } from './portal-tabs.js';
+import { areaTabHref } from '../domain/area-routes';
 import { validCalendarDate } from '../domain/recurrence';
 import {
   readingRotationOptions,
@@ -636,7 +637,7 @@ export function taskLists(data) {
                 : portal.name,
         href: [DASHBOARD_PORTAL_ID, PROFILE_ROUTE, PINBOARD_ROUTE].includes(areaId)
           ? areaId
-          : portalTabURL(areaId, tabForCard(portal, card)?.id),
+          : areaTabHref(portal, tabForCard(portal, card)?.id),
         routineSourceAreaId: card.routineSourceAreaId,
         items: portalCardItems(portal, card),
       });

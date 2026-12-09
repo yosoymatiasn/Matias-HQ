@@ -1,5 +1,6 @@
 import type { PreferencesV1, WorkspaceV1 } from './workspace-v1';
 import { addPortalStarters } from './legacy-starters';
+import { ensureAreaSlugs } from '../domain/area-routes';
 import { materializeHqDefaults } from './workspace-preferences';
 import { migrateAreaGroups, pruneUnusedStarterAreaGroups } from '../domain/area-groups';
 import { addNycBookmarks, addNycCategories } from '../runtime/nyc.js';
@@ -68,5 +69,6 @@ export function initializeHqState(data: WorkspaceV1, preferences: PreferencesV1)
     delete data.profile!.avatar;
     changed = true;
   }
+  if (ensureAreaSlugs(data)) changed = true;
   return changed;
 }

@@ -79,7 +79,7 @@ test('source and Upcoming rows compose controls once and retain dates, links and
   await expect(upcoming).toHaveAttribute('data-react-action-row', '');
   await expect(
     upcoming.getByRole('link', { name: 'Creative practice', exact: true }),
-  ).toHaveAttribute('href', '#sandbox-example/tab/work');
+  ).toHaveAttribute('href', '#/areas/creative-practice/tab/work');
   await expect(upcoming.locator('[data-task-listening-progress]')).toHaveClass(
     /task-listening-compact/,
   );

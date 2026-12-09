@@ -165,7 +165,7 @@ test('Area and Person top bars keep their distinct source actions', async ({ pag
   await expect(page.locator('h1')).toHaveText('People directory');
   await expect(page.locator('.portal-tab-list')).toHaveCount(0);
   await expect(page.locator('#portal-tab-editor')).toHaveCount(0);
-  await page.locator('#nav a[href="#relationships"]').click();
+  await page.locator('#nav a[href="#/areas/relationships"]').click();
   await expect(page.locator('.portal-tab-list a[aria-current="page"]')).toHaveText('Overview');
   await expect(page.locator('.portal-tab-menu')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Add tab', exact: true })).toBeVisible();

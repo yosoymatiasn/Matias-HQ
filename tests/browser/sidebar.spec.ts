@@ -34,7 +34,7 @@ test('sidebar links stay mounted across routes and group changes while preservin
 }) => {
   await page.goto('/#home');
   await expect(page.locator('#sidebar')).toHaveAttribute('data-react-sidebar', '');
-  const spanish = page.locator('#nav a[href="#spanish"]');
+  const spanish = page.locator('#nav a[href="#/areas/spanish"]');
   const node = await spanish.elementHandle();
   await spanish.focus();
   await spanish.press('Enter');
@@ -71,7 +71,7 @@ test('sidebar links stay mounted across routes and group changes while preservin
   await page.locator('#nav a[href="#pinboard"]').click();
   await expect(page.locator('#sidebar-backups')).toHaveAttribute('open', '');
   await page.goto('/#relationships/person/sample-person');
-  await expect(page.locator('#nav a[href="#relationships"]')).toHaveAttribute(
+  await expect(page.locator('#nav a[href="#/areas/relationships"]')).toHaveAttribute(
     'aria-current',
     'page',
   );
@@ -115,7 +115,7 @@ test('mobile drawer is temporary and closes on navigation, backdrop and breakpoi
   const before = (await stored(page)).preferences.sidebar;
   await page.locator('#sidebar-toggle').click();
   await expect(page.locator('#main')).toHaveAttribute('inert', '');
-  await page.locator('#nav a[href="#spanish"]').click();
+  await page.locator('#nav a[href="#/areas/spanish"]').click();
   await expect(page.locator('#sidebar-toggle')).toBeFocused();
   await expect(page.locator('#sidebar-toggle')).toHaveAttribute('aria-expanded', 'false');
   expect((await stored(page)).preferences.sidebar).toEqual(before);
@@ -148,7 +148,7 @@ test('Area editors update navigation without duplicate actions or replacing unre
   page,
 }) => {
   await page.goto('/#home');
-  const spanish = await page.locator('#nav a[href="#spanish"]').elementHandle();
+  const spanish = await page.locator('#nav a[href="#/areas/spanish"]').elementHandle();
   await page.getByRole('button', { name: 'Add area', exact: true }).click();
   await page.locator('[name="name"]').fill('New workspace');
   await page.locator('[name="areaGroup"]').selectOption('practice');
@@ -171,7 +171,7 @@ test('cross-tab navigation metadata updates preserve local route, link focus and
 }) => {
   await page.goto('/#spanish');
   await page.locator('#sidebar-backups summary').click();
-  const link = page.locator('#nav a[href="#spanish"]');
+  const link = page.locator('#nav a[href="#/areas/spanish"]');
   await link.focus();
   const node = await link.elementHandle();
   const other = await context.newPage();
@@ -223,11 +223,15 @@ test('React backup controls export and restore the existing format without losin
     buffer: Buffer.from(JSON.stringify(data)),
   });
   await page.getByRole('button', { name: 'Restore backup', exact: true }).click();
-  await expect(page.locator('#nav a[href="#sandbox-example"]')).toContainText('Restored Area');
+  await expect(page.locator('#nav a[href="#/areas/creative-practice"]')).toContainText(
+    'Restored Area',
+  );
   await expect(page.locator('#sidebar-backups')).toHaveAttribute('open', '');
   await expect(page.locator('#sidebar')).toHaveAttribute('data-react-sidebar', '');
   await page.reload();
-  await expect(page.locator('#nav a[href="#sandbox-example"]')).toContainText('Restored Area');
+  await expect(page.locator('#nav a[href="#/areas/creative-practice"]')).toContainText(
+    'Restored Area',
+  );
 });
 
 for (const width of [1440, 1001, 1000, 390])

@@ -17,7 +17,7 @@ test('Manage Areas keeps changes in a draft and saves ordering, memberships, and
   const hq = openHq(new Map([[stateKey, JSON.stringify(data)]]));
   assert.deepEqual(hq.state().areas.map(area => area.groupId), ['practice', 'practice', 'personal', undefined]);
   assert.match(hq.select('#nav').innerHTML, /data-toggle-area-group="practice"/);
-  assert.match(hq.select('#nav').innerHTML, /href="#custom-music"/);
+  assert.match(hq.select('#nav').innerHTML, /href="#\/areas\/music"/);
 
   hq.clickButton({edit: 'area-groups'});
   hq.run("areaOrganizer.sections[0].name = ' personal '");
@@ -81,7 +81,7 @@ test('fresh Dashboard offers one starting action and a name-only Area', () => {
 
   const [area] = hq.state().areas;
   assert.deepEqual([area.name, area.icon, area.description], ['Studio', '○', '']);
-  assert.equal(hq.location.hash, '#' + area.id);
+  assert.equal(hq.location.hash, '#/areas/studio');
   assert.equal(openHq(hq.storage).state().areas[0].name, 'Studio');
   hq.location.hash = '#home';
   hq.run('render()');
@@ -2447,7 +2447,7 @@ test('Routines are ordinary Area cards with shared scheduling, steps, and comple
   const hq = openHq();
   createArea(hq, 'Routines');
   const areaId = hq.state().areas[0].id;
-  const url = '#' + areaId;
+  const url = '#/areas/routines';
   hq.clickButton({edit: 'new-card'});
   hq.submitEditor({cardTitle: 'Wind down', cardType: 'routine', cardWidth: 'half'});
   const routine = hq.state().areas[0].cards.find(card => card.title === 'Wind down');
@@ -2534,16 +2534,16 @@ test('Legacy Morning and Evening Areas migrate to Routines with resources, pins,
   assert.equal(hq.run("todayPlan().priorities[0].source.area"), routines.id);
   assert.equal(hq.run("priorityStatus(todayPlan().priorities[0], resolveTodayTask(todayPlan().priorities[0].source))"), 'done');
   assert.equal(hq.run("dailyEntry(day()).routines[0].text"), 'Morning Pages');
-  assert.match(hq.run("renderDashboardBoard(new Date('2026-11-30T22:00:00'))"), /class="dashboard-card-origin" href="#routines"/);
+  assert.match(hq.run("renderDashboardBoard(new Date('2026-11-30T22:00:00'))"), /class="dashboard-card-origin" href="#\/areas\/routines"/);
   hq.location.hash = '#daily/' + morning.id;
   hq.run('render()');
   assert.match(hq.view(), /Start with mate/);
-  assert.equal(hq.location.hash, '#routines');
+  assert.equal(hq.location.hash, '#/areas/routines');
   assert.match(hq.view(), /Start writing/);
   assert.match(hq.select('#nav').innerHTML, /aria-label="Areas"[\s\S]*Daily resources/);
   hq.location.hash = '#evening';
   hq.run('render()');
-  assert.equal(hq.location.hash, '#routines');
+  assert.equal(hq.location.hash, '#/areas/routines');
   assert.match(hq.view(), /<h2 class="inline-card-heading" aria-label="Evening">/);
   const imported = openHq();
   await imported.restore(await hq.export());
@@ -2583,7 +2583,7 @@ test('existing hidden resource areas are removed and their card references follo
   assert.deepEqual(hq.state().dashboard.cards.map(pin => [pin.areaId, pin.cardId, pin.dashboardColumn]),
     [[resources.id, tasks.id, 'left'], [resources.id, links.id, 'right']]);
   assert.deepEqual(hq.state().dashboard.upcoming.taskScope, [resources.id, tasks.id, 'area-task']);
-  assert.equal(hq.location.hash, '#routines');
+  assert.equal(hq.location.hash, '#/areas/routines');
   assert.match(hq.view(), /<h2 class="inline-card-heading" aria-label="Morning">/);
   assert.equal(hq.run('resolveTodayTask(todayPlan().priorities[0].source).task.done'), true);
   hq.change({toggle: 'area-task', area: resources.id, card: tasks.id, id: 'prep'}, false);
@@ -2624,7 +2624,7 @@ test('standalone routine migration preserves Dashboard slots, scoped filters, co
   assert.notEqual(routine.id, other.id);
   assert.equal(routine.width, 'half');
   assert.deepEqual(routine.dashboardRoutine, {mode: 'window', start: '21:00', end: '02:00'});
-  assert.equal(hq.location.hash, '#my-routines/tab/daily');
+  assert.equal(hq.location.hash, '#/areas/routines/tab/daily');
   assert.match(hq.view(), /aria-label="Evening"/);
   assert.deepEqual(saved.dashboard.cards[0], {type: 'pinned', id: 'evening-pin', areaId: area.id, cardId: routine.id, dashboardColumn: 'left'});
   assert.deepEqual(saved.dashboard.upcoming.taskScopes, [[area.id, routine.id, 'routine']]);

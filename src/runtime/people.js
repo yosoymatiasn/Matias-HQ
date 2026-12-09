@@ -1,6 +1,6 @@
 import { uid } from '../domain/id';
+import { areaNavigationHref, areaRosterHref } from '../domain/area-routes';
 import {
-  areaNavigationHref,
   areaPeopleURL,
   isPeopleDirectoryStore,
   peopleDirectoryURL,
@@ -139,9 +139,7 @@ export function rememberPersonRoster(previous, current) {
     window.history.state?.hqPersonRoster
   )
     return;
-  const area = state.areas.find(
-    (candidate) => areaHasPeopleTab(candidate) && areaPeopleURL(candidate.id) === previous,
-  );
+  const area = state.areas.find((candidate) => peopleRosterMatches(candidate, previous));
   if (!area) return;
   window.history.replaceState(
     {
@@ -160,7 +158,7 @@ export function personReturnLink() {
         )
       : undefined;
   return area
-    ? { href: areaPeopleURL(area.id), label: 'Back to ' + area.name + ' People' }
+    ? { href: areaRosterHref(area), label: 'Back to ' + area.name + ' People' }
     : { href: peopleDirectoryURL, label: 'Back to People' };
 }
 export function areaHasPeopleTab(area) {
@@ -170,13 +168,15 @@ export function areaHasPeopleTab(area) {
     (area.id === RELATIONSHIPS_ID || area.peopleTab === true),
   );
 }
+function peopleRosterMatches(area, hash) {
+  return (
+    areaHasPeopleTab(area) && (hash === areaRosterHref(area) || hash === areaPeopleURL(area.id))
+  );
+}
 export function isPeopleDirectoryRoute(
   area = state.areas.find(({ id }) => id === currentPortalId()),
 ) {
-  return (
-    location.hash === peopleDirectoryURL ||
-    Boolean(area && areaHasPeopleTab(area) && location.hash === areaPeopleURL(area.id))
-  );
+  return location.hash === peopleDirectoryURL || peopleRosterMatches(area, location.hash);
 }
 export function isPersonPortal(portal) {
   return relationshipsArea()?.people?.includes(portal) ?? false;
@@ -352,12 +352,14 @@ export function personReminderList(id) {
   return personTaskLists(state).find((list) => list.cardId === id);
 }
 function peopleAreaLinks() {
-  return peopleAreaOptions().map((area) => ({
-    ...area,
-    href: areaHasPeopleTab(state.areas.find(({ id }) => id === area.id))
-      ? areaPeopleURL(area.id)
-      : areaNavigationHref(area),
-  }));
+  return state.areas
+    .filter((area) => !isPeopleDirectoryStore(area))
+    .map((area) => ({
+      id: area.id,
+      name: area.name,
+      href: areaHasPeopleTab(area) ? areaRosterHref(area) : areaNavigationHref(area),
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name));
 }
 export function personAreaLinks(person, areas = peopleAreaLinks()) {
   const ids = new Set(personAreaIds(person));

@@ -166,6 +166,7 @@ export interface AreaV1 extends ExtensionsV1 {
   people?: PersonV1[];
   peopleTab?: boolean;
   peopleHome?: boolean;
+  routeSlug?: string;
   dashboardRoutine?: RoutineWindowV1;
   routinePortal?: unknown;
 }
@@ -283,6 +284,7 @@ export interface WorkspaceV1 extends ExtensionsV1 {
   version: 1;
   restoreId?: string;
   areas: AreaV1[];
+  retiredAreaRouteSlugs?: string[];
   priorities: TaskV1[];
   tasks: TaskV1[];
   completions: Record<string, string[]>;

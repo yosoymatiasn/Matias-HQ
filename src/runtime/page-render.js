@@ -1,4 +1,5 @@
-import { areaNavigationHref, areaPeopleURL, isPeopleDirectoryStore } from '../domain/people-routes';
+import { areaNavigationHref, readAreaRoute } from '../domain/area-routes';
+import { areaPeopleURL, isPeopleDirectoryStore } from '../domain/people-routes';
 import { PINBOARD_ROUTE } from './pinboard.js';
 import { helpTopicFromHash, helpTopics } from '../domain/help-routes';
 import { hqBeta } from '../domain/release-mode';
@@ -144,11 +145,17 @@ export function render() {
     nyc || help || location.hash === peopleDirectoryURL ? undefined : portalById(id);
   const hiddenStore = isPeopleDirectoryStore(candidate);
   if (
-    (hiddenStore && location.hash === areaNavigationHref(candidate)) ||
+    (hiddenStore && location.hash === '#' + encodeURIComponent(candidate.id)) ||
     ((!candidate || hiddenStore) && location.hash === areaPeopleURL(RELATIONSHIPS_ID))
   )
     window.history.replaceState(null, '', peopleDirectoryURL);
   const portal = hiddenStore ? undefined : candidate;
+  const areaRoute = portal && readAreaRoute(location.hash, state.areas);
+  if (areaRoute && areaRoute.area === portal) {
+    const canonical = areaNavigationHref(portal, areaRoute.suffix);
+    if (canonical !== location.hash)
+      window.history.replaceState(window.history.state, '', canonical);
+  }
   const centralPeople = location.hash === peopleDirectoryURL;
   const person = id === RELATIONSHIPS_ID ? currentPerson() : undefined;
   const home = !portal && !person && !nyc && !help && !centralPeople;

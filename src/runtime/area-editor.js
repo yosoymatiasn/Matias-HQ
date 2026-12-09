@@ -3,7 +3,13 @@ import { confirmHqAction } from './browser-feedback.js';
 import { dialog, makeArea, onEdit, save, state } from './app.js';
 import { uid } from '../domain/id';
 import { render } from './page-render.js';
-import { areaPeopleURL, isPeopleDirectoryStore, peopleDirectoryURL } from '../domain/people-routes';
+import {
+  areaRosterHref,
+  areaTabHref,
+  ensureAreaSlugs,
+  retireAreaSlug,
+} from '../domain/area-routes';
+import { isPeopleDirectoryStore, peopleDirectoryURL } from '../domain/people-routes';
 import {
   ensurePeopleStore,
   personAreaIds,
@@ -12,7 +18,7 @@ import {
   clearPeopleAreaMemberships,
 } from './people.js';
 import { basePortalCards, portalEditor } from './portal-cards.js';
-import { addPortalTab, portalCardTabs, portalTabURL } from './portal-tabs.js';
+import { addPortalTab, portalCardTabs } from './portal-tabs.js';
 function areaNameKey(name) {
   return name.trim().replace(/\s+/g, ' ').normalize('NFC').toLowerCase();
 }
@@ -55,7 +61,8 @@ export function commitAreaEditor(id, draft) {
       group.collapsed = false;
     }
     state.areas.push(item);
-    location.hash = portalTabURL(item.id);
+    ensureAreaSlugs(state);
+    location.hash = areaTabHref(item);
   }
   return { ok: true };
 }
@@ -71,7 +78,7 @@ export function addPeopleTab(id) {
   area.peopleTab = true;
   save();
   dialog.close();
-  location.hash = areaPeopleURL(area.id);
+  location.hash = areaRosterHref(area);
 }
 export function commitAreaTab(id, value) {
   const title = value.trim(),
@@ -83,7 +90,7 @@ export function commitAreaTab(id, value) {
   };
   if (!portalCardTabs(current).length) for (const card of current.cards) card.tabId = tab.id;
   current.tabs = [...(current.tabs ?? []), tab];
-  location.hash = portalTabURL(current.id, tab.id);
+  location.hash = areaTabHref(current, tab.id);
   return true;
 }
 export async function removeAreaEditor(id, valid = () => true) {
@@ -104,6 +111,7 @@ export async function removeAreaEditor(id, valid = () => true) {
   if (!valid() || !dialog.open || restoreId !== state.restoreId || onEdit !== submit || !area)
     return false;
 
+  retireAreaSlug(state, area);
   state.areas = state.areas.filter((candidate) => candidate.id !== id);
   if (id === RELATIONSHIPS_ID && area.people?.length) ensurePeopleStore().people = area.people;
   clearPeopleAreaMemberships(id);

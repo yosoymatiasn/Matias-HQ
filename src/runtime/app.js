@@ -1,4 +1,5 @@
 import { hqBeta } from '../domain/release-mode';
+import { ensureAreaSlugs, readAreaRoute } from '../domain/area-routes';
 import { edit } from './editor-routing.js';
 import { setSidebarMarkup, render } from './page-render.js';
 import { pageScrollContainer, phoneLayoutQuery } from './page-scroll.js';
@@ -165,6 +166,7 @@ function reportWorkspaceSaveFailure(error) {
 }
 export function save() {
   if (workspaceRecovery) return;
+  ensureAreaSlugs(state);
   pruneDashboardPins(state);
   if (state.profile.avatar && !profileAvatarPhoto(state.profile)) delete state.profile.avatar;
   try {
@@ -269,11 +271,13 @@ export function removeListItem(
   });
   return true;
 }
-export function currentPortalId() {
-  if (location.hash === PROFILE_ROUTE) return personalPhotoPortal()?.id ?? '';
-  if (location.hash === PINBOARD_ROUTE) return location.hash;
+export function currentPortalId(hash = location.hash) {
+  if (hash === PROFILE_ROUTE) return personalPhotoPortal()?.id ?? '';
+  if (hash === PINBOARD_ROUTE) return hash;
+  const areaRoute = readAreaRoute(hash, state.areas);
+  if (areaRoute) return areaRoute.area.id;
   try {
-    return decodeURIComponent(location.hash.slice(1).split('/')[0]);
+    return decodeURIComponent(hash.slice(1).split('/')[0]);
   } catch {
     return '';
   }
@@ -753,7 +757,7 @@ export function initializeAppModule({ deferRender = false } = {}) {
     if (pendingSearchResult?.href !== current) rememberPersonRoster(previous, current);
     const isTab = (hash) => hash.endsWith('/people') || hash.includes('/tab/');
     const withinPortal =
-      previous.split('/')[0] === current.split('/')[0] &&
+      currentPortalId(previous) === currentPortalId(current) &&
       !previous.startsWith(`#${RELATIONSHIPS_ID}/person/`) &&
       !current.startsWith(`#${RELATIONSHIPS_ID}/person/`) &&
       (isTab(previous) || isTab(current));

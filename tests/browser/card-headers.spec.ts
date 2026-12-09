@@ -74,7 +74,7 @@ test('task progress updates through legacy completion, pins and cross-tab change
   await expect(header(page, 'tasks').locator('small')).toHaveText('2/4 complete');
   await expect(header(page, 'tasks').locator('.dashboard-card-origin')).toHaveAttribute(
     'href',
-    '#sandbox-example/tab/work',
+    '#/areas/creative-practice/tab/work',
   );
   const other = await context.newPage();
   await other.goto('/#sandbox-example');

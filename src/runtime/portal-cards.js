@@ -67,6 +67,7 @@ import {
 } from './people.js';
 import { PINBOARD_ROUTE } from './pinboard.js';
 import { isPeopleDirectoryStore } from '../domain/people-routes';
+import { areaTabHref } from '../domain/area-routes';
 import {
   activePortalTab,
   initializeActingTabs,
@@ -399,7 +400,8 @@ export function isDashboardPinBoard(ownerId) {
 }
 export function cardBoardHref(ownerId, owner, card) {
   if (ownerId === DASHBOARD_PORTAL_ID || ownerId === PINBOARD_ROUTE) return ownerId;
-  return portalTabURL(ownerId, tabForCard(owner, card)?.id);
+  const tab = tabForCard(owner, card)?.id;
+  return owner?.routeSlug ? areaTabHref(owner, tab) : portalTabURL(ownerId, tab);
 }
 export function cardBoardLabel(ownerId, owner) {
   if (ownerId === DASHBOARD_PORTAL_ID) return 'Dashboard';

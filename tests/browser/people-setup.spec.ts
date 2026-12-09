@@ -262,7 +262,7 @@ test('native People tab removal rejects a changed workspace and preserves normal
 
   await askToRemove();
   await confirm.getByRole('button', { name: 'Remove', exact: true }).tap();
-  await expect(page).toHaveURL(/#sandbox-example$/);
+  await expect(page).toHaveURL(/#\/areas\/creative-practice$/);
   await expect(page.locator('.portal-tab-list a')).toHaveText(['Work', 'Materials and references']);
   await expect(page.locator('.portal-tab-list [aria-current="page"]')).toBeFocused();
   await page.goto('/?hq-legacy=1#/people-directory');
@@ -272,7 +272,7 @@ test('native People tab removal rejects a changed workspace and preserves normal
   await page.getByRole('button', { name: 'By Area', exact: true }).tap();
   await expect(page.locator('.people-roster-group h2 a')).toHaveText('Spanish');
   await page.getByRole('link', { name: 'Spanish', exact: true }).last().tap();
-  await expect(page).toHaveURL(/#spanish\/people$/);
+  await expect(page).toHaveURL(/#\/areas\/spanish\/people$/);
   await expect(
     page.locator('.people-card').getByRole('link', { name: /^Sam Rivera/ }),
   ).toBeVisible();
@@ -308,7 +308,7 @@ test('an existing Relationships tab has its own roster and still shares profiles
   await page.goto('/#relationships');
   const tabs = page.getByRole('navigation', { name: 'Relationships tabs' });
   await tabs.getByRole('link', { name: 'People', exact: true }).tap();
-  await expect(page).toHaveURL(/#relationships\/people$/);
+  await expect(page).toHaveURL(/#\/areas\/relationships\/people$/);
   const roster = page.getByRole('region', { name: 'People directory', exact: true });
   const sam = roster.locator('.people-card').getByRole('link', { name: /^Sam Rivera/ });
   const taylor = roster.getByRole('link', { name: 'Taylor Quinn', exact: true });
@@ -328,7 +328,7 @@ test('an existing Relationships tab has its own roster and still shares profiles
   await roster.getByRole('button', { name: 'By Area', exact: true }).tap();
   await expect(roster.getByRole('link', { name: 'Relationships', exact: true })).toHaveAttribute(
     'href',
-    '#relationships/people',
+    '#/areas/relationships/people',
   );
   await roster.getByRole('link', { name: 'Relationships', exact: true }).tap();
 

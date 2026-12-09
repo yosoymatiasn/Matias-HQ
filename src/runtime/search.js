@@ -16,7 +16,8 @@ import {
   portalCardItems,
   portalCardLabel,
 } from './portal-cards.js';
-import { portalTabURL, tabForCard } from './portal-tabs.js';
+import { tabForCard } from './portal-tabs.js';
+import { areaNavigationHref, areaTabHref, readAreaRoute } from '../domain/area-routes';
 import { readingCardAt, readingDocument } from './spanish-reading.js';
 export let hqSearchDialog;
 export let hqSearchIndex;
@@ -64,7 +65,7 @@ export function collectHqSearchResults() {
       .filter((area) => !isPeopleDirectoryStore(area))
       .map((portal) => ({
         portal,
-        href: portalTabURL(portal.id),
+        href: areaTabHref(portal),
         scope: portal.id,
         name: portal.name,
         tabs: true,
@@ -92,7 +93,7 @@ export function collectHqSearchResults() {
     for (const card of portal.cards) {
       if (card.type === 'pinned') continue;
       const tab = tabs ? tabForCard(portal, card) : undefined;
-      const destination = tab ? portalTabURL(portal.id, tab.id) : href;
+      const destination = tab ? areaTabHref(portal, tab.id) : href;
       const trail = tab ? `${context} › ${tab.title}` : context;
       const defaultPersonTitle =
         card.type === 'tasks' ? 'reminders' : card.type === 'notes' ? 'notes' : '';
@@ -389,11 +390,13 @@ export function openHqSearchResult(result) {
   navigateToHqTarget(result);
 }
 export function navigateToHqTarget(result) {
-  pendingSearchResult = result;
-  if (location.hash === result.href) {
+  const areaRoute = readAreaRoute(result.href, state.areas);
+  const href = areaRoute ? areaNavigationHref(areaRoute.area, areaRoute.suffix) : result.href;
+  pendingSearchResult = { ...result, href };
+  if (location.hash === href) {
     render();
     revealHqSearchResult();
-  } else location.hash = result.href;
+  } else location.hash = href;
 }
 let initialized = false;
 export function initializeSearchModule() {

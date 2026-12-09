@@ -125,7 +125,7 @@ for (const viewport of [
       await dev.getByRole('button', { name: 'Close Dev' }).tap();
       await expect(page.locator('#sidebar-dev-open')).toBeFocused();
     }
-    await page.locator('#nav a[href="#sandbox-example"]').tap();
+    await page.locator('#nav a[href="#/areas/creative-practice"]').tap();
     await expect(page.locator('#sidebar-toggle')).toHaveAttribute('aria-expanded', 'false');
     await expect(
       page.getByRole('heading', { name: 'Creative practice', exact: true }),

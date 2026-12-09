@@ -1,5 +1,5 @@
 import { sidebarHomeLabel } from '../domain/dashboard-greeting';
-import { areaNavigationHref } from '../domain/people-routes';
+import { areaNavigationHref } from '../domain/area-routes';
 import { comparisonRenderers } from '../compat/rendering-mode';
 import { currentPortalId, persistSidebar, save, state, updateSidebar } from './app.js';
 import { edit } from './editor-routing.js';

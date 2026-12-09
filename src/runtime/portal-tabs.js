@@ -1,4 +1,4 @@
-import { areaPeopleURL } from '../domain/people-routes';
+import { areaRosterHref, areaTabHref, readAreaRoute } from '../domain/area-routes';
 import { comparisonRenderers } from '../compat/rendering-mode';
 import { confirmHqAction } from './browser-feedback.js';
 import { dialog, save, state } from './app.js';
@@ -71,7 +71,8 @@ export function portalTabURL(portalId, tabId) {
   return `#${encodeURIComponent(portalId)}${tabId ? '/tab/' + encodeURIComponent(tabId) : ''}`;
 }
 export function requestedPortalTabId() {
-  const [, segment, raw = ''] = location.hash.slice(1).split('/');
+  const route = readAreaRoute(location.hash, state.areas);
+  const [, segment, raw = ''] = (route?.suffix ?? location.hash).split('/');
   if (segment !== 'tab') return '';
   try {
     return decodeURIComponent(raw);
@@ -114,10 +115,10 @@ export function renderPortalTabs(portal, portalId) {
   return `<div class="portal-tab-bar" data-portal-tabs="${esc(portalId)}">
     <div class="portal-tab-controls">
       <nav class="portal-tab-list" aria-label="${esc(portal.name)} tabs" data-reorder-group data-reorder-layout="grid" data-reorder-tabs="${esc(portalId)}">
-        ${overview ? tabLink(portalTabURL(portalId), relationshipsOverview.title, !people && active === relationshipsOverview) : ''}
-        ${ownDirectory ? tabLink(areaPeopleURL(portalId), 'People', people) : ''}
-        ${(portal.tabs ?? []).map((tab) => tabLink(portalTabURL(portalId, tab.id), tab.title, !people && tab === active, ` data-reorder-item="${esc(tab.id)}"`)).join('')}
-        ${!ownDirectory && areaHasPeopleTab(portal) ? tabLink(areaPeopleURL(portalId), 'People', people) : ''}
+        ${overview ? tabLink(areaTabHref(portal), relationshipsOverview.title, !people && active === relationshipsOverview) : ''}
+        ${ownDirectory ? tabLink(areaRosterHref(portal), 'People', people) : ''}
+        ${(portal.tabs ?? []).map((tab) => tabLink(areaTabHref(portal, tab.id), tab.title, !people && tab === active, ` data-reorder-item="${esc(tab.id)}"`)).join('')}
+        ${!ownDirectory && areaHasPeopleTab(portal) ? tabLink(areaRosterHref(portal), 'People', people) : ''}
       </nav>
       ${
         !people || canRemove
@@ -244,7 +245,7 @@ export async function removePeopleTab(portal) {
   delete portal.peopleTab;
   clearPeopleAreaMemberships(portal.id);
   save();
-  history.replaceState(history.state, '', portalTabURL(portal.id));
+  history.replaceState(history.state, '', areaTabHref(portal));
   render();
   focusActiveTab();
 }
@@ -268,7 +269,7 @@ export async function removePortalTab(portal, tab) {
   }
   portal.tabs = remaining;
   save();
-  location.hash = portalTabURL(portal.id, remaining[0]?.id);
+  location.hash = areaTabHref(portal, remaining[0]?.id);
   render();
   focusActiveTab();
 }
@@ -281,7 +282,7 @@ export function movePortalTab(portalId, sourceId, targetId) {
   for (const card of portal.cards) card.tabId = tabForCard(portal, card)?.id;
   portal.tabs = ordered;
   if (!requestedPortalTabId() && active && active !== ordered[0]) {
-    history.replaceState(null, '', portalTabURL(portalId, active.id));
+    history.replaceState(null, '', areaTabHref(portal, active.id));
   }
   save();
   render();

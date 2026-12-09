@@ -247,7 +247,7 @@ test('header snapshots distinguish source from placement and retain stable froze
   assert.ok(Object.isFrozen(pinned.origin));
   assert.equal(direct.origin, undefined);
   assert.equal(pinned.origin.label, 'Creative practice');
-  assert.match(pinned.origin.href, /#sandbox-example/);
+  assert.match(pinned.origin.href, /#\/areas\/creative-practice/);
   assert.equal(hq.run(`window.hqBridge.getCardHeader(${source},'missing')`), null);
   assert.equal(hq.run(`window.hqBridge.getCardHeader(${source})`), direct);
   hq.run(`window.hqBridge.renameCard(${source},'  A new\\n title  ',state.restoreId)`);
@@ -397,7 +397,7 @@ test('scheduled routine header variants retain source links and explicit editor 
     `window.hqBridge.getCardHeader(${source},undefined,'scheduled-routine')`,
   );
   assert.equal(normal.origin, undefined);
-  assert.equal(scheduled.origin.href, '#routines');
+  assert.equal(scheduled.origin.href, '#/areas/routines');
   assert.equal(scheduled.variant, 'scheduled-routine');
   assert.equal(
     hq.run(
@@ -667,7 +667,7 @@ test('sidebar snapshots are cached immutable projections without workspace conte
   const hq = openFixture();
   const first = hq.run('window.hqBridge.getSidebar()');
   assert.equal(hq.run('window.hqBridge.getSidebar()'), first);
-  assert.equal(first.activeHref, '#sandbox-example');
+  assert.equal(first.activeHref, '#/areas/creative-practice');
   assert.ok(Object.isFrozen(first));
   assert.ok(Object.isFrozen(first.sections));
   assert.ok(Object.isFrozen(first.sections[0].links[0]));
@@ -729,7 +729,7 @@ test('tab projections preserve saved route identity and synthetic People tabs', 
   assert.ok(Object.isFrozen(tabs));
   assert.ok(Object.isFrozen(tabs.links[0]));
   assert.equal(tabs.activeId, 'work');
-  assert.equal(tabs.links[1].href, '#sandbox-example/tab/references');
+  assert.equal(tabs.links[1].href, '#/areas/creative-practice/tab/references');
   hq.location.hash = '#relationships/people';
   const people = hq.run("window.hqBridge.getPortalTabs('relationships')");
   assert.equal(people.people, true);
@@ -3371,7 +3371,7 @@ test('Area/tab sessions reject restores and keep first-tab card assignment and P
   assert.equal(hq.location.hash, '#/people-directory');
   hq.run("addPeopleTab('sandbox-example')");
   assert.equal(hq.run('relationshipsArea()'), undefined);
-  assert.equal(hq.location.hash, '#sandbox-example/people');
+  assert.equal(hq.location.hash, '#/areas/creative-practice/people');
 });
 test('Area deletion revalidates restore/editor identity after confirmation', async () => {
   const hq = openFixture();
