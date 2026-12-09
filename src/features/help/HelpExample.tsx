@@ -5,21 +5,21 @@ import personProfile from './examples/person-profile.png';
 const examples = {
   dashboard: {
     image: dashboard,
-    height: 831,
+    height: 822,
     alt: 'Dashboard with two Focus priorities, upcoming trip tasks, and a pinned Weekend plan note.',
-    caption: 'Example dashboard with today’s priorities, upcoming deadlines, and a pinned note.',
+    caption: 'The Weekend plan note is pinned to Dashboard from the trip Area.',
   },
   area: {
     image: weekendTrip,
     height: 763,
     alt: 'Weekend trip Area with Planning and Reference tabs, a checklist, a note, and travel links.',
-    caption: 'Example trip Area with a checklist, a plan, and travel links together.',
+    caption: 'The three dots beside Weekend trip open Portal details.',
   },
   person: {
     image: personProfile,
     height: 557,
     alt: 'Jordan Lee’s People profile with a birthday, location, a note, and a dated reminder.',
-    caption: 'Example People profile with optional details and a birthday reminder.',
+    caption: 'Use the pencil beside Jordan’s name to edit the profile.',
   },
 };
 

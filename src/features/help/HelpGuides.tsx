@@ -7,96 +7,93 @@ export function CardReference() {
   const cards = [
     {
       name: 'Checklist',
-      use: 'Track one-off tasks, reminders, packing lists, and projects.',
-      tip: (
+      description: (
         <>
-          Choose <strong>Add an item…</strong> to start. Open an item’s <strong>Schedule</strong> to
-          give it a date or a repeat, then pull your next actions into Today’s Focus.
+          A list to work through, like groceries or errands. Start with{' '}
+          <strong>Add an item…</strong>. Use the pencil on an item to open <strong>Schedule</strong>{' '}
+          and set a date or repeat.
         </>
       ),
     },
     {
       name: 'Links',
-      use: 'Keep links to websites, documents, and notes together by topic.',
-      tip: (
+      description: (
         <>
-          Choose <strong>Add link</strong> and give it a name you’ll recognize in Search. On a
-          compact Links card that already has links, find <strong>Add link</strong> in the card’s
-          options menu.
+          A home for things you’ll want to open again, like a booking page or an Obsidian note. On a
+          compact Links card that already has links, <strong>Add link</strong> is in the card’s
+          three-dot menu.
         </>
       ),
     },
     {
       name: 'Note',
-      use: 'Keep plans, reference text, or meeting notes alongside the relevant tasks.',
-      tip: (
+      description: (
         <>
-          Click the note to write. For a short reminder pinned to Dashboard, try{' '}
-          <strong>Card settings → View → Compact</strong>.
+          A place to jot something down. Click or tap the note to write. For a short note on
+          Dashboard, you can use <strong>Card settings → View → Compact</strong>.
         </>
       ),
     },
     {
       name: 'Gallery',
-      use: 'Keep visual references, inspiration, or trip photos together.',
-      tip: (
+      description: (
         <>
-          Add photos from Media or upload them. Open a photo to view it, then use its pencil to edit
-          the caption or crop. The same photo can be reused with a different crop on each card.
+          Select <strong>Add photo</strong>, then upload an image or use{' '}
+          <strong>Choose from Media</strong> to reuse one. Select a thumbnail to view the photo. Use
+          the pencil on the thumbnail to change the caption or crop. A photo can have a different
+          crop on each card.
         </>
       ),
     },
     {
       name: 'Upcoming',
-      use: 'See dated items from several lists together.',
-      tip: (
+      description: (
         <>
-          Choose the lists to include when creating the card. Add the actual tasks in those lists
-          and set their dates there. Try an Upcoming card scoped to a single project.
+          A look at what’s due from the lists you choose. A trip’s Upcoming card could show just its
+          packing and booking lists. Add or reschedule tasks in their own lists.
         </>
       ),
     },
     {
       name: 'Check-in',
-      use: 'Log a daily answer to a question such as “Went for a walk?”',
-      tip: (
+      description: (
         <>
-          Name the question so Yes means you met your goal. Tap a date to cycle through Yes, No, and
-          unanswered. Open <strong>History → Check-ins</strong> to add a note or catch up on an
-          earlier day.
+          A daily question, like “Did I get outside?” Tap a date to cycle through{' '}
+          <strong>Yes</strong>, <strong>No</strong>, and <strong>Not logged</strong>. The note icon
+          beside the dates opens today’s note. To fill in a past day, pick it in{' '}
+          <strong>History</strong> and look under <strong>Check-ins</strong>. Choose{' '}
+          <strong>Show unlogged</strong> if the check-in is missing. Dashboard’s{' '}
+          <strong>Log yesterday</strong> reminder starts counting from the day you create the card.
         </>
       ),
     },
     {
       name: 'Routine',
-      use: 'Follow a repeatable sequence such as closing the kitchen or doing a weekly reset.',
-      tip: (
+      description: (
         <>
-          Add steps and schedule the ones that repeat. Open{' '}
-          <strong>Card settings → On Dashboard</strong> and use <strong>Show on Dashboard</strong>{' '}
-          to choose whether the routine appears. You can also schedule a Checklist item for a single
-          recurring task.
+          A set of steps you do again, like clearing the desk and setting out tomorrow’s work.
+          Schedule the steps that repeat. For a routine in an Area or on Pinboard, use{' '}
+          <strong>Card settings → On Dashboard</strong> to show it all day or during a time window.
         </>
       ),
     },
     {
       name: 'Reading rotation',
-      use: 'Cycle through articles, books, or notes at your own pace.',
-      tip: (
+      description: (
         <>
-          Open <strong>Manage readings → Add reading</strong> and add text or a link. Use{' '}
-          <strong>Another</strong> to switch or <strong>Mark as read</strong> to log progress. A
-          routine step can point to the same rotation.
+          Keep the next few things you want to read together. Use{' '}
+          <strong>Manage readings → Add reading</strong> to save a link or some text.{' '}
+          <strong>Another</strong> switches to a different reading and <strong>Mark as read</strong>{' '}
+          records your progress.
         </>
       ),
     },
     {
       name: 'Favorites',
-      use: 'Keep tracks you save from the connected Spotify player.',
-      tip: (
+      description: (
         <>
-          While a Spotify track plays, expand the dock and choose <strong>Save to Favorites</strong>
-          . The first save creates the card on the board you choose.
+          If you’ve connected Spotify, expand the dock while a track is playing and choose{' '}
+          <strong>Save to Favorites</strong>. The first time, HQ asks where to put the card.
         </>
       ),
     },
@@ -104,17 +101,15 @@ export function CardReference() {
   return (
     <>
       <p>
-        Open <strong>Add card</strong> on Dashboard, Pinboard, or an Area to see the cards you can
-        create there. People profiles offer Checklist, Links, Note, Gallery, Upcoming, and Check-in.
-        The Spotify player creates your Favorites card when you first save a track.
+        <strong>Add card</strong> shows what you can make on the current page. Dashboard, Pinboard,
+        and Areas have the widest selection. Favorites starts in the Spotify player.
       </p>
       <dl className="hq-help-catalog">
-        {cards.map(({ name, use, tip }) => (
+        {cards.map(({ name, description }) => (
           <Fragment key={name}>
             <dt>{name}</dt>
             <dd>
-              <p>{use}</p>
-              <p>{tip}</p>
+              <p>{description}</p>
             </dd>
           </Fragment>
         ))}
@@ -126,68 +121,42 @@ export function CardReference() {
 export function ExampleWorkflows() {
   return (
     <>
-      <p>Start with one workflow and add cards when you need a place for something.</p>
       <section>
-        <h3>Plan a weekly reset</h3>
-        <ol>
-          <li>
-            Create a <strong>Routine</strong> with steps such as clear your inbox, check deadlines,
-            and plan meals. Schedule Sunday steps for Sundays.
-          </li>
-          <li>
-            Put dated commitments in a <strong>Checklist</strong>. Look at Dashboard’s{' '}
-            <strong>Coming up</strong> to see the next few days.
-          </li>
-          <li>
-            Open <strong>History → Week</strong> to review highlights and check-ins. Pick a future
-            day and use <strong>Plan your focus</strong> to line up your next priorities.
-          </li>
-        </ol>
+        <h3>Sunday reset</h3>
+        <p>
+          Make a <strong>Routine</strong> with three steps you actually do on Sundays. For example,
+          clear your inbox, check what’s due, and plan a few meals. Repeat those steps on Sundays.
+          Keep one-off jobs in a <strong>Checklist</strong>. On Sunday, look through{' '}
+          <strong>Coming up</strong> and pick something for Monday’s Focus from{' '}
+          <strong>History</strong>.
+        </p>
       </section>
       <section>
-        <h3>Set up a study or reading session</h3>
-        <ol>
-          <li>
-            Create a Study Area with a <strong>Reading rotation</strong> for articles or chapters
-            and a <strong>Note</strong> for takeaways.
-          </li>
-          <li>
-            Add an action to a <strong>Checklist</strong>, then pick it from{' '}
-            <strong>Today’s Focus → Add task</strong>. Attach the source link to the task so it’s
-            ready when you start.
-          </li>
-          <li>
-            Open <strong>Music</strong> for background audio. After reading, use{' '}
-            <strong>Mark as read</strong> and check off the task to log the session.
-          </li>
-        </ol>
+        <h3>A half hour to study</h3>
+        <p>
+          In a Study Area, keep the articles you’re reading in a <strong>Reading rotation</strong>{' '}
+          and a <strong>Note</strong> for anything worth keeping. Add “Read the next chapter” to a
+          Checklist and pull it into <strong>Today’s Focus</strong>. When you finish, mark the
+          chapter as read and check off the task.
+        </p>
       </section>
       <section>
-        <h3>Plan a trip or a personal project</h3>
-        <ol>
-          <li>
-            Make one Area and add tabs such as Planning and Reference. Keep next actions in a{' '}
-            <strong>Checklist</strong>, booking pages in <strong>Links</strong>, and visual ideas in
-            a <strong>Gallery</strong>.
-          </li>
-          <li>
-            Date key tasks and add an <strong>Upcoming</strong> card scoped to the project. Pin only
-            the list you need regularly to Dashboard.
-          </li>
-        </ol>
+        <h3>A weekend trip</h3>
+        <p>
+          Make a Weekend trip Area. Put “Download the offline map” and “Pack a rain layer” on a{' '}
+          <strong>Checklist</strong>, save the train timetable in <strong>Links</strong>, and sketch
+          out Saturday in a <strong>Note</strong>. Pin the plan to Dashboard if you want it there
+          while you get ready.
+        </p>
       </section>
       <section>
-        <h3>Find something to do this weekend</h3>
-        <ol>
-          <li>
-            Save an event link in <strong>Around Town</strong>, add its schedule, and mark it Free,
-            Nearby, or Drop-in when relevant.
-          </li>
-          <li>
-            Open Around Town’s <strong>Coming up → This weekend</strong> to compare saved events.
-            Keep a Checklist in an Area for anything you need to book or bring.
-          </li>
-        </ol>
+        <h3>Something to do this weekend</h3>
+        <p>
+          Save a listing for an outdoor film in <strong>Around Town</strong>. Add the date under{' '}
+          <strong>Schedule</strong> and mark it <strong>Free</strong> under <strong>Details</strong>
+          . The next time you’re making plans, look under <strong>Coming up → This weekend</strong>{' '}
+          for the events you saved.
+        </p>
       </section>
     </>
   );
@@ -199,16 +168,19 @@ export function PlacesAndPeople() {
       <section>
         <h3>Around Town</h3>
         <p>
-          Open <strong>Around Town</strong> in the sidebar to save local places, classes, or event
-          listings. Use <strong>Add link</strong> in <strong>Saved links</strong>, then file it in a
-          category.
+          Use <strong>Saved links → Add link</strong> for a place you’d like to go or an event you
+          might want to catch. Pick a category if you have one. Under <strong>Details</strong>, mark
+          a link <strong>Nearby</strong>, <strong>Free</strong>, or <strong>Drop-in</strong> to find
+          it again with the filters. Choose <strong>Clear filters</strong> if nothing matches.
         </p>
         <p>
-          Add a <strong>Schedule</strong> and enter the <strong>Event date</strong> for a one-time
-          event. Change <strong>Repeat</strong> for a recurring event. The time zone defaults to
-          your browser’s time zone. Mark places <strong>Nearby</strong>, <strong>Free</strong>, or{' '}
-          <strong>Drop-in</strong> to filter later, or look in <strong>Coming up</strong> for{' '}
-          <strong>Tonight</strong>, <strong>This weekend</strong>, and <strong>Next 3 days</strong>.
+          For a dated event, open <strong>Schedule → Add schedule</strong>, then fill in{' '}
+          <strong>Event date</strong>. You can change <strong>Repeat</strong> for an event that
+          happens regularly. Check the time zone if the event is somewhere else.
+        </p>
+        <p>
+          <strong>Coming up</strong> looks at the events you’ve saved. Switch between{' '}
+          <strong>Next 3 days</strong>, <strong>Tonight</strong>, and <strong>This weekend</strong>.
         </p>
         <a className="hq-help-text-link" href={routeHref('#around-nyc')}>
           Open Around Town
@@ -217,50 +189,41 @@ export function PlacesAndPeople() {
       <section>
         <h3>People</h3>
         <p>
-          Open <strong>People</strong> from the account menu beside <strong>Media</strong>, or find
-          it in <strong>Search</strong>. It opens even when it’s empty. Choose{' '}
-          <strong>Add person</strong> and enter a name to start. <strong>Everyone</strong> shows
-          each person on one card. <strong>By Area</strong> groups them by roster, with{' '}
-          <strong>No Area</strong> for people who haven’t joined one.
+          Open <strong>People</strong> from the <strong>Profile and preferences</strong> menu at the
+          top right, or find it in Search. <strong>Add person</strong> just needs a name. A profile
+          can be in several Areas, or none. <strong>Everyone</strong> lists each person once.{' '}
+          <strong>By Area</strong> groups them and puts people without an Area under{' '}
+          <strong>No Area</strong>.
+        </p>
+        <p>
+          Each profile starts with <strong>Notes</strong> and <strong>Reminders</strong>. Add a
+          birthday, a location, or how you know each other under <strong>Optional details</strong>.
+          People’s <strong>Coming up</strong> shows birthdays and dated reminders for the next 30
+          days.
         </p>
         <a className="hq-help-text-link" href={routeHref(peopleDirectoryURL)}>
           Open People
         </a>
-      </section>
-      <section>
-        <h3>Area rosters</h3>
-        <p>
-          In an Area, choose <strong>Add tab → Add People tab</strong>. If the Area has no tabs,
-          start from <strong>Portal details → Add tab…</strong>. The <strong>People</strong> tab
-          shows that Area’s roster, including in an existing Relationships Area. Use{' '}
-          <strong>All people</strong> to return to the directory.
-        </p>
-        <p>
-          Choose <strong>Add person</strong> from a roster and type a name. Select a matching
-          profile to add that person to this Area, or choose <strong>Create new person</strong>. To
-          manage memberships from a profile, open its editor and choose{' '}
-          <strong>Area membership</strong>.
-        </p>
-        <p>
-          Use <strong>Options for People → Remove tab</strong> to remove the roster and clear its
-          Area memberships. The profiles and their other memberships stay in the directory.
-        </p>
-      </section>
-      <section>
-        <h3>People profiles</h3>
-        <p>
-          Each profile has its own <strong>Notes</strong> and <strong>Reminders</strong> cards.
-          Under <strong>Optional details</strong>, you can also add a birthday, location, or how you
-          know the person. Use a <strong>Links</strong> card for websites, documents, or notes.
-          Birthdays and dated reminders appear under <strong>Coming up</strong> in People for the
-          next 30 days.
-        </p>
         <HelpExample name="person" />
+      </section>
+      <section>
+        <h3>Keep a roster in an Area</h3>
+        <ol>
+          <li>
+            Choose <strong>Add tab → Add People tab</strong>. On an Area without tabs, start with{' '}
+            <strong>Portal details → Add tab…</strong>.
+          </li>
+          <li>
+            Choose <strong>Add person</strong> in the roster. Type a name, then pick an existing
+            person or choose <strong>Create new person</strong>. Use <strong>All people</strong> to
+            get back to the directory.
+          </li>
+        </ol>
         <p>
-          Removing someone from an Area updates that roster. <strong>Delete person</strong> removes
-          their profile from the directory and every roster. Older profiles without a saved Area
-          membership appear under <strong>No Area</strong>. Older person reference links move into a
-          Links card automatically.
+          Use <strong>Area membership</strong> in a person’s editor to change their Areas.{' '}
+          <strong>Remove from Area</strong> takes a person off that roster. Removing the People tab
+          clears the whole Area’s roster. Use <strong>Delete person</strong> only if you want to
+          delete the profile everywhere.
         </p>
       </section>
     </>

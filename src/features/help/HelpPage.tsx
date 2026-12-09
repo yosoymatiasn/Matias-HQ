@@ -1,6 +1,6 @@
 import { routeHref, navigateRoute } from '../../app/navigation';
 import { useLayoutEffect, useRef } from 'react';
-import { helpTopics } from '../../domain/help-routes';
+import { backupsHelpRoute, helpTopics } from '../../domain/help-routes';
 import type { HelpTopic } from '../../domain/help-routes';
 import type { HqBridge } from '../../state/contracts';
 import { CardReference, ExampleWorkflows, PlacesAndPeople } from './HelpGuides';
@@ -14,10 +14,13 @@ export function GettingStartedSteps() {
       <li>
         On Dashboard, choose <strong>Add task</strong> in <strong>Today’s Focus</strong>.
       </li>
-      <li>Write down one thing you want to do, then save it and check it off when it’s done.</li>
       <li>
-        Open <strong>History</strong> from the clock-arrow button at the top and look under{' '}
-        <strong>Completed</strong> for the task.
+        When HQ shows a list, pick an existing task or choose <strong>New task</strong>. To make a
+        task, type it in the form and choose <strong>Create task</strong>.
+      </li>
+      <li>
+        Check the task off when it’s done. Open <strong>History</strong> using the clock icon at the
+        top, then expand <strong>Completed</strong> to find the task.
       </li>
     </ol>
   );
@@ -28,19 +31,12 @@ function BackupGuide({ bridge }: { bridge: HelpServices }) {
   return (
     <>
       <p>
-        This beta saves your workspace in the browser you’re using. Other browsers and devices have
-        their own workspace. On iPhone, the Home Screen app has its own workspace too. Open or
-        reload HQ with an internet connection.
+        The beta saves HQ in the browser you’re using. Another browser or device has its own
+        workspace. The iPhone Home Screen app keeps a separate workspace too.
       </p>
       <p>
-        Export a backup before changing browsers or devices. Restore that file in the other browser
-        to bring over your tasks, cards, and history. Restoring replaces the workspace you have
-        open.
-      </p>
-      <p>
-        These controls are also in <strong>Profile and preferences → Workspace</strong>. Keep the
-        downloaded JSON somewhere you can find it after changing devices. It includes stored photo
-        previews, so keep separate copies of original photos and any linked files.
+        <strong>Restoring replaces the workspace you have open.</strong> If you have anything you
+        want to keep there, export that workspace first.
       </p>
       <div className="hq-help-backups">
         <button type="button" className="primary" onClick={() => bridge.exportBackup()}>
@@ -57,6 +53,29 @@ function BackupGuide({ bridge }: { bridge: HelpServices }) {
           onChange={(event) => void bridge.importBackup(event.currentTarget)}
         />
       </div>
+      <section>
+        <h3>Move HQ to another browser or device</h3>
+        <ol>
+          <li>
+            Export a backup from the browser that has your work. Keep the downloaded JSON file.
+          </li>
+          <li>
+            Open HQ where you want to use it, including the Home Screen app if you’ve installed it.
+          </li>
+          <li>
+            Open this page or <strong>Profile and preferences → Workspace</strong>, choose{' '}
+            <strong>Restore backup</strong>, and select the file.
+          </li>
+        </ol>
+        <p>Open or reload HQ with an internet connection.</p>
+      </section>
+      <section>
+        <h3>What’s in the file</h3>
+        <p>
+          Your cards, tasks, History, settings, and saved photo previews are in the backup. Keep
+          separate copies of original photos and linked files.
+        </p>
+      </section>
     </>
   );
 }
@@ -66,83 +85,82 @@ function HelpTopicContent({ bridge, topic }: { bridge: HelpServices; topic: Help
     case 'getting-started':
       return (
         <>
-          <p>Start by adding one task you want to finish today.</p>
+          <p>
+            Try HQ with something you actually want to get done today, like returning a library
+            book.
+          </p>
           <GettingStartedSteps />
           <a className="hq-help-text-link" href={routeHref('#home')}>
             Go to Dashboard
           </a>
-          <HelpExample name="dashboard" />
+          <p>
+            Your beta workspace is saved in this browser. Read{' '}
+            <a href={routeHref(backupsHelpRoute)}>Backups</a> before moving it to another browser or
+            phone.
+          </p>
           <section>
             <h3>Where things go</h3>
             <ul>
               <li>
-                <strong>Dashboard</strong> is for today’s priorities. Use Focus for a short list and
-                Coming up for dated tasks.
+                <strong>Dashboard</strong> is where you decide what to do today and see what’s due
+                soon.
               </li>
               <li>
-                <strong>Areas</strong> are for ongoing parts of life, such as Home, Work, or Study.
-                Cards inside them hold your lists, notes, and other information.
+                <strong>Areas</strong> give Home, Work, or a project of your own a place for its
+                cards. <a href={routeHref('#help/areas-cards')}>Make an Area</a> when you need one.
               </li>
               <li>
-                <strong>Pinboard</strong> is a board for things you want to keep handy. Try a
-                reading list, a set of favorite links, or a small project.
+                <strong>Pinboard</strong> is handy for things that don’t need an Area, like a
+                reading list or links you open a lot.
               </li>
             </ul>
+            <p>
+              See the <a href={routeHref('#help/card-reference')}>card reference</a> if you’re
+              deciding which card to add, or take a look at{' '}
+              <a href={routeHref('#help/workflows')}>a few ways to use HQ</a>.
+            </p>
           </section>
-          <section>
-            <h3>What would you like to do?</h3>
-            <ul>
-              <li>
-                <a href={routeHref('#help/card-reference')}>
-                  Choose a card for what you’re organizing
-                </a>
-              </li>
-              <li>
-                <a href={routeHref('#help/workflows')}>Try a complete example setup</a>
-              </li>
-              <li>
-                <a href={routeHref('#help/backups')}>Keep a backup or move to another device</a>
-              </li>
-            </ul>
-          </section>
+          <HelpExample name="dashboard" />
         </>
       );
     case 'focus-history':
       return (
         <>
           <section>
-            <h3>Pick your priorities</h3>
+            <h3>Pick something for today</h3>
             <p>
-              Choose <strong>Add task</strong> in Today’s Focus to pick an existing task or create
-              one. Check it off in Focus and its source list updates too. Use{' '}
-              <strong>Unfinished priorities</strong> to bring an unfinished item from the past week
-              into today.
+              In <strong>Today’s Focus</strong>, <strong>Add task</strong> opens your available
+              tasks. Pick one or choose <strong>New task</strong>. If there’s nothing to pick from,
+              HQ opens the new-task form right away. A task you create there goes into Dashboard’s{' '}
+              <strong>Tasks</strong> card by default.
             </p>
             <p>
-              To plan ahead, open <strong>History</strong>, choose a future day, and use{' '}
-              <strong>Plan your focus</strong> to set an intention and pick eligible tasks. The plan
-              appears in Today’s Focus when that day arrives.
-            </p>
-          </section>
-          <section>
-            <h3>Schedule what’s coming</h3>
-            <p>
-              Open a task’s <strong>Schedule</strong> to set a date or repeat by day, weekday, or
-              month. Dashboard’s <strong>Coming up</strong> collects dated items. Use a custom{' '}
-              <strong>Upcoming</strong> card to look at specific lists.
+              The task in Focus is the same one in your list. Check it off in either place and both
+              update. If you use <strong>Short version</strong>, you can mark that version done and
+              leave the full task open.
             </p>
           </section>
           <section>
-            <h3>Review your day or week</h3>
+            <h3>Give a task a date</h3>
             <p>
-              Open <strong>History</strong> from the top bar. Pick a date and expand{' '}
-              <strong>Completed</strong> to see checkoffs. Star a completed item to keep it in{' '}
-              <strong>Highlights</strong>, or write something directly in{' '}
-              <strong>Daily note</strong>.
+              Use the task’s pencil to open <strong>Schedule</strong>. You can set a due date or
+              make the task repeat. Dashboard’s <strong>Coming up</strong> shows what’s due soon.
+              For a view of just a few lists, add an <strong>Upcoming</strong> card of your own.
+            </p>
+          </section>
+          <section>
+            <h3>Look back or plan ahead</h3>
+            <p>
+              In <strong>History</strong>, pick a date and open <strong>Completed</strong> to see
+              what you checked off. Star something you want to keep in <strong>Highlights</strong>,
+              or write it down in <strong>Daily note</strong>. Switch to <strong>Week</strong> to
+              look back over several days.
             </p>
             <p>
-              Use <strong>Check-ins</strong> to edit a past answer or note. Switch to{' '}
-              <strong>Week</strong> for a broader view and select an entry to open its day.
+              Use <strong>Unfinished priorities</strong> to bring a task from the past week into
+              today. To get a head start on another day, pick a future date and choose{' '}
+              <strong>Plan your focus</strong>. You’ll see that plan on Dashboard when the day
+              comes.
             </p>
           </section>
         </>
@@ -150,52 +168,54 @@ function HelpTopicContent({ bridge, topic }: { bridge: HelpServices; topic: Help
     case 'areas-cards':
       return (
         <>
-          <p>Give a part of your life, such as Home or Work, an Area of its own.</p>
+          <p>
+            An Area holds the cards for one part of your life. A Home Area could have a repair
+            checklist, a note with paint colors, and links you’ll need again.
+          </p>
           <section>
-            <h3>Make room for a project</h3>
+            <h3>Make an Area</h3>
             <ol>
               <li>
-                On a phone, open <strong>Menu</strong> in the lower left and tap{' '}
-                <strong>Add area</strong> beside <strong>Areas</strong>. On desktop, use the{' '}
-                <strong>+</strong> in the same row. Enter a unique name and choose{' '}
-                <strong>Create area</strong>. Capitalization and extra spaces still count as the
-                same name.
+                On a phone, open <strong>Menu</strong> at the bottom left and choose{' '}
+                <strong>Add area</strong> in the sidebar. On desktop, use the <strong>+</strong>{' '}
+                beside <strong>Areas</strong>.
               </li>
               <li>
-                The Area starts with a routine, checklist, links, and note. Try{' '}
-                <strong>Next actions</strong> first, or use <strong>Add card</strong> to choose{' '}
-                <a href={routeHref('#help/card-reference')}>another card type</a>.
+                Name it and choose <strong>Create area</strong>.
               </li>
               <li>
-                For the first tab, open <strong>Portal details</strong> from the three dots beside
-                the Area name, then choose <strong>Add tab…</strong>. Use <strong>Add tab</strong>{' '}
-                beside the tabs to add more.
+                Start with <strong>Next actions</strong> or another starter card. Use{' '}
+                <strong>Add card</strong> for something else.
               </li>
             </ol>
           </section>
-          <p>
-            Use the three-dot <strong>Manage Areas</strong> button beside <strong>Areas</strong> in
-            the sidebar to group or reorder Areas.
-          </p>
-          <HelpExample name="area" />
           <section>
-            <h3>Arrange and find your cards</h3>
-            <ul>
-              <li>
-                Open <strong>Card settings</strong> and choose <strong>Pin to Dashboard</strong>{' '}
-                when available to show the same card there. Use <strong>Move to</strong> to change
-                the card’s home.
-              </li>
-              <li>
-                Drag a card by its top edge to reorder it. On touch, hold the top edge briefly
-                first. Use <strong>Card settings</strong> for width and view options.
-              </li>
-              <li>
-                Open <strong>Search</strong> from the top bar, then choose <strong>All HQ</strong>{' '}
-                to find something across boards.
-              </li>
-            </ul>
+            <h3>Make room as it grows</h3>
+            <p>
+              To add your first tab, use the three dots next to the Area’s name to open{' '}
+              <strong>Portal details</strong>, then choose <strong>Add tab…</strong>. After that,
+              use the <strong>+</strong> next to the tabs. To group or reorder Areas, use{' '}
+              <strong>Manage Areas</strong> in the sidebar.
+            </p>
+            <p>
+              Drag cards by their top edge. On touch, hold the top edge until the card lifts, then
+              drag. The three-dot menu on each card opens <strong>Card settings</strong>, where you
+              can change its width or move it with <strong>Move to</strong>.
+            </p>
+            <p>
+              When a card offers <strong>Pin to Dashboard</strong>, pinning shows the same card on
+              Dashboard. Edits you make there also show up on the card’s original board.
+            </p>
           </section>
+          <section>
+            <h3>Find it again</h3>
+            <p>
+              Open <strong>Search</strong> in the top bar. Pick <strong>All HQ</strong> to look
+              across boards, or use <strong>Search all HQ</strong> when your current page has no
+              matches.
+            </p>
+          </section>
+          <HelpExample name="area" />
         </>
       );
     case 'card-reference':
@@ -210,45 +230,46 @@ function HelpTopicContent({ bridge, topic }: { bridge: HelpServices; topic: Help
       return (
         <>
           <p>
-            Open <strong>Music</strong> to play Quiet Keys, Slow Current, or Coffee House Bump while
-            you work. Playback keeps going as you move around HQ. Pause or resume from the music
-            dock. On devices that control volume directly, use your device’s volume buttons.
+            Open <strong>Music</strong> and choose Quiet Keys, Slow Current, or Coffee House Bump.
+            These tracks play without a Spotify account and keep playing as you move around HQ.
+            Pause from the music dock. If the volume slider is unavailable, use your device’s volume
+            controls.
           </p>
           <section>
-            <h3>Spotify</h3>
+            <h3>Connect Spotify</h3>
             <p>
-              If you have a Spotify developer app, open <strong>Music</strong> from the dock and
-              expand <strong>Advanced Spotify setup</strong>. Register the displayed redirect URI in
-              your Spotify app, enter your <strong>Spotify Client ID</strong>, and choose{' '}
-              <strong>Connect Spotify</strong>. A Spotify link attached to a task opens in Spotify
-              when the in-app player is disconnected.
+              For in-app Spotify playback you’ll need Spotify Premium and your own app in the
+              Spotify developer dashboard. In HQ, open{' '}
+              <strong>Music → Advanced Spotify setup</strong>. In your Spotify app, enable Web API
+              and Web Playback SDK, then add the redirect URI HQ shows. Back in HQ, paste the app’s{' '}
+              <strong>Spotify Client ID</strong>
+              and choose <strong>Connect Spotify</strong>.
             </p>
             <p>
-              Once connected, open <strong>Music settings</strong> from the dock. Under{' '}
-              <strong>Spotify playlists</strong>, choose Jazz for Study, Peaceful Piano, or Deep
-              Focus and select <strong>Play playlist</strong>. Choose{' '}
-              <strong>Custom playlist</strong> to enter your own link.
+              Once connected, expand the dock and open <strong>Music settings</strong>. Under{' '}
+              <strong>Spotify playlists</strong>, pick a playlist or choose{' '}
+              <strong>Custom playlist</strong> to paste your own link. Choose{' '}
+              <strong>Play playlist</strong> to start it.
             </p>
           </section>
           <section>
             <h3>Track credits</h3>
             <p>
-              Quiet Keys and Slow Current are original synthesized loops made for HQ. Coffee House
-              Bump is by OatCog, released under{' '}
+              Quiet Keys and Slow Current are loops made for HQ.{' '}
+              <a
+                href="https://opengameart.org/content/coffee-house-bump"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Coffee House Bump
+              </a>{' '}
+              is by OatCog, released under{' '}
               <a
                 href="https://creativecommons.org/publicdomain/zero/1.0/"
                 target="_blank"
                 rel="noreferrer"
               >
                 CC0
-              </a>
-              .{' '}
-              <a
-                href="https://opengameart.org/content/coffee-house-bump"
-                target="_blank"
-                rel="noreferrer"
-              >
-                View the original track
               </a>
               .
             </p>
