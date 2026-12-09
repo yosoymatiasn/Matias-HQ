@@ -12,6 +12,8 @@
 
 ### Account staging
 
+**Account sync conflict handling** went live on the Netlify branch preview on December 9, 2026, from `d26b5b1` (offline shell `7a16a890b2d109f92b10cd56`). Independent Focus additions merge, competing note edits keep both versions, and other changes continue syncing. The live scripts matched the tested build, `/around-town` loaded directly, and the unsigned account gateway returned 401. The two-device regression passed with a controlled gateway. A signed-in test on a physical Mac and iPhone remains open. Rollback target is branch deploy `6b1993785b838695404f3826` from `099ebb3`. No database migration was needed.
+
 Use the [account branch preview](https://codex-hq-account-sync--personal-hq-accounts-staging.netlify.app/) for staging. The first branch deploy was `6b1993785b838695404f3826` from commit `099ebb3`. Netlify classifies it as a branch deploy. The staging project builds only `codex/hq-account-sync` in the branch-deploy context. The main URL is locked on the prior release. The repository link triggered a main build, which the build guard stopped before it could publish. The branch smoke check verified sign-in with a disposable Auth challenge, the exact origin, direct route loading, and the offline shell asset.
 
 The first working account build was deployed on December 9, 2026, to the separate [Netlify staging site](https://personal-hq-accounts-staging.netlify.app/). Source commit `5854a35`. Netlify deploy `6b198f33d3c5a09a2d7eb629`. Its database is the new Personal HQ Accounts Staging project (`bdprdfotjlufjkjmfass`), with all six migrations through `20261209100300` applied. Public signup is disabled.
