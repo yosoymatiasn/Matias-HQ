@@ -1,13 +1,19 @@
 import { fileURLToPath } from 'node:url';
 import { isolatedPreview } from './tools/isolated-preview.ts';
 import { runtimeTestBindings } from './tools/runtime-test-bindings.ts';
+import { localWorkspaceAccount } from './tools/local-workspace-account.ts';
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 
 export default defineConfig(({ mode }) => ({
   // Path routes can load the entry document from a nested URL.
   base: loadEnv(mode, process.cwd(), 'VITE_').VITE_HQ_HASH_ROUTING === 'true' ? './' : '/',
-  plugins: [react(), isolatedPreview(), ...(mode === 'test' ? [runtimeTestBindings()] : [])],
+  plugins: [
+    react(),
+    isolatedPreview(),
+    ...(mode === 'test' ? [runtimeTestBindings()] : []),
+    ...(process.env.HQ_LOCAL_ACCOUNT_SERVER === '1' ? [localWorkspaceAccount()] : []),
+  ],
   resolve: {
     alias:
       loadEnv(mode, process.cwd(), 'VITE_').VITE_HQ_BETA === 'true'

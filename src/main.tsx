@@ -2,7 +2,7 @@ import { appEntryPath, currentRoute } from './app/navigation';
 import './styles/index.css';
 import { mountBetaWelcome, shouldShowBetaWelcome } from './app/beta-welcome';
 import { hqBeta } from './domain/release-mode';
-import { workspaceSyncConfig } from './persistence/workspace-sync-config';
+import { workspaceAccountEnabled, workspaceSyncConfig } from './persistence/workspace-sync-config';
 import { comparisonRenderers, nativePreviewMarkup } from './compat/rendering-mode';
 import { initializeSandbox } from './runtime/sandbox.js';
 import { mountPage } from './compat/mount-page';
@@ -52,7 +52,12 @@ if (!nativePreviewMarkup && params.has('sandbox-preview')) {
 } else {
   const legacyOnly = comparisonRenderers && params.get('hq-legacy') === '1';
   const start = () => mountApplication(legacyOnly);
-  if (
+  if (workspaceAccountEnabled && !legacyOnly && !params.has('sandbox-preview')) {
+    document.body.dataset.hqAccountGate = '';
+    void import('./app/workspace-account')
+      .then(({ startWorkspaceAccount }) => startWorkspaceAccount(start))
+      .catch(showWorkspaceSyncStartupError);
+  } else if (
     import.meta.env.VITE_HQ_BETA !== 'true' &&
     workspaceSyncConfig &&
     !legacyOnly &&

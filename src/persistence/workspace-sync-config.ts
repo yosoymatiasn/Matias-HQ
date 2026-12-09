@@ -6,9 +6,13 @@ const signIn = import.meta.env.VITE_HQ_SUPABASE_SIGN_IN;
 const passwordSignIn = signIn === 'password';
 const linkSignIn = signIn === 'link' || passwordSignIn;
 
+const supportsWorkspaceSync = !hqBeta && import.meta.env.HQ_SANDBOX !== true;
+export const workspaceAccountEnabled =
+  supportsWorkspaceSync && import.meta.env.VITE_HQ_ACCOUNT_SYNC === 'true';
+
 export const workspaceSyncConfig =
-  !hqBeta &&
-  import.meta.env.HQ_SANDBOX !== true &&
+  supportsWorkspaceSync &&
+  !workspaceAccountEnabled &&
   typeof url === 'string' &&
   typeof key === 'string'
     ? { url, key, linkSignIn, passwordSignIn }

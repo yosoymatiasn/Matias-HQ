@@ -21,14 +21,13 @@ import {
 import {
   canApplySyncedWorkspace,
   prepareSyncedWorkspace,
-  setWorkspaceStorage,
   validateSyncedWorkspace,
   workspaceSnapshot,
 } from '../runtime/app.js';
 import { exportHqBackup, exportWorkspaceCopy } from '../runtime/backup.js';
 import { beginWorkspaceEmailLink, readWorkspaceEmailReturn } from './workspace-email-link';
 
-const foregroundSyncInterval = 30_000;
+import { mountSyncedWorkspace } from './workspace-sync-runtime';
 
 export async function startWorkspaceSync(
   config: { url: string; key: string; linkSignIn: boolean; passwordSignIn: boolean },
@@ -93,54 +92,11 @@ export async function startWorkspaceSync(
       })
     : undefined;
 
-  if (active) {
-    setWorkspaceStorage({
-      read: active.read,
-      write: (data, options) => {
-        const snapshot = JSON.stringify(data);
-        return options?.replace ? active.stageReplacement(snapshot) : active.stage(snapshot);
-      },
-    });
-  } else {
-    release?.();
-    release = null;
-  }
-
   const emailReturn = config.linkSignIn ? readWorkspaceEmailReturn(scope) : undefined;
-  start();
-  if (active) {
-    let interval: number | undefined;
-    const listeners = new AbortController();
-    const { signal } = listeners;
-    const stopPolling = () => {
-      window.clearInterval(interval);
-      interval = undefined;
-    };
-    const checkForUpdates = () => {
-      if (document.hidden || !navigator.onLine) {
-        stopPolling();
-        return;
-      }
-      void active.sync();
-      interval ??= window.setInterval(checkForUpdates, foregroundSyncInterval);
-    };
-    document.addEventListener('visibilitychange', checkForUpdates, { signal });
-    window.addEventListener('online', checkForUpdates, { signal });
-    window.addEventListener('offline', stopPolling, { signal });
-    window.addEventListener('focus', checkForUpdates, { signal });
-    window.addEventListener(
-      'pagehide',
-      () => {
-        stopPolling();
-        listeners.abort();
-        void active.close().finally(() => release?.());
-      },
-      { once: true },
-    );
-    window.addEventListener('pageshow', (event) => {
-      if (event.persisted) location.reload();
-    });
-    checkForUpdates();
+  if (active && release) mountSyncedWorkspace(active, release, start);
+  else {
+    release?.();
+    start();
   }
 
   let opening = false;
@@ -267,7 +223,7 @@ export async function startWorkspaceSync(
           passwordSignIn={config.passwordSignIn}
           initialChoice={initialChoice}
           initialMessage={initialMessage}
-          actions={{
+          setup={{
             signInWithPassword: async (email, password) =>
               finishSignIn(await client.signInWithPassword(email, password)),
             setPassword: async (password) => {
@@ -282,6 +238,8 @@ export async function startWorkspaceSync(
               : client.requestEmailCode,
             verify: async (email, code) => finishSignIn(await client.verifyEmailCode(email, code)),
             connect,
+          }}
+          actions={{
             exportCurrent: exportHqBackup,
             exportRecovered: () => {
               const raw = active?.recovered();

@@ -5,7 +5,10 @@ import { peopleDirectoryURL } from '../../domain/people-routes';
 import { hqBeta } from '../../domain/release-mode';
 import { usePageMenu } from '../../components/use-page-menu';
 import { DashboardHeader } from './DashboardHeader';
-import { workspaceSyncConfig } from '../../persistence/workspace-sync-config';
+import {
+  workspaceAccountEnabled,
+  workspaceSyncConfig,
+} from '../../persistence/workspace-sync-config';
 import { useRef, useState, useSyncExternalStore } from 'react';
 import type { CSSProperties } from 'react';
 
@@ -274,7 +277,7 @@ export function TopBar({
                     How backups work
                   </a>
                 )}
-                {workspaceSyncConfig && (
+                {(workspaceSyncConfig || workspaceAccountEnabled) && (
                   <button
                     type="button"
                     aria-haspopup="dialog"

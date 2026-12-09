@@ -36,3 +36,4 @@
 @import './accessibility.css';
 @import './sandbox.css';
 @import '../features/workspace-sync/workspace-sync.css';
+@import '../features/workspace-account/account-sign-in.css';

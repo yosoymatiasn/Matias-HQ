@@ -71,7 +71,7 @@ function sessionFrom(value: unknown): SupabaseWorkspaceSession {
   };
 }
 
-function workspaceFrom(value: unknown): CloudWorkspace {
+export function workspaceFrom(value: unknown): CloudWorkspace {
   const workspace = value as CloudWorkspace | null;
   if (
     typeof workspace?.workspaceId !== 'string' ||
@@ -86,7 +86,7 @@ function workspaceFrom(value: unknown): CloudWorkspace {
   return workspace;
 }
 
-function saveResultFrom(value: unknown): WorkspaceSaveResult {
+export function saveResultFrom(value: unknown): WorkspaceSaveResult {
   const result = value as WorkspaceSaveResult | null;
   if (
     (result?.status !== 'saved' && result?.status !== 'conflict') ||

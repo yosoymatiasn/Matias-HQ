@@ -136,7 +136,9 @@ test('a refresh response cannot publish a rejected backup during its storage wri
   await polling;
 
   assert.equal(session.read(), confirmed);
-  assert.equal(stored().session?.accessToken, 'renewed');
+  const renewedSession = stored().session;
+  assert.ok(renewedSession && 'accessToken' in renewedSession);
+  assert.equal(renewedSession.accessToken, 'renewed');
   assert.equal(stored().revision, 2);
   assert.equal(stored().draft, undefined);
   assert.equal(session.status(), 'synced');

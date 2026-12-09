@@ -37,7 +37,10 @@ import { initializeActionTextModule } from '../runtime/action-text.js';
 import { initializeHistoryViewModule } from '../runtime/history-view.js';
 import { initializeReactBridgeModule } from '../runtime/react-bridge.js';
 import { initializeAppModule } from '../runtime/app.js';
-export function initializeRuntime(options: { deferRender?: boolean } = {}) {
+let servicesInitialized = false;
+
+export function initializeRuntimeServices() {
+  if (servicesInitialized) return;
   initializeAccountModule();
   initializeNycSchedulesModule();
   initializeNycModule();
@@ -75,5 +78,10 @@ export function initializeRuntime(options: { deferRender?: boolean } = {}) {
   initializeActionTextModule();
   initializeHistoryViewModule();
   initializeReactBridgeModule();
+  servicesInitialized = true;
+}
+
+export function initializeRuntime(options: { deferRender?: boolean } = {}) {
+  initializeRuntimeServices();
   initializeAppModule(options);
 }

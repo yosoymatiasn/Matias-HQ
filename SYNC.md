@@ -49,6 +49,37 @@ HQ_TEST_PORT=4187 HQ_TEST_SERVER=static HQ_SYNC_BROWSER=1 node --env-file=.build
 
 The browser test provisions and removes a synthetic owner. Two disposable Chrome sessions use real local Auth and Postgres. One session has a phone viewport. The test covers a dropped save response, a reload with an offline draft, an aborted task rebase and retry, two competing versions, export and recovery, one completion in History, restoring after a rejected upload, Undo, sign-out with pending edits, and Sandbox isolation. The [hosted pilot card](https://trello.com/c/sh0l2pst) tracks the next checkpoint. Publish to a second owner-private Sites project with its own test database and URL after publication approval, then open that URL on Mac and iPhone. [Browser test](tests/browser/workspace-opt-in.spec.ts)
 
+## Account sign-in pilot
+
+Build with `VITE_HQ_ACCOUNT_SYNC=true` to test opening HQ directly under an account. Invite a test user in the account project's Supabase Auth. The first sign-in creates an empty workspace for that owner and later sign-ins open the same workspace. It never uploads the contents of an existing browser-local workspace on sign-in. Use **Workspace → Restore backup** to explicitly bring a local backup into your account. An online connection is required to verify the session when opening HQ. After opening, edits can queue on the device while offline.
+
+The Netlify handler owns Supabase Auth tokens. The browser stores a signed-in marker and its owner-scoped working copy in IndexedDB. Only the handler sets the HttpOnly cookies. Sign-out on this device keeps pending local drafts available if the same owner signs back in. The browser workspace, exports, and provider-readable snapshots use the existing data format. If the server presents a replacement workspace or an earlier revision, HQ keeps the previous device copy available for export. Remote device management, end-to-end encryption, and a dedicated migration wizard are separate work.
+
+Set `HQ_SUPABASE_URL`, `HQ_SUPABASE_PUBLISHABLE_KEY`, `HQ_ACCOUNT_SESSION_KEY`, and `HQ_ACCOUNT_ORIGIN` in the Functions environment when testing a hosted candidate. The session key is 32 random bytes encoded as base64url. Rotating the key signs existing sessions out. The origin is the exact HTTPS address. Leave public signup and anonymous authentication disabled, use the six-digit email template, and apply the [account migration](supabase/migrations/20261209090000_account_workspaces.sql) only to the isolated account project during the pilot. The existing local-only beta and owner-sync builds use their current configuration. The function has a request size limit, so an exceptionally large escaped snapshot can hit that limit before the workspace reaches its existing 5 MB sync limit. The sync dialog allows a rejected copy to be downloaded.
+
+To exercise the real gateway with a disposable Supabase stack, use the stack setup above and keep it running during the test. Set `HQ_SUPABASE_TEST_PROJECT` or `HQ_SUPABASE_TEST_STACK` when the stack uses another project directory or name. The test creates and removes its own synthetic accounts. Add `HQ_ACCOUNT_TEST_WEBKIT=1` after installing the Playwright WebKit browser to use an iPhone-sized WebKit context.
+
+```sh
+node --env-file=.build/sync-supabase.env --input-type=module - <<'JS'
+import { randomBytes } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
+const result = spawnSync('npm', ['run', 'test:browser', '--', 'tests/browser/workspace-account.spec.ts', '--workers=1'], {
+  stdio: 'inherit',
+  env: {
+    ...process.env,
+    VITE_HQ_ACCOUNT_SYNC: 'true',
+    HQ_LOCAL_ACCOUNT_SERVER: '1',
+    HQ_ACCOUNT_BROWSER: '1',
+    HQ_TEST_PORT: '43187',
+    HQ_SUPABASE_URL: process.env.API_URL,
+    HQ_SUPABASE_PUBLISHABLE_KEY: process.env.PUBLISHABLE_KEY,
+    HQ_ACCOUNT_SESSION_KEY: randomBytes(32).toString('base64url'),
+  },
+});
+process.exitCode = result.status ?? 1;
+JS
+```
+
 ## Password sign-in
 
 Set `VITE_HQ_SUPABASE_SIGN_IN=password` to show email and password fields with password-manager autofill. On the already-synced Mac, open **Profile and preferences → Workspace → Workspace sync → Backups and account → Set password** and enter a password directly in the app. The email link remains available for first-time setup or recovery. Keep the existing Supabase user ID and workspace. A successful sign-in still offers to open the existing synced workspace.

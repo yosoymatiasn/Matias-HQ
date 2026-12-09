@@ -1,12 +1,17 @@
 import type { SupabaseWorkspaceSession, WorkspaceSave } from './supabase-workspace';
 
+export interface ManagedWorkspaceSession {
+  userId: string;
+  kind: 'account';
+}
+
 export interface WorkspaceSyncRecord {
   enabled: boolean;
   workspaceId: string;
   ownerId: string;
   revision: number;
   confirmed: string;
-  session: SupabaseWorkspaceSession | null;
+  session: SupabaseWorkspaceSession | ManagedWorkspaceSession | null;
   inFlight?: WorkspaceSave;
   draft?: string;
   conflict?: boolean;

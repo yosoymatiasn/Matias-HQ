@@ -76,6 +76,8 @@ test('opt-in sync recovers drafts and handles an offline device, tab lock, resto
   const mail = loopback(process.env.MAILPIT_URL);
   const secret = process.env.SECRET_KEY;
   const cli = process.env.HQ_SUPABASE_TEST_CLI;
+  const stack = process.env.HQ_SUPABASE_TEST_STACK ?? 'hq-sync-check';
+  const project = process.env.HQ_SUPABASE_TEST_PROJECT ?? process.cwd();
   expect(secret?.startsWith('sb_secret_')).toBe(true);
   expect(cli && process.env.SUPABASE_HOME).toBeTruthy();
   const email = `hq-browser-${randomUUID()}@example.test`;
@@ -144,13 +146,17 @@ test('opt-in sync recovers drafts and handles an offline device, tab lock, resto
   }
 
   try {
-    execFileSync(cli!, [
-      'db',
-      'query',
-      '--stack',
-      'hq-sync-check',
-      `insert into hq_sync.workspace (owner_id) values ('${id}'::uuid);`,
-    ]);
+    execFileSync(
+      cli!,
+      [
+        'db',
+        'query',
+        '--stack',
+        stack,
+        `insert into hq_sync.workspace (owner_id) values ('${id}'::uuid);`,
+      ],
+      { cwd: project },
+    );
     const fixture = mediaLibraryFixture() as WorkspaceV1;
     fixture.areas[0].cards!.push({
       id: 'parallel-tasks',
@@ -502,13 +508,17 @@ test('opt-in sync recovers drafts and handles an offline device, tab lock, resto
   } finally {
     await closeContext(phoneContext);
     await closeContext(mac.context());
-    execFileSync(cli!, [
-      'db',
-      'query',
-      '--stack',
-      'hq-sync-check',
-      `delete from hq_sync.workspace where owner_id = '${id}'::uuid;`,
-    ]);
+    execFileSync(
+      cli!,
+      [
+        'db',
+        'query',
+        '--stack',
+        stack,
+        `delete from hq_sync.workspace where owner_id = '${id}'::uuid;`,
+      ],
+      { cwd: project },
+    );
     await admin(`/${id}`, 'DELETE');
   }
 });

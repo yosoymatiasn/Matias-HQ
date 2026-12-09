@@ -68,6 +68,11 @@ dialog textarea {
   padding: 10px 16px;
   border-radius: 7px;
 }
+body[data-hq-account-gate]
+  > :is(.skip-to-content, #sidebar-toggle, #sidebar, #dev-open, #main, #music-dock) {
+  display: none;
+}
+
 [data-hq-beta] #dev-open,
 [data-hq-beta] #sidebar-dev-open,
 [data-hq-beta] #sidebar .sidebar-bottom {

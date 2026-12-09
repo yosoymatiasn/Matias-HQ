@@ -8,12 +8,15 @@ import { workspaceSnapshotLimitMessage } from '../../persistence/supabase-worksp
 
 export type WorkspaceConnectChoice = 'upload' | 'open' | 'resume' | 'reauthorize';
 
-export interface WorkspaceSyncActions {
+interface WorkspaceSyncSetup {
   setPassword(password: string): Promise<void>;
   signInWithPassword(email: string, password: string): Promise<WorkspaceConnectChoice>;
   requestSignIn(email: string): Promise<void>;
   verify(email: string, code: string): Promise<WorkspaceConnectChoice>;
   connect(): Promise<void>;
+}
+
+export interface WorkspaceSyncActions {
   refresh(): Promise<void>;
   openLatest(): Promise<void>;
   exportCurrent(): void;
@@ -49,6 +52,7 @@ const choices: Record<Exclude<WorkspaceConnectChoice, 'reauthorize'>, string> = 
 
 export function WorkspaceSyncDialog({
   actions,
+  setup,
   host,
   session,
   linkSignIn,
@@ -57,6 +61,7 @@ export function WorkspaceSyncDialog({
   initialMessage,
 }: {
   actions: WorkspaceSyncActions;
+  setup?: WorkspaceSyncSetup;
   host: HTMLDialogElement;
   session: WorkspaceSyncSession | undefined;
   linkSignIn: boolean;
@@ -123,17 +128,18 @@ export function WorkspaceSyncDialog({
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!setup) return;
     if (!sent) {
       void run(
         async () => {
-          await actions.requestSignIn(email.trim());
+          await setup.requestSignIn(email.trim());
           setSent(true);
         },
         'Could not send a ' + signInLabel + '. Check the email address and try again.',
       );
     } else {
       void run(async () => {
-        const selection = await actions.verify(email.trim(), code.trim());
+        const selection = await setup.verify(email.trim(), code.trim());
         if (selection !== 'reauthorize') setChoice(selection);
         else {
           setSent(false);
@@ -173,12 +179,12 @@ export function WorkspaceSyncDialog({
           {message}
         </p>
       )}
-      {session && status !== 'sign-in' && settingPassword ? (
+      {setup && session && status !== 'sign-in' && settingPassword ? (
         <form
           onSubmit={(event) => {
             event.preventDefault();
             void run(async () => {
-              await actions.setPassword(password);
+              await setup.setPassword(password);
               setPassword('');
               setSettingPassword(false);
               setPasswordSaved(true);
@@ -360,7 +366,7 @@ export function WorkspaceSyncDialog({
             </>
           )}
         </>
-      ) : choice ? (
+      ) : setup && choice ? (
         <>
           <p ref={nextStep} tabIndex={-1}>
             {choice === 'upload'
@@ -374,9 +380,7 @@ export function WorkspaceSyncDialog({
               type="button"
               className="primary"
               disabled={busy}
-              onClick={() =>
-                void run(actions.connect, 'Could not connect this browser. Try again.')
-              }
+              onClick={() => void run(setup.connect, 'Could not connect this browser. Try again.')}
             >
               {choices[choice]}
             </button>
@@ -388,7 +392,7 @@ export function WorkspaceSyncDialog({
             </button>
           </details>
         </>
-      ) : (
+      ) : setup ? (
         <>
           <p>Sign in to use your synced workspace on this device.</p>
           {passwordSignIn && !useEmailLink ? (
@@ -396,7 +400,7 @@ export function WorkspaceSyncDialog({
               onSubmit={(event) => {
                 event.preventDefault();
                 void run(async () => {
-                  const selection = await actions.signInWithPassword(email.trim(), password);
+                  const selection = await setup.signInWithPassword(email.trim(), password);
                   setPassword('');
                   if (selection !== 'reauthorize') setChoice(selection);
                 }, 'Could not sign in. Check your email and password and try again.');
@@ -528,7 +532,7 @@ export function WorkspaceSyncDialog({
             </details>
           )}
         </>
-      )}
+      ) : null}
     </>
   );
 }

@@ -20,8 +20,10 @@ export type WorkspaceSyncStatus =
   | 'upload-rejected'
   | 'invalid';
 
+type ManagedSyncClient = Pick<WorkspaceSyncClient, 'read' | 'save' | 'signOut'>;
+
 interface WorkspaceSyncOptions {
-  client: WorkspaceSyncClient;
+  client: WorkspaceSyncClient | ManagedSyncClient;
   store: WorkspaceSyncStore;
   initial: WorkspaceSyncRecord;
   canReceive(): boolean;
@@ -168,13 +170,25 @@ export function createWorkspaceSyncSession({
     );
   }
 
-  async function withAccessToken(action: (token: string) => Promise<void>) {
+  async function withAuthorization(action: (authorization: string) => Promise<void>) {
     const session = record.session;
     if (!session || closed) return;
+    if ('kind' in session) {
+      try {
+        await action(session.userId);
+      } catch (error) {
+        if (!(error instanceof SupabaseWorkspaceError && [401, 409].includes(error.status)))
+          throw error;
+        if (!closed) await persist((current) => ({ ...current, session: null }));
+      }
+      return;
+    }
+    if (!('refreshSession' in client)) throw new Error('Workspace sign-in is unavailable.');
+    const legacyClient = client;
     const refresh = async () => {
       let renewed;
       try {
-        renewed = await client.refreshSession(session.refreshToken);
+        renewed = await legacyClient.refreshSession(session.refreshToken);
       } catch (error) {
         if (error instanceof SupabaseWorkspaceError && [400, 401, 403].includes(error.status)) {
           if (!closed) await persist((current) => ({ ...current, session: null }));
@@ -375,7 +389,7 @@ export function createWorkspaceSyncSession({
       activatePendingIncoming();
       // Edits still come from the earlier view until activation. Wait before uploading the rebase.
       if (pendingIncoming) return;
-      await withAccessToken(async (token) => {
+      await withAuthorization(async (token) => {
         await send(token);
         if (!connection && !pendingIncoming) await pull(token);
       });
@@ -439,8 +453,10 @@ export function createWorkspaceSyncSession({
     async setPassword(password: string) {
       if (running) await running;
       let saved = false;
-      const update = withAccessToken(async (token) => {
-        await client.setPassword(token, password);
+      if (!('setPassword' in client)) throw new Error('Password setup is unavailable.');
+      const legacyClient = client;
+      const update = withAuthorization(async (token) => {
+        await legacyClient.setPassword(token, password);
         saved = true;
       });
       running = update.catch(() => {});
@@ -460,7 +476,7 @@ export function createWorkspaceSyncSession({
     },
     async useLatest() {
       if (!record.conflict || !record.session) return;
-      await withAccessToken(async (token) => {
+      await withAuthorization(async (token) => {
         const head = await client.read(token);
         if (closed || !record.conflict) return;
         if (replacementWrite) throw new Error('A workspace replacement is already being saved.');
@@ -505,7 +521,8 @@ export function createWorkspaceSyncSession({
         notify();
         throw error;
       }
-      if (previous.session) await client.signOut(previous.session.accessToken).catch(() => {});
+      if (previous.session && !('kind' in previous.session))
+        await client.signOut(previous.session.accessToken).catch(() => {});
     },
   };
 }

@@ -6,7 +6,7 @@ import {
   createSupabaseWorkspaceClient,
   SupabaseWorkspaceError,
 } from '../src/persistence/supabase-workspace.ts';
-import type { WorkspaceSave } from '../src/persistence/supabase-workspace.ts';
+import type { CloudWorkspace, WorkspaceSave } from '../src/persistence/supabase-workspace.ts';
 
 const enabled = process.env.HQ_SUPABASE_INTEGRATION === '1';
 
@@ -41,7 +41,7 @@ function fixture(label: string, previewBytes = 0) {
 }
 
 test(
-  'local Supabase protects the HQ workspace and serializes competing saves',
+  'local Supabase isolates account workspaces and serializes competing saves',
   {
     skip: !enabled,
     timeout: 90_000,
@@ -52,13 +52,15 @@ test(
     const publishableKey = process.env.PUBLISHABLE_KEY;
     const secretKey = process.env.SECRET_KEY;
     const cli = process.env.HQ_SUPABASE_TEST_CLI;
+    const stack = process.env.HQ_SUPABASE_TEST_STACK ?? 'hq-sync-check';
     assert.ok(publishableKey?.startsWith('sb_publishable_'));
     assert.ok(secretKey?.startsWith('sb_secret_'));
     assert.ok(cli && process.env.SUPABASE_HOME);
     const client = createSupabaseWorkspaceClient(apiUrl, publishableKey!);
 
     function runSql(sql: string) {
-      execFileSync(cli!, ['db', 'query', '--stack', 'hq-sync-check', sql], {
+      execFileSync(cli!, ['db', 'query', '--stack', stack, sql], {
+        cwd: process.env.HQ_SUPABASE_TEST_PROJECT,
         stdio: ['ignore', 'pipe', 'pipe'],
       });
     }
@@ -69,6 +71,24 @@ test(
         headers: { apikey: secretKey!, 'Content-Type': 'application/json' },
         body: body && JSON.stringify(body),
       });
+    }
+
+    function accountWorkspace(token: string) {
+      return fetch(new URL('/rest/v1/rpc/get_or_create_hq_account_workspace', apiUrl), {
+        method: 'POST',
+        headers: {
+          apikey: publishableKey!,
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: '{}',
+      });
+    }
+
+    async function openAccountWorkspace(token: string): Promise<CloudWorkspace> {
+      const response = await accountWorkspace(token);
+      assert.ok(response.ok, `Account workspace provisioning failed (HTTP ${response.status})`);
+      return response.json();
     }
 
     const testIds: string[] = [];
@@ -156,6 +176,7 @@ test(
 
     for (const [rpc, body] of [
       ['get_hq_workspace', {}],
+      ['get_or_create_hq_account_workspace', {}],
       [
         'save_hq_workspace',
         {
@@ -187,6 +208,47 @@ test(
     const first = await client.read(accessToken);
     assert.equal(first.snapshot, create.snapshot);
     assert.equal((await client.read(accessToken, 1)).snapshot, null);
+    assert.deepEqual(await openAccountWorkspace(accessToken), first);
+
+    const provisioned = await Promise.all([
+      openAccountWorkspace(otherToken),
+      openAccountWorkspace(otherToken),
+    ]);
+    const [otherWorkspace, repeat] = provisioned;
+    assert.deepEqual(otherWorkspace, repeat);
+    assert.notEqual(otherWorkspace.workspaceId, first.workspaceId);
+    assert.equal(otherWorkspace.revision, 0);
+    assert.equal(otherWorkspace.snapshot, null);
+
+    const otherWrite = {
+      ...create,
+      workspaceId: otherWorkspace.workspaceId,
+      operationId: randomUUID(),
+      snapshot: fixture('Second account copy'),
+    };
+    assert.deepEqual(await client.save(otherToken, otherWrite), { status: 'saved', revision: 1 });
+    await assert.rejects(client.save(otherToken, create), httpStatus(403));
+    await assert.rejects(client.save(accessToken, otherWrite), httpStatus(403));
+    assert.equal((await client.read(otherToken)).snapshot, otherWrite.snapshot);
+    assert.equal((await openAccountWorkspace(accessToken)).snapshot, first.snapshot);
+
+    const anonymous = await createUser('anonymous');
+    const anonymousSession = await signIn(anonymous.email);
+    const anonymousToken = anonymousSession.accessToken;
+    // Model the same authenticated role an anonymous Auth sign-in would get.
+    // Keep anonymous sign-ins disabled on the stack itself.
+    runSql(`update auth.users set is_anonymous = true where id = '${anonymous.id}'::uuid;`);
+    assert.equal((await accountWorkspace(anonymousToken)).status, 403);
+    const anonymousWorkspaceId = randomUUID();
+    runSql(`
+      insert into hq_sync.workspace (id, owner_id)
+      values ('${anonymousWorkspaceId}'::uuid, '${anonymous.id}'::uuid);
+    `);
+    await assert.rejects(client.read(anonymousToken), httpStatus(403));
+    await assert.rejects(
+      client.save(anonymousToken, { ...create, workspaceId: anonymousWorkspaceId }),
+      httpStatus(403),
+    );
 
     const writes = ['Mac note', 'Phone note'].map((label) => ({
       ...create,

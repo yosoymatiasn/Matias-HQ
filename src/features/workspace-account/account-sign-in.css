@@ -1,0 +1,86 @@
+.account-sign-in {
+  display: grid;
+  place-items: center;
+  min-block-size: 100vh;
+  min-block-size: 100svh;
+  padding: clamp(20px, 6vw, 56px);
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.account-sign-in-panel {
+  display: grid;
+  gap: 24px;
+  inline-size: min(100%, 430px);
+  padding: clamp(22px, 5vw, 36px);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+}
+
+.account-sign-in-header {
+  display: grid;
+  gap: 10px;
+}
+
+.account-sign-in-header h1 {
+  margin: 0;
+  font:
+    400 clamp(30px, 6vw, 40px) / 1.08 'Libre Caslon Display',
+    Georgia,
+    serif;
+}
+
+.account-sign-in-header p,
+.account-sign-in-error,
+.account-sign-in-status {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.account-sign-in-form {
+  display: grid;
+  gap: 12px;
+}
+
+.account-sign-in-field {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.account-sign-in-field input {
+  min-block-size: 44px;
+  inline-size: 100%;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--field);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.account-sign-in-error {
+  color: var(--danger);
+}
+
+.account-sign-in-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-inline: -8px;
+}
+
+.account-sign-in-actions .text-button {
+  min-block-size: 44px;
+}
+
+.account-sign-in-form button:disabled {
+  opacity: 0.65;
+}
