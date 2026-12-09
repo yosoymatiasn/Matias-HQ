@@ -12,6 +12,8 @@
 
 ### Account staging
 
+Use the [account branch preview](https://codex-hq-account-sync--personal-hq-accounts-staging.netlify.app/) for staging. The first branch deploy was `6b1993785b838695404f3826` from commit `099ebb3`. Netlify classifies it as a branch deploy. The staging project builds only `codex/hq-account-sync` in the branch-deploy context. The main URL is locked on the prior release. The repository link triggered a main build, which the build guard stopped before it could publish. The branch smoke check verified sign-in with a disposable Auth challenge, the exact origin, direct route loading, and the offline shell asset.
+
 The first working account build was deployed on December 9, 2026, to the separate [Netlify staging site](https://personal-hq-accounts-staging.netlify.app/). Source commit `5854a35`. Netlify deploy `6b198f33d3c5a09a2d7eb629`. Its database is the new Personal HQ Accounts Staging project (`bdprdfotjlufjkjmfass`), with all six migrations through `20261209100300` applied. Public signup is disabled.
 
 Hosted synthetic checks verified HTTPS headers, clean routes, the offline shell asset, code verification, isolated workspaces, record changes across two sessions, private preview storage, and revoking another device. The sign-in check used a challenge generated through the staging Auth API. A disposable Chrome session exported a workspace, replaced it from that backup, and confirmed the restored content after reload and in Postgres. Email delivery, physical iPhone Safari, and provider-level database and object storage recovery remain open. [Account sync and hosting](SYNC.md#hosted-configuration)
