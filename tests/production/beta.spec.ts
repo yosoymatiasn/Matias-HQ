@@ -132,6 +132,29 @@ test('reduced motion opens the optional name field immediately and Skip leaves H
   await expect(welcome).toHaveCount(0);
 });
 
+test('the phone welcome shows where to tap if autofocus is blocked', async ({ page }) => {
+  await page.addInitScript(() => {
+    const focus = HTMLInputElement.prototype.focus;
+    HTMLInputElement.prototype.focus = function (options) {
+      if (!this.closest('.hq-welcome-entry')) focus.call(this, options);
+    };
+  });
+  await page.goto('/');
+  const welcome = page.getByRole('dialog', { name: 'Welcome to Personal HQ' });
+  const name = welcome.getByPlaceholder('Your name', { exact: true });
+  await expect(name).toBeVisible({ timeout: 12000 });
+  await expect(name).not.toBeFocused();
+  expect(await name.evaluate((input) => getComputedStyle(input, '::placeholder').opacity)).toBe(
+    '1',
+  );
+  await name.tap();
+  await expect(name).toBeFocused();
+  await page.keyboard.insertText('Maya');
+  await expect(name).toHaveValue('Maya');
+  await welcome.getByRole('button', { name: 'Continue' }).tap();
+  await expect(page.locator('h1[data-dashboard-greeting]')).toHaveAccessibleName(/Maya\./);
+});
+
 test('a name entered with reduced motion appears immediately in the greeting', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');

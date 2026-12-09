@@ -159,6 +159,7 @@ export function Welcome({
                 ref={input}
                 type="text"
                 aria-label="Your name (optional)"
+                placeholder="Your name"
                 autoComplete="off"
                 autoCapitalize="words"
                 spellCheck={false}

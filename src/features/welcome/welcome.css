@@ -115,6 +115,18 @@
   text-align: start;
 }
 
+.hq-welcome-entry input::placeholder {
+  opacity: 0;
+}
+
+@media (pointer: coarse) {
+  .hq-welcome-entry input::placeholder {
+    color: var(--muted);
+    font-size: 0.62em;
+    opacity: 1;
+  }
+}
+
 .hq-welcome-word::after {
   position: absolute;
   inset-block-start: 0.19em;
@@ -166,7 +178,8 @@
   }
 
   .hq-welcome-hq,
-  .hq-welcome-entry input {
+  .hq-welcome-entry input,
+  .hq-welcome-entry input::placeholder {
     transition: color 440ms ease;
   }
 
