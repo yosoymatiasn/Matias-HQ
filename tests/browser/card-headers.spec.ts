@@ -74,7 +74,7 @@ test('task progress updates through legacy completion, pins and cross-tab change
   await expect(header(page, 'tasks').locator('small')).toHaveText('2/4 complete');
   await expect(header(page, 'tasks').locator('.dashboard-card-origin')).toHaveAttribute(
     'href',
-    '#/areas/creative-practice/tab/work',
+    '/areas/creative-practice/tab/work',
   );
   const other = await context.newPage();
   await other.goto('/#sandbox-example');
@@ -213,11 +213,11 @@ for (const width of [1440, 1001, 1000, 390])
         },
         { key, pinned },
       );
-      for (const route of ['#home', '#sandbox-example/tab/references']) {
+      for (const route of ['/', '/areas/creative-practice/tab/references']) {
         const measurements: Array<Array<{ x: number; y: number; width: number; height: number }>> =
           [];
         for (const legacy of [true, false]) {
-          await page.goto(`/${legacy ? '?hq-legacy=1' : ''}${route}`);
+          await page.goto(route + (legacy ? '?hq-legacy=1' : ''));
           if (!legacy)
             await expect(
               page.locator('[data-react-header][data-react-owned]').first(),
@@ -238,7 +238,7 @@ for (const width of [1440, 1001, 1000, 390])
                 }),
               ),
           );
-          if (!legacy && !pinned && route === '#home' && [1440, 390].includes(width))
+          if (!legacy && !pinned && route === '/' && [1440, 390].includes(width))
             await page.screenshot({
               path: info.outputPath(`all-headers-${width}.png`),
               fullPage: true,

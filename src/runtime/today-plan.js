@@ -1,3 +1,4 @@
+import { routeHref } from '../app/navigation';
 import { comparisonRenderers } from '../compat/rendering-mode';
 import {
   actionDate,
@@ -441,7 +442,7 @@ export function focusPriorityMarkup(priority, lists = taskLists(state), date = d
     ${
       linked
         ? `<div class="task-row-meta">
-      ${linked.list.href ? `<a href="${esc(linked.list.href)}">${esc(linked.list.name)}</a>` : ''}
+      ${linked.list.href ? `<a href="${esc(routeHref(linked.list.href))}">${esc(linked.list.name)}</a>` : ''}
       ${actionTiming(linked.task, linked.list.type, date)}
       ${musicTaskButton(linked.task)}
     </div>`

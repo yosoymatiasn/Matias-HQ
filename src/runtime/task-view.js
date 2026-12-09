@@ -1,3 +1,4 @@
+import { routeHref } from '../app/navigation';
 import {
   actionDone,
   actionDate,
@@ -89,7 +90,7 @@ export function row(item, done, type, area = '', card = '', upcoming) {
   const music = musicTaskButton(item);
   const source = upcoming
     ? upcoming.href
-      ? `<a href="${esc(upcoming.href)}">${esc(upcoming.name)}</a>`
+      ? `<a href="${esc(routeHref(upcoming.href))}">${esc(upcoming.name)}</a>`
       : `<span>${esc(upcoming.name)}</span>`
     : '';
   const tag = upcoming ? 'li' : 'div';

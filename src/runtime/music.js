@@ -1,3 +1,4 @@
+import { routeHref } from '../app/navigation';
 import { comparisonRenderers } from '../compat/rendering-mode';
 import { hqBeta } from '../domain/release-mode';
 import { pauseFocusAudio, toggleFocusAudio } from '../state/focus-audio';
@@ -483,7 +484,7 @@ export function syncMusicTaskContext() {
   if (!source) return;
   const link = context.querySelector('a');
   if (link.textContent !== source.task.text) link.textContent = source.task.text;
-  link.href = source.list.href ?? DASHBOARD_PORTAL_ID;
+  link.href = routeHref(source.list.href ?? DASHBOARD_PORTAL_ID);
 }
 export function currentMusicPosition() {
   const duration = musicPlayback?.duration ?? 0;

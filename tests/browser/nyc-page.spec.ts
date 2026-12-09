@@ -62,7 +62,7 @@ test('NYC page Add controls share existing editors and reject stale page command
   await page.evaluate(
     'globalThis.oldNycTarget = { route: location.hash, restoreId: state.restoreId }',
   );
-  await page.locator('#nav a[href="#home"]').click();
+  await page.locator('#nav a[href="/"]').click();
   await expect(page.locator('#main[data-react-page]')).toHaveCount(1);
   await page.evaluate(
     "window.hqBridge.openPageEditor(globalThis.oldNycTarget, 'nyc', document.querySelector('h1'))",

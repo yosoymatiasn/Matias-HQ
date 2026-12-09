@@ -78,7 +78,7 @@ test('Focus intention preserves multiline input, keyboard commit, navigation and
   await expect(intention).not.toBeFocused();
   expect(plan(await stored(page)).intention).toBe('Command commit');
   await intention.fill('Keep this on navigation');
-  await page.locator('#nav a[href="#/areas/creative-practice"]').click();
+  await page.locator('#nav a[href="/areas/creative-practice"]').click();
   await page.goto('/#home');
   await expect(intention).toHaveValue('Keep this on navigation');
   await intention.fill('Pagehide saves');

@@ -203,7 +203,7 @@ test('Upcoming birthdays and NYC rows preserve links, local dates, Calendar draf
 }) => {
   await page.goto('/#sandbox-example');
   const birthday = view(page).locator('.birthday-list a');
-  await expect(birthday).toHaveAttribute('href', '#relationships/person/sample-person');
+  await expect(birthday).toHaveAttribute('href', '/people/sample-person');
   await expect(birthday.locator('time')).toHaveText('Today');
   await expect(birthday.locator('time')).toHaveAttribute('datetime', '2026-12-02');
   await view(page).locator('[data-roundup-kind="nyc"] > summary').click();

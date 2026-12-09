@@ -1,3 +1,4 @@
+import { appEntryPath, currentRoute } from './app/navigation';
 import './styles/index.css';
 import { mountBetaHelp } from './app/beta-help';
 import { mountBetaWelcome, shouldShowBetaWelcome } from './app/beta-welcome';
@@ -45,9 +46,9 @@ import { mountSettings } from './compat/mount-settings';
 const params = new URLSearchParams(window.location.search);
 // Old direct-preview bookmarks use the isolated production artifact too.
 if (!nativePreviewMarkup && params.has('sandbox-preview')) {
-  const preview = new URL('sandbox.html', location.href);
+  const preview = new URL('sandbox.html', new URL(appEntryPath(), location.href));
   preview.search = location.search;
-  preview.hash = location.hash;
+  preview.hash = currentRoute();
   location.replace(preview);
 } else {
   const legacyOnly = comparisonRenderers && params.get('hq-legacy') === '1';

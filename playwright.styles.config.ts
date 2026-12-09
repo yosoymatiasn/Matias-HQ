@@ -18,7 +18,7 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   webServer: {
-    command: `python3 -m http.server 4185 --bind 127.0.0.1 --directory ${reference ? '.migration/v50/dist' : 'dist'}`,
+    command: `python3 tests/helpers/serve-static.py 4185 --bind 127.0.0.1 --directory ${reference ? '.migration/v50/dist' : 'dist'}`,
     url: 'http://127.0.0.1:4185',
     reuseExistingServer: false,
   },

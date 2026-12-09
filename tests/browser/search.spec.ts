@@ -149,7 +149,7 @@ test('Search opens the People directory from an Area before any people exist', a
   await input(page).fill('people directory');
   await expect(results(page).locator('strong')).toHaveText('People');
   await input(page).press('Enter');
-  await expect(page).toHaveURL(/#\/people$/);
+  await expect(page).toHaveURL(/\/people$/);
   await expect(page.getByRole('heading', { name: 'People', exact: true })).toBeVisible();
   expect(await page.evaluate('JSON.stringify(state)')).toBe(before);
 });
@@ -178,7 +178,7 @@ test('People names outrank matches from link paths while titled items and notes 
     await expect(results(page).locator('strong')).toHaveText('Technical rehearsal call');
   }
   await input(page).press('Enter');
-  await expect(page).toHaveURL(/#relationships\/person\/marta$/);
+  await expect(page).toHaveURL(/\/people\/marta$/);
   await expect(page.locator('[data-reorder-item=marta-link-0]')).toBeFocused();
 });
 test('People with the same name retain distinct search destinations', async ({ page }) => {
@@ -187,7 +187,7 @@ test('People with the same name retain distinct search destinations', async ({ p
   await input(page).fill('claudia santos');
   await expect(results(page).locator('strong')).toHaveText(['Cláudia Santos', 'Cláudia Santos']);
   await results(page).nth(1).click();
-  await expect(page).toHaveURL(/#relationships\/person\/claudia-second$/);
+  await expect(page).toHaveURL(/\/people\/claudia-second$/);
 });
 test('Search opens reading documents and People through the existing navigation', async ({
   page,
@@ -211,7 +211,7 @@ test('Search opens reading documents and People through the existing navigation'
   await results(page)
     .filter({ has: page.locator('.hq-result-type', { hasText: 'Person' }) })
     .click();
-  await expect(page).toHaveURL(/#relationships\/person\/sample-person$/);
+  await expect(page).toHaveURL(/\/people\/sample-person$/);
   await expect(page.locator('h1')).toHaveText('Sam Rivera');
 });
 test('Search retains its opening index across other-tab edits and rejects navigation after restore', async ({
@@ -239,7 +239,7 @@ test('Search retains its opening index across other-tab edits and rejects naviga
   await page.evaluate("state.restoreId='replaced';save()");
   await results(page).click();
   await expect(page.locator('#hq-search')).toBeVisible();
-  await expect(page).toHaveURL(/#pinboard$/);
+  await expect(page).toHaveURL(/\/pinboard$/);
 });
 for (const width of [1440, 1001, 1000, 390])
   test(`Search geometry and focus match native at ${width}px`, async ({ browser }) => {

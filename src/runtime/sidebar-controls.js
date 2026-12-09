@@ -1,3 +1,4 @@
+import { currentRoute } from '../app/navigation';
 import { sidebarHomeLabel } from '../domain/dashboard-greeting';
 import { areaNavigationHref } from '../domain/area-routes';
 import { comparisonRenderers } from '../compat/rendering-mode';
@@ -80,8 +81,8 @@ export function restoreLegacySidebar() {
   setSidebarMarkup('');
   renderSidebar(
     portalById(currentPortalId()),
-    location.hash === NYC_ROUTE,
-    location.hash === SANDBOX_ROUTE,
+    currentRoute() === NYC_ROUTE,
+    currentRoute() === SANDBOX_ROUTE,
   );
   updateSidebar();
 }

@@ -1,3 +1,4 @@
+import { routeHref } from '../../app/navigation';
 import { Fragment } from 'react';
 import { peopleDirectoryURL } from '../../domain/people-routes';
 import { HelpExample } from './HelpExample';
@@ -209,7 +210,7 @@ export function PlacesAndPeople() {
           <strong>Drop-in</strong> to filter later, or look in <strong>Coming up</strong> for{' '}
           <strong>Tonight</strong>, <strong>This weekend</strong>, and <strong>Next 3 days</strong>.
         </p>
-        <a className="hq-help-text-link" href="#around-nyc">
+        <a className="hq-help-text-link" href={routeHref('#around-nyc')}>
           Open Around Town
         </a>
       </section>
@@ -222,7 +223,7 @@ export function PlacesAndPeople() {
           each person on one card. <strong>By Area</strong> groups them by roster, with{' '}
           <strong>No Area</strong> for people who haven’t joined one.
         </p>
-        <a className="hq-help-text-link" href={peopleDirectoryURL}>
+        <a className="hq-help-text-link" href={routeHref(peopleDirectoryURL)}>
           Open People
         </a>
       </section>

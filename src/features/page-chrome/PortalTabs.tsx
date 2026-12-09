@@ -1,3 +1,4 @@
+import { routeHref } from '../../app/navigation';
 import type { PageChromeServices } from './services';
 import { usePageMenu } from '../../components/use-page-menu';
 import { usePageRefreshState } from '../../state/page-refresh';
@@ -38,7 +39,7 @@ export function PortalTabs({
           {data.links.map((link) => (
             <a
               key={link.id}
-              href={link.href}
+              href={routeHref(link.href)}
               draggable={false}
               aria-current={link.current ? 'page' : undefined}
               data-reorder-item={link.reorderId}

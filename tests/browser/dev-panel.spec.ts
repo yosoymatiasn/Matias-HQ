@@ -131,9 +131,9 @@ test('Dev preserves old page links and rejects Undo after workspace replacement 
     "state.dev.notes.push({id:'old-people',text:'Find a person',date:'2026-12-01',page:'#/people-directory'});save();renderDevNotes()",
   );
   const peopleLink = row(page, 'old-people').getByRole('link', { name: 'People', exact: true });
-  await expect(peopleLink).toHaveAttribute('href', '#/people');
+  await expect(peopleLink).toHaveAttribute('href', '/people');
   await row(page, 'linked').locator('[data-dev-page-link]').click();
-  await expect(page).toHaveURL(/#pinboard$/);
+  await expect(page).toHaveURL(/\/pinboard$/);
   await expect(page.locator('#dev-panel')).not.toBeVisible();
   await open(page);
   await row(page, 'linked').locator('[data-dev-remove]').click();

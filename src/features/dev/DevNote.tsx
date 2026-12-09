@@ -1,3 +1,4 @@
+import { routeHref } from '../../app/navigation';
 import { useState } from 'react';
 import type { DevNoteView, DevPanelCommands } from '../../state/dev-panel';
 
@@ -57,7 +58,7 @@ export function DevNote({
           {note.pageLabel ? (
             <a
               className="dev-note-page"
-              href={note.page}
+              href={routeHref(note.page)}
               data-dev-page-link=""
               onClick={(e) => {
                 if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) close();

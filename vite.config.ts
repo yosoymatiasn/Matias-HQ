@@ -5,8 +5,8 @@ import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 
 export default defineConfig(({ mode }) => ({
-  // Keep static previews working when hosted below a path prefix.
-  base: './',
+  // Path routes can load the entry document from a nested URL.
+  base: loadEnv(mode, process.cwd(), 'VITE_').VITE_HQ_HASH_ROUTING === 'true' ? './' : '/',
   plugins: [react(), isolatedPreview(), ...(mode === 'test' ? [runtimeTestBindings()] : [])],
   resolve: {
     alias:

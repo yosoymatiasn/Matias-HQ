@@ -1,3 +1,4 @@
+import { routeHref, currentRoute } from '../../app/navigation';
 import type { PageChromeServices } from './services';
 import { backupsHelpRoute, helpLandingRoute, helpTopicFromHash } from '../../domain/help-routes';
 import { peopleDirectoryURL } from '../../domain/people-routes';
@@ -69,7 +70,7 @@ export function TopBar({
             {data.parentHref && (
               <a
                 className="portal-icon-button app-parent-link"
-                href={data.parentHref}
+                href={routeHref(data.parentHref)}
                 aria-label={data.parentLabel}
                 title={data.parentLabel}
               >
@@ -223,8 +224,8 @@ export function TopBar({
                 Media
               </button>
               <a
-                href={peopleDirectoryURL}
-                aria-current={location.hash === peopleDirectoryURL ? 'page' : undefined}
+                href={routeHref(peopleDirectoryURL)}
+                aria-current={currentRoute() === peopleDirectoryURL ? 'page' : undefined}
                 onClick={closeAccount}
               >
                 People
@@ -269,7 +270,7 @@ export function TopBar({
                   }}
                 />
                 {hqBeta && (
-                  <a href={backupsHelpRoute} onClick={closeAccount}>
+                  <a href={routeHref(backupsHelpRoute)} onClick={closeAccount}>
                     How backups work
                   </a>
                 )}
@@ -290,9 +291,9 @@ export function TopBar({
               </div>
               {hqBeta && (
                 <a
-                  href={helpLandingRoute}
+                  href={routeHref(helpLandingRoute)}
                   aria-current={
-                    helpTopicFromHash(location.hash) === 'getting-started' ? 'page' : undefined
+                    helpTopicFromHash(currentRoute()) === 'getting-started' ? 'page' : undefined
                   }
                   onClick={closeAccount}
                 >

@@ -1,3 +1,4 @@
+import { routeHref } from '../app/navigation';
 import { day, queueInlineEdit, save, saveInlineEdits, state, storageOK } from './app.js';
 import { esc } from './html.js';
 import { uid } from '../domain/id';
@@ -100,7 +101,7 @@ export function renderDevNote(note, pages) {
       <textarea rows="1" maxlength="3000" data-dev-note="${esc(note.id)}" aria-label="Edit Dev note">${esc(note.text)}</textarea>
       <div class="dev-note-meta">
         <time datetime="${date}">${date === day() ? 'Today' : shortTaskDate(date)}</time>
-        ${page ? `<a class="dev-note-page" href="${esc(href)}" data-dev-page-link>${esc(page)} <span aria-hidden="true">›</span></a>` : note.page ? '<span>Page unavailable</span>' : ''}
+        ${page ? `<a class="dev-note-page" href="${esc(routeHref(href))}" data-dev-page-link>${esc(page)} <span aria-hidden="true">›</span></a>` : note.page ? '<span>Page unavailable</span>' : ''}
         <button type="button" class="portal-icon-button dev-note-delete" data-dev-remove aria-label="Delete note" title="Delete note"><span aria-hidden="true">×</span></button>
       </div>
     </div>

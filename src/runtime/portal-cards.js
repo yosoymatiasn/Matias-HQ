@@ -1,3 +1,4 @@
+import { routeHref } from '../app/navigation';
 import { hqCardOwners, hqPreviewPattern } from '../persistence/media-validation';
 import { comparisonRenderers } from '../compat/rendering-mode';
 import { checklistTitle } from '../domain/cards';
@@ -794,7 +795,7 @@ export function portalCardMarkup(portal, portalId, card, pin, time, placement, c
   const halfWidth = halfCardAttributes(card);
   const reorder = cardGridItemAttributes(placement?.id ?? card.id, placement?.column);
   const origin = pin
-    ? `<a class="dashboard-card-origin" href="${cardBoardHref(portalId, portal, card)}" data-no-reorder>${esc(cardBoardLabel(portalId, portal))} <span aria-hidden="true">›</span></a>`
+    ? `<a class="dashboard-card-origin" href="${routeHref(cardBoardHref(portalId, portal, card))}" data-no-reorder>${esc(cardBoardLabel(portalId, portal))} <span aria-hidden="true">›</span></a>`
     : '';
   const head = (actions = '', metadata = '') =>
     portalCardHead(card, portalId, actions, origin, metadata, pin);

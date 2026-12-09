@@ -40,7 +40,7 @@ test('real React note edits persist, follow their Dashboard pin, and survive rel
   await expect(note).toHaveValue(initialNote);
   await note.fill('A clear choice.\nKeep the second line.');
   await expect.poll(() => storedNote(page)).toBe('A clear choice.\nKeep the second line.');
-  await page.locator('#nav a[href="#home"]').click();
+  await page.locator('#nav a[href="/"]').click();
   await expect(page.getByRole('textbox', { name: 'Rehearsal notes', exact: true })).toHaveValue(
     'A clear choice.\nKeep the second line.',
   );
@@ -61,7 +61,7 @@ test('ordinary navigation flushes pending data on reload and mounts exactly one 
   await page.reload();
   await expect(note).toHaveValue('Saved before leaving');
   for (let count = 0; count < 3; count++) {
-    await page.locator('#nav a[href="#home"]').click();
+    await page.locator('#nav a[href="/"]').click();
     await page.locator('#nav a').filter({ hasText: 'Creative practice' }).click();
   }
   await expect(page.locator('[data-react-note][data-react-owned]')).toHaveCount(1);
@@ -392,7 +392,7 @@ for (const width of [1440, 1001, 1000, 390]) {
 
 test('sidebar keyboard focus remains mounted after a route change', async ({ page }) => {
   await openNotes(page);
-  const link = page.locator('#nav a[href="#home"]');
+  const link = page.locator('#nav a[href="/"]');
   await link.focus();
   await link.press('Enter');
   await expect(link).toBeFocused();

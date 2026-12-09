@@ -36,7 +36,7 @@ test('grid measurements settle without observer loops across resize, edits and p
   await note.fill('A growing note.\n'.repeat(30));
   await page.setViewportSize({ width: 1440, height: 900 });
   await note.fill('Short again.');
-  await page.locator('#nav a[href="#home"]').click();
+  await page.locator('#nav a[href="/"]').click();
   await expect(page.locator('#main[data-react-page]')).toHaveCount(1);
   await page.waitForTimeout(100);
   expect(errors).toEqual([]);

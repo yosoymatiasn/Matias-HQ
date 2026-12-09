@@ -224,7 +224,9 @@ for (const width of [1440, 1001, 1000, 390])
         const boxes: Array<Array<{ x: number; y: number; width: number; height: number }>> = [];
         for (const legacy of [true, false]) {
           await page.goto(
-            `/${legacy ? '?hq-legacy=1' : ''}#sandbox-example${['photo', 'gallery', 'empty-gallery'].includes(id) ? '/tab/references' : ''}`,
+            '/areas/creative-practice' +
+              (['photo', 'gallery', 'empty-gallery'].includes(id) ? '/tab/references' : '') +
+              (legacy ? '?hq-legacy=1' : ''),
           );
           const button = page.locator(`.card-options[data-card="${id}"]`);
           await button.focus();

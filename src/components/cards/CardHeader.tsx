@@ -1,3 +1,4 @@
+import { routeHref } from '../../app/navigation';
 import type { CardsServices } from './services';
 import {
   useCallback,
@@ -121,7 +122,11 @@ export function CardHeader({ bridge, source, pinId, variant = 'standard' }: Head
         <div className="portal-card-heading">
           {title}
           {card.origin && (
-            <a className="dashboard-card-origin" href={card.origin.href} data-no-reorder="">
+            <a
+              className="dashboard-card-origin"
+              href={routeHref(card.origin.href)}
+              data-no-reorder=""
+            >
               {card.origin.label} <span aria-hidden="true">›</span>
             </a>
           )}

@@ -1,3 +1,4 @@
+import { routeHref } from '../../app/navigation';
 import type { ActionsServices } from './services';
 import { ActionLinks } from './ActionLinks';
 import { useCallback, useSyncExternalStore } from 'react';
@@ -69,7 +70,7 @@ export function ActionRow({
           <div className="task-row-meta">
             {upcoming &&
               (upcoming.href ? (
-                <a href={upcoming.href}>{upcoming.name}</a>
+                <a href={routeHref(upcoming.href)}>{upcoming.name}</a>
               ) : (
                 <span>{upcoming.name}</span>
               ))}

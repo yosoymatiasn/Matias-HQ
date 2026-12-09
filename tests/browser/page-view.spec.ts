@@ -139,7 +139,7 @@ test('empty Dashboard first-area action creates one area and survives reload', a
   ).toBe(1);
   await page.reload();
   await expect(page.locator('h1')).toHaveText('My first area');
-  await page.locator('#nav a[href="#home"]').click();
+  await page.locator('#nav a[href="/"]').click();
   await expect(
     page.getByRole('button', { name: 'Create your first area', exact: true }),
   ).toHaveCount(0);

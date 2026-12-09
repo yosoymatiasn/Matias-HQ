@@ -1,3 +1,4 @@
+import { currentRoute } from '../app/navigation';
 import { readSiteIconChoice, safeURL } from '../domain/links';
 import { readEventSchedules } from '../components/schedule/read-event-schedules';
 import { comparisonRenderers } from '../compat/rendering-mode';
@@ -812,7 +813,7 @@ export function editNycCategory(id, opener) {
     ?.addEventListener('click', () => removeNycCategory(id));
 }
 export function moveNycLink(sourceId, targetId) {
-  if (location.hash !== NYC_ROUTE) return;
+  if (currentRoute() !== NYC_ROUTE) return;
   const entries = nycEntries();
   const source = entries.find((entry) => entry.id === sourceId);
   if (!source) return;

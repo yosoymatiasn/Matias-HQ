@@ -1,3 +1,4 @@
+import { currentRoute } from './navigation';
 import { flushSync } from 'react-dom';
 import { normalizeDisplayName } from '../domain/dashboard-greeting';
 import { Welcome } from '../features/welcome/Welcome';
@@ -10,7 +11,7 @@ const welcomeSeenKey = 'personal-hq-welcome-seen';
 
 export function shouldShowBetaWelcome(params: URLSearchParams) {
   if (params.has('sandbox-preview')) return false;
-  if (location.hash) return false;
+  if (location.hash || (currentRoute() && currentRoute() !== '#home')) return false;
   try {
     return (
       localStorage.getItem(welcomeSeenKey) === null &&

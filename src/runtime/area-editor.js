@@ -1,3 +1,4 @@
+import { navigateRoute } from '../app/navigation';
 import { cacheActionRowProjection } from './action-row.js';
 import { confirmHqAction } from './browser-feedback.js';
 import { dialog, makeArea, onEdit, save, state } from './app.js';
@@ -62,12 +63,12 @@ export function commitAreaEditor(id, draft) {
     }
     state.areas.push(item);
     ensureAreaSlugs(state);
-    location.hash = areaTabHref(item);
+    navigateRoute(areaTabHref(item));
   }
   return { ok: true };
 }
 export function openPeopleDirectory() {
-  location.hash = peopleDirectoryURL;
+  navigateRoute(peopleDirectoryURL);
 }
 export function canAddPeopleTab(area) {
   return Boolean(area && area.id !== RELATIONSHIPS_ID && area.peopleTab !== true);
@@ -78,7 +79,7 @@ export function addPeopleTab(id) {
   area.peopleTab = true;
   save();
   dialog.close();
-  location.hash = areaRosterHref(area);
+  navigateRoute(areaRosterHref(area));
 }
 export function commitAreaTab(id, value) {
   const title = value.trim(),
@@ -90,7 +91,7 @@ export function commitAreaTab(id, value) {
   };
   if (!portalCardTabs(current).length) for (const card of current.cards) card.tabId = tab.id;
   current.tabs = [...(current.tabs ?? []), tab];
-  location.hash = areaTabHref(current, tab.id);
+  navigateRoute(areaTabHref(current, tab.id));
   return true;
 }
 export async function removeAreaEditor(id, valid = () => true) {
@@ -117,7 +118,7 @@ export async function removeAreaEditor(id, valid = () => true) {
   clearPeopleAreaMemberships(id);
   save();
   dialog.close();
-  location.hash = 'home';
+  navigateRoute('#home');
   render();
   return true;
 }

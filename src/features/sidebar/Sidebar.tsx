@@ -1,3 +1,4 @@
+import { routeHref } from '../../app/navigation';
 import { hqBeta } from '../../domain/release-mode';
 import type { SidebarServices } from './services';
 import { useRef, useSyncExternalStore } from 'react';
@@ -23,7 +24,7 @@ export function Sidebar({
   const link = (item: SidebarLink) => (
     <a
       key={item.id}
-      href={item.href}
+      href={routeHref(item.href)}
       aria-current={snapshot.activeHref === item.href ? 'page' : undefined}
     >
       <span className="nav-icon" aria-hidden="true">
@@ -35,7 +36,7 @@ export function Sidebar({
   return (
     <>
       <div className="sidebar-heading">
-        <a className="brand" href="#home" title={snapshot.homeLabel}>
+        <a className="brand" href={routeHref('#home')} title={snapshot.homeLabel}>
           {snapshot.homeLabel}
         </a>
         <button

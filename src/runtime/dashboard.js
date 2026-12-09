@@ -1,3 +1,4 @@
+import { routeHref } from '../app/navigation';
 import { comparisonRenderers } from '../compat/rendering-mode';
 import { dashboardGreetingView } from '../domain/dashboard-greeting';
 import { isPeopleDirectoryStore } from '../domain/people-routes';
@@ -339,7 +340,7 @@ export function renderDashboardRoutines(time) {
       ${cardGridGripMarkup()}
       <div class="panel-head portal-card-head" data-react-header data-owner="${esc(id)}" data-card="${esc(card.id)}" data-header-variant="scheduled-routine">
         <div class="portal-card-heading">${portalCardTitle(card, id)}
-          <a class="dashboard-card-origin" href="${href}" data-no-reorder>${esc(label)} <span aria-hidden="true">›</span></a>
+          <a class="dashboard-card-origin" href="${routeHref(href)}" data-no-reorder>${esc(label)} <span aria-hidden="true">›</span></a>
         </div>
         ${dashboardRoutineButton(id, card)}
       </div>

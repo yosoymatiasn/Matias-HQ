@@ -1,3 +1,4 @@
+import { routeHref, navigateRoute } from '../../app/navigation';
 import { useLayoutEffect, useRef } from 'react';
 import { helpTopics } from '../../domain/help-routes';
 import type { HelpTopic } from '../../domain/help-routes';
@@ -67,7 +68,7 @@ function HelpTopicContent({ bridge, topic }: { bridge: HelpServices; topic: Help
         <>
           <p>Start by adding one task you want to finish today.</p>
           <GettingStartedSteps />
-          <a className="hq-help-text-link" href="#home">
+          <a className="hq-help-text-link" href={routeHref('#home')}>
             Go to Dashboard
           </a>
           <HelpExample name="dashboard" />
@@ -92,13 +93,15 @@ function HelpTopicContent({ bridge, topic }: { bridge: HelpServices; topic: Help
             <h3>What would you like to do?</h3>
             <ul>
               <li>
-                <a href="#help/card-reference">Choose a card for what you’re organizing</a>
+                <a href={routeHref('#help/card-reference')}>
+                  Choose a card for what you’re organizing
+                </a>
               </li>
               <li>
-                <a href="#help/workflows">Try a complete example setup</a>
+                <a href={routeHref('#help/workflows')}>Try a complete example setup</a>
               </li>
               <li>
-                <a href="#help/backups">Keep a backup or move to another device</a>
+                <a href={routeHref('#help/backups')}>Keep a backup or move to another device</a>
               </li>
             </ul>
           </section>
@@ -161,7 +164,7 @@ function HelpTopicContent({ bridge, topic }: { bridge: HelpServices; topic: Help
               <li>
                 The Area starts with a routine, checklist, links, and note. Try{' '}
                 <strong>Next actions</strong> first, or use <strong>Add card</strong> to choose{' '}
-                <a href="#help/card-reference">another card type</a>.
+                <a href={routeHref('#help/card-reference')}>another card type</a>.
               </li>
               <li>
                 For the first tab, open <strong>Portal details</strong> from the three dots beside
@@ -267,7 +270,7 @@ export function HelpPage({ bridge, topic }: { bridge: HelpServices; topic: HelpT
         Help topic
         <select
           value={topic}
-          onChange={(event) => (location.hash = 'help/' + event.currentTarget.value)}
+          onChange={(event) => navigateRoute('#help/' + event.currentTarget.value)}
         >
           {Object.entries(helpTopics).map(([slug, label]) => (
             <option key={slug} value={slug}>
@@ -280,7 +283,10 @@ export function HelpPage({ bridge, topic }: { bridge: HelpServices; topic: HelpT
         <ul>
           {Object.entries(helpTopics).map(([slug, label]) => (
             <li key={slug}>
-              <a href={`#help/${slug}`} aria-current={slug === topic ? 'page' : undefined}>
+              <a
+                href={routeHref(`#help/${slug}`)}
+                aria-current={slug === topic ? 'page' : undefined}
+              >
                 {label}
               </a>
             </li>

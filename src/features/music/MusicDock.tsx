@@ -1,3 +1,4 @@
+import { routeHref } from '../../app/navigation';
 import type { MusicServices } from './services';
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { CSSProperties } from 'react';
@@ -176,7 +177,7 @@ export function MusicDock({ bridge, view: v }: { bridge: MusicServices; view: Mu
         <div className="music-task-context" data-music-task-context hidden={!v.task.visible}>
           <p>
             Listening for{' '}
-            <a {...action('task-source')} href={v.task.href}>
+            <a {...action('task-source')} href={routeHref(v.task.href)}>
               {v.task.text}
             </a>
           </p>

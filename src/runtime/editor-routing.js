@@ -1,3 +1,4 @@
+import { currentRoute } from '../app/navigation';
 import { editAreaOrganizer, areaGroupOptions } from './area-organizer.js';
 import { editDashboardRoutine, dashboardPinSource } from './dashboard.js';
 import { editUpcomingSettings } from './upcoming.js';
@@ -41,7 +42,7 @@ export function edit(type, id, cardId, pin, opener) {
   if (type === 'dashboard-routine') return editDashboardRoutine(id, cardId, opener);
   if (type === 'dashboard-upcoming') return editUpcomingSettings(DASHBOARD_PORTAL_ID, opener);
   if (type === 'new-person') {
-    const roster = location.hash !== peopleDirectoryURL && isPeopleDirectoryRoute();
+    const roster = currentRoute() !== peopleDirectoryURL && isPeopleDirectoryRoute();
     return editPerson(undefined, roster ? currentPortalId() : undefined);
   }
   if (type === 'person') return editPerson(id);
@@ -53,7 +54,7 @@ export function edit(type, id, cardId, pin, opener) {
   if (pin && !source) return;
   const portalId =
     source?.areaId ??
-    (!currentView && location.hash !== NYC_ROUTE
+    (!currentView && currentRoute() !== NYC_ROUTE
       ? DASHBOARD_PORTAL_ID
       : currentPerson()
         ? personURL(currentView.id)

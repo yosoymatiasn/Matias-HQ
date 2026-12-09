@@ -1,3 +1,4 @@
+import { currentRoute, replaceRoute, routeHref } from '../app/navigation';
 import { areaNavigationHref, readAreaRoute } from '../domain/area-routes';
 import {
   areaPeopleURL,
@@ -38,9 +39,9 @@ import { esc } from './html.js';
 
 export let sidebarMarkup;
 export function renderSidebar(area, nyc, sandbox = false, help = false) {
-  const pinboard = location.hash === PINBOARD_ROUTE;
+  const pinboard = currentRoute() === PINBOARD_ROUTE;
   const activeHref =
-    sandbox || help || location.hash === peopleDirectoryURL || (!area && currentPerson())
+    sandbox || help || currentRoute() === peopleDirectoryURL || (!area && currentPerson())
       ? ''
       : nyc
         ? NYC_ROUTE
@@ -52,7 +53,7 @@ export function renderSidebar(area, nyc, sandbox = false, help = false) {
   if (window.hqBridge?.renderSidebar(activeHref)) return;
   if (!comparisonRenderers) return;
   refreshNativeSidebarHomeLabel();
-  const link = (href, icon, label) => `<a href="${href}">
+  const link = (href, icon, label) => `<a href="${routeHref(href)}">
     <span class="nav-icon" aria-hidden="true">${esc(icon)}</span><span>${esc(label)}</span>
   </a>`;
   const areaLink = (item) =>
@@ -93,7 +94,7 @@ export function renderSidebar(area, nyc, sandbox = false, help = false) {
   }
   syncSidebarAreaGroups(nav);
   const currentLink = nav.querySelector('[aria-current="page"]');
-  const activeLink = activeHref ? nav.querySelector(`a[href="${activeHref}"]`) : null;
+  const activeLink = activeHref ? nav.querySelector(`a[href="${routeHref(activeHref)}"]`) : null;
   if (currentLink === activeLink) return;
   currentLink?.removeAttribute('aria-current');
   activeLink?.setAttribute('aria-current', 'page');
@@ -128,7 +129,8 @@ export function render() {
     refreshPortalLayout();
     return;
   }
-  if (!sandboxPreview && location.hash === SANDBOX_ROUTE) {
+  if (!sandboxPreview && currentRoute() === SANDBOX_ROUTE) {
+    replaceRoute(SANDBOX_ROUTE);
     window.hqBridge?.releasePage();
     document.title = 'Sandbox · Personal HQ';
     renderSidebar(undefined, false, true);
@@ -140,30 +142,29 @@ export function render() {
     window.hqBridge?.afterRender();
     return;
   }
-  const peopleHref = canonicalPeopleHref(location.hash);
-  if (peopleHref !== location.hash)
-    window.history.replaceState(window.history.state, '', peopleHref);
-  const legacyRoutine = legacyRoutineDestination(location.hash);
-  if (legacyRoutine) window.history.replaceState(null, '', legacyRoutine.href);
-  const nyc = location.hash === NYC_ROUTE;
+  const peopleHref = canonicalPeopleHref(currentRoute());
+  if (peopleHref !== currentRoute()) replaceRoute(peopleHref);
+  const legacyRoutine = legacyRoutineDestination(currentRoute());
+  if (legacyRoutine) replaceRoute(legacyRoutine.href);
+  const nyc = currentRoute() === NYC_ROUTE;
   const id = currentPortalId();
-  const help = hqBeta && !sandboxPreview ? helpTopicFromHash(location.hash) : undefined;
+  const help = hqBeta && !sandboxPreview ? helpTopicFromHash(currentRoute()) : undefined;
   const candidate =
-    nyc || help || location.hash === peopleDirectoryURL ? undefined : portalById(id);
+    nyc || help || currentRoute() === peopleDirectoryURL ? undefined : portalById(id);
   const hiddenStore = isPeopleDirectoryStore(candidate);
   if (
-    (hiddenStore && location.hash === '#' + encodeURIComponent(candidate.id)) ||
-    ((!candidate || hiddenStore) && location.hash === areaPeopleURL(RELATIONSHIPS_ID))
+    (hiddenStore && currentRoute() === '#' + encodeURIComponent(candidate.id)) ||
+    ((!candidate || hiddenStore) && currentRoute() === areaPeopleURL(RELATIONSHIPS_ID))
   )
-    window.history.replaceState(null, '', peopleDirectoryURL);
+    replaceRoute(peopleDirectoryURL);
   const portal = hiddenStore ? undefined : candidate;
-  const areaRoute = portal && readAreaRoute(location.hash, state.areas);
+  const areaRoute = portal && readAreaRoute(currentRoute(), state.areas);
   if (areaRoute && areaRoute.area === portal) {
     const canonical = areaNavigationHref(portal, areaRoute.suffix);
-    if (canonical !== location.hash)
-      window.history.replaceState(window.history.state, '', canonical);
+    if (canonical !== currentRoute()) replaceRoute(canonical);
   }
-  const centralPeople = location.hash === peopleDirectoryURL;
+  replaceRoute(currentRoute());
+  const centralPeople = currentRoute() === peopleDirectoryURL;
   const person = id === RELATIONSHIPS_ID ? currentPerson() : undefined;
   const home = !portal && !person && !nyc && !help && !centralPeople;
   const pinboard = id === PINBOARD_ROUTE;
@@ -185,7 +186,7 @@ export function render() {
   ) {
     const parent = person ? personReturnLink() : undefined;
     const beforeTitle = parent
-      ? `<a class="portal-icon-button app-parent-link" href="${esc(parent.href)}" aria-label="${esc(parent.label)}" title="${esc(parent.label)}">←</a>`
+      ? `<a class="portal-icon-button app-parent-link" href="${esc(routeHref(parent.href))}" aria-label="${esc(parent.label)}" title="${esc(parent.label)}">←</a>`
       : '';
     const pageActions = person ? personEditButton(person) : areaPage ? areaPageActions() : '';
     const content = help

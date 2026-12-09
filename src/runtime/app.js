@@ -1,3 +1,4 @@
+import { currentRoute, listenToNavigation } from '../app/navigation';
 import { hqBeta } from '../domain/release-mode';
 import { ensureAreaSlugs, readAreaRoute } from '../domain/area-routes';
 import { edit } from './editor-routing.js';
@@ -271,7 +272,7 @@ export function removeListItem(
   });
   return true;
 }
-export function currentPortalId(hash = location.hash) {
+export function currentPortalId(hash = currentRoute()) {
   if (hash === PROFILE_ROUTE) return personalPhotoPortal()?.id ?? '';
   if (hash === PINBOARD_ROUTE) return hash;
   const areaRoute = readAreaRoute(hash, state.areas);
@@ -466,14 +467,14 @@ export function prepareSyncedWorkspace(snapshot) {
   return () => {
     const scroller = pageScrollContainer() ?? document.scrollingElement;
     const scrollTop = scroller?.scrollTop ?? 0;
-    const route = location.hash;
+    const route = currentRoute();
     cancelInlineEditSave();
     replaceWorkspace(next);
     storageOK = true;
     applyHqPreferences();
     renderWorkspaceReplacement();
     // Hydrating a synced snapshot remounts the page to clear stale editor state.
-    if (scroller && location.hash === route && scroller.scrollTop !== scrollTop) {
+    if (scroller && currentRoute() === route && scroller.scrollTop !== scrollTop) {
       scroller.scrollTo({ top: scrollTop, behavior: 'instant' });
     }
   };
@@ -672,7 +673,7 @@ export function initializeAppModule({ deferRender = false } = {}) {
   });
   document.querySelector('#edit-form').addEventListener('submit', (event) => {
     event.preventDefault();
-    const previousHash = location.hash;
+    const previousHash = currentRoute();
     if (!onEdit || onEdit(event.target.elements, event.submitter) === false) return;
     save();
     dialog.close();
@@ -695,7 +696,7 @@ export function initializeAppModule({ deferRender = false } = {}) {
       findCardSettingsOpener(opener)?.focus({
         preventScroll: true,
       });
-    if (location.hash !== previousHash && requestedPortalTabId())
+    if (currentRoute() !== previousHash && requestedPortalTabId())
       document.querySelector('.portal-tab-list [aria-current="page"]')?.focus();
     if (taskRow)
       findInlineTaskRow(taskRow.dataset, taskSurface)
@@ -750,9 +751,7 @@ export function initializeAppModule({ deferRender = false } = {}) {
   document.querySelector('#export').onclick = exportHqBackup;
   document.querySelector('#import').onclick = () => backupFile.click();
   backupFile.onchange = importHqBackup;
-  window.addEventListener('hashchange', (event) => {
-    const previous = new URL(event.oldURL).hash;
-    const current = location.hash;
+  listenToNavigation((previous, current) => {
     if (hqSearchDialog?.open) hqSearchDialog.close();
     if (pendingSearchResult?.href !== current) rememberPersonRoster(previous, current);
     const isTab = (hash) => hash.endsWith('/people') || hash.includes('/tab/');
@@ -916,7 +915,7 @@ export function initializeAppModule({ deferRender = false } = {}) {
           group.dataset.taskDoneGroup,
         );
       else if (Object.hasOwn(group.dataset, 'reorderToday')) moveTodayPriority(sourceId, targetId);
-      else if (location.hash === NYC_ROUTE) moveNycLink(sourceId, targetId);
+      else if (currentRoute() === NYC_ROUTE) moveNycLink(sourceId, targetId);
     },
     beginCardGridDrag,
     { keyboardGridMove: moveCardGridByOffset },

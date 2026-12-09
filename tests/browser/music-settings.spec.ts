@@ -76,7 +76,8 @@ test('Music settings list named presets and preserve playlist validation, cancel
 test('Music settings preserve environment support, redirect copy and clipboard failure copy', async ({
   page,
 }) => {
-  await page.goto('/#home');
+  await page.goto('/areas/creative-practice/tab/work');
+  await expect(page).toHaveURL('/areas/creative-practice/tab/work');
   await open(page);
   const supported = await page.evaluate('supportsSpotifySignIn()');
   if (supported) await expect(modal(page).locator('[value=connect]')).toBeEnabled();

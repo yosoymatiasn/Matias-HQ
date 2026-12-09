@@ -19,7 +19,7 @@ export default defineConfig({
   webServer: {
     command:
       process.env.HQ_TEST_SERVER === 'static'
-        ? `python3 -m http.server ${port} --bind 127.0.0.1 --directory .build/browser`
+        ? `python3 tests/helpers/serve-static.py ${port} --bind 127.0.0.1 --directory .build/browser`
         : process.env.HQ_TEST_SERVER === 'dev'
           ? `npm run dev -- --mode test --host 127.0.0.1 --port ${port}`
           : `npm run preview -- --outDir .build/browser --host 127.0.0.1 --port ${port}`,

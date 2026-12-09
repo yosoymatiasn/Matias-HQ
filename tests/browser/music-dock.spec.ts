@@ -191,7 +191,7 @@ test('Music task source/notes, autoplay and Favorites retain their shared worksp
   await page.keyboard.press('Escape');
   expect(await page.evaluate('state.areas[0].tasks[0].notes')).toBe('Listening note');
   await page.locator('[data-music-action=task-source]').click();
-  await expect(page).toHaveURL(/#\/areas\/creative-practice/);
+  await expect(page).toHaveURL(/\/areas\/creative-practice/);
   await expect(page.locator('#main [data-reorder-item=submit]').first()).toBeFocused();
   expect(await page.evaluate('musicDevice===window.originalMusicDevice')).toBe(true);
 });

@@ -1,3 +1,4 @@
+import { navigateRoute, currentRoute } from '../app/navigation';
 import { helpTopics } from '../domain/help-routes';
 import { hqBeta } from '../domain/release-mode';
 import { isCheckInCard } from '../domain/check-ins';
@@ -210,12 +211,12 @@ function normalizedSearchFields(entry) {
   };
 }
 export function currentHqSearchScope() {
-  if (location.hash === PINBOARD_ROUTE)
+  if (currentRoute() === PINBOARD_ROUTE)
     return {
       id: PINBOARD_ROUTE,
       name: 'Pinboard',
     };
-  if (location.hash === NYC_ROUTE)
+  if (currentRoute() === NYC_ROUTE)
     return {
       id: NYC_ROUTE,
       name: 'Around Town',
@@ -226,7 +227,7 @@ export function currentHqSearchScope() {
       id: personURL(person.id),
       name: person.name,
     };
-  if (location.hash === peopleDirectoryURL) return { id: peopleDirectoryURL, name: 'People' };
+  if (currentRoute() === peopleDirectoryURL) return { id: peopleDirectoryURL, name: 'People' };
   const area = portalById(currentPortalId());
   return area
     ? {
@@ -363,7 +364,7 @@ export function revealHqTarget({ cardId, itemId }) {
   return true;
 }
 export function revealHqSearchResult() {
-  if (!pendingSearchResult || pendingSearchResult.href !== location.hash) return false;
+  if (!pendingSearchResult || pendingSearchResult.href !== currentRoute()) return false;
   const result = pendingSearchResult;
   pendingSearchResult = undefined;
   if (!revealHqTarget(result)) return false;
@@ -393,10 +394,10 @@ export function navigateToHqTarget(result) {
   const areaRoute = readAreaRoute(result.href, state.areas);
   const href = areaRoute ? areaNavigationHref(areaRoute.area, areaRoute.suffix) : result.href;
   pendingSearchResult = { ...result, href };
-  if (location.hash === href) {
+  if (currentRoute() === href) {
     render();
     revealHqSearchResult();
-  } else location.hash = href;
+  } else navigateRoute(href);
 }
 let initialized = false;
 export function initializeSearchModule() {

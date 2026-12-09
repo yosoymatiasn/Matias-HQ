@@ -231,7 +231,7 @@ for (const width of [1440, 1001, 1000, 390])
           [],
         focus: string[][] = [];
       for (const legacy of [true, false]) {
-        await page.goto(`/${legacy ? '?hq-legacy=1' : ''}#home`);
+        await page.goto(legacy ? '/?hq-legacy=1' : '/');
         const cases: Array<Array<{ x: number; y: number; width: number; height: number }>> = [],
           focused: string[] = [];
         for (const mode of ['filled', 'confirmation', 'cancel', 'empty']) {

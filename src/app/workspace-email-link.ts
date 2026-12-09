@@ -1,3 +1,4 @@
+import { appEntryPath } from './navigation';
 const callbackParameter = 'hq-sync-auth';
 
 function verifierKey(scope: string) {
@@ -14,7 +15,7 @@ function base64Url(bytes: Uint8Array) {
 export async function beginWorkspaceEmailLink(scope: string) {
   const verifier = base64Url(crypto.getRandomValues(new Uint8Array(48)));
   const proof = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
-  const redirect = new URL(location.pathname, location.origin);
+  const redirect = new URL(appEntryPath(), location.origin);
   redirect.searchParams.set(callbackParameter, '1');
   // A mail client may open the link in a new tab of this browser.
   localStorage.setItem(verifierKey(scope), verifier);

@@ -1,3 +1,4 @@
+import { routeHref } from '../../app/navigation';
 import type { FocusServices } from './services';
 import { usePageRefreshState } from '../../state/page-refresh';
 import { useCallback, useSyncExternalStore } from 'react';
@@ -63,7 +64,7 @@ export function FocusRow({
         )}
         {data.linked && (
           <div className="task-row-meta">
-            {data.href && <a href={data.href}>{data.name}</a>}
+            {data.href && <a href={routeHref(data.href)}>{data.name}</a>}
             {data.timing && <ActionTiming bridge={bridge} data={data.timing} editable={false} />}
             {data.hasMusic && <ActionMusicButton bridge={bridge} source={musicSource} />}
           </div>

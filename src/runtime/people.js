@@ -1,3 +1,4 @@
+import { currentRoute, routeHref } from '../app/navigation';
 import { uid } from '../domain/id';
 import { areaNavigationHref, areaRosterHref } from '../domain/area-routes';
 import {
@@ -130,7 +131,7 @@ export function personFromURL(route) {
   }
 }
 export function currentPerson() {
-  return personFromURL(location.hash);
+  return personFromURL(currentRoute());
 }
 export function rememberPersonRoster(previous, current) {
   if (
@@ -176,7 +177,7 @@ function peopleRosterMatches(area, hash) {
 export function isPeopleDirectoryRoute(
   area = state.areas.find(({ id }) => id === currentPortalId()),
 ) {
-  return location.hash === peopleDirectoryURL || peopleRosterMatches(area, location.hash);
+  return currentRoute() === peopleDirectoryURL || peopleRosterMatches(area, currentRoute());
 }
 export function isPersonPortal(portal) {
   return relationshipsArea()?.people?.includes(portal) ?? false;
@@ -324,7 +325,10 @@ export function renderUpcomingBirthdays(today, days) {
   if (!birthdays.length) return '';
   return `<ul class="birthday-list">${birthdays
     .map(
-      ({ person, date }) => `<li><a href="${personURL(person.id)}"><span>${esc(person.name)}</span>
+      ({
+        person,
+        date,
+      }) => `<li><a href="${routeHref(personURL(person.id))}"><span>${esc(person.name)}</span>
       <time datetime="${date}">${date === today ? 'Today' : esc(shortTaskDate(date))}</time></a></li>`,
     )
     .join('')}</ul>`;
@@ -450,7 +454,7 @@ function peopleRosterList(people, area) {
     .map((person) => {
       const names = person.areas.map(({ name }) => name).join(', ');
       return `<li class="panel people-card" data-card-compact data-people-entry="${esc(personSearchText([person.name, names].join(' ')))}">
-        <a href="${person.href}">
+        <a href="${routeHref(person.href)}">
           <span class="people-entry-copy">
             <span class="people-entry-name">${esc(person.name)}</span>
             ${person.open ? `<small>${person.open} ${person.open === 1 ? 'reminder' : 'reminders'}</small>` : ''}
@@ -470,7 +474,7 @@ export function peopleDirectoryContents({
   upcoming,
 }) {
   const controls = area
-    ? `<h2>People</h2><a class="text-button people-directory-link" href="${directoryHref}">All people</a>`
+    ? `<h2>People</h2><a class="text-button people-directory-link" href="${routeHref(directoryHref)}">All people</a>`
     : people.length
       ? `<div class="people-search"><input type="search" aria-label="Search people" placeholder="Search people" data-people-query></div>
         <div class="people-view-modes" role="group" aria-label="Browse people">
@@ -489,7 +493,7 @@ export function peopleDirectoryContents({
       : `<div data-people-panel="areas" hidden>${groups
           .map(
             ({ area, people }) => `<section class="people-roster-group" data-people-group>
-      <h2>${area ? `<a href="${area.href}">${esc(area.name)}</a>` : 'No Area'}</h2>
+      <h2>${area ? `<a href="${routeHref(area.href)}">${esc(area.name)}</a>` : 'No Area'}</h2>
       ${peopleRosterList(people)}
     </section>`,
           )
@@ -499,7 +503,7 @@ export function peopleDirectoryContents({
   const events = upcoming.length
     ? `<section class="panel people-upcoming" aria-label="Coming up">
         <h2>Coming up</h2>
-        <ul class="birthday-list">${upcoming.map(({ title, href, date, dateLabel }) => `<li><a href="${href}"><span>${esc(title)}</span><time datetime="${date}">${esc(dateLabel)}</time></a></li>`).join('')}</ul>
+        <ul class="birthday-list">${upcoming.map(({ title, href, date, dateLabel }) => `<li><a href="${routeHref(href)}"><span>${esc(title)}</span><time datetime="${date}">${esc(dateLabel)}</time></a></li>`).join('')}</ul>
       </section>`
     : '';
   return `${events}

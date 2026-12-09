@@ -1,3 +1,4 @@
+import { currentRoute } from '../app/navigation';
 import { projectNycPage } from './nyc-page.js';
 import { NYC_ROUTE } from './nyc.js';
 import { dashboardClockLabel, dashboardDateLabel, dashboardDateParts } from './account.js';
@@ -39,12 +40,12 @@ export function projectPageView(context) {
       ? Object.freeze({
           kind: directory ? 'directory' : 'profile',
           personId: context.personId,
-          areaId: directory && location.hash !== peopleDirectoryURL ? context.id : undefined,
+          areaId: directory && currentRoute() !== peopleDirectoryURL ? context.id : undefined,
           restoreId: state.restoreId,
         })
       : undefined;
   return Object.freeze({
-    target: Object.freeze({ route: location.hash, restoreId: state.restoreId }),
+    target: Object.freeze({ route: currentRoute(), restoreId: state.restoreId }),
     topBar: createTopBarSnapshot({
       title: context.title ?? '',
       date,
@@ -88,11 +89,11 @@ export function projectPageView(context) {
 }
 /** @type {import('../state/contracts').HqBridge['openPageEditor']} */
 export function openPageEditor(target, action, opener) {
-  if (target.restoreId !== state.restoreId || target.route !== location.hash) return;
+  if (target.restoreId !== state.restoreId || target.route !== currentRoute()) return;
   if (
     action === 'new-card' ||
     action === 'new-area' ||
-    ((action === 'nyc' || action === 'new-nyc-category') && location.hash === NYC_ROUTE)
+    ((action === 'nyc' || action === 'new-nyc-category') && currentRoute() === NYC_ROUTE)
   )
     edit(action, undefined, undefined, undefined, opener);
 }

@@ -34,13 +34,16 @@ test('sidebar links stay mounted across routes and group changes while preservin
 }) => {
   await page.goto('/#home');
   await expect(page.locator('#sidebar')).toHaveAttribute('data-react-sidebar', '');
-  const spanish = page.locator('#nav a[href="#/areas/spanish"]');
+  const spanish = page.locator('#nav a[href="/areas/spanish"]');
   const node = await spanish.elementHandle();
   await spanish.focus();
   await spanish.press('Enter');
   await expect(spanish).toHaveAttribute('aria-current', 'page');
   await expect(spanish).toBeFocused();
-  await page.goto('/#spanish/tab/learning');
+  const dashboard = page.locator('#nav a[href="/"]');
+  await dashboard.click();
+  await expect(dashboard).toHaveAttribute('aria-current', 'page');
+  await spanish.click();
   await expect(spanish).toHaveAttribute('aria-current', 'page');
   expect(await node!.evaluate((element) => element.isConnected)).toBe(true);
   const group = page.locator('[data-toggle-area-group="practice"]');
@@ -68,17 +71,17 @@ test('sidebar links stay mounted across routes and group changes while preservin
   await expect
     .poll(() => backups.evaluate((summary) => getComputedStyle(summary, '::before').transform))
     .not.toBe(closedChevron.angle);
-  await page.locator('#nav a[href="#pinboard"]').click();
+  await page.locator('#nav a[href="/pinboard"]').click();
   await expect(page.locator('#sidebar-backups')).toHaveAttribute('open', '');
   await page.goto('/#relationships/person/sample-person');
-  await expect(page.locator('#nav a[href="#/areas/relationships"]')).toHaveAttribute(
+  await expect(page.locator('#nav a[href="/areas/relationships"]')).toHaveAttribute(
     'aria-current',
     'page',
   );
   await page.goto('/#sandbox');
   await expect(page.locator('#nav [aria-current]')).toHaveCount(0);
   await page.goto('/#unrecognized');
-  await expect(page.locator('#nav a[href="#home"]')).toHaveAttribute('aria-current', 'page');
+  await expect(page.locator('#nav a[href="/"]')).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('[data-toggle-area-group="empty"]')).toHaveCount(0);
 });
 
@@ -91,7 +94,7 @@ test('desktop pin and drawer actions execute once and preserve saved preferences
   await expect(page.locator('#sidebar-pin')).toHaveAttribute('aria-pressed', 'false');
   expect((await stored(page)).preferences.sidebar).toEqual({ pinned: false, open: true });
   await expect(page.locator('#main')).toHaveAttribute('inert', '');
-  await page.locator('#nav a[href="#pinboard"]').click();
+  await page.locator('#nav a[href="/pinboard"]').click();
   await expect(page.locator('#sidebar-toggle')).toBeFocused();
   await expect(page.locator('#sidebar-toggle')).toHaveAttribute('aria-expanded', 'false');
   expect((await stored(page)).preferences.sidebar).toEqual({ pinned: false, open: false });
@@ -115,7 +118,7 @@ test('mobile drawer is temporary and closes on navigation, backdrop and breakpoi
   const before = (await stored(page)).preferences.sidebar;
   await page.locator('#sidebar-toggle').click();
   await expect(page.locator('#main')).toHaveAttribute('inert', '');
-  await page.locator('#nav a[href="#/areas/spanish"]').click();
+  await page.locator('#nav a[href="/areas/spanish"]').click();
   await expect(page.locator('#sidebar-toggle')).toBeFocused();
   await expect(page.locator('#sidebar-toggle')).toHaveAttribute('aria-expanded', 'false');
   expect((await stored(page)).preferences.sidebar).toEqual(before);
@@ -123,7 +126,7 @@ test('mobile drawer is temporary and closes on navigation, backdrop and breakpoi
   await page.locator('#sidebar-backdrop').click({ position: { x: 380, y: 400 } });
   await expect(page.locator('#sidebar-toggle')).toHaveAttribute('aria-expanded', 'false');
   await page.locator('#sidebar-toggle').click();
-  await page.locator('#nav a[href="#home"]').focus();
+  await page.locator('#nav a[href="/"]').focus();
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(page.locator('#sidebar-toggle')).toBeFocused();
   await expect(page.locator('#sidebar-toggle')).toHaveAttribute('aria-expanded', 'true');
@@ -148,7 +151,7 @@ test('Area editors update navigation without duplicate actions or replacing unre
   page,
 }) => {
   await page.goto('/#home');
-  const spanish = await page.locator('#nav a[href="#/areas/spanish"]').elementHandle();
+  const spanish = await page.locator('#nav a[href="/areas/spanish"]').elementHandle();
   await page.getByRole('button', { name: 'Add area', exact: true }).click();
   await page.locator('[name="name"]').fill('New workspace');
   await page.locator('[name="areaGroup"]').selectOption('practice');
@@ -171,7 +174,7 @@ test('cross-tab navigation metadata updates preserve local route, link focus and
 }) => {
   await page.goto('/#spanish');
   await page.locator('#sidebar-backups summary').click();
-  const link = page.locator('#nav a[href="#/areas/spanish"]');
+  const link = page.locator('#nav a[href="/areas/spanish"]');
   await link.focus();
   const node = await link.elementHandle();
   const other = await context.newPage();
@@ -223,13 +226,13 @@ test('React backup controls export and restore the existing format without losin
     buffer: Buffer.from(JSON.stringify(data)),
   });
   await page.getByRole('button', { name: 'Restore backup', exact: true }).click();
-  await expect(page.locator('#nav a[href="#/areas/creative-practice"]')).toContainText(
+  await expect(page.locator('#nav a[href="/areas/creative-practice"]')).toContainText(
     'Restored Area',
   );
   await expect(page.locator('#sidebar-backups')).toHaveAttribute('open', '');
   await expect(page.locator('#sidebar')).toHaveAttribute('data-react-sidebar', '');
   await page.reload();
-  await expect(page.locator('#nav a[href="#/areas/creative-practice"]')).toContainText(
+  await expect(page.locator('#nav a[href="/areas/creative-practice"]')).toContainText(
     'Restored Area',
   );
 });

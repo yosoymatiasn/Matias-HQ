@@ -20,7 +20,7 @@ npm run build
 npm run preview
 ```
 
-After a build, `python3 -m http.server 4173 --directory dist` serves the artifact on a plain static server. For the hosted artifact and rollback procedure, see [Current release](MIGRATION.md#current-release).
+HQ uses clean paths such as `/areas/acting` on Vite and Netlify. Builds include Netlify’s `_redirects` fallback so a direct visit or refresh loads HQ at the requested path. On ChatGPT Sites, HQ uses hash links for static hosting. For another host without rewrites, build with `VITE_HQ_HASH_ROUTING=true` to use hash links. For the hosted artifact and rollback procedure, see [Current release](MIGRATION.md#current-release).
 
 **Sandbox previews:** Vite generates `sandbox.html` and hashed classic-script and CSS assets from the same React entry. The iframe keeps `sandbox="allow-scripts allow-forms"`; it cannot access browser storage or its parent’s workspace. This avoids requiring CORS headers on ordinary static hosting. Development serves the same isolated build on demand and invalidates it when source changes; use **Reset preview** to load the updated sample. Never edit generated preview assets. Tests interact inside actual frames, not only direct preview URLs.
 
@@ -36,7 +36,7 @@ A person’s notes, reminders, birthday, and links belong to their shared profil
 
 On Dashboard, choose **Add task** in **Today’s Focus**. When there are no available tasks to add, HQ opens the task form directly. In a fresh workspace, saving creates the **Tasks** card on Dashboard and adds the task to Focus. Check it off there and open **History** to see the completion.
 
-On a phone, open the sidebar from the lower-left button and tap **Add area** beside **Areas**. On desktop, use the **+** in the same row. Enter a unique name and choose **Create area**. Capitalization and extra spaces still count as the same name. Area links use a readable address like `#/areas/acting`. Renaming an Area keeps that address, and existing Area and tab bookmarks still open the same content.
+On a phone, open the sidebar from the lower-left button and tap **Add area** beside **Areas**. On desktop, use the **+** in the same row. Enter a unique name and choose **Create area**. Capitalization and extra spaces still count as the same name. Area links use a readable address like `/areas/acting`. Renaming an Area keeps that address, and existing Area and tab bookmarks still open the same content.
 
 Areas start without groups. Use **Manage Areas → Add group** to organize them when you need to. In the sidebar, select a group heading to collapse or expand it. Areas without a group appear as top-level links. Open **Manage Areas** from the three-dot button beside **Areas** to create or rename groups and drag groups and Areas into the order you want. An insertion line shows where a group will land. Dragging a grouped Area reveals a drop target beneath the list that removes it from its group. You can also click a grip for move controls and choose **No group**. **Save changes** applies the arrangement to the sidebar. You can pick an optional group when adding an Area. Backups include group names, membership, order, and expanded state. Open **Portal details → Add tab…** to create an Area’s first tab. Use **Add tab** beside the tabs to add more. Removing a regular tab moves its cards to the first remaining tab or back to the Area.
 

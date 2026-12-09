@@ -1,3 +1,4 @@
+import { routeHref } from '../../app/navigation';
 import type { UpcomingServices } from './services';
 import { useCallback, useState, useSyncExternalStore } from 'react';
 
@@ -49,7 +50,7 @@ export function UpcomingView({
                 <ul className="birthday-list">
                   {section.rows.map((row) => (
                     <li key={row.id}>
-                      <a href={row.href}>
+                      <a href={routeHref(row.href)}>
                         <span>{row.name}</span>
                         <time dateTime={row.date}>{row.label}</time>
                       </a>

@@ -4,6 +4,7 @@ await build({
   configFile: false,
   mode: 'test',
   publicDir: false,
+  define: { 'import.meta.env.VITE_HQ_HASH_ROUTING': JSON.stringify('true') },
   logLevel: 'warn',
   plugins: [runtimeTestBindings()],
   build: {

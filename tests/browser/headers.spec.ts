@@ -111,7 +111,7 @@ test('pending titles flush on route replacement and page exit', async ({ page })
   await expect(header(page).locator('[data-edit-card-title]')).toHaveText('Before navigation');
   await expect(header(page).locator('.dashboard-card-origin')).toHaveAttribute(
     'href',
-    /#\/areas\/creative-practice/,
+    /\/areas\/creative-practice/,
   );
   const pinned = await beginTitle(page);
   await pinned.fill('Before reload');

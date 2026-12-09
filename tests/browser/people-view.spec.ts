@@ -6,7 +6,7 @@ const { peopleFixture } = require('../helpers/fixtures.cjs');
 const key = 'personal-hq-v1';
 const directory = (page: Page) => page.locator('.people-directory');
 const sam = (page: Page) =>
-  directory(page).locator('.people-list').locator('a[href="#relationships/person/sample-person"]');
+  directory(page).locator('.people-list').locator('a[href="/people/sample-person"]');
 const save = (page: Page) => page.locator('#edit-form [type=submit]').click();
 const stored = (page: Page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), key);
 test.use({ timezoneId: 'America/New_York' });
@@ -62,7 +62,7 @@ test('Directory preserves sorted literal names, reminder counts, encoded routes 
   await expect(sam(page).locator('small')).toHaveText('2 reminders');
   await expect(directory(page).locator('small')).toHaveCount(1);
   const ada = directory(page).getByRole('link', { name: 'Ada <friend> & Co', exact: true });
-  await expect(ada).toHaveAttribute('href', '#relationships/person/ada%20%2F%20%C3%B1');
+  await expect(ada).toHaveAttribute('href', '/people/ada%20%2F%20%C3%B1');
   await ada.focus();
   await ada.press('Enter');
   await expect(page.locator('h1')).toHaveText('Ada <friend> & Co');
@@ -217,7 +217,7 @@ for (const width of [1440, 1001, 1000, 390])
       const results: any[] = [];
       const focus: any[] = [];
       for (const legacy of [true, false]) {
-        await page.goto(`/${legacy ? '?hq-legacy=1' : ''}#/people`);
+        await page.goto(legacy ? '/people?hq-legacy=1' : '/people');
         await page.evaluate(`state.preferences.sidebar={pinned:${pinned},open:${pinned}};render()`);
         const states: any[] = [];
         const focused: any[] = [];
@@ -235,7 +235,10 @@ for (const width of [1440, 1001, 1000, 390])
             );
           if (mode === 'profile') {
             await page.evaluate('relationshipsArea().people=window.savedPeople');
-            await page.goto(`/${legacy ? '?hq-legacy=1' : ''}#relationships/person/sample-person`);
+            await page.evaluate(() => {
+              location.hash = '#relationships/person/sample-person';
+            });
+            await expect(page.getByRole('heading', { level: 1, name: 'Sam Rivera' })).toBeVisible();
           }
           if (mode === 'all-details')
             await page.evaluate(

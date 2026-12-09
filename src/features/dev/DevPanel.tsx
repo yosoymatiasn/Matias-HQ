@@ -1,3 +1,4 @@
+import { routeHref } from '../../app/navigation';
 import { useRef, useState } from 'react';
 import type { DevNoteView, DevPanelCommands, DevPanelView } from '../../state/dev-panel';
 import { DevNote } from './DevNote';
@@ -63,7 +64,7 @@ export function DevPanel({
         <div className="dev-heading-actions">
           <a
             className="text-button"
-            href="#sandbox"
+            href={routeHref('#sandbox')}
             data-sandbox-nav=""
             onClick={() => host.close()}
           >

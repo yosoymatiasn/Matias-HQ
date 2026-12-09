@@ -45,7 +45,7 @@ test('Account edits the optional name, including keyboard save, reload and backu
 
   await expect(page).toHaveTitle('Personal HQ');
   await expect(brand).toHaveText('Personal HQ');
-  await expect(brand).toHaveAttribute('href', '#home');
+  await expect(brand).toHaveAttribute('href', '/');
   await expect(heading).toHaveText('Good morning.');
   await open();
   await expect(input).toHaveValue('');
@@ -207,7 +207,7 @@ test('desktop and comparison sidebars show literal display names and link home',
       const pinBox = (await page.locator('#sidebar-pin').boundingBox())!;
       expect(brandBox.x + brandBox.width).toBeLessThanOrEqual(pinBox.x);
       await brand.click();
-      await expect(page).toHaveURL(/#home$/);
+      await expect(page).toHaveURL(legacy ? '/?hq-legacy=1' : '/');
       await page.reload();
       await expect(brand).toHaveText('<Jordan> & Friends HQ');
     } finally {

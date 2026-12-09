@@ -81,7 +81,8 @@ test('Completed groups retain keyboard focus, session expansion, source/pin stat
   await expect(row(page, 'submit').getByRole('checkbox')).toBeFocused();
   await expect(summary).toHaveText('Completed (1)');
   await expect(body(page).locator('.completed-tasks')).toHaveAttribute('open');
-  await page.goto('/#home');
+  await page.locator('#nav a[href="/"]').click();
+  await expect(page).toHaveURL('/');
   await expect(body(page).locator('.completed-tasks')).toHaveAttribute('open');
   await row(page, 'submit').getByRole('checkbox').click();
   await expect(summary).toHaveText('Completed (2)');

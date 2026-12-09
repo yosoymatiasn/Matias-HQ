@@ -151,7 +151,7 @@ test('Area and Person top bars keep their distinct source actions', async ({ pag
   await ready(page);
   await expect(page.getByRole('link', { name: 'Back to People', exact: true })).toHaveAttribute(
     'href',
-    '#/people',
+    '/people',
   );
   await page.getByRole('button', { name: 'Edit Sam Rivera', exact: true }).click();
   await expect(page.locator('#edit-title')).toHaveText('Edit person');
@@ -165,7 +165,7 @@ test('Area and Person top bars keep their distinct source actions', async ({ pag
   await expect(page.locator('h1')).toHaveText('People');
   await expect(page.locator('.portal-tab-list')).toHaveCount(0);
   await expect(page.locator('#portal-tab-editor')).toHaveCount(0);
-  await page.locator('#nav a[href="#/areas/relationships"]').click();
+  await page.locator('#nav a[href="/areas/relationships"]').click();
   await expect(page.locator('.portal-tab-list a[aria-current="page"]')).toHaveText('Overview');
   await expect(page.locator('.portal-tab-menu')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Add tab', exact: true })).toBeVisible();
@@ -270,9 +270,9 @@ test('Dashboard clock and weather controls survive React rendering and route ret
   await page.locator('[data-open-weather-location]').click();
   await expect(page.locator('#weather-location-dialog')).toBeVisible();
   await page.keyboard.press('Escape');
-  await page.locator('#nav a[href="#pinboard"]').click();
+  await page.locator('#nav a[href="/pinboard"]').click();
   await expect(page.locator('[data-dashboard-clock]')).toHaveCount(0);
-  await page.locator('#nav a[href="#home"]').click();
+  await page.locator('#nav a[href="/"]').click();
   await expect(page.locator('[data-react-dashboard-header] [data-dashboard-weather]')).toHaveCount(
     1,
   );
@@ -293,15 +293,10 @@ for (const width of [1440, 1001, 1000, 390])
         },
         { key, pinned },
       );
-      for (const route of [
-        '#home',
-        '#sandbox-example',
-        '#/people',
-        '#relationships/person/sample-person',
-      ]) {
+      for (const route of ['/', '/areas/creative-practice', '/people', '/people/sample-person']) {
         const boxes: Array<Array<{ x: number; y: number; width: number; height: number }>> = [];
         for (const legacy of [true, false]) {
-          await page.goto(`/${legacy ? '?hq-legacy=1' : ''}${route}`);
+          await page.goto(route + (legacy ? '?hq-legacy=1' : ''));
           if (!legacy) await ready(page);
           await page.evaluate(
             () =>
@@ -323,10 +318,10 @@ for (const width of [1440, 1001, 1000, 390])
             !legacy &&
             !pinned &&
             [1440, 390].includes(width) &&
-            ['#home', '#sandbox-example'].includes(route)
+            ['/', '/areas/creative-practice'].includes(route)
           )
             await page.screenshot({
-              path: info.outputPath(`${route.slice(1)}-${width}.png`),
+              path: info.outputPath(`${route === '/' ? 'home' : 'creative-practice'}-${width}.png`),
               fullPage: true,
             });
         }
@@ -362,7 +357,7 @@ test('top bar avatar preserves saved media and crop coordinates across routes', 
   await expect(avatar).toHaveCSS('--avatar-x', '25%');
   await expect(avatar).toHaveCSS('--avatar-y', '75%');
   await expect(avatar).toHaveCSS('--avatar-zoom', '1.5');
-  await page.locator('#nav a[href="#pinboard"]').click();
+  await page.locator('#nav a[href="/pinboard"]').click();
   await expect(avatar).toHaveCount(1);
   expect((await stored(page)).profile.avatar).toEqual({
     mediaId: 'avatar-fixture',

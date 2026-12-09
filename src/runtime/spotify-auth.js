@@ -1,3 +1,4 @@
+import { appEntryPath, currentRoute, replaceRoute } from '../app/navigation';
 import { sandboxPreview } from './sandbox.js';
 export const spotifyConnectionKey = 'personal-hq-spotify-connection-v1';
 export const spotifyRequestKey = 'personal-hq-spotify-request-v1';
@@ -16,7 +17,7 @@ export function putSpotifyConnection(connection) {
   return true;
 }
 export function spotifyRedirectUri() {
-  return location.origin + location.pathname;
+  return location.origin + appEntryPath();
 }
 export function supportsSpotifySignIn() {
   return (
@@ -44,7 +45,7 @@ export async function beginSpotifySignIn(clientId, selection) {
       verifier,
       state,
       redirectUri,
-      route: location.hash,
+      route: currentRoute(),
       started: Date.now(),
       selection,
     }),
@@ -100,8 +101,8 @@ export async function completeSpotifySignIn() {
     returnedState === request.state &&
     Date.now() - request.started < 15 * 60_000 &&
     request.redirectUri === spotifyRedirectUri();
-  if (matching && request.route?.startsWith('#')) url.hash = request.route;
   history.replaceState(history.state, '', url);
+  if (matching && request.route?.startsWith('#')) replaceRoute(request.route);
   if (!matching) throw Error('Spotify sign-in expired. Start again from Music settings.');
   if (error)
     return {

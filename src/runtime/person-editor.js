@@ -1,3 +1,4 @@
+import { navigateRoute } from '../app/navigation';
 import { cacheActionRowProjection } from './action-row.js';
 import { confirmHqAction, toast } from './browser-feedback.js';
 import { dialog, onEdit, save, state } from './app.js';
@@ -120,7 +121,7 @@ export function commitPerson(id, draft, areaId, initial) {
   }
   if (!current) {
     (ensurePeopleStore().people ??= []).push(next);
-    location.hash = personURL(next.id);
+    navigateRoute(personURL(next.id));
   }
   return { ok: true };
 }
@@ -157,7 +158,7 @@ export async function removePerson(id, valid = () => true) {
   area.people = area.people.filter((person) => person.id !== id);
   save();
   dialog.close();
-  location.hash = peopleDirectoryURL;
+  navigateRoute(peopleDirectoryURL);
   render();
   return true;
 }

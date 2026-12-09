@@ -86,3 +86,79 @@ test('a missing production sync chunk opens a reload dialog', async ({ context, 
   await expect(page.getByRole('heading', { name: 'Workspace sync could not start' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Reload HQ', exact: true })).toBeVisible();
 });
+
+test('clean Area and People paths survive direct loads, refresh and browser history', async ({
+  context,
+  page,
+}) => {
+  await context.route('https://**', (route) => route.abort());
+  await context.addInitScript((fixture) => {
+    if (!localStorage.getItem('personal-hq-v1'))
+      localStorage.setItem('personal-hq-v1', JSON.stringify(fixture));
+  }, migrationFixture());
+
+  const areaPath = '/areas/creative-practice/tab/references';
+  const first = await page.goto(areaPath);
+  expect(first?.status()).toBe(200);
+  await expect(page.getByRole('heading', { level: 1, name: 'Creative practice' })).toBeVisible();
+  await expect(page.locator('.portal-tab-list [aria-current=page]')).toHaveText(
+    'Materials and references',
+  );
+  expect((await page.reload())?.status()).toBe(200);
+  await expect(page).toHaveURL(areaPath);
+
+  await page.locator('#account-menu summary').click();
+  const people = page.locator('#account-menu').getByRole('link', { name: 'People', exact: true });
+  await expect(people).toHaveAttribute('href', '/people');
+  await people.click();
+  await expect(page).toHaveURL('/people');
+  await expect(page.getByRole('heading', { level: 1, name: 'People' })).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(areaPath);
+  await expect(page.locator('.portal-tab-list [aria-current=page]')).toHaveText(
+    'Materials and references',
+  );
+  await page.goForward();
+  await expect(page).toHaveURL('/people');
+  expect((await page.reload())?.status()).toBe(200);
+  await expect(page.getByRole('heading', { level: 1, name: 'People' })).toBeVisible();
+
+  await page.goto('/#/areas/creative-practice/tab/references');
+  await expect(page).toHaveURL(areaPath);
+  const id = await page.evaluate(
+    () => JSON.parse(localStorage.getItem('personal-hq-v1')!).areas[0].id,
+  );
+  expect(id).toBe('sandbox-example');
+});
+
+test('the same build retains reload-safe links on ChatGPT Sites', async ({
+  baseURL,
+  context,
+  page,
+}) => {
+  const origin = 'https://hq-routing-test.chatgpt.site';
+  await context.route('https://**', (route) => route.abort());
+  await context.route(origin + '/**', async (route) => {
+    const requested = new URL(route.request().url());
+    if (requested.pathname === '/people') {
+      await route.fulfill({ status: 404, body: 'No static file at this path' });
+      return;
+    }
+    const response = await route.fetch({
+      url: new URL(requested.pathname + requested.search, baseURL).href,
+    });
+    await route.fulfill({ response });
+  });
+  await context.addInitScript((fixture) => {
+    if (!localStorage.getItem('personal-hq-v1'))
+      localStorage.setItem('personal-hq-v1', JSON.stringify(fixture));
+  }, migrationFixture());
+  await page.goto(origin + '/');
+  await page.locator('#account-menu summary').click();
+  const people = page.locator('#account-menu').getByRole('link', { name: 'People', exact: true });
+  await expect(people).toHaveAttribute('href', '#/people');
+  await people.click();
+  await expect(page).toHaveURL(origin + '/#/people');
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1, name: 'People' })).toBeVisible();
+});

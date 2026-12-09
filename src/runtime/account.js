@@ -1,3 +1,4 @@
+import { currentRoute, routeHref } from '../app/navigation';
 import { comparisonRenderers } from '../compat/rendering-mode';
 import { backupsHelpRoute, helpLandingRoute } from '../domain/help-routes';
 import { peopleDirectoryURL } from '../domain/people-routes';
@@ -305,7 +306,7 @@ export function renderTopBar({
         </div>
         <div class="account-menu-section">
           <button type="button" data-edit="media-library" aria-haspopup="dialog">Media</button>
-          <a href="${peopleDirectoryURL}" data-account-people${location.hash === peopleDirectoryURL ? ' aria-current="page"' : ''}>People</a>
+          <a href="${routeHref(peopleDirectoryURL)}" data-account-people${currentRoute() === peopleDirectoryURL ? ' aria-current="page"' : ''}>People</a>
         </div>
         <div class="account-menu-section">
           <button type="button" data-account-section="workspace" aria-expanded="false" aria-controls="account-workspace-actions">Workspace</button>
@@ -313,9 +314,9 @@ export function renderTopBar({
             ${hqBeta ? '<p class="workspace-local-note">Saved in this browser.</p>' : ''}
             <button type="button" data-account-backup="export">Export backup</button>
             <button type="button" data-account-backup="file">Restore backup</button>
-            ${hqBeta ? `<a href="${backupsHelpRoute}" data-account-help>How backups work</a>` : ''}
+            ${hqBeta ? `<a href="${routeHref(backupsHelpRoute)}" data-account-help>How backups work</a>` : ''}
           </div>
-          ${hqBeta ? `<a href="${helpLandingRoute}" data-account-help>Help</a>` : ''}
+          ${hqBeta ? `<a href="${routeHref(helpLandingRoute)}" data-account-help>Help</a>` : ''}
         </div>
       </div>
     </details>

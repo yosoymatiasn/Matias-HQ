@@ -64,7 +64,7 @@ test('photo viewer escapes captions and retains original link, heading and retur
 test('photo preview uses a grab cursor only when the image can be repositioned', async ({
   page,
 }) => {
-  await page.goto('/#home');
+  await page.goto('/');
   await page.evaluate((key) => {
     const fixture = JSON.parse(localStorage.getItem(key)!);
     const gallery = fixture.areas[0].cards.find((card: any) => card.id === 'gallery');

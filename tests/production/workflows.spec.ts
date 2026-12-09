@@ -144,7 +144,7 @@ test('production action editing, Focus and History persist through reload', asyn
   await details.press('Enter');
   await owns(page, 'action-details');
   await close(page);
-  await page.locator('#nav a[href="#home"]').click();
+  await page.locator('#nav a[href="/"]').click();
   await page.locator('#today-add-task').click();
   await owns(page, 'focus-dialog');
   await close(page);

@@ -43,9 +43,9 @@ test('New Area preserves group/default cards, hidden options, validation, cancel
     groupId: 'practice',
     routeSlug: 'new-area',
   });
-  await expect(page).toHaveURL(/#\/areas\/new-area$/);
+  await expect(page).toHaveURL(/\/areas\/new-area$/);
   await page.goto('/#' + area.id);
-  await expect(page).toHaveURL(/#\/areas\/new-area$/);
+  await expect(page).toHaveURL(/\/areas\/new-area$/);
   expect(area.cards.length).toBeGreaterThan(0);
   await page.reload();
   await expect(page.locator('h1')).toHaveText('New <Area>');
@@ -54,7 +54,7 @@ test('Area editing preserves newer cards and local drafts across refresh, and re
   page,
 }) => {
   await page.goto('/#sandbox-example/tab/references');
-  await expect(page).toHaveURL(/#\/areas\/creative-practice\/tab\/references$/);
+  await expect(page).toHaveURL(/\/areas\/creative-practice\/tab\/references$/);
   await page.getByRole('button', { name: 'Portal details', exact: true }).click();
   await fields(page).locator('[name=name]').fill('Changed title');
   await page.evaluate(
@@ -66,11 +66,11 @@ test('Area editing preserves newer cards and local drafts across refresh, and re
     true,
   );
   await expect(page.locator('h1')).toHaveText('Changed title');
-  await expect(page).toHaveURL(/#\/areas\/creative-practice\/tab\/references$/);
+  await expect(page).toHaveURL(/\/areas\/creative-practice\/tab\/references$/);
   expect((await stored(page)).areas[0].id).toBe('sandbox-example');
   await page.reload();
   await expect(page.locator('h1')).toHaveText('Changed title');
-  await expect(page).toHaveURL(/#\/areas\/creative-practice\/tab\/references$/);
+  await expect(page).toHaveURL(/\/areas\/creative-practice\/tab\/references$/);
   await page.getByRole('button', { name: 'Portal details', exact: true }).click();
   await fields(page).locator('[name=name]').fill('Stale title');
   await page.evaluate("state.restoreId='replacement'");
@@ -94,13 +94,13 @@ test('Area creation stays separate from the workspace People directory', async (
   await fields(page).getByRole('textbox', { name: 'Name', exact: true }).fill('People');
   await save(page);
   await expect(page.getByRole('heading', { name: 'People', exact: true })).toBeVisible();
-  await expect(page).toHaveURL(/#\/areas\/people$/);
+  await expect(page).toHaveURL(/\/areas\/people$/);
   const regularAreaId = (await stored(page)).areas.at(-1).id;
   expect(regularAreaId).not.toBe('relationships');
   const account = page.locator('#account-menu');
   await account.locator('summary').click();
   await account.getByRole('link', { name: 'People', exact: true }).click();
-  await expect(page).toHaveURL(/#\/people$/);
+  await expect(page).toHaveURL(/\/people$/);
   await expect(page.locator('.people-directory')).toBeVisible();
   const areas = (await stored(page)).areas;
   expect(areas.some((a: any) => a.id === 'relationships')).toBe(false);
@@ -173,12 +173,12 @@ test('Area deletion confirms once, cancels safely, and ignores an accepted confi
   await page.getByRole('button', { name: 'Portal details', exact: true }).click();
   await fields(page).locator('[data-delete-area]').click();
   await page.locator('#hq-confirm [value=confirm]').click();
-  await expect(page).toHaveURL(/#home$/);
+  await expect(page).toHaveURL('/');
   expect((await stored(page)).areas.some((a: any) => a.id === 'sandbox-example')).toBe(false);
   await page.getByRole('button', { name: 'Add area', exact: true }).click();
   await fields(page).locator('[name=name]').fill('Creative practice');
   await save(page);
-  await expect(page).toHaveURL(/#\/areas\/creative-practice-2$/);
+  await expect(page).toHaveURL(/\/areas\/creative-practice-2$/);
   await page.goto('/#/areas/creative-practice');
   await expect(page.getByRole('heading', { name: 'Creative practice', exact: true })).toHaveCount(
     0,

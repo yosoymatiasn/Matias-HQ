@@ -184,7 +184,7 @@ test('a beta visitor can find Help, keep a backup, and restore it in another bro
   await expect(help.getByText('Your workspace is saved in this browser.')).toBeVisible();
   await expect(help.getByRole('link', { name: 'Open Help Center' })).toHaveAttribute(
     'href',
-    '#help/getting-started',
+    '/help/getting-started',
   );
   await help.getByRole('button', { name: 'Done' }).tap();
   await expect(guide).toBeFocused();
@@ -206,7 +206,7 @@ test('a beta visitor can find Help, keep a backup, and restore it in another bro
   await expect(page.getByRole('button', { name: 'Dev', exact: true })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Around Town' })).toHaveAttribute(
     'href',
-    '#around-nyc',
+    '/around-nyc',
   );
   await expect(page.locator('#sidebar-backups')).toBeHidden();
   await expect(
@@ -217,7 +217,7 @@ test('a beta visitor can find Help, keep a backup, and restore it in another bro
   await account.locator('summary').tap();
   await account.getByRole('link', { name: 'Help', exact: true }).tap();
   await page.getByRole('combobox', { name: 'Help topic' }).selectOption('backups');
-  await expect(page).toHaveURL(/#help\/backups$/);
+  await expect(page).toHaveURL(/\/help\/backups$/);
   const backups = page.getByRole('article', { name: 'Backups' });
   await expect(backups.locator('input[type=file]')).toBeHidden();
   await account.locator('summary').tap();
@@ -244,8 +244,8 @@ test('a beta visitor can find Help, keep a backup, and restore it in another bro
       .getByRole('dialog')
       .getByRole('button', { name: 'Restore backup', exact: true })
       .tap();
-    await restored.goto('/#home');
-    await restored.reload();
+    await expect(restored.locator('#toast-message')).toHaveText('Backup restored.');
+    await restored.goto('/');
     await expect(
       restored
         .getByRole('region', { name: 'Today’s focus' })
@@ -376,7 +376,7 @@ test('Help has shareable topics with clear navigation and focus', async ({ page 
   ];
   for (const [name, slug] of topicsAndRoutes) {
     await topics.getByRole('link', { name, exact: true }).press('Enter');
-    await expect(page).toHaveURL(new RegExp(`#help/${slug}$`));
+    await expect(page).toHaveURL(new RegExp(`/help/${slug}$`));
     await expect(page.getByRole('heading', { name, exact: true })).toBeFocused();
     await expect(topics.getByRole('link', { name, exact: true })).toHaveAttribute(
       'aria-current',
@@ -386,7 +386,7 @@ test('Help has shareable topics with clear navigation and focus', async ({ page 
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'Backups', exact: true })).toBeVisible();
   await page.reload();
-  await expect(page).toHaveURL(/#help\/backups$/);
+  await expect(page).toHaveURL(/\/help\/backups$/);
   await expect(page.getByRole('heading', { name: 'Backups', exact: true })).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
@@ -418,7 +418,7 @@ test('retired beta feedback is absent from the menu, Help, and search', async ({
   await accountMenu.locator('summary').tap();
   await expect(accountMenu.getByText('Give feedback', { exact: true })).toHaveCount(0);
   await accountMenu.getByRole('link', { name: 'Help', exact: true }).tap();
-  await expect(page.locator('.hq-help-center [href="#help/feedback"]')).toHaveCount(0);
+  await expect(page.locator('.hq-help-center [href="/help/feedback"]')).toHaveCount(0);
   await expect(page.locator('.hq-help-topic-picker option[value="feedback"]')).toHaveCount(0);
 
   await page.goto('/#help/feedback');
@@ -432,7 +432,7 @@ test('retired beta feedback is absent from the menu, Help, and search', async ({
     .locator('#hq-search-results')
     .getByRole('button', { name: /Backups/ })
     .tap();
-  await expect(page).toHaveURL(/#help\/backups$/);
+  await expect(page).toHaveURL(/\/help\/backups$/);
   await expect(page.getByText(/Open or reload HQ with an internet connection/)).toBeVisible();
 });
 

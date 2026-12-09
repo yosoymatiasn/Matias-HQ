@@ -18,7 +18,7 @@ test('The account menu opens empty People and supports name-only creation and a 
   const account = page.locator('#account-menu');
   await account.locator('summary').tap();
   await account.getByRole('link', { name: 'People', exact: true }).tap();
-  await expect(page).toHaveURL(/#\/people$/);
+  await expect(page).toHaveURL(/\/people$/);
   await expect(page.getByRole('heading', { name: 'People', exact: true })).toBeVisible();
   expect(
     await page.evaluate((key) => {
@@ -27,7 +27,7 @@ test('The account menu opens empty People and supports name-only creation and a 
     }, workspaceKey),
   ).toBe(false);
   await page.goto('/#/people-directory');
-  await expect(page).toHaveURL(/#\/people$/);
+  await expect(page).toHaveURL(/\/people$/);
   const directory = page.getByRole('region', { name: 'People', exact: true });
   await expect(directory.getByText(/Start with a name/)).toBeVisible();
   await directory.getByRole('button', { name: 'Add person', exact: true }).tap();
@@ -81,13 +81,13 @@ test('an existing Area can add a People tab without moving its cards or duplicat
   const directory = page.getByRole('region', { name: 'People', exact: true });
   await expect(directory.getByRole('link', { name: 'All people' })).toHaveAttribute(
     'href',
-    '#/people',
+    '/people',
   );
   await directory.getByRole('button', { name: 'Add person', exact: true }).tap();
   await editor.getByRole('textbox', { name: 'Name', exact: true }).fill('Jo');
   await editor.getByRole('button', { name: 'Create new person', exact: true }).tap();
   await expect(page.getByRole('heading', { name: 'Jo', exact: true })).toBeVisible();
-  const profileURL = new URL(page.url()).hash;
+  const profileURL = new URL(page.url()).pathname;
   await page.reload();
   await page.getByRole('link', { name: 'Back to Family People' }).tap();
   await expect(page).toHaveURL(areaURL + '/people');
@@ -140,7 +140,7 @@ test('an existing Area can add a People tab without moving its cards or duplicat
   await editor.getByRole('button', { name: 'Add People tab' }).tap();
   await expect(directory.getByRole('link', { name: 'Jo', exact: true })).toHaveCount(0);
   await page.goto('/#relationships/people');
-  await expect(page).toHaveURL(/#\/people$/);
+  await expect(page).toHaveURL(/\/people$/);
   await expect(options).toHaveCount(0);
   await directory.getByRole('button', { name: 'By Area', exact: true }).tap();
   await expect(directory.getByRole('heading', { name: 'No Area', exact: true })).toBeVisible();
@@ -164,7 +164,7 @@ test('one person can join multiple Area rosters and be removed from one without 
   await name.fill('José García');
   await editor.getByRole('button', { name: 'Add person', exact: true }).tap();
   await expect(page.getByRole('heading', { name: 'José García', exact: true })).toBeVisible();
-  const profileHash = new URL(page.url()).hash;
+  const profileHash = new URL(page.url()).pathname;
   await page.getByRole('link', { name: 'Back to People', exact: true }).tap();
   await roster.getByRole('button', { name: 'By Area', exact: true }).tap();
   await expect(roster.getByRole('heading', { name: 'No Area', exact: true })).toBeVisible();
@@ -266,7 +266,7 @@ test('native People tab removal rejects a changed workspace and preserves normal
 
   await askToRemove();
   await confirm.getByRole('button', { name: 'Remove', exact: true }).tap();
-  await expect(page).toHaveURL(/#\/areas\/creative-practice$/);
+  await expect(page).toHaveURL('/areas/creative-practice?hq-legacy=1');
   await expect(page.locator('.portal-tab-list a')).toHaveText(['Work', 'Materials and references']);
   await expect(page.locator('.portal-tab-list [aria-current="page"]')).toBeFocused();
   await page.goto('/?hq-legacy=1#/people');
@@ -276,7 +276,7 @@ test('native People tab removal rejects a changed workspace and preserves normal
   await page.getByRole('button', { name: 'By Area', exact: true }).tap();
   await expect(page.locator('.people-roster-group h2 a')).toHaveText('Spanish');
   await page.getByRole('link', { name: 'Spanish', exact: true }).last().tap();
-  await expect(page).toHaveURL(/#\/areas\/spanish\/people$/);
+  await expect(page).toHaveURL('/areas/spanish/people?hq-legacy=1');
   await expect(
     page.locator('.people-card').getByRole('link', { name: /^Sam Rivera/ }),
   ).toBeVisible();
@@ -312,11 +312,11 @@ test('an existing Relationships tab has its own roster and still shares profiles
   await page.goto('/#relationships');
   const tabs = page.getByRole('navigation', { name: 'Relationships tabs' });
   await tabs.getByRole('link', { name: 'People', exact: true }).tap();
-  await expect(page).toHaveURL(/#\/areas\/relationships\/people$/);
+  await expect(page).toHaveURL(/\/areas\/relationships\/people$/);
   const roster = page.getByRole('region', { name: 'People', exact: true });
   const sam = roster.locator('.people-card').getByRole('link', { name: /^Sam Rivera/ });
   const taylor = roster.getByRole('link', { name: 'Taylor Quinn', exact: true });
-  const samHref = '#relationships/person/sample-person';
+  const samHref = '/people/sample-person';
   await expect(sam).toHaveAttribute('href', samHref);
   await expect(taylor).toHaveCount(0);
   await sam.tap();
@@ -326,13 +326,13 @@ test('an existing Relationships tab has its own roster and still shares profiles
   await back.tap();
 
   await roster.getByRole('link', { name: 'All people', exact: true }).tap();
-  await expect(page).toHaveURL(/#\/people$/);
+  await expect(page).toHaveURL(/\/people$/);
   await expect(sam).toHaveAttribute('href', samHref);
   await expect(taylor).toBeVisible();
   await roster.getByRole('button', { name: 'By Area', exact: true }).tap();
   await expect(roster.getByRole('link', { name: 'Relationships', exact: true })).toHaveAttribute(
     'href',
-    '#/areas/relationships/people',
+    '/areas/relationships/people',
   );
   await roster.getByRole('link', { name: 'Relationships', exact: true }).tap();
 
@@ -342,6 +342,6 @@ test('an existing Relationships tab has its own roster and still shares profiles
   await editor
     .getByRole('button', { name: 'Add Taylor Quinn to Relationships', exact: true })
     .tap();
-  await expect(taylor).toHaveAttribute('href', '#relationships/person/unassigned-person');
+  await expect(taylor).toHaveAttribute('href', '/people/unassigned-person');
   await expect(sam).toHaveAttribute('href', samHref);
 });

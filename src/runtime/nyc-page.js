@@ -1,3 +1,4 @@
+import { currentRoute } from '../app/navigation';
 import { state } from './app.js';
 import { gridSpacingFor } from './card-layout.js';
 import { NYC_ROUTE, nycEntries, nycFilters, nycMatches, nycUnsorted } from './nyc.js';
@@ -13,7 +14,7 @@ export function projectNycPage(now = new Date()) {
   if (entries.some((entry) => entry.section === nycUnsorted.id))
     categories.push(Object.freeze({ ...common, kind: 'category', categoryId: nycUnsorted.id }));
   return Object.freeze({
-    target: Object.freeze({ route: location.hash, restoreId: state.restoreId }),
+    target: Object.freeze({ route: currentRoute(), restoreId: state.restoreId }),
     filters: Object.freeze({ ...common, kind: 'filters' }),
     upcoming: Object.freeze({ ...common, kind: 'upcoming' }),
     archive: Object.freeze({ ...common, kind: 'archive' }),

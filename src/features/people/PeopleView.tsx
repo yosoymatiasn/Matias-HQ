@@ -1,3 +1,4 @@
+import { routeHref } from '../../app/navigation';
 import { useCallback, useState, useSyncExternalStore } from 'react';
 import { personSearchText } from '../../domain/person-details';
 import { AddTile } from '../boards/AddCardTile';
@@ -21,7 +22,7 @@ function PeopleList({
     <ul className="people-list">
       {people.map((person) => (
         <li className="panel people-card" data-card-compact="" key={person.id}>
-          <a href={person.href}>
+          <a href={routeHref(person.href)}>
             <span className="people-entry-copy">
               <span className="people-entry-name">{person.name}</span>
               {person.open > 0 && (
@@ -75,7 +76,7 @@ function PeopleDirectory({
           <ul className="birthday-list">
             {data.upcoming.map(({ id, title, href, date, dateLabel }) => (
               <li key={id}>
-                <a href={href}>
+                <a href={routeHref(href)}>
                   <span>{title}</span>
                   <time dateTime={date}>{dateLabel}</time>
                 </a>
@@ -89,7 +90,7 @@ function PeopleDirectory({
           {data.area ? (
             <>
               <h2>People</h2>
-              <a className="text-button people-directory-link" href={data.directoryHref}>
+              <a className="text-button people-directory-link" href={routeHref(data.directoryHref)}>
                 All people
               </a>
             </>
@@ -141,7 +142,7 @@ function PeopleDirectory({
                   className="people-roster-group"
                   key={area ? 'area:' + area.id : 'unassigned'}
                 >
-                  <h2>{area ? <a href={area.href}>{area.name}</a> : 'No Area'}</h2>
+                  <h2>{area ? <a href={routeHref(area.href)}>{area.name}</a> : 'No Area'}</h2>
                   <PeopleList people={members} remove={onRemove} />
                 </section>
               ) : null;

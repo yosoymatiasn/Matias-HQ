@@ -1,3 +1,4 @@
+import { currentRoute, navigateRoute, replaceRoute, routeHref } from '../app/navigation';
 import { areaRosterHref, areaTabHref, readAreaRoute } from '../domain/area-routes';
 import { comparisonRenderers } from '../compat/rendering-mode';
 import { confirmHqAction } from './browser-feedback.js';
@@ -71,8 +72,8 @@ export function portalTabURL(portalId, tabId) {
   return `#${encodeURIComponent(portalId)}${tabId ? '/tab/' + encodeURIComponent(tabId) : ''}`;
 }
 export function requestedPortalTabId() {
-  const route = readAreaRoute(location.hash, state.areas);
-  const [, segment, raw = ''] = (route?.suffix ?? location.hash).split('/');
+  const route = readAreaRoute(currentRoute(), state.areas);
+  const [, segment, raw = ''] = (route?.suffix ?? currentRoute()).split('/');
   if (segment !== 'tab') return '';
   try {
     return decodeURIComponent(raw);
@@ -110,7 +111,12 @@ export function renderPortalTabs(portal, portalId) {
   const canRename = !people && active !== relationshipsOverview;
   const canRemove = canRename || canRemovePeopleTab(portal);
   const activeTitle = people ? 'People' : active.title;
-  const tabLink = (href, title, current, reorder = '') => `<a href="${href}" draggable="false"
+  const tabLink = (
+    href,
+    title,
+    current,
+    reorder = '',
+  ) => `<a href="${routeHref(href)}" draggable="false"
     ${current ? 'aria-current="page"' : ''}${reorder}>${esc(title)}</a>`;
   return `<div class="portal-tab-bar" data-portal-tabs="${esc(portalId)}">
     <div class="portal-tab-controls">
@@ -245,7 +251,7 @@ export async function removePeopleTab(portal) {
   delete portal.peopleTab;
   clearPeopleAreaMemberships(portal.id);
   save();
-  history.replaceState(history.state, '', areaTabHref(portal));
+  replaceRoute(areaTabHref(portal));
   render();
   focusActiveTab();
 }
@@ -269,7 +275,7 @@ export async function removePortalTab(portal, tab) {
   }
   portal.tabs = remaining;
   save();
-  location.hash = areaTabHref(portal, remaining[0]?.id);
+  navigateRoute(areaTabHref(portal, remaining[0]?.id));
   render();
   focusActiveTab();
 }
@@ -282,7 +288,7 @@ export function movePortalTab(portalId, sourceId, targetId) {
   for (const card of portal.cards) card.tabId = tabForCard(portal, card)?.id;
   portal.tabs = ordered;
   if (!requestedPortalTabId() && active && active !== ordered[0]) {
-    history.replaceState(null, '', areaTabHref(portal, active.id));
+    replaceRoute(areaTabHref(portal, active.id));
   }
   save();
   render();
