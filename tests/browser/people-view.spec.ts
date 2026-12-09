@@ -34,7 +34,8 @@ test('Directory preserves sorted literal names, reminder counts, encoded routes 
     }),
   };
 
-  await page.locator('.portal-tab-list').getByRole('link', { name: 'People', exact: true }).click();
+  await page.evaluate("personById('sample-person').areaIds = ['sandbox-example'];save()");
+  await page.goto('/#/people-directory');
   await expect(directory(page)).toHaveAttribute('data-react-people-view', '');
   const people = {
     title: (await page.locator('.app-top-bar').boundingBox())!,
@@ -55,11 +56,9 @@ test('Directory preserves sorted literal names, reminder counts, encoded routes 
   const roster = (await directory(page).locator('.people-roster').boundingBox())!;
   expect(add.y).toBeGreaterThanOrEqual(roster.y + roster.height);
   expect(Math.abs(add.width - people.content.width)).toBeLessThanOrEqual(1);
-  expect(await directory(page).locator('.people-list a > span').allTextContents()).toEqual([
-    'Ada <friend> & Co',
-    'Sam Rivera',
-    'Zoë Martin',
-  ]);
+  expect(
+    await directory(page).locator('.people-list .people-entry-name').allTextContents(),
+  ).toEqual(['Ada <friend> & Co', 'Sam Rivera', 'Zoë Martin']);
   await expect(sam(page).locator('small')).toHaveText('2 reminders');
   await expect(directory(page).locator('small')).toHaveCount(1);
   const ada = directory(page).getByRole('link', { name: 'Ada <friend> & Co', exact: true });
@@ -75,6 +74,7 @@ test('Person metadata preserves birthday/year and moves old links into an indepe
   page,
 }) => {
   await page.goto('/#relationships/person/sample-person');
+  await page.evaluate("personById('sample-person').areaIds = ['sandbox-example'];save();render()");
   const meta = page.locator('.person-meta');
   await expect(meta).toHaveAttribute('data-react-people-view', '');
   await expect(meta.locator('dt')).toHaveText('Birthday');
@@ -86,7 +86,10 @@ test('Person metadata preserves birthday/year and moves old links into an indepe
   await expect(page.locator('[data-react-card=notes][data-react-owned]')).toHaveCount(1);
   await expect(page.locator('[data-react-task-body]')).toHaveCount(2);
   await page.getByRole('button', { name: 'Edit Sam Rivera', exact: true }).click();
-  await page.locator('#fields summary').click();
+  await page
+    .locator('#fields summary')
+    .filter({ hasText: /^Optional details/ })
+    .click();
   await page.locator('[name=birthYear]').fill('');
   await save(page);
   await expect(meta.locator('dd')).toHaveText('February 29');
@@ -97,7 +100,7 @@ test('Person metadata preserves birthday/year and moves old links into an indepe
 test('Add person opens once, validates and saves through the retained editor; cancel leaves data unchanged', async ({
   page,
 }) => {
-  await page.goto('/#relationships/people');
+  await page.goto('/#/people-directory');
   const before = await stored(page);
   await page.evaluate(
     'window.personOpenCount=0;window.nativeEditPerson=editPerson;editPerson=(...args)=>{window.personOpenCount++;return window.nativeEditPerson(...args)}',
@@ -144,7 +147,7 @@ test('Reminder completion updates counts across profile, directory, other tabs a
   context,
   page,
 }) => {
-  await page.goto('/#relationships/people');
+  await page.goto('/#/people-directory');
   const other = await context.newPage();
   await other.goto('/#relationships/person/sample-person');
   await other.evaluate(
@@ -177,7 +180,10 @@ test('Cross-tab person metadata and rename update live; deletion returns to the 
   await other.goto('/#relationships/person/sample-person');
   await other.getByRole('button', { name: 'Edit Sam Rivera', exact: true }).click();
   await other.locator('[name=personName]').fill('Renamed friend');
-  await other.locator('#fields summary').click();
+  await other
+    .locator('#fields summary')
+    .filter({ hasText: /^Optional details/ })
+    .click();
   await other.getByRole('button', { name: 'Remove birthday' }).click();
   await save(other);
   await expect(page.locator('h1')).toHaveText('Renamed friend');
@@ -192,12 +198,12 @@ test('Cross-tab person metadata and rename update live; deletion returns to the 
 test('Empty directory keeps its Add label and Sandbox additions leave personal storage unchanged', async ({
   page,
 }) => {
-  await page.goto('/#relationships/people');
+  await page.goto('/#/people-directory');
   const before = await stored(page);
   await page.evaluate('relationshipsArea().people=[];render()');
   await expect(directory(page).getByRole('button')).toHaveText('+ Add person');
   await expect(directory(page).locator('a')).toHaveCount(0);
-  await page.goto('/?sandbox-preview=peoplePage#relationships/people');
+  await page.goto('/?sandbox-preview=peoplePage#/people-directory');
   await directory(page).getByRole('button', { name: 'Add person', exact: true }).click();
   await page.locator('[name=personName]').fill('Sandbox friend');
   await save(page);
@@ -211,7 +217,7 @@ for (const width of [1440, 1001, 1000, 390])
       const results: any[] = [];
       const focus: any[] = [];
       for (const legacy of [true, false]) {
-        await page.goto(`/${legacy ? '?hq-legacy=1' : ''}#relationships/people`);
+        await page.goto(`/${legacy ? '?hq-legacy=1' : ''}#/people-directory`);
         await page.evaluate(`state.preferences.sidebar={pinned:${pinned},open:${pinned}};render()`);
         const states: any[] = [];
         const focused: any[] = [];
@@ -245,6 +251,15 @@ for (const width of [1440, 1001, 1000, 390])
             () =>
               new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
           );
+          if (mode === 'directory') {
+            const columns = await directory(page)
+              .locator('.people-list')
+              .first()
+              .evaluate((list) => getComputedStyle(list).gridTemplateColumns.split(' ').length);
+            expect(columns).toBe(width === 390 ? 1 : 2);
+            const card = await directory(page).locator('.people-card').first().boundingBox();
+            expect(card!.height).toBeLessThanOrEqual(width === 390 ? 60 : 68);
+          }
           if (mode === 'all-details') {
             const fit = await page.locator('.person-meta').evaluate((meta) => {
               const bounds = meta.getBoundingClientRect();

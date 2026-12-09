@@ -220,8 +220,8 @@ export function PlacesAndPeople() {
           Open <strong>People directory</strong> from the account menu beside{' '}
           <strong>Media Library</strong>, or find it in <strong>Search</strong>. It opens even when
           it’s empty. Choose <strong>Add person</strong> and enter a name to start.{' '}
-          <strong>Everyone</strong> lists each person once. <strong>By Area</strong> groups them by
-          roster, with <strong>No Area</strong> for people who haven’t joined one.
+          <strong>Everyone</strong> shows each person on one card. <strong>By Area</strong> groups
+          them by roster, with <strong>No Area</strong> for people who haven’t joined one.
         </p>
         <a className="hq-help-text-link" href={peopleDirectoryURL}>
           Open People directory
@@ -232,16 +232,14 @@ export function PlacesAndPeople() {
         <p>
           In an Area, choose <strong>Add tab → Add People tab</strong>. If the Area has no tabs,
           start from <strong>Portal details → Add tab…</strong>. The <strong>People</strong> tab
-          shows that Area’s roster. Use <strong>All people</strong> to return to the directory. If
-          you used an older beta, find your existing profiles under{' '}
-          <strong>By Area → No Area</strong>
-          until you add them to a roster.
+          shows that Area’s roster, including in an existing Relationships Area. Use{' '}
+          <strong>All people</strong> to return to the directory.
         </p>
         <p>
           Choose <strong>Add person</strong> from a roster and type a name. Select a matching
           profile to add that person to this Area, or choose <strong>Create new person</strong>. To
           manage memberships from a profile, open its editor and choose{' '}
-          <strong>Optional details → Areas</strong>.
+          <strong>Area membership</strong>.
         </p>
         <p>
           Use <strong>Options for People → Remove tab</strong> to hide the roster. Its memberships
@@ -260,9 +258,9 @@ export function PlacesAndPeople() {
         <HelpExample name="person" />
         <p>
           Removing someone from an Area updates that roster. <strong>Delete person</strong> removes
-          their profile from the directory and every roster. Profiles from the old directory appear
-          under <strong>No Area</strong> until you assign them. Older person reference links move
-          into a Links card automatically.
+          their profile from the directory and every roster. Older profiles without a saved Area
+          membership appear under <strong>No Area</strong>. Older person reference links move into a
+          Links card automatically.
         </p>
       </section>
     </>

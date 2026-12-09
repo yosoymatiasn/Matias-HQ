@@ -217,7 +217,7 @@ test('Person membership normalizes older and restored workspaces without creatin
   const people = saved.areas.find(({ id }) => id === 'relationships')!.people!;
   assert.equal(people[0].id, person.id);
   assert.equal(people[0].cards?.[0].note, person.cards?.[0].note);
-  assert.deepEqual(people[0].areaIds, [area.id]);
+  assert.deepEqual(people[0].areaIds, [area.id, 'relationships']);
   assert.equal(saved.areas.find(({ id }) => id === area.id)?.peopleTab, undefined);
   assert.equal(hq.run('initializePeopleCards(state)'), false);
   const backup = await hq.export();
@@ -227,5 +227,11 @@ test('Person membership normalizes older and restored workspaces without creatin
     ({ id }) => id === 'relationships',
   )!.people!;
   assert.equal(restoredPerson.id, person.id);
-  assert.deepEqual(restoredPerson.areaIds, [area.id]);
+  assert.deepEqual(restoredPerson.areaIds, [area.id, 'relationships']);
+
+  directory.peopleHome = true;
+  const directoryOnly = openHq(new Map([[stateKey, JSON.stringify(data)]]));
+  assert.deepEqual(Array.from(directoryOnly.run('personAreaIds(personById("sample-person"))')), [
+    area.id,
+  ]);
 });

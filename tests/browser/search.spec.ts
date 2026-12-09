@@ -18,6 +18,35 @@ function fixture() {
       })),
     ],
   });
+  const people = f.areas.find((area: { id: string }) => area.id === 'relationships').people;
+  people.push({
+    id: 'marta',
+    name: 'Márta Campos',
+    obsidian: '',
+    cards: [
+      {
+        id: 'marta-notes',
+        type: 'notes',
+        title: 'Notes',
+        note: 'Schedule coach debrief',
+        items: [],
+      },
+      {
+        id: 'marta-links',
+        type: 'links',
+        title: 'Reference links',
+        items: Array.from({ length: 24 }, (_, i) => ({
+          id: `marta-link-${i}`,
+          name: i === 0 ? 'Technical rehearsal call' : `Reference ${i}`,
+          url: `obsidian://open?vault=Example&file=Marta-Campos/booking-reference-${i}`,
+        })),
+      },
+    ],
+  });
+  people.push(
+    { id: 'claudia-first', name: 'Cláudia Santos', obsidian: '', cards: [] },
+    { id: 'claudia-second', name: 'Cláudia Santos', obsidian: '', cards: [] },
+  );
   return f;
 }
 const input = (p: Page) => p.locator('#hq-search-input');
@@ -120,9 +149,45 @@ test('Search opens the People directory from an Area before any people exist', a
   await input(page).fill('people directory');
   await expect(results(page).locator('strong')).toHaveText('People directory');
   await input(page).press('Enter');
-  await expect(page).toHaveURL(/#relationships\/people$/);
+  await expect(page).toHaveURL(/#\/people-directory$/);
   await expect(page.getByRole('heading', { name: 'People directory', exact: true })).toBeVisible();
   expect(await page.evaluate('JSON.stringify(state)')).toBe(before);
+});
+test('People names outrank matches from link paths while titled items and notes remain searchable', async ({
+  page,
+}) => {
+  await page.goto('/#/people-directory');
+  await open(page);
+  await expect(page.locator('#hq-search-scope')).toHaveValue('#/people-directory');
+  for (const query of ['mar', 'marta campos']) {
+    await input(page).fill(query);
+    await expect(results(page)).toHaveCount(1);
+    await expect(results(page).first().locator('strong')).toHaveText('Márta Campos');
+    await expect(results(page).first().locator('.hq-result-type')).toHaveText('Person');
+  }
+
+  await input(page).fill('booking-reference-23');
+  await expect(results(page).locator('strong')).toHaveText('Reference 23');
+  await input(page).fill('obsidian://open?vault=Example&file=Marta-Campos/booking-reference-23');
+  await expect(results(page).locator('strong')).toHaveText('Reference 23');
+  await input(page).fill('coach debrief');
+  await expect(results(page).locator('strong')).toHaveText('Notes');
+
+  for (const query of ['technical rehearsal', 'marta technical rehearsal']) {
+    await input(page).fill(query);
+    await expect(results(page).locator('strong')).toHaveText('Technical rehearsal call');
+  }
+  await input(page).press('Enter');
+  await expect(page).toHaveURL(/#relationships\/person\/marta$/);
+  await expect(page.locator('[data-reorder-item=marta-link-0]')).toBeFocused();
+});
+test('People with the same name retain distinct search destinations', async ({ page }) => {
+  await page.goto('/#/people-directory');
+  await open(page);
+  await input(page).fill('claudia santos');
+  await expect(results(page).locator('strong')).toHaveText(['Cláudia Santos', 'Cláudia Santos']);
+  await results(page).nth(1).click();
+  await expect(page).toHaveURL(/#relationships\/person\/claudia-second$/);
 });
 test('Search opens reading documents and People through the existing navigation', async ({
   page,

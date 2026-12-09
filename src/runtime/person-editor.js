@@ -5,7 +5,7 @@ import { uid } from '../domain/id';
 import { render } from './page-render.js';
 import { personDetailsSummary, personTextDetailLimits } from '../domain/person-details';
 import {
-  RELATIONSHIPS_ID,
+  areaHasPeopleTab,
   birthdayMonths,
   ensurePeopleStore,
   makePersonCards,
@@ -23,7 +23,7 @@ import { portalEditor } from './portal-cards.js';
 
 function personEditorRoster(areaId) {
   const area = state.areas.find(({ id }) => id === areaId);
-  if (area?.id === RELATIONSHIPS_ID || area?.peopleTab !== true) return null;
+  if (!areaHasPeopleTab(area)) return null;
   return { id: area.id, name: area.name };
 }
 

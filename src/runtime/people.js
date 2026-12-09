@@ -1,5 +1,11 @@
 import { uid } from '../domain/id';
-import { areaPeopleURL, peopleDirectoryURL, RELATIONSHIPS_ID } from '../domain/people-routes';
+import {
+  areaNavigationHref,
+  areaPeopleURL,
+  isPeopleDirectoryStore,
+  peopleDirectoryURL,
+  RELATIONSHIPS_ID,
+} from '../domain/people-routes';
 import { comparisonRenderers } from '../compat/rendering-mode';
 import {
   matchingPeople,
@@ -59,14 +65,16 @@ export function ensurePeopleStore() {
 }
 export function peopleAreaOptions(data = state) {
   return data.areas
-    .filter(({ id }) => id !== RELATIONSHIPS_ID)
+    .filter((area) => !isPeopleDirectoryStore(area))
     .map(({ id, name }) => ({ id, name }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 function normalizedPersonAreaIds(ids, data) {
   if (!Array.isArray(ids)) return [];
-  const valid = new Set(data.areas.map(({ id }) => id));
-  return [...new Set(ids.filter((id) => id !== RELATIONSHIPS_ID && valid.has(id)))];
+  const valid = new Set(
+    data.areas.filter((area) => !isPeopleDirectoryStore(area)).map(({ id }) => id),
+  );
+  return [...new Set(ids.filter((id) => valid.has(id)))];
 }
 export function personAreaIds(person, data = state) {
   return normalizedPersonAreaIds(person?.areaIds, data);
@@ -92,7 +100,7 @@ export function setPersonAreaIds(person, ids, data = state) {
   const next = [...additions];
   for (const id of personAreaIds(person, data)) additions.delete(id);
   for (const area of data.areas) {
-    if (additions.has(area.id)) area.peopleTab = true;
+    if (additions.has(area.id) && !areaHasPeopleTab(area)) area.peopleTab = true;
   }
   return writePersonAreaIds(person, next);
 }
@@ -122,8 +130,7 @@ export function rememberPersonRoster(previous, current) {
   )
     return;
   const area = state.areas.find(
-    ({ id, peopleTab }) =>
-      id !== RELATIONSHIPS_ID && peopleTab === true && areaPeopleURL(id) === previous,
+    (candidate) => areaHasPeopleTab(candidate) && areaPeopleURL(candidate.id) === previous,
   );
   if (!area) return;
   window.history.replaceState(
@@ -138,14 +145,20 @@ export function personReturnLink() {
   const roster = window.history?.state?.hqPersonRoster;
   const area =
     roster && roster.restoreId === state.restoreId
-      ? state.areas.find(({ id, peopleTab }) => id === roster.areaId && peopleTab === true)
+      ? state.areas.find(
+          (candidate) => candidate.id === roster.areaId && areaHasPeopleTab(candidate),
+        )
       : undefined;
   return area
     ? { href: areaPeopleURL(area.id), label: 'Back to ' + area.name + ' People' }
     : { href: peopleDirectoryURL, label: 'Back to People' };
 }
 export function areaHasPeopleTab(area) {
-  return area?.id === RELATIONSHIPS_ID || area?.peopleTab === true;
+  return Boolean(
+    area &&
+    !isPeopleDirectoryStore(area) &&
+    (area.id === RELATIONSHIPS_ID || area.peopleTab === true),
+  );
 }
 export function isPeopleDirectoryRoute(
   area = state.areas.find(({ id }) => id === currentPortalId()),
@@ -329,12 +342,11 @@ export function personReminderList(id) {
   return personTaskLists(state).find((list) => list.cardId === id);
 }
 function peopleAreaLinks() {
-  return peopleAreaOptions().map(({ id, name }) => ({
-    id,
-    name,
-    href: state.areas.find((area) => area.id === id)?.peopleTab
-      ? areaPeopleURL(id)
-      : '#' + encodeURIComponent(id),
+  return peopleAreaOptions().map((area) => ({
+    ...area,
+    href: areaHasPeopleTab(state.areas.find(({ id }) => id === area.id))
+      ? areaPeopleURL(area.id)
+      : areaNavigationHref(area),
   }));
 }
 export function personAreaLinks(person, areas = peopleAreaLinks()) {
@@ -344,7 +356,10 @@ export function personAreaLinks(person, areas = peopleAreaLinks()) {
 export function peopleDirectoryProjection(areaId) {
   const areas = peopleAreaLinks();
   const area = areas.find(({ id }) => id === areaId);
-  if (areaId !== undefined && (!area || !state.areas.find(({ id }) => id === areaId)?.peopleTab))
+  if (
+    areaId !== undefined &&
+    (!area || !areaHasPeopleTab(state.areas.find(({ id }) => id === areaId)))
+  )
     return null;
   const directory = relationshipsArea()?.people ?? [];
   const unassigned = area && directory.some((person) => !personAreaIds(person).length);
@@ -418,14 +433,16 @@ export function peopleDirectoryUpcoming(now = new Date()) {
       dateLabel: entry.date === today ? 'Today' : shortTaskDate(entry.date),
     }));
 }
-function peopleRosterList(people, { area, showAreas } = {}) {
+function peopleRosterList(people, area) {
   return `<ul class="people-list">${people
     .map((person) => {
       const names = person.areas.map(({ name }) => name).join(', ');
-      return `<li data-people-entry="${esc(personSearchText([person.name, names].join(' ')))}">
+      return `<li class="panel people-card" data-card-compact data-people-entry="${esc(personSearchText([person.name, names].join(' ')))}">
         <a href="${person.href}">
-          <span class="people-entry-name">${esc(person.name)}${showAreas && names ? `<small>${esc(names)}</small>` : ''}</span>
-          ${person.open ? `<small>${person.open} ${person.open === 1 ? 'reminder' : 'reminders'}</small>` : ''}
+          <span class="people-entry-copy">
+            <span class="people-entry-name">${esc(person.name)}</span>
+            ${person.open ? `<small>${person.open} ${person.open === 1 ? 'reminder' : 'reminders'}</small>` : ''}
+          </span>
         </a>
         ${area ? `<button type="button" class="text-button people-remove" data-people-remove="${esc(person.id)}" aria-label="${esc('Remove ' + person.name + ' from ' + area.name)}">Remove from Area</button>` : ''}
       </li>`;
@@ -443,7 +460,7 @@ export function peopleDirectoryContents({
   const controls = area
     ? `<h2>People</h2><a class="text-button people-directory-link" href="${directoryHref}">All people</a>`
     : people.length
-      ? `<label class="people-search">Search people<input type="search" data-people-query></label>
+      ? `<div class="people-search"><input type="search" aria-label="Search people" placeholder="Search people" data-people-query></div>
         <div class="people-view-modes" role="group" aria-label="Browse people">
           <button type="button" class="text-button" data-people-mode="everyone" aria-pressed="true">Everyone</button>
           <button type="button" class="text-button" data-people-mode="areas" aria-pressed="false">By Area</button>
@@ -452,7 +469,7 @@ export function peopleDirectoryContents({
   const names = !people.length
     ? ''
     : `<div data-people-panel="everyone">
-    ${peopleRosterList(people, { area, showAreas: !area })}
+    ${peopleRosterList(people, area)}
   </div>
   ${
     area
@@ -468,16 +485,16 @@ export function peopleDirectoryContents({
   <p class="people-no-results" data-people-empty role="status" hidden>No matching people.</p>`
   }`;
   const events = upcoming.length
-    ? `<section class="people-upcoming" aria-label="Coming up">
+    ? `<section class="panel people-upcoming" aria-label="Coming up">
         <h2>Coming up</h2>
         <ul class="birthday-list">${upcoming.map(({ title, href, date, dateLabel }) => `<li><a href="${href}"><span>${esc(title)}</span><time datetime="${date}">${esc(dateLabel)}</time></a></li>`).join('')}</ul>
       </section>`
     : '';
-  return `<div class="people-roster">
+  return `${events}
+  <div class="people-roster">
     <div class="people-directory-header">${controls}${people.length ? '' : `<p>${esc(emptyMessage)}</p>`}</div>
     ${names}
   </div>
-  ${events}
   ${renderAddCardTile('new-person', 'Add person')}`;
 }
 export function renderPeopleDirectory(areaId) {
@@ -503,26 +520,17 @@ export function personMetadata(person) {
   }
   return details;
 }
-export function personMetadataContents(details, areas = []) {
-  const fields = details
+export function personMetadataContents(details) {
+  return details
     .map(({ label, value }) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`)
     .join('');
-  return (
-    fields +
-    (areas.length
-      ? `<div><dt>Areas</dt><dd class="person-area-links">${areas
-          .map(({ name, href }) => `<a href="${href}">${esc(name)}</a>`)
-          .join('')}</dd></div>`
-      : '')
-  );
 }
 export function renderPersonProfile(person) {
   const details = personMetadata(person);
-  const areas = personAreaLinks(person);
   return `${
-    details.length || areas.length
+    details.length
       ? `<dl class="person-meta" aria-label="Person details" data-people-view="profile" data-person-id="${esc(person.id)}">
-    ${personMetadataContents(details, areas)}
+    ${personMetadataContents(details)}
   </dl>`
       : ''
   }
@@ -561,15 +569,22 @@ function editPersonDetailsMarkup(person, opening) {
     )
     .join('');
   const areas = opening.areas.filter(({ id }) => id !== opening.roster?.id || opening.editing);
+  const areaCount = areas.filter(({ id }) => opening.initial.areaIds.includes(id)).length;
   const areaOptions = areas.length
-    ? `<fieldset class="person-area-options"><legend>Areas</legend>
+    ? editorDisclosure(
+        'Area membership',
+        `<fieldset class="person-area-options" aria-label="Area membership">
       ${areas.map(({ id, name }) => `<label><input type="checkbox" name="personAreaIds" value="${esc(id)}"${opening.initial.areaIds.includes(id) ? ' checked' : ''}>${esc(name)}</label>`).join('')}
-    </fieldset>`
+    </fieldset>`,
+        areaCount ? String(areaCount) : '',
+      )
     : '';
-  return editorDisclosure(
-    'Optional details',
-    fields + `<div class="person-detail-choices">${choices}</div>` + areaOptions,
-    personDetailsSummary(enabled.size),
+  return (
+    editorDisclosure(
+      'Optional details',
+      fields + `<div class="person-detail-choices">${choices}</div>`,
+      personDetailsSummary(enabled.size),
+    ) + areaOptions
   );
 }
 export function editPerson(id, areaId) {

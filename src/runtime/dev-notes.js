@@ -70,14 +70,10 @@ export function devLinkedPages() {
     [peopleDirectoryURL, 'People directory'],
   ]);
   for (const area of state.areas) {
-    if (isPeopleDirectoryStore(area)) {
-      pages.set(portalTabURL(area.id), 'People directory');
-      continue;
-    }
+    if (isPeopleDirectoryStore(area)) continue;
     pages.set(portalTabURL(area.id), area.name);
     const peopleHref = areaPeopleURL(area.id);
-    if (peopleHref !== peopleDirectoryURL && areaHasPeopleTab(area))
-      pages.set(peopleHref, `${area.name} · People`);
+    if (areaHasPeopleTab(area)) pages.set(peopleHref, `${area.name} · People`);
     for (const tab of area.tabs ?? [])
       pages.set(portalTabURL(area.id, tab.id), `${area.name} · ${tab.title}`);
     for (const card of area.cards) {

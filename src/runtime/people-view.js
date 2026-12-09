@@ -8,7 +8,6 @@ import {
   peopleDirectoryContents,
   peopleDirectoryProjection,
   personAreaIds,
-  personAreaLinks,
   personById,
   personMetadata,
   personMetadataContents,
@@ -38,7 +37,6 @@ export function readPeopleView(target) {
     projection = {
       kind: 'profile',
       details: personMetadata(person),
-      areas: personAreaLinks(person),
     };
   } else return null;
   return cacheActionRowProjection(peopleViewSnapshots, JSON.stringify(target), projection);
@@ -85,7 +83,7 @@ export function restorePeopleView(host, target) {
     ? ''
     : data.kind === 'directory'
       ? peopleDirectoryContents(data)
-      : personMetadataContents(data.details, data.areas);
+      : personMetadataContents(data.details);
 }
 function filterNativeRoster(host) {
   const term = personSearchText(host.querySelector('[data-people-query]')?.value ?? '');

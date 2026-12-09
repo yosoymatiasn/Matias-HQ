@@ -132,7 +132,7 @@ test('mobile drawer is temporary and closes on navigation, backdrop and breakpoi
 
 test('the narrow phone drawer shows an Add area label alongside Manage Areas', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
-  await page.goto('/#relationships/people');
+  await page.goto('/#/people-directory');
   await page.getByRole('button', { name: 'Show sidebar', exact: true }).click();
   const heading = page.locator('.nav-group-heading');
   const add = heading.getByRole('button', { name: 'Add area', exact: true });

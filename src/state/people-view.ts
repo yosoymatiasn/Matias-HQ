@@ -38,5 +38,4 @@ export type PeopleViewSnapshot =
   | Readonly<{
       kind: 'profile';
       details: readonly Readonly<{ key: PersonDetail; label: string; value: string }>[];
-      areas: readonly PeopleAreaLink[];
     }>;

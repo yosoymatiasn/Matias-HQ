@@ -144,10 +144,7 @@ a:hover {
   gap: 12px;
 }
 .row input[type='checkbox'] {
-  margin: 0;
   flex: 0 0 18px;
-  width: 18px;
-  height: 18px;
 }
 .row .remove {
   flex: 0 0 32px;

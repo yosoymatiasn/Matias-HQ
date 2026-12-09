@@ -2641,7 +2641,7 @@ test('Person deletion cancels or rejects late confirmations after restore, repla
   assert.equal(hq.select('#editor').open, true);
   hq.run('confirmHqAction=async()=>true');
   assert.equal(await hq.run('personSession.remove()'), true);
-  assert.equal(hq.location.hash, '#relationships/people');
+  assert.equal(hq.location.hash, '#/people-directory');
   assert.equal(hq.run("personById('sample-person')"), undefined);
 });
 
@@ -3368,7 +3368,7 @@ test('Area/tab sessions reject restores and keep first-tab card assignment and P
   assert.equal(hq.run('stale.commit(draft).ok'), false);
   hq.run("state.areas=state.areas.filter(a=>a.id!==RELATIONSHIPS_ID);edit('new-people-directory')");
   assert.equal(hq.run('relationshipsArea()'), undefined);
-  assert.equal(hq.location.hash, '#relationships/people');
+  assert.equal(hq.location.hash, '#/people-directory');
   hq.run("addPeopleTab('sandbox-example')");
   assert.equal(hq.run('relationshipsArea()'), undefined);
   assert.equal(hq.location.hash, '#sandbox-example/people');

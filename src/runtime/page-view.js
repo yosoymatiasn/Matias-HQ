@@ -9,10 +9,9 @@ import { createTopBarSnapshot, readPortalTabsSnapshot } from './page-chrome.js';
 import {
   currentPerson,
   isPeopleDirectoryRoute,
-  personAreaIds,
+  peopleDirectoryURL,
   personMetadata,
   personURL,
-  RELATIONSHIPS_ID,
 } from './people.js';
 import { isPeopleDirectoryStore } from '../domain/people-routes';
 import { PINBOARD_ROUTE } from './pinboard.js';
@@ -36,11 +35,11 @@ export function projectPageView(context) {
   if (!directory && !context.nyc && !context.help && !board) return null;
   const person = currentPerson();
   const people =
-    directory || (person && (personMetadata(person).length || personAreaIds(person).length))
+    directory || (person && personMetadata(person).length)
       ? Object.freeze({
           kind: directory ? 'directory' : 'profile',
           personId: context.personId,
-          areaId: directory && context.id !== RELATIONSHIPS_ID ? context.id : undefined,
+          areaId: directory && location.hash !== peopleDirectoryURL ? context.id : undefined,
           restoreId: state.restoreId,
         })
       : undefined;

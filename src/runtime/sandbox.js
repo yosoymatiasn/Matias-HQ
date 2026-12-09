@@ -19,7 +19,7 @@ import { renderDashboardRoundup } from './dashboard.js';
 import { showMusicDock } from './music.js';
 import { renderNycUpcoming } from './nyc-schedules.js';
 import { NYC_ROUTE, editNyc, nycEntries, nycMatches, nycSection } from './nyc.js';
-import { RELATIONSHIPS_ID, personById, personURL } from './people.js';
+import { RELATIONSHIPS_ID, peopleDirectoryURL, personById, personURL } from './people.js';
 import { PINBOARD_ROUTE } from './pinboard.js';
 import { areaPageActions, portalById, portalCardMarkup } from './portal-cards.js';
 import { renderPortalTabs } from './portal-tabs.js';
@@ -932,7 +932,7 @@ export function initializeSandboxModule() {
     peoplePage: {
       group: 'Pages',
       label: 'People directory',
-      route: '#relationships/people',
+      route: peopleDirectoryURL,
     },
     personPage: {
       group: 'Pages',

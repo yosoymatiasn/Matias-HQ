@@ -60,7 +60,6 @@ import { renderMusicFavorites, validMusicFavorite } from './music.js';
 import { nycValidDate } from './nyc-schedules.js';
 import { safePortalLink } from '../domain/obsidian-references';
 import {
-  RELATIONSHIPS_ID,
   isPeopleDirectoryRoute,
   isPersonPortal,
   personFromURL,
@@ -880,7 +879,7 @@ export function renderPortal(portal, id) {
   return (
     renderPortalTabs(portal, id) +
     (people
-      ? renderPeopleDirectory(id === RELATIONSHIPS_ID ? undefined : id)
+      ? renderPeopleDirectory(id)
       : renderPortalCardGrid(portal, id, visiblePortalCards(portal)))
   );
 }

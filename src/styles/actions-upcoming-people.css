@@ -349,13 +349,15 @@
 .birthday-list a,
 .people-list a {
   display: flex;
-  justify-content: space-between;
   align-items: center;
   gap: 8px;
+  overflow-wrap: anywhere;
+}
+.birthday-list a {
+  justify-content: space-between;
   min-height: 42px;
   padding: 6px 8px;
   border-radius: 6px;
-  overflow-wrap: anywhere;
 }
 .birthday-list a:hover,
 .people-list a:hover {
@@ -366,32 +368,25 @@
 .people-list small {
   color: var(--muted);
   font-size: 12px;
+}
+.birthday-list time {
   flex-shrink: 0;
 }
+.people-directory,
+.people-roster {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(12px, 2vw, 20px);
+}
 .people-directory {
-  display: flex;
-  align-items: flex-start;
-  flex-wrap: wrap;
-  gap: clamp(14px, 2vw, 24px);
   margin-block: 0 22px;
 }
-.people-roster,
-.people-upcoming {
-  min-width: 0;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--card);
-}
-.people-roster {
-  flex: 2 1 29rem;
-}
-.people-upcoming {
-  flex: 1 1 17rem;
-  padding: 14px;
+.people-directory .people-upcoming {
+  padding: 12px 14px;
 }
 .people-upcoming h2 {
-  margin: 0 4px 6px;
-  font-size: 19px;
+  margin: 0 8px;
+  font-size: 24px;
 }
 .people-directory-header {
   display: flex;
@@ -399,7 +394,6 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px 12px;
-  padding: 12px 14px;
 }
 .people-directory-header h2,
 .people-roster-group h2 {
@@ -407,23 +401,17 @@
   font-size: 17px;
 }
 .people-search {
-  display: grid;
-  gap: 4px;
   flex: 1 1 12rem;
   min-width: 0;
-  color: var(--ink);
-  font-size: 13px;
 }
 .people-search input {
+  width: 100%;
   min-width: 0;
   min-height: 44px;
   padding: 8px 10px;
   border: 1px solid var(--line);
   border-radius: 7px;
   background: var(--card);
-}
-.people-directory-header > p {
-  flex-basis: 100%;
 }
 .people-directory [hidden] {
   display: none;
@@ -443,25 +431,22 @@
   color: var(--green);
 }
 .people-directory-link,
-.people-roster-group h2 a,
-.person-area-links a {
+.people-roster-group h2 a {
   color: var(--green);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.people-roster-group h2 {
-  padding: 12px 14px 8px;
-  border-block-start: 1px solid var(--divider);
+.people-roster-group + .people-roster-group {
+  margin-block-start: 14px;
 }
-.people-no-results {
-  padding: 2px 14px 14px;
-  color: var(--muted);
+.people-roster-group h2 {
+  margin-block-end: 8px;
 }
 .people-directory > .portal-card-footer {
-  flex: 0 0 100%;
   margin-block-start: 0;
 }
-.people-directory-header p {
+.people-directory-header p,
+.people-no-results {
   max-width: 46ch;
   margin: 0;
   color: var(--muted);
@@ -475,48 +460,56 @@
   justify-self: start;
   color: var(--green);
 }
-.people-list li {
+.people-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.people-list > .panel.people-card {
   display: flex;
   align-items: center;
-  border-top: 1px solid var(--divider);
+  overflow: hidden;
+  padding: 0;
 }
-.people-list li > a {
+.people-list a {
+  align-self: stretch;
   flex: 1;
+  justify-content: space-between;
   min-width: 0;
+  min-height: 64px;
+  padding: 8px 14px;
+}
+.people-entry-copy {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+.people-entry-name {
+  font-weight: 600;
 }
 .people-remove {
   flex-shrink: 0;
   margin-inline-end: 6px;
 }
-.people-entry-name small {
-  display: block;
-  font-weight: 400;
-}
-.people-list a {
-  justify-content: flex-start;
-  min-height: 52px;
-  padding: 8px 14px;
-  font-weight: 600;
-}
-.people-list a:focus-visible {
-  outline-offset: -2px;
-}
-.people-list a > small {
-  margin-inline-start: auto;
-  font-weight: 400;
-}
 .people-list a::after {
   flex: 0 0 6px;
-  width: 6px;
   height: 6px;
-  margin-inline-start: auto;
+  margin-inline-end: 2px;
   border-block-start: 1px solid var(--muted);
   border-inline-end: 1px solid var(--muted);
   content: '';
   transform: rotate(45deg);
 }
-.people-list a:has(> small)::after {
-  margin-inline-start: 2px;
+@media (max-width: 700px), (max-width: 950px) and (max-height: 500px) and (pointer: coarse) {
+  .people-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .people-list a {
+    min-height: 56px;
+  }
+  .people-search input {
+    font-size: 16px;
+  }
 }
 .person-meta {
   display: flex;
@@ -538,12 +531,6 @@
   font-size: 14px;
   overflow-wrap: anywhere;
 }
-.person-area-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 10px;
-}
-
 #editor .person-detail {
   margin-block: 8px 4px;
 }
@@ -599,12 +586,9 @@
 .person-existing-results {
   margin-block: 6px 12px;
 }
-.person-existing-results p,
-.person-area-options legend {
-  font-size: 13px;
-}
 .person-existing-results p {
   margin: 0 0 4px;
+  font-size: 13px;
 }
 .person-existing-results ul {
   margin: 0;
@@ -635,10 +619,9 @@
 }
 .person-area-options {
   min-width: 0;
-  margin-block-start: 8px;
-  padding: 6px 8px;
-  border: 1px solid var(--line);
-  border-radius: 7px;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 #editor .person-area-options label {
   display: flex;
@@ -646,4 +629,6 @@
   gap: 8px;
   min-height: 44px;
   margin: 0;
+  cursor: pointer;
+  overflow-wrap: anywhere;
 }

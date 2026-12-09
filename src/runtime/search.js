@@ -8,13 +8,7 @@ import { currentPortalId, save, state } from './app.js';
 import { esc } from './html.js';
 import { render } from './page-render.js';
 import { NYC_ROUTE, nycEntries, nycFilters, nycMatches, nycUnsorted } from './nyc.js';
-import {
-  RELATIONSHIPS_ID,
-  currentPerson,
-  personAreaIds,
-  personURL,
-  relationshipsArea,
-} from './people.js';
+import { currentPerson, personAreaIds, personURL, relationshipsArea } from './people.js';
 import { PINBOARD_ROUTE } from './pinboard.js';
 import {
   DASHBOARD_PORTAL_ID,
@@ -37,7 +31,7 @@ export function collectHqSearchResults() {
       context: 'HQ',
       type: 'Page',
       href: peopleDirectoryURL,
-      scope: RELATIONSHIPS_ID,
+      scope: peopleDirectoryURL,
     },
   ];
   if (hqBeta) {
@@ -132,7 +126,8 @@ export function collectHqSearchResults() {
             areaIds,
             cardId: card.id,
             itemId: item.id,
-            keywords: [item.kind, item.source, item.url, item.text].join(' '),
+            keywords: [item.kind, item.source, item.text].join(' '),
+            addresses: item.url,
           });
         continue;
       }
@@ -160,9 +155,10 @@ export function collectHqSearchResults() {
           areaIds,
           cardId: card.id,
           itemId: item.id,
-          keywords: photos
-            ? item.detail
-            : [item.url, ...attachedLinks.flatMap((link) => [link.name, link.url])].join(' '),
+          keywords: photos ? item.detail : attachedLinks.map((link) => link.name).join(' '),
+          addresses: photos
+            ? undefined
+            : [item.url, ...attachedLinks.map((link) => link.url)].join(' '),
         });
       }
     }
@@ -195,7 +191,8 @@ export function collectHqSearchResults() {
         type: 'Link',
         ...target,
         itemId: entry.id,
-        keywords: [entry.neighborhood, entry.tags, entry.note, entry.url].join(' '),
+        keywords: [entry.neighborhood, entry.tags, entry.note].join(' '),
+        addresses: entry.url,
       });
     }
   }
@@ -205,6 +202,7 @@ function normalizedSearchFields(entry) {
   return {
     title: hqSearchText(entry.title),
     keywords: hqSearchText(entry.keywords ?? ''),
+    addresses: hqSearchText(entry.addresses ?? ''),
     context: hqSearchText(entry.context),
     owner: entry.owner ? hqSearchText(entry.owner) : '',
   };
@@ -227,7 +225,7 @@ export function currentHqSearchScope() {
       name: person.name,
     };
   if (location.hash === peopleDirectoryURL)
-    return { id: RELATIONSHIPS_ID, name: 'People directory' };
+    return { id: peopleDirectoryURL, name: 'People directory' };
   const area = portalById(currentPortalId());
   return area
     ? {
@@ -237,46 +235,59 @@ export function currentHqSearchScope() {
     : undefined;
 }
 export function matchHqSearchResults(entries, query, scope) {
-  const normalized = hqSearchText(query);
+  const normalized = hqSearchText(query).replace(/\s+/g, ' ');
   if (!normalized) return [];
-  const terms = normalized.split(/\s+/);
-  return entries
-    .flatMap((entry) => {
+  const terms = normalized.split(' ');
+  const find = (includeAddresses) =>
+    entries.flatMap((entry) => {
       if (
         scope &&
         entry.scope !== scope &&
         entry.href !== peopleDirectoryURL &&
-        !(scope === RELATIONSHIPS_ID && entry.person) &&
+        !(scope === peopleDirectoryURL && entry.person) &&
         !entry.areaIds?.includes(scope)
       )
         return [];
-      const { title, keywords, context, owner } = entry.search ?? normalizedSearchFields(entry);
-      const matchesItem = (term) => title.includes(term) || keywords.includes(term);
-      if (owner && scope !== entry.scope) {
-        if (!terms.some((term) => !matchesItem(term) && owner.includes(term))) return [];
-      }
-      // Breadcrumbs can narrow a match, but must not make every item on a page match its name.
+      const { title, keywords, addresses, context, owner } =
+        entry.search ?? normalizedSearchFields(entry);
+      const matchesText = (term) => title.includes(term) || keywords.includes(term);
+      const matchesItem = (term) =>
+        matchesText(term) || (includeAddresses && addresses.includes(term));
+      if (
+        owner &&
+        scope !== entry.scope &&
+        !terms.some(
+          (term) => !title.includes(term) && (keywords.includes(term) || owner.includes(term)),
+        )
+      )
+        return [];
+      // A breadcrumb can narrow a content match, but it cannot return an item by itself.
       if (
         !terms.some(matchesItem) ||
         !terms.every((term) => matchesItem(term) || context.includes(term))
       )
         return [];
-      const rank =
+      let rank =
         title === normalized
           ? 0
           : title.startsWith(normalized)
             ? 1
             : terms.every((term) => title.includes(term))
               ? 2
-              : 3;
-      return [
-        {
-          entry,
-          rank,
-        },
-      ];
-    })
-    .sort((a, b) => a.rank - b.rank || a.entry.title.localeCompare(b.entry.title));
+              : terms.every((term) => matchesText(term) || context.includes(term))
+                ? 3
+                : 4;
+      if (entry.type === 'Person' && (rank === 0 || (rank === 1 && normalized.length >= 3)))
+        rank -= 2;
+      return [{ entry, rank }];
+    });
+  // An address typed into search can match directly. Otherwise it is only a fallback,
+  // so a name found inside a saved link's path does not compete with the person.
+  const addressQuery = /^(?:[a-z][a-z\d+.-]*:\/\/|mailto:|www\.)/.test(normalized);
+  const matches = find(addressQuery);
+  return (matches.length || addressQuery ? matches : find(true)).sort(
+    (a, b) => a.rank - b.rank || a.entry.title.localeCompare(b.entry.title),
+  );
 }
 export function renderHqSearchResults() {
   if (hqSearchDialog.dataset.reactSearch !== undefined) return;

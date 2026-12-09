@@ -14,8 +14,16 @@ async function open(page: Page, editing = true) {
   await page.evaluate(editing ? "editPerson('sample-person')" : 'editPerson()');
   await expect(page.locator('#fields')).toHaveAttribute('data-react-person-editor', '');
 }
+const optionalDetails = (page: Page) =>
+  page.locator('#fields details').filter({
+    has: page.locator('summary').filter({ hasText: /^Optional details/ }),
+  });
+const areaMembership = (page: Page) =>
+  page.locator('#fields details').filter({
+    has: page.locator('summary').filter({ hasText: /^Area membership/ }),
+  });
 async function details(page: Page) {
-  await page.locator('#fields summary').click();
+  await optionalDetails(page).locator('summary').click();
 }
 test.beforeEach(async ({ context }) => {
   await context.route('https://**', (r) => r.abort());
@@ -34,7 +42,7 @@ test('Person editor preserves opening summaries, native field limits and cancell
   await page.getByRole('button', { name: 'Edit Sam Rivera', exact: true }).click();
   await expect(page.locator('#fields')).toHaveAttribute('data-react-person-editor', '');
   await expect(page.locator('#edit-title')).toBeFocused();
-  await expect(page.locator('#fields summary')).toHaveText('Optional details1 added');
+  await expect(optionalDetails(page).locator('summary')).toHaveText('Optional details1 added');
   await expect(page.locator('[name=personName]')).toHaveAttribute('maxlength', '250');
   await expect(page.locator('[name=personName]')).toHaveAttribute('required', '');
   await details(page);
@@ -46,6 +54,32 @@ test('Person editor preserves opening summaries, native field limits and cancell
   await page.locator('[name=personName]').fill('Unsaved');
   await page.keyboard.press('Escape');
   expect(await stored(page)).toEqual(before);
+});
+test.describe('On a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  test('Area membership uses compact native checkboxes with a tappable label', async ({ page }) => {
+    await page.goto('/#relationships/person/sample-person');
+    await open(page);
+
+    const membership = areaMembership(page);
+    const checkbox = page.locator('[name="personAreaIds"][value="sandbox-example"]');
+    await expect(checkbox).toBeHidden();
+    await expect(optionalDetails(page)).not.toHaveAttribute('open', '');
+    await membership.locator('summary').tap();
+    await expect(checkbox).toHaveCSS('width', '18px');
+    await expect(checkbox).toHaveCSS('height', '18px');
+    await expect(checkbox).toHaveCSS('padding-left', '0px');
+    const label = membership.locator('label').filter({ has: checkbox });
+    await expect(label).toHaveCSS('min-height', '44px');
+    await label.tap({ position: { x: 75, y: 22 } });
+    await expect(checkbox).toBeChecked();
+    await save(page);
+
+    expect(person(await stored(page)).areaIds).toContain('sandbox-example');
+    await open(page);
+    await membership.locator('summary').tap();
+    await expect(checkbox).toBeChecked();
+  });
 });
 test('Validation opens Details and preserves drafts; valid leap birthday and trimmed fields save once', async ({
   page,
@@ -64,7 +98,7 @@ test('Validation opens Details and preserves drafts; valid leap birthday and tri
   await page.locator('[name=birthYear]').fill('2001');
   await details(page);
   await save(page);
-  await expect(page.locator('#fields details')).toHaveAttribute('open');
+  await expect(optionalDetails(page)).toHaveAttribute('open');
   expect(await stored(page)).toEqual(before);
   await expect(page.locator('#toast')).toContainText('Enter a valid birthday month and day.');
   await expect(page.locator('[name=personName]')).toHaveValue('  Updated name  ');
@@ -85,11 +119,11 @@ test('Validation opens Details and preserves drafts; valid leap birthday and tri
 test('Add person retains initial empty fields and default cards; clearing metadata keeps existing cards', async ({
   page,
 }) => {
-  await page.goto('/#relationships/people');
+  await page.goto('/#/people-directory');
   await page.getByRole('button', { name: 'Add person', exact: true }).click();
   await expect(page.locator('[data-delete-person]')).toHaveCount(0);
-  await expect(page.locator('#fields summary')).toHaveText('Optional details');
-  await expect(page.locator('#fields details')).not.toHaveAttribute('open', '');
+  await expect(optionalDetails(page).locator('summary')).toHaveText('Optional details');
+  await expect(optionalDetails(page)).not.toHaveAttribute('open', '');
   await expect(page.locator('#fields :is(input, select):visible')).toHaveCount(1);
   await save(page);
   await expect(page.locator('[name=personName]')).toBeFocused();
@@ -205,7 +239,7 @@ test('Quota failures keep person edits exportable; Sandbox person edits remain i
 test('Area rosters link existing people and still allow distinct people with the same name', async ({
   page,
 }) => {
-  await page.goto('/#relationships/people');
+  await page.goto('/#/people-directory');
   await page.evaluate(`state.areas.find(a => a.id === 'spanish').peopleTab = true;
     setPersonAreaIds(personById('sample-person'), ['sandbox-example']); save(); render();`);
   const openRoster = () => page.evaluate("editPerson(undefined, 'spanish')");
@@ -242,8 +276,8 @@ test('Editing Areas preserves membership and detail updates from another tab', a
     "setPersonAreaIds(personById('sample-person'), ['spanish']); save(); render()",
   );
   await open(page);
-  await details(page);
-  const areas = page.getByRole('group', { name: 'Areas', exact: true });
+  await areaMembership(page).locator('summary').click();
+  const areas = page.getByRole('group', { name: 'Area membership', exact: true });
   await areas.getByRole('checkbox', { name: 'Spanish', exact: true }).uncheck();
   const other = await context.newPage();
   await other.goto('/#relationships/person/sample-person');

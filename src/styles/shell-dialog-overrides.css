@@ -46,7 +46,7 @@ dialog[open] {
 dialog[open]::backdrop {
   animation: backdrop-enter 180ms ease;
 }
-dialog input,
+dialog input:where(:not([type='checkbox'], [type='radio'])),
 dialog textarea {
   border-radius: 7px;
   padding: 11px 12px;

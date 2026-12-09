@@ -4,7 +4,8 @@ export function areaPeopleURL(areaId: string) {
   return '#' + encodeURIComponent(areaId) + '/people';
 }
 
-export const peopleDirectoryURL = areaPeopleURL(RELATIONSHIPS_ID);
+// The leading slash keeps the directory separate from every saved Area ID.
+export const peopleDirectoryURL = '#/people-directory';
 
 export function isPeopleDirectoryStore(area?: {
   id: string;

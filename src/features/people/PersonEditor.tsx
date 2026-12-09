@@ -24,6 +24,7 @@ export function PersonEditor({
   const [name, setName] = useState(initial.name);
   const matches = roster && !opening.editing ? matchingPeople(opening.people, name) : [];
   const areas = opening.areas.filter(({ id }) => id !== roster?.id || opening.editing);
+  const areaCount = areas.filter(({ id }) => initial.areaIds?.includes(id)).length;
   const details = useRef<HTMLDetailsElement>(null);
   const [enabled, setEnabled] = useState<ReadonlySet<PersonDetail>>(
     () => new Set(opening.enabledDetails),
@@ -193,9 +194,10 @@ export function PersonEditor({
               </button>
             ))}
         </div>
-        {areas.length > 0 && (
-          <fieldset className="person-area-options">
-            <legend>Areas</legend>
+      </Disclosure>
+      {areas.length > 0 && (
+        <Disclosure label="Area membership" summary={areaCount ? String(areaCount) : undefined}>
+          <fieldset className="person-area-options" aria-label="Area membership">
             {areas.map(({ id, name }) => (
               <label key={id}>
                 <input
@@ -208,8 +210,8 @@ export function PersonEditor({
               </label>
             ))}
           </fieldset>
-        )}
-      </Disclosure>
+        </Disclosure>
+      )}
       {opening.editing &&
         createPortal(
           <button

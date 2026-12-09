@@ -10,31 +10,26 @@ import type { PeopleServices } from './services';
 
 function PeopleList({
   people,
-  showAreas,
   areaName,
   remove,
 }: {
   people: readonly PeopleEntry[];
-  showAreas?: boolean;
   areaName?: string;
   remove(id: string): boolean;
 }) {
   return (
     <ul className="people-list">
       {people.map((person) => (
-        <li key={person.id}>
+        <li className="panel people-card" data-card-compact="" key={person.id}>
           <a href={person.href}>
-            <span className="people-entry-name">
-              {person.name}
-              {showAreas && person.areas.length > 0 && (
-                <small>{person.areas.map(({ name }) => name).join(', ')}</small>
+            <span className="people-entry-copy">
+              <span className="people-entry-name">{person.name}</span>
+              {person.open > 0 && (
+                <small>
+                  {person.open} {person.open === 1 ? 'reminder' : 'reminders'}
+                </small>
               )}
             </span>
-            {person.open > 0 && (
-              <small>
-                {person.open} {person.open === 1 ? 'reminder' : 'reminders'}
-              </small>
-            )}
           </a>
           {areaName && (
             <button
@@ -74,6 +69,21 @@ function PeopleDirectory({
   const matchingIds = new Set(matching.map(({ id }) => id));
   return (
     <>
+      {data.upcoming.length > 0 && (
+        <section className="panel people-upcoming" aria-label="Coming up">
+          <h2>Coming up</h2>
+          <ul className="birthday-list">
+            {data.upcoming.map(({ id, title, href, date, dateLabel }) => (
+              <li key={id}>
+                <a href={href}>
+                  <span>{title}</span>
+                  <time dateTime={date}>{dateLabel}</time>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <div className="people-roster">
         <div className="people-directory-header">
           {data.area ? (
@@ -86,14 +96,15 @@ function PeopleDirectory({
           ) : (
             data.people.length > 0 && (
               <>
-                <label className="people-search">
-                  Search people
+                <div className="people-search">
                   <input
                     type="search"
+                    aria-label="Search people"
+                    placeholder="Search people"
                     value={query}
                     onChange={(event) => setQuery(event.currentTarget.value)}
                   />
-                </label>
+                </div>
                 <div className="people-view-modes" role="group" aria-label="Browse people">
                   <button
                     type="button"
@@ -136,29 +147,9 @@ function PeopleDirectory({
               ) : null;
             })
           ) : (
-            <PeopleList
-              people={matching}
-              showAreas={!data.area}
-              areaName={data.area?.name}
-              remove={onRemove}
-            />
+            <PeopleList people={matching} areaName={data.area?.name} remove={onRemove} />
           ))}
       </div>
-      {data.upcoming.length > 0 && (
-        <section className="people-upcoming" aria-label="Coming up">
-          <h2>Coming up</h2>
-          <ul className="birthday-list">
-            {data.upcoming.map(({ id, title, href, date, dateLabel }) => (
-              <li key={id}>
-                <a href={href}>
-                  <span>{title}</span>
-                  <time dateTime={date}>{dateLabel}</time>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
       <AddTile action="new-person" label="Add person" onAdd={onAdd} />
     </>
   );
@@ -184,18 +175,6 @@ export function PeopleView({
             <dd>{value}</dd>
           </div>
         ))}
-        {data.areas.length > 0 && (
-          <div>
-            <dt>Areas</dt>
-            <dd className="person-area-links">
-              {data.areas.map((area) => (
-                <a key={area.id} href={area.href}>
-                  {area.name}
-                </a>
-              ))}
-            </dd>
-          </div>
-        )}
       </>
     );
   }

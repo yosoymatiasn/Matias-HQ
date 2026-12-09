@@ -22,7 +22,7 @@ test('main React pages navigate without invoking legacy page or card markup', as
     'sandbox-example',
     'sandbox-example/tab/references',
     'relationships/person/sample-person',
-    'relationships/people',
+    '/people-directory',
     'pinboard',
     'around-nyc',
     'home',
@@ -90,13 +90,7 @@ test('React page ownership cleans up across NYC and retained Sandbox pages and r
   await page.evaluate(
     'globalThis.oldPageTarget = { route: location.hash, restoreId: state.restoreId }',
   );
-  for (const route of [
-    'around-nyc',
-    'sandbox',
-    'home',
-    'relationships/people',
-    'sandbox-example',
-  ]) {
+  for (const route of ['around-nyc', 'sandbox', 'home', '/people-directory', 'sandbox-example']) {
     await page.evaluate((route) => {
       location.hash = route;
     }, route);
@@ -109,7 +103,7 @@ test('React page ownership cleans up across NYC and retained Sandbox pages and r
             ? 'Sandbox · Personal HQ'
             : route === 'home'
               ? 'Personal HQ'
-              : route === 'relationships/people'
+              : route === '/people-directory'
                 ? 'People directory · Personal HQ'
                 : 'Creative practice · Personal HQ',
       );
@@ -172,7 +166,7 @@ test('normal startup renders the page directly without a native HTML pass', asyn
     'home',
     'sandbox-example',
     'around-nyc',
-    'relationships/people',
+    '/people-directory',
     'relationships/person/sample-person',
     'pinboard',
   ]) {

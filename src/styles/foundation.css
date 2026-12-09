@@ -18,6 +18,16 @@ textarea,
 select {
   font: inherit;
 }
+input:where([type='checkbox']) {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  margin: 0;
+  accent-color: var(--green);
+}
+input:where([type='checkbox']:enabled) {
+  cursor: pointer;
+}
 button,
 a,
 input {
@@ -212,13 +222,6 @@ p {
 .row:last-child {
   border: 0;
 }
-.row input[type='checkbox'] {
-  accent-color: var(--green);
-  width: 17px;
-  height: 17px;
-  flex-shrink: 0;
-  cursor: pointer;
-}
 .row .remove {
   opacity: 0;
   color: var(--danger);
@@ -366,7 +369,7 @@ dialog label {
   font-size: 12px;
   margin: 15px 0;
 }
-dialog input,
+dialog input:where(:not([type='checkbox'], [type='radio'])),
 dialog textarea {
   display: block;
   width: 100%;

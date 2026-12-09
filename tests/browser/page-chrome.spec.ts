@@ -145,7 +145,7 @@ test('Area and Person top bars keep their distinct source actions', async ({ pag
   await ready(page);
   await expect(page.getByRole('link', { name: 'Back to People', exact: true })).toHaveAttribute(
     'href',
-    '#relationships/people',
+    '#/people-directory',
   );
   await page.getByRole('button', { name: 'Edit Sam Rivera', exact: true }).click();
   await expect(page.locator('#edit-title')).toHaveText('Edit person');
@@ -290,7 +290,7 @@ for (const width of [1440, 1001, 1000, 390])
       for (const route of [
         '#home',
         '#sandbox-example',
-        '#relationships/people',
+        '#/people-directory',
         '#relationships/person/sample-person',
       ]) {
         const boxes: Array<Array<{ x: number; y: number; width: number; height: number }>> = [];
