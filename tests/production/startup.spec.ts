@@ -131,6 +131,22 @@ test('clean Area and People paths survive direct loads, refresh and browser hist
   expect(id).toBe('sandbox-example');
 });
 
+test('Around Town links use the clean path and survive a direct visit and refresh', async ({
+  context,
+  page,
+}) => {
+  await context.route('https://**', (route) => route.abort());
+  const path = '/around-town';
+  expect((await page.goto(path))?.status()).toBe(200);
+  await expect(page.getByRole('heading', { level: 1, name: 'Around Town' })).toBeVisible();
+  const link = page.getByRole('link', { name: 'Around Town', exact: true });
+  await expect(link).toHaveAttribute('href', path);
+  await expect(link).toHaveAttribute('aria-current', 'page');
+  expect((await page.reload())?.status()).toBe(200);
+  await expect(page).toHaveURL(path);
+  await expect(page.getByRole('heading', { level: 1, name: 'Around Town' })).toBeVisible();
+});
+
 test('the same build retains reload-safe links on ChatGPT Sites', async ({
   baseURL,
   context,
@@ -161,4 +177,11 @@ test('the same build retains reload-safe links on ChatGPT Sites', async ({
   await expect(page).toHaveURL(origin + '/#/people');
   await page.reload();
   await expect(page.getByRole('heading', { level: 1, name: 'People' })).toBeVisible();
+
+  const aroundTown = page.getByRole('link', { name: 'Around Town', exact: true });
+  await expect(aroundTown).toHaveAttribute('href', '#/around-town');
+  await aroundTown.click();
+  await expect(page).toHaveURL(origin + '/#/around-town');
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1, name: 'Around Town' })).toBeVisible();
 });

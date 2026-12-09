@@ -206,7 +206,7 @@ test('a beta visitor can find Help, keep a backup, and restore it in another bro
   await expect(page.getByRole('button', { name: 'Dev', exact: true })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Around Town' })).toHaveAttribute(
     'href',
-    '/around-nyc',
+    '/around-town',
   );
   await expect(page.locator('#sidebar-backups')).toBeHidden();
   await expect(

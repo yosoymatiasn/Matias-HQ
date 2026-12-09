@@ -1,6 +1,9 @@
 // Existing route identifiers are also used in saved references and card ownership.
+const aroundTownPath = '/around-town';
+const aroundTownRoute = '#around-nyc';
+
 const appRoutes =
-  /^\/(?:areas\/[^/]+(?:\/people|\/tab\/[^/]+)?|people(?:\/[^/]+)?|people-directory|help(?:\/[^/]+)?|daily\/[^/]+|relationships\/people|pinboard|around-nyc|profile|sandbox)$/;
+  /^\/(?:areas\/[^/]+(?:\/people|\/tab\/[^/]+)?|people(?:\/[^/]+)?|people-directory|help(?:\/[^/]+)?|daily\/[^/]+|relationships\/people|pinboard|around-town|profile|sandbox)$/;
 
 function usesHashRoutes() {
   return (
@@ -16,6 +19,7 @@ export function appEntryPath() {
 
 function routeFromPath(pathname: string) {
   if (pathname === '/' || pathname === '/index.html') return '#home';
+  if (pathname === aroundTownPath) return aroundTownRoute;
   if (pathname.startsWith('/people/')) return '#relationships/person/' + pathname.slice(8);
   return pathname.startsWith('/areas/') || ['/people', '/people-directory'].includes(pathname)
     ? '#' + pathname
@@ -23,11 +27,14 @@ function routeFromPath(pathname: string) {
 }
 
 export function currentRoute() {
-  if (usesHashRoutes() || (location.hash && location.hash !== '#main')) return location.hash;
+  const hash = location.hash;
+  if (hash === '#' + aroundTownPath) return aroundTownRoute;
+  if (usesHashRoutes() || (hash && hash !== '#main')) return hash;
   return routeFromPath(location.pathname.replace(/\/$/, '') || '/');
 }
 
 export function routeHref(route: string) {
+  if (route === aroundTownRoute) return usesHashRoutes() ? '#' + aroundTownPath : aroundTownPath;
   if (usesHashRoutes() || !route.startsWith('#') || route === '#main') return route;
   if (route === '#home') return '/';
   // These bare IDs can refer to imported Areas. The central directory uses #/people.

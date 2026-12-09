@@ -52,7 +52,7 @@ Open a task, reminder, routine step, or Around Town schedule to set it to repeat
 
 Dashboard **Coming up** lists tasks by date. Reorder tasks in their source lists. Coming up shows daily tasks while today's occurrence is open. Other repeating tasks show their next occurrence within the selected range and can be checked on the scheduled day. Custom Upcoming cards can preview future daily occurrences. Missed recurring occurrences do not accumulate, and completed occurrences stay in Daily History.
 
-In **Around Town**, save places, event listings, and links in editable categories. Filter by **Nearby**, **Free**, and **Drop-in**. Use **Next 3 days**, **Tonight**, and **This weekend** in **Coming up**. New schedules default to the browser’s time zone and keep their chosen zone. Older schedules keep New York time. Existing `#around-nyc` bookmarks still open the page.
+In **Around Town** (`/around-town`), save places, event listings, and links in editable categories. Filter by **Nearby**, **Free**, and **Drop-in**. Use **Next 3 days**, **Tonight**, and **This weekend** in **Coming up**. New schedules default to the browser’s time zone and keep their chosen zone. Older schedules keep New York time.
 
 Use **Links → Add link** in a task or reminder to attach a named web or Obsidian link. In routine **Step details**, find links and Reading Rotation under **Additional actions**. Use **Add Spotify link** to attach a track or album. Older shortcuts attached to steps become item links. Unassigned shortcuts are saved in a **Saved links** card on the Dashboard.
 
