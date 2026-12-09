@@ -12,13 +12,21 @@
 
 ### Friends-and-family beta
 
+**Beta v10** went live on December 8, 2026, at 10:33 p.m. Eastern on the existing public beta Site. On touch devices, the welcome name field shows a tappable placeholder even when autofocus does not paint a caret or open the keyboard. [Open Personal HQ Beta](https://personal-hq-beta.yosoymatiasn.chatgpt.site)
+
+- Local source `e916670301bf910df434e0b83e4b6a5c107ab350`. Sites source `4c642dbe78f691f7ae183d14734e9ce5b5461ac3`. Saved version `appgprj_6b178b869b988191857722d83479ef32~appgver_385a8f71e25c8191877aa506de1a4c48`. Deployment `appgdep_6b18cbfaeaec819187db82000fa2c736`.
+- Archive `../release-archives/hq-beta-v10-e916670-candidate.tgz`. Local gzip SHA-256 `6482a39a1889d8a2c6dc0948705b075753d1447d2b26ac6ee73d25ecea195c16`. Sites content hash `sha256:3c387b6f95246fea80bcf03e1a71337c39179cd5b38de7cef218dd9609f8f3ed` (5,160,960 bytes).
+- The candidate passed 31 beta production checks, 307 logic checks, and 19 frozen style checks before release packaging. Four welcome production checks passed again against the exact packaged build. All 20 hosted app files matched after accounting for Cloudflare-injected HTML. With scripted autofocus blocked, hosted phone-width Chrome verified a visible placeholder, tapping the field, and saving a name. Physical iPhone Safari and the first uncoached tester walkthrough remain open.
+
+**Rollback target is Beta v9.**
+
 **Beta v9** went live on December 8, 2026, at 9:08 p.m. Eastern on the same public beta Site. The welcome keeps the dark palette through the start of name entry, focuses the field automatically, and types a custom name into the first Dashboard greeting. Keyboard focus indicators follow the control shape, and sidebar and Add tile underlines apply only to the labels. The beta remains browser-local. [Open Personal HQ Beta](https://personal-hq-beta.yosoymatiasn.chatgpt.site)
 
 - Local source `c76a1d4ec0ffc3fc0ca85a409c581ff9b3fff165`. Sites source `685a0d8f9d284467e5dbe9f7e34f67a64d8fbb31`. Saved version `appgprj_6b178b869b988191857722d83479ef32~appgver_84a3b12ce1508191bcd97c9033d65fdb`. Deployment `appgdep_6b18b80fc3448191bb00c8d55f7904b8`.
 - Archive `../release-archives/hq-beta-v9-c76a1d4-candidate.tgz`. Local gzip SHA-256 `c9770cb0afe467fc4ba44e6fedc3e28513bb5beeb675b2f84c96863e4187cfb1`. Sites content hash `sha256:cc84e8830fd6fa79f2c303cbfa31b3eb5d7605c9b646dd8a1a41fdc0f597853a` (5,160,960 bytes).
 - All 30 applicable beta production checks passed. All 20 hosted app files matched after accounting for Cloudflare-injected HTML. Disposable phone-width Chrome verified first-visit autofocus, saving a name, the greeting animation, Help reload, and browser-local workspace settings. Physical iPhone Safari and the first uncoached tester walkthrough remain open.
 
-**Rollback target is Beta v7.** Beta v8 and live v70 were saved without deployment. A browser regression check caught missing text spacing in the Add person label before publication, and the corrected builds passed the focused reruns.
+**Beta v8 and live v70 were saved without deployment.** A browser regression check caught missing text spacing in the Add person label before publication, and the corrected builds passed the focused reruns.
 
 **Beta v7** went live on December 8, 2026, at 7:03 p.m. Eastern on the existing public beta Site. First visits show the finished welcome with left-aligned names and input, the Orbit Dark finale, and the quieter buttons. The temporary replay link was retired. Dashboard keeps the optional walkthrough and regular Focus controls without a first-task prompt. [Open Personal HQ Beta](https://personal-hq-beta.yosoymatiasn.chatgpt.site)
 
