@@ -74,7 +74,8 @@ export function mountBetaWelcome() {
     finish('');
   });
   flushSync(() => root.render(<Welcome motion={motion} onFinish={finish} />));
-  dialog.querySelector('h2')!.setAttribute('autofocus', '');
+  const initialFocus = dialog.querySelector('input') ?? dialog.querySelector('h2');
+  initialFocus?.setAttribute('autofocus', '');
   dialog.showModal();
   return () => {
     if (dialog.isConnected) dispose();

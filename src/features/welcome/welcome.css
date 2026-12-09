@@ -100,16 +100,6 @@
   align-self: stretch;
 }
 
-.hq-welcome-entry::after {
-  position: absolute;
-  inset: auto 0.13em 0 0;
-  height: 1px;
-  background: var(--muted);
-  opacity: 0.55;
-  content: '';
-  pointer-events: none;
-}
-
 .hq-welcome-entry input {
   position: absolute;
   inset: 0 auto 0 0;
@@ -118,16 +108,17 @@
   margin: 0;
   padding: 0;
   color: inherit;
+  caret-color: currentColor;
   background: transparent;
   border: 0;
   border-radius: 0;
   text-align: start;
 }
 
-.hq-welcome-word::after,
-.hq-welcome-caret {
+.hq-welcome-word::after {
   position: absolute;
   inset-block-start: 0.19em;
+  inset-inline-start: var(--welcome-reveal);
   width: max(1px, 0.021em);
   height: 0.72em;
   background: var(--green);
@@ -135,38 +126,13 @@
   pointer-events: none;
 }
 
-.hq-welcome-word::after {
-  inset-inline-start: var(--welcome-reveal);
-}
-
 .hq-welcome-wordmark[data-beat='entrance'] .hq-welcome-word::after {
   opacity: 0;
-}
-
-.hq-welcome-caret {
-  inset-inline-start: 0;
 }
 
 .hq-welcome-entry input:focus {
   outline: none;
   box-shadow: none;
-}
-
-.hq-welcome-entry:focus-within::after {
-  height: var(--focus-width);
-  background: var(--focus-edge);
-  opacity: 1;
-}
-
-.hq-welcome-entry:focus-within .hq-welcome-caret {
-  display: none;
-}
-
-@media (forced-colors: active) {
-  .hq-welcome-entry:focus-within::after {
-    background: Highlight;
-    forced-color-adjust: none;
-  }
 }
 
 .hq-welcome-actions {
@@ -200,7 +166,7 @@
   }
 
   .hq-welcome-hq,
-  .hq-welcome-ink {
+  .hq-welcome-entry input {
     transition: color 440ms ease;
   }
 
@@ -226,19 +192,11 @@
     animation: hq-welcome-first-blink 460ms steps(1) both;
   }
 
-  .hq-welcome-entry::after {
-    transform-origin: left;
-    animation: hq-welcome-line-in 290ms ease-out both;
-  }
-
-  .hq-welcome-caret {
-    animation:
-      hq-welcome-fade-in 130ms 360ms ease-out both,
-      hq-welcome-caret 1050ms 490ms step-end 4;
-  }
-
   .hq-welcome-actions button {
     animation: hq-welcome-fade-in 260ms 470ms ease-out both;
+    transition:
+      color 440ms ease,
+      border-color 440ms ease;
   }
 }
 
@@ -262,18 +220,6 @@
   }
 
   34% {
-    opacity: 0;
-  }
-}
-
-@keyframes hq-welcome-line-in {
-  from {
-    transform: scaleX(0);
-  }
-}
-
-@keyframes hq-welcome-caret {
-  50% {
     opacity: 0;
   }
 }

@@ -8,18 +8,19 @@ interface WelcomeName {
 }
 
 const title = { word: 'Personal' };
+const closingName = { word: 'Yash', palette: 'orbit', theme: 'dark' } satisfies WelcomeName;
 const names: readonly WelcomeName[] = [
   { word: 'Valentina', palette: 'cafe' },
   { word: 'Lynne', palette: 'dusk' },
   { word: 'Josh', palette: 'orbit' },
   { word: 'Matias', palette: 'harbor' },
-  { word: 'Yash', palette: 'orbit', theme: 'dark' },
+  closingName,
 ];
 
 interface Frame extends WelcomeName {
   letters: number;
   duration: number;
-  beat: 'entrance' | 'blink' | 'typing' | 'breath';
+  beat: 'entrance' | 'blink' | 'typing' | 'breath' | 'entry';
 }
 
 function erase(name: WelcomeName): Frame[] {
@@ -48,7 +49,8 @@ const frames: Frame[] = [
       ...erase(name),
     ];
   }),
-  { word: '', letters: 0, duration: 540, beat: 'breath' },
+  { ...closingName, letters: 0, duration: 540, beat: 'breath' },
+  { ...closingName, letters: 0, duration: 720, beat: 'entry' },
 ];
 
 function WelcomeWord({ frame }: { frame: Frame }) {
@@ -95,10 +97,16 @@ export function Welcome({
 }) {
   const [frame, setFrame] = useState(() => (motion.matches ? frames.length : 0));
   const [name, setName] = useState('');
+  const input = useRef<HTMLInputElement>(null);
   const current = frames[frame];
-  const palette = current?.palette;
+  const entryOpen = !current || current.beat === 'entry';
   const workspaceTheme = document.documentElement.dataset.theme;
   const theme = current?.theme ?? workspaceTheme;
+
+  useLayoutEffect(() => {
+    const field = input.current;
+    if (entryOpen && field?.closest('dialog')?.open) field.focus({ preventScroll: true });
+  }, [entryOpen]);
 
   useEffect(() => {
     if (!current) return;
@@ -134,27 +142,21 @@ export function Welcome({
       ))}
       <form
         className="hq-welcome-form"
+        data-palette={current?.palette}
+        data-theme={theme}
         onSubmit={(event) => {
           event.preventDefault();
-          if (!current) onFinish(name);
+          if (entryOpen) onFinish(name);
         }}
       >
         <div className="hq-welcome-wordmark" data-beat={current?.beat}>
           <span className="hq-welcome-sizer" aria-hidden="true">
             Valentina
           </span>
-          {current ? (
-            <span
-              className="hq-welcome-typing"
-              data-palette={palette}
-              data-theme={theme}
-              aria-hidden="true"
-            >
-              {current.word && <WelcomeWord key={current.word} frame={current} />}
-            </span>
-          ) : (
+          {entryOpen ? (
             <div className="hq-welcome-entry">
               <input
+                ref={input}
                 type="text"
                 aria-label="Your name (optional)"
                 autoComplete="off"
@@ -164,20 +166,18 @@ export function Welcome({
                 value={name}
                 onChange={(event) => setName(event.currentTarget.value)}
               />
-              {!name && <span className="hq-welcome-caret" aria-hidden="true" />}
             </div>
+          ) : (
+            <span className="hq-welcome-typing" aria-hidden="true">
+              {current.beat !== 'breath' && <WelcomeWord key={current.word} frame={current} />}
+            </span>
           )}
-          <span
-            className="hq-welcome-hq"
-            data-palette={palette}
-            data-theme={theme}
-            aria-hidden="true"
-          >
+          <span className="hq-welcome-hq" aria-hidden="true">
             HQ
           </span>
         </div>
         <div className="hq-welcome-actions">
-          {!current && (
+          {entryOpen && (
             <>
               <button type="button" className="hq-welcome-skip" onClick={() => onFinish('')}>
                 Skip

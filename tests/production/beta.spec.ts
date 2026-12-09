@@ -20,6 +20,7 @@ test('the first visit saves a display name and the retired replay link opens the
   await expect(welcome.getByRole('heading', { name: 'Welcome to Personal HQ' })).toBeFocused();
   await expect(welcome.getByText('Personal', { exact: true })).toBeVisible();
   const mark = welcome.locator('.hq-welcome-hq');
+  const form = welcome.locator('.hq-welcome-form');
   await page.evaluate(() => document.fonts.ready);
   const initialPosition = await mark.boundingBox();
 
@@ -38,14 +39,14 @@ test('the first visit saves a display name and the retired replay link opens the
     ),
   ).toBeLessThan(originalReveal);
   for (const palette of ['cafe', 'dusk', 'orbit', 'harbor']) {
-    await expect(mark).toHaveAttribute('data-palette', palette);
+    await expect(form).toHaveAttribute('data-palette', palette);
     expect((await word.boundingBox())!.x).toBeCloseTo(wordStart);
   }
 
   await expect(word).toHaveText('Yash');
   expect((await word.boundingBox())!.x).toBeCloseTo(wordStart);
-  await expect(mark).toHaveAttribute('data-palette', 'orbit');
-  await expect(mark).toHaveAttribute('data-theme', 'dark');
+  await expect(form).toHaveAttribute('data-palette', 'orbit');
+  await expect(form).toHaveAttribute('data-theme', 'dark');
   const activeWash = welcome.locator('.hq-welcome-wash[data-active]');
   await expect(activeWash).toHaveCSS('opacity', '1');
   expect(
@@ -55,12 +56,20 @@ test('the first visit saves a display name and the retired replay link opens the
   ).toBe('#0d1626');
 
   const name = welcome.getByRole('textbox', { name: 'Your name (optional)' });
-  await expect(name).toBeVisible({ timeout: 10000 });
+  await expect(name).toBeFocused({ timeout: 10000 });
+  await expect(form).toHaveAttribute('data-theme', 'dark');
+  await expect(activeWash).toHaveAttribute('data-palette', 'orbit');
+  expect(await name.evaluate((input: HTMLInputElement) => input.selectionStart)).toBe(0);
+  await page.keyboard.type('Val');
+  await expect(name).toHaveValue('Val');
+
   await expect(activeWash).toHaveCount(0);
-  await expect(mark).toHaveAttribute('data-theme', 'light');
+  await expect(form).toHaveAttribute('data-theme', 'light');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await expect(welcome.getByText('Your name (optional)', { exact: true })).toHaveCount(0);
-  await expect(mark).not.toHaveAttribute('data-palette', /.+/);
+  await expect(form).not.toHaveAttribute('data-palette', /.+/);
+  await expect(name).toBeFocused();
+  await expect(name).toHaveValue('Val');
   await expect(skip).toBeVisible();
   const titleBounds = (await wordmark.boundingBox())!;
   const continueBounds = (await welcome.getByRole('button', { name: 'Continue' }).boundingBox())!;
@@ -68,16 +77,13 @@ test('the first visit saves a display name and the retired replay link opens the
   expect(continueBounds.y - (titleBounds.y + titleBounds.height)).toBeGreaterThanOrEqual(36);
   expect((await mark.boundingBox())?.x).toBeCloseTo(initialPosition!.x);
   expect((await name.boundingBox())!.x).toBeCloseTo(wordStart);
-  expect((await welcome.locator('.hq-welcome-caret').boundingBox())!.x).toBeCloseTo(wordStart);
   await expect(name).toHaveCSS('text-align', 'start');
   await expect(name).toHaveAttribute('autocomplete', 'off');
-  await name.tap();
   await expect(name).toHaveCSS('outline-style', 'none');
   await expect(name).toHaveCSS('box-shadow', 'none');
-  const underline = await name.evaluate(
-    (input) => getComputedStyle(input.parentElement!, '::after').height,
-  );
-  expect(underline).toBe('2px');
+  expect(
+    await name.evaluate((input) => getComputedStyle(input.parentElement!, '::after').content),
+  ).toBe('none');
   await page.keyboard.press('Tab');
   await expect(skip).toBeFocused();
   await expect(skip).toHaveCSS('outline-style', 'solid');
@@ -106,7 +112,8 @@ test('reduced motion opens the optional name field immediately and Skip leaves H
   const welcome = page.getByRole('dialog', { name: 'Welcome to Personal HQ' });
   const name = welcome.getByRole('textbox', { name: 'Your name (optional)' });
   await expect(name).toBeVisible();
-  await expect(name).not.toBeFocused();
+  await expect(name).toBeFocused();
+  await expect(welcome.locator('.hq-welcome-wash[data-active]')).toHaveCount(0);
   await name.fill('Unsaved draft');
   await welcome.getByRole('button', { name: 'Skip' }).tap();
   await expect(welcome).toHaveCount(0);
