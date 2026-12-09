@@ -2,6 +2,7 @@ import { routeHref } from '../app/navigation';
 import { comparisonRenderers } from '../compat/rendering-mode';
 import { day, dialog, state } from './app.js';
 import { esc } from './html.js';
+import { dashboardGreeting } from '../domain/dashboard-greeting';
 import { uid } from '../domain/id';
 import {
   cardGridAttributes,
@@ -441,7 +442,8 @@ export function renderDashboardBoard(now) {
   </div>`;
 }
 export function renderDashboard() {
-  return `<h1 class="dashboard-title">Today</h1>
-  ${renderDashboardBoard(new Date())}
+  const now = new Date();
+  return `<h1 class="dashboard-title" data-dashboard-greeting>${esc(dashboardGreeting(now, state.preferences.displayName))}</h1>
+  ${renderDashboardBoard(now)}
   ${renderAddCardTile('new-card', 'Add card', 'dashboard-add-card')}`;
 }

@@ -3,6 +3,7 @@ import { comparisonRenderers } from '../compat/rendering-mode';
 import { backupsHelpRoute, helpLandingRoute } from '../domain/help-routes';
 import { peopleDirectoryURL } from '../domain/people-routes';
 import { hqBeta } from '../domain/release-mode';
+import { dashboardGreeting } from '../domain/dashboard-greeting';
 import { day, refreshTimeSensitiveContent, save, state, storageOK } from './app.js';
 import { esc } from './html.js';
 import { displayNameLimit, normalizeDisplayName, sidebarHomeLabel } from '../domain/display-name';
@@ -180,6 +181,13 @@ export function openAppearance(opener) {
   };
   dialog.showModal();
   form.querySelector('[name="palette"]:checked').focus();
+}
+export function refreshDashboardGreeting(now) {
+  const heading = document.querySelector('[data-dashboard-greeting]');
+  if (!heading) return;
+  const greeting = dashboardGreeting(now, state.preferences.displayName);
+  if (heading.textContent === greeting) return;
+  if (!window.hqBridge?.updateDashboardGreeting(heading, greeting)) heading.textContent = greeting;
 }
 export function refreshDashboardClock(now) {
   const clock = document.querySelector('[data-dashboard-clock]');

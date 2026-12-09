@@ -2,10 +2,24 @@
 import { readDashboardHeader, restoreDashboardHeader } from '../dashboard-header.js';
 
 export function createDashboardBridge() {
+  /** @type {WeakMap<HTMLElement, (greeting: string) => void>} */
+  const greetingListeners = new WeakMap();
   /** @type {WeakMap<HTMLElement,(patch:import('../../state/dashboard-header').DashboardHeaderPatch)=>void>} */
   const dashboardHeaderListeners = new WeakMap();
-  /** @type {Pick<import('../../state/contracts').HqBridge, "readDashboardHeader" | "restoreDashboardHeader" | "attachDashboardHeader" | "updateDashboardHeader">} */
+  /** @type {Pick<import('../../state/contracts').HqBridge, "attachDashboardGreeting" | "updateDashboardGreeting" | "readDashboardHeader" | "restoreDashboardHeader" | "attachDashboardHeader" | "updateDashboardHeader">} */
   const commands = {
+    attachDashboardGreeting(heading, update) {
+      greetingListeners.set(heading, update);
+      return () => {
+        if (greetingListeners.get(heading) === update) greetingListeners.delete(heading);
+      };
+    },
+    updateDashboardGreeting(heading, greeting) {
+      const update = greetingListeners.get(heading);
+      if (!update) return false;
+      update(greeting);
+      return true;
+    },
     readDashboardHeader,
     restoreDashboardHeader,
     attachDashboardHeader(host, update) {

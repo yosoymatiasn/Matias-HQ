@@ -48,9 +48,9 @@ test('main React pages navigate without invoking legacy page or card markup', as
   await page.keyboard.press('Escape');
   await expect(page.getByRole('button', { name: 'Add card', exact: true })).toBeFocused();
 });
-test('existing workspaces open Today without the first-action prompt', async ({ page }) => {
+test('existing workspaces open the Dashboard without the first-action prompt', async ({ page }) => {
   await page.goto('/#home');
-  const title = page.getByRole('heading', { name: 'Today', exact: true });
+  const title = page.getByRole('heading', { level: 1 });
   await expect(title).toBeVisible();
   await expect(page.locator('.dashboard-title + .dashboard-board')).toBeVisible();
   await expect(page.locator('.focus-first-action')).toHaveCount(0);

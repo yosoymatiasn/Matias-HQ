@@ -37,6 +37,27 @@ test('React Dashboard header receives cached forecast and timer updates without 
   expect(requests).toBe(1);
   expect(await page.evaluate("localStorage.getItem('personal-hq-v1')")).toBe(workspace);
 });
+test('the greeting changes at noon while a Focus draft stays open', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 11, 2, 11, 56) });
+  await page.goto('/#home');
+  const heading = page.getByRole('heading', { level: 1 });
+  await expect(heading).toHaveText(
+    /^(Good morning|Morning|Up bright and early|Ready when you are)[.?]$/,
+  );
+  const morning = await heading.textContent();
+  await page.clock.fastForward(60_000);
+  await expect(heading).toHaveText(morning!);
+
+  const intention = page.getByRole('textbox', { name: 'Today’s intention' });
+  await intention.fill('Take a walk');
+  await page.clock.fastForward(4 * 60_000);
+  await expect(heading).toHaveText(
+    /^(Good afternoon|How’s your day going|Hello there|How’s it going)[.?]$/,
+  );
+  await expect(intention).toBeFocused();
+  await expect(intention).toHaveValue('Take a walk');
+});
+
 test('Dashboard weather display receives late responses on route return and opens each existing dialog once with close focus', async ({
   context,
   page,

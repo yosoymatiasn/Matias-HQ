@@ -1,4 +1,5 @@
 import { currentRoute } from '../app/navigation';
+import { dashboardGreeting } from '../domain/dashboard-greeting';
 import { projectNycPage } from './nyc-page.js';
 import { NYC_ROUTE } from './nyc.js';
 import { dashboardClockLabel, dashboardDateLabel, dashboardDateParts } from './account.js';
@@ -51,6 +52,9 @@ export function projectPageView(context) {
       areaPage: context.areaPage,
       personId: context.personId ?? '',
     }),
+    dashboardGreeting: context.home
+      ? dashboardGreeting(now, state.preferences.displayName)
+      : undefined,
     dashboardHeader: context.home
       ? Object.freeze({
           date,

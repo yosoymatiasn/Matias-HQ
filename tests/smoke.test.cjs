@@ -102,7 +102,7 @@ test('compact page headers retain navigation while Dashboard keeps date, clock a
   hq.clickButton({openDailyHistory: ''});
   assert.equal(hq.select('#daily-history-dialog').open, true);
   hq.select('#daily-history-dialog').close();
-  assert.match(hq.view(), /<h1 class="dashboard-title">Today<\/h1>/);
+  assert.match(hq.view(), /<h1 class="dashboard-title" data-dashboard-greeting>[^<]+<\/h1>/);
 
   createArea(hq, 'Studio');
   assert.match(header(), /app-top-bar--compact/);
@@ -135,7 +135,7 @@ test('compact page headers retain navigation while Dashboard keeps date, clock a
   assert.equal(hq.select('#daily-history-dialog').open, true);
 });
 
-test('the open Dashboard keeps its title and draft as the clock changes', () => {
+test('the Dashboard safely personalizes greetings without replacing the page as the clock changes', () => {
   const hq = openHq();
   hq.run(`
     state.preferences.displayName = 'Riley <Stage>';
@@ -146,14 +146,17 @@ test('the open Dashboard keeps its title and draft as the clock changes', () => 
     };
     refreshTimeSensitiveContent();
   `);
-  assert.match(hq.run('renderDashboard()'), /<h1 class="dashboard-title">Today<\/h1>/);
+  const heading = () => hq.run('renderDashboard()').match(/data-dashboard-greeting>([^<]+)<\/h1>/)[1];
+  assert.match(heading(), /^(Still up|Hello, night owl|Go to sleep|Welcome to the night shift), Riley &lt;Stage&gt;[.?]$/);
+  const greetings = new Set([heading()]);
   const main = hq.select('#main');
   main.innerHTML = 'Dashboard with a draft';
   for (const hour of [5, 12, 18]) {
     hq.run(`greetingClock = new RealDate(2026, 11, 1, ${hour}); refreshTimeSensitiveContent()`);
-    assert.match(hq.run('renderDashboard()'), /<h1 class="dashboard-title">Today<\/h1>/);
+    greetings.add(heading());
     assert.equal(main.innerHTML, 'Dashboard with a draft');
   }
+  assert.equal(greetings.size, 4);
 });
 
 test('creating and renaming Area tabs preserves existing cards, tab IDs, and routes', () => {

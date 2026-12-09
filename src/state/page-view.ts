@@ -21,6 +21,7 @@ export interface PageView {
   readonly target: PageTarget;
   readonly topBar: TopBarSnapshot;
   readonly dashboardHeader?: DashboardHeaderView;
+  readonly dashboardGreeting?: string;
   readonly nyc?: import('./nyc-view').NycPageView;
   readonly help?: HelpTopic;
   readonly tabs: PortalTabsSnapshot | null;

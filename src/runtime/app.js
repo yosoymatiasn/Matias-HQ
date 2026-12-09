@@ -30,7 +30,13 @@ import { createInlineEditQueue } from '../state/inline-edit-queue';
 export { KEY };
 import { day } from '../domain/calendar';
 export { day };
-import { appearance, applyAppearance, refreshDashboardClock, setAppearance } from './account.js';
+import {
+  appearance,
+  applyAppearance,
+  refreshDashboardClock,
+  refreshDashboardGreeting,
+  setAppearance,
+} from './account.js';
 import { applyFocusCompletion, applyTaskCompletion } from './action-completion.js';
 import { actionDone } from './action-schedule.js';
 
@@ -351,6 +357,7 @@ export function refreshTimeSensitiveContent() {
     if (dayChanged) updateOpenHistoryPlanning(today);
   } else {
     refreshDashboardClock(now);
+    refreshDashboardGreeting(now);
     refreshDashboardRoutineVisibility(now);
     refreshDashboardWeather(now);
   }

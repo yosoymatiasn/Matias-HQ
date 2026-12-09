@@ -31,7 +31,7 @@ test('Account edits the optional name, including keyboard save, reload and backu
   await page.clock.install({ time: new Date('2026-12-02T15:00:00Z') });
   await page.goto('/#home');
 
-  const heading = page.getByRole('heading', { name: 'Today', exact: true });
+  const heading = page.getByRole('heading', { level: 1 });
   const brand = page.locator('#sidebar .brand');
   const menu = page.locator('#account-menu summary');
   const editor = page.getByRole('dialog', { name: 'Display name' });
@@ -46,19 +46,22 @@ test('Account edits the optional name, including keyboard save, reload and backu
   await expect(page).toHaveTitle('Personal HQ');
   await expect(brand).toHaveText('Personal HQ');
   await expect(brand).toHaveAttribute('href', '/');
-  await expect(heading).toBeVisible();
+  await expect(heading).toHaveText(/^[^,]+[.?]$/);
+  const greeting = (await heading.textContent())!;
+  const personalized = greeting.slice(0, -1) + ', Élodie Rivera' + greeting.slice(-1);
   await open();
   await expect(input).toHaveValue('');
   await input.fill('  Élodie Rivera  ');
   await input.press('Enter');
   await expect(editor).toBeHidden();
   await expect(menu).toBeFocused();
-  await expect(heading).toBeVisible();
+  await expect(heading).toHaveText(personalized);
   await expect(brand).toHaveText('Élodie Rivera HQ');
   await menu.press('Enter');
   await expect(page.locator('.account-menu-identity strong')).toHaveText('Élodie Rivera');
   await page.keyboard.press('Escape');
   await page.reload();
+  await expect(heading).toHaveText(personalized);
   await expect(brand).toHaveText('Élodie Rivera HQ');
 
   const download = page.waitForEvent('download');
@@ -84,12 +87,13 @@ test('Account edits the optional name, including keyboard save, reload and backu
   await page.reload();
   await expect(brand).toHaveText('Personal HQ');
   await restore(page, backup);
+  await expect(heading).toHaveText(personalized);
   await expect(brand).toHaveText('Élodie Rivera HQ');
 
   const legacy = migrationFixture();
   delete legacy.preferences;
   await restore(page, legacy);
-  await expect(heading).toBeVisible();
+  await expect(heading).toHaveText(greeting);
   await expect(brand).toHaveText('Personal HQ');
   await page.goto('/#sandbox-example');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Creative practice');
@@ -97,7 +101,7 @@ test('Account edits the optional name, including keyboard save, reload and backu
   backup.data.preferences.displayName = { previousExtension: true };
   await restore(page, backup);
   await page.goto('/#home');
-  await expect(heading).toBeVisible();
+  await expect(heading).toHaveText(greeting);
   await expect(brand).toHaveText('Personal HQ');
   await expect
     .poll(() =>
@@ -139,10 +143,7 @@ test('the account disclosure closes even when its action precedes the native tog
   await expect(menu.getByRole('button', { name: 'Display name', exact: true })).toBeVisible();
 });
 
-test('a 60-character sidebar name fits at 320px without changing Today', async ({
-  page,
-  context,
-}) => {
+test('a 60-character name fits the sidebar and greeting at 320px', async ({ page, context }) => {
   await context.route('https://**', (route) => route.abort());
   await page.setViewportSize({ width: 320, height: 700 });
   await page.clock.setFixedTime(new Date('2026-12-02T15:00:00Z'));
@@ -156,8 +157,8 @@ test('a 60-character sidebar name fits at 320px without changing Today', async (
   await editor.getByRole('textbox', { name: 'Display name' }).fill(displayName);
   await editor.getByRole('button', { name: 'Save', exact: true }).tap();
 
-  const heading = page.getByRole('heading', { name: 'Today', exact: true });
-  await expect(heading).toBeVisible();
+  const heading = page.getByRole('heading', { level: 1 });
+  await expect(heading).toContainText(displayName);
   expect(await heading.evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(
     await heading.evaluate((element) => element.clientWidth),
   );

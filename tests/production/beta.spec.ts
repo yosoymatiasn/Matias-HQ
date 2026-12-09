@@ -98,17 +98,18 @@ test('the first visit saves a display name and the retired replay link opens the
   await name.fill('  Valentina  ');
   await name.press('Enter');
   await expect(welcome).toBeHidden();
-  const today = page.getByRole('heading', { name: 'Today', exact: true });
-  await expect(today).toBeFocused();
+  const greeting = page.getByRole('heading', { level: 1 });
+  await expect(greeting).toBeFocused();
+  await expect(greeting).toHaveText(/, Valentina[.?]$/);
   await expect(page.locator('.focus-first-action')).toBeVisible();
   await page.reload();
-  await expect(today).toBeVisible();
+  await expect(greeting).toHaveText(/, Valentina[.?]$/);
   await expect(page.locator('.focus-first-action')).toBeVisible();
   await expect(welcome).toHaveCount(0);
   await expect(page.locator('#sidebar .brand')).toHaveText('Valentina HQ');
 
   await page.goto('/?welcome=preview');
-  await expect(today).toBeVisible();
+  await expect(greeting).toHaveText(/, Valentina[.?]$/);
   await expect(welcome).toHaveCount(0);
   await expect(page.locator('#sidebar .brand')).toHaveText('Valentina HQ');
 });
@@ -128,7 +129,9 @@ test('reduced motion opens the optional name field immediately and Skip leaves H
   await welcome.getByRole('button', { name: 'Skip' }).tap();
   await expect(welcome).toHaveCount(0);
   await expect(page.locator('#sidebar .brand')).toHaveText('Personal HQ');
-  await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeFocused();
+  const greeting = page.getByRole('heading', { level: 1 });
+  await expect(greeting).toBeFocused();
+  await expect(greeting).not.toContainText('Unsaved draft');
   await page.reload();
   await expect(welcome).toHaveCount(0);
 });
@@ -148,11 +151,13 @@ test('the phone welcome blinks at the empty field and waits for a tap', async ({
   await page.keyboard.insertText('Maya');
   await expect(name).toHaveValue('Maya');
   await welcome.getByRole('button', { name: 'Continue' }).tap();
-  await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeFocused();
+  const greeting = page.getByRole('heading', { level: 1 });
+  await expect(greeting).toBeFocused();
+  await expect(greeting).toHaveText(/, Maya[.?]$/);
   await expect(page.locator('#sidebar .brand')).toHaveText('Maya HQ');
 });
 
-test('a name entered with reduced motion updates the sidebar and focuses Today', async ({
+test('a name entered with reduced motion updates the sidebar and focuses the greeting', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -160,7 +165,9 @@ test('a name entered with reduced motion updates the sidebar and focuses Today',
   await page.getByRole('textbox', { name: 'Your name (optional)' }).tap();
   await page.keyboard.type('Ana');
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeFocused();
+  const greeting = page.getByRole('heading', { level: 1 });
+  await expect(greeting).toBeFocused();
+  await expect(greeting).toHaveText(/, Ana[.?]$/);
   await expect(page.locator('#sidebar .brand')).toHaveText('Ana HQ');
 });
 

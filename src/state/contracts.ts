@@ -221,6 +221,8 @@ export interface HqBridge {
   attachReadingDialogRenderer(
     renderer: import('./reading-dialog').ReadingDialogRenderer,
   ): () => void;
+  attachDashboardGreeting(heading: HTMLElement, update: (greeting: string) => void): () => void;
+  updateDashboardGreeting(heading: HTMLElement, greeting: string): boolean;
   readDashboardHeader(host: HTMLElement): import('./dashboard-header').DashboardHeaderView;
   restoreDashboardHeader(
     host: HTMLElement,
