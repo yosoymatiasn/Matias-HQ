@@ -10,9 +10,19 @@ export interface WorkspaceRecordEdit {
   value: object | null;
 }
 
+export interface LocalWorkspaceRecordEdit extends WorkspaceRecordEdit {
+  previous?: object | null;
+}
+
 export interface RecordMutation {
   operationId: string;
-  changes: WorkspaceRecordEdit[];
+  changes: LocalWorkspaceRecordEdit[];
+  replacement?: true;
+}
+
+export interface SavedWorkspaceEdit {
+  mutation: RecordMutation;
+  backup: string;
 }
 
 export interface RecordCheckpoint {
@@ -22,6 +32,7 @@ export interface RecordCheckpoint {
   inFlight?: string;
   conflict?: boolean;
   recovered?: string;
+  savedEdits?: SavedWorkspaceEdit[];
 }
 
 export interface WorkspaceRecordStore {

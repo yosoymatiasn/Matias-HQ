@@ -42,8 +42,8 @@ export function workspaceRecordsClient(ownerId: string) {
     },
     async save(workspaceId, operationId, changes) {
       const packed: WorkspaceRecordEdit[] = [];
-      for (const change of changes)
-        packed.push({ ...change, value: change.value && (await media.pack(change.value)) });
+      for (const { key, expectedVersion, value } of changes)
+        packed.push({ key, expectedVersion, value: value && (await media.pack(value)) });
       const batches = workspaceRecordBatches(packed);
       if (batches.length === 1) {
         const receipt = await http.save(workspaceId, operationId, packed);

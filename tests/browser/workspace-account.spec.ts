@@ -4,9 +4,12 @@ import { randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
+import { encodeWorkspaceRecords } from '../../src/persistence/workspace-record-codec';
+import type {
+  WorkspaceRecord,
+  WorkspaceRecordEdit,
+} from '../../src/persistence/workspace-record-store';
 import { emptyHqState } from '../../src/persistence/workspace-defaults';
-
-test.skip(process.env.HQ_ACCOUNT_BROWSER !== '1', 'Requires isolated Supabase and account build');
 
 function localUrl(value: string | undefined) {
   if (!value) throw new Error('Missing test service URL');
@@ -67,6 +70,7 @@ test('one sign-in opens the same tasks and notes across devices and isolates ano
   page,
   baseURL,
 }) => {
+  test.skip(process.env.HQ_ACCOUNT_BROWSER !== '1', 'Requires isolated Supabase and account build');
   test.setTimeout(120_000);
   const api = localUrl(process.env.API_URL);
   const mail = localUrl(process.env.MAILPIT_URL ?? process.env.INBUCKET_URL);
@@ -343,5 +347,128 @@ test('one sign-in opens the same tasks and notes across devices and isolates ano
       );
       await admin('DELETE', '/auth/v1/admin/users/' + owner.id);
     }
+  }
+});
+
+test('both devices can keep syncing while a note has saved versions', async ({
+  browser,
+  context,
+  page,
+  baseURL,
+}) => {
+  test.skip(process.env.HQ_ACCOUNT_CONFLICTS_BROWSER !== '1', 'Requires an account build');
+  test.setTimeout(60_000);
+  const ownerId = randomUUID();
+  const workspaceId = randomUUID();
+  const initial = emptyHqState({
+    appearance: { palette: 'forest', mode: 'light' },
+    sidebar: { pinned: true, open: true },
+    obsidian: null,
+  });
+  initial.dashboard = {
+    cards: [
+      { id: 'notes-test', type: 'notes', title: 'Weekend note', note: 'Original', items: [] },
+    ],
+  };
+  let cursor = 0;
+  const rows = new Map<string, WorkspaceRecord>();
+  for (const [key, value] of encodeWorkspaceRecords(JSON.stringify(initial)))
+    rows.set(key, { key, value, version: ++cursor });
+
+  const note = (device: Page) => device.getByRole('textbox', { name: 'Weekend note', exact: true });
+  const focus = (device: Page) => device.getByRole('region', { name: 'Today’s focus' });
+  const open = async (device: Page) => {
+    await device.goto('/', { waitUntil: 'domcontentloaded' });
+    await expect(note(device)).toHaveValue('Original');
+  };
+  const addTask = async (device: Page, title: string) => {
+    await focus(device).getByRole('button', { name: 'Add task' }).click();
+    const form = device.getByRole('dialog', { name: 'Add a task to Focus' });
+    await form.getByRole('textbox', { name: 'Task', exact: true }).fill(title);
+    await form.getByRole('button', { name: 'Create task' }).click();
+  };
+  const sync = async (device: Page) => {
+    const dialog = await syncDialog(device);
+    await dialog.getByRole('button', { name: 'Sync now' }).click();
+    await expect(dialog.locator('[data-workspace-sync-status]')).toHaveText('Synced');
+    await dialog.getByRole('button', { name: 'Close' }).click();
+  };
+
+  const phoneBrowser =
+    process.env.HQ_ACCOUNT_TEST_WEBKIT === '1'
+      ? await webkit.launch({ channel: undefined })
+      : browser;
+  const phoneContext = await phoneBrowser.newContext({ ...devices['iPhone 13'], baseURL });
+  try {
+    for (const device of [context, phoneContext]) {
+      await device.route('https://**', (route) => route.abort());
+      await device.route('**/api/workspace-account', async (route) => {
+        const body = route.request().postDataJSON();
+        if (body.action === 'session') return route.fulfill({ json: { userId: ownerId } });
+        if (body.action === 'records-read')
+          return route.fulfill({
+            json: {
+              workspaceId,
+              cursor,
+              headCursor: cursor,
+              hasMore: false,
+              migrationRevision: null,
+              records: [...rows.values()].filter((record) => record.version > body.cursor),
+            },
+          });
+        expect(body.action).toBe('records-save');
+        const changes = body.changes as WorkspaceRecordEdit[];
+        if (
+          changes.some(
+            ({ key, expectedVersion }) => (rows.get(key)?.version ?? 0) !== expectedVersion,
+          )
+        )
+          return route.fulfill({ json: { status: 'conflict', records: [] } });
+        const records = changes.map(({ key, value }) => ({ key, value, version: ++cursor }));
+        for (const row of records) rows.set(row.key, row);
+        await route.fulfill({ json: { status: 'saved', records } });
+      });
+    }
+
+    const phone = await phoneContext.newPage();
+    await open(page);
+    await open(phone);
+    await context.setOffline(true);
+    await phoneContext.setOffline(true);
+    await note(page).fill('Mac version');
+    await note(page).blur();
+    await note(phone).fill('Phone version');
+    await note(phone).blur();
+    await addTask(page, 'New Mac task');
+    await addTask(phone, 'New phone task');
+
+    await context.setOffline(false);
+    await sync(page);
+    await phoneContext.setOffline(false);
+    await expect(phone.getByText('We saved both versions', { exact: true })).toBeVisible();
+    await sync(phone);
+    await sync(page);
+    await expect(focus(page).getByRole('checkbox', { name: /New phone task/ })).toBeVisible();
+    await expect(focus(phone).getByRole('checkbox', { name: /New Mac task/ })).toBeVisible();
+
+    await addTask(phone, 'Task during review');
+    await sync(phone);
+    await sync(page);
+    await expect(focus(page).getByRole('checkbox', { name: /Task during review/ })).toBeVisible();
+
+    await phone.reload({ waitUntil: 'domcontentloaded' });
+    await phone.getByText('We saved both versions', { exact: true }).click();
+    const versions = phone.locator('.note-sync-versions');
+    await expect(versions.getByText('Mac version', { exact: true })).toBeVisible();
+    await expect(versions.getByText('Phone version', { exact: true })).toBeVisible();
+    await versions.getByRole('button', { name: 'Use my edit' }).click();
+    await expect(note(phone)).toHaveValue('Phone version');
+    await expect(versions).toHaveCount(0);
+    await sync(phone);
+    await sync(page);
+    await expect(note(page)).toHaveValue('Phone version');
+  } finally {
+    await phoneContext.close();
+    if (phoneBrowser !== browser) await phoneBrowser.close();
   }
 });

@@ -1,7 +1,9 @@
 import { decodeWorkspaceRecords, encodeWorkspaceRecords } from './workspace-record-codec.ts';
+import { equivalent, rebaseRecordValue, withNoteText } from './workspace-record-merge.ts';
 import { SupabaseWorkspaceError } from './supabase-workspace.ts';
 import type { RecordPage, RecordReceipt } from './workspace-record-http.ts';
 import type {
+  LocalWorkspaceRecordEdit,
   RecordCheckpoint,
   RecordMutation,
   WorkspaceRecord,
@@ -63,20 +65,6 @@ export async function collectWorkspaceRecords(
   }
 }
 
-function equivalent(left: object | null | undefined, right: object | null | undefined) {
-  const normalize = (value: object | null | undefined) =>
-    JSON.stringify(value ?? null, (_key, data) =>
-      data && typeof data === 'object' && !Array.isArray(data)
-        ? Object.fromEntries(
-            Object.keys(data)
-              .sort()
-              .map((key) => [key, data[key]]),
-          )
-        : data,
-    );
-  return left === right || normalize(left) === normalize(right);
-}
-
 export type WorkspaceRecordSession = ReturnType<typeof createWorkspaceRecordSession>;
 
 export function createWorkspaceRecordSession({
@@ -106,6 +94,7 @@ export function createWorkspaceRecordSession({
   let running: Promise<void> | undefined;
   let scheduled: ReturnType<typeof setTimeout> | undefined;
   let closed = false;
+  let waitingForEditor = false;
   let issue: WorkspaceSyncStatus | undefined;
   let rejected: { snapshot: string; reason: 'too-large' | 'rejected' } | undefined;
   const listeners = new Set<() => void>();
@@ -116,7 +105,6 @@ export function createWorkspaceRecordSession({
 
   function status(): WorkspaceSyncStatus {
     if (issue) return issue;
-    if (checkpoint.conflict) return 'conflict';
     if (queuedStages) return 'saving';
     if (!canSync()) return 'offline';
     return checkpoint.pending.length ? 'pending' : 'synced';
@@ -129,7 +117,7 @@ export function createWorkspaceRecordSession({
   }
 
   function schedule() {
-    if (closed || scheduled || checkpoint.conflict || !checkpoint.pending.length) return;
+    if (closed || scheduled || waitingForEditor || !checkpoint.pending.length) return;
     scheduled = setTimeout(() => {
       scheduled = undefined;
       void sync();
@@ -147,7 +135,7 @@ export function createWorkspaceRecordSession({
     for (const row of rows) base.set(row.key, row);
   }
 
-  function stage(next: string) {
+  function stage(next: string, replacement?: true) {
     if (closed) return Promise.reject(new Error('The sync session ended.'));
     queuedStages++;
     notify();
@@ -161,6 +149,7 @@ export function createWorkspaceRecordSession({
           key,
           value: snapshot.get(key) ?? null,
           expectedVersion: visibleVersions.get(key) ?? 0,
+          previous: visibleRecords.get(key) ?? null,
         }));
       if (changes.length || issue === 'storage-error') {
         const pending = [...checkpoint.pending];
@@ -168,11 +157,20 @@ export function createWorkspaceRecordSession({
         if (changes.length) {
           // Repeated edits to the same fields can replace the previous unsent operation.
           const sameKeys =
+            !replacement &&
             last &&
+            !last.replacement &&
             last.changes.length === changes.length &&
             last.changes.every(({ key }) => changes.some((edit) => edit.key === key));
-          if (sameKeys && last.operationId !== checkpoint.inFlight) pending.pop();
-          pending.push({ operationId: crypto.randomUUID(), changes });
+          if (sameKeys && last.operationId !== checkpoint.inFlight) {
+            pending.pop();
+            const original = new Map(last.changes.map((edit) => [edit.key, edit]));
+            for (const edit of changes) {
+              const prior = original.get(edit.key);
+              if (prior?.previous !== undefined) edit.previous = prior.previous;
+            }
+          }
+          pending.push({ operationId: crypto.randomUUID(), changes, replacement });
         }
         await commit({ ...checkpoint, pending });
         if (issue === 'storage-error' || issue === 'upload-rejected') issue = undefined;
@@ -222,58 +220,171 @@ export function createWorkspaceRecordSession({
     });
   }
 
-  async function pull(recover = false) {
-    if (!recover && (checkpoint.pending.length || !canReceive() || queuedStages)) return;
+  function prepareView(rows: Map<string, WorkspaceRecord>, pending: RecordMutation[]) {
+    const following = recordsSnapshot(rows.values(), pending);
+    const activate = following !== visible ? prepareReceive(following) : undefined;
+    return () => {
+      if (closed || queuedStages || !canReceive()) return;
+      visible = following;
+      visibleRecords = encodeWorkspaceRecords(following);
+      visibleVersions = new Map([...rows].map(([key, row]) => [key, row.version]));
+      activate?.();
+    };
+  }
+
+  async function pull() {
+    if (checkpoint.pending.length || !canReceive() || queuedStages) return;
     const { cursor, changes } = await collectWorkspaceRecords(
       client,
       checkpoint.workspaceId,
       checkpoint.cursor,
     );
     await serialize(async () => {
-      if (closed || queuedStages || (!recover && (checkpoint.pending.length || !canReceive())))
-        return;
+      if (closed || queuedStages || checkpoint.pending.length || !canReceive()) return;
       const fresh = changes.filter((row) => (base.get(row.key)?.version ?? 0) < row.version);
       const next = new Map(base);
       for (const row of fresh) next.set(row.key, row);
-      const following = recordsSnapshot(next.values());
-      const activate = recover || following !== visible ? prepareReceive(following) : undefined;
+      const activate = prepareView(next, []);
+      await commit({ ...checkpoint, cursor }, fresh);
+      activate();
+    });
+  }
+
+  async function reconcile() {
+    if (!canReceive() || queuedStages) return false;
+    const { cursor, changes } = await collectWorkspaceRecords(
+      client,
+      checkpoint.workspaceId,
+      checkpoint.cursor,
+    );
+    let applied = false;
+    await serialize(async () => {
+      if (closed || queuedStages || !canReceive()) return;
+      const fresh = changes.filter((row) => (base.get(row.key)?.version ?? 0) < row.version);
+      const latest = new Map(base);
+      for (const row of fresh) latest.set(row.key, row);
+      const projected = new Map(latest);
+      const pending: RecordMutation[] = [];
+      const savedEdits = [...(checkpoint.savedEdits ?? [])];
+
+      for (const [index, mutation] of checkpoint.pending.entries()) {
+        const edits: LocalWorkspaceRecordEdit[] = [];
+        let safe = !(index === 0 && mutation.replacement);
+        for (const edit of mutation.changes) {
+          if (!safe) break;
+          const row = projected.get(edit.key);
+          const current = row?.value ?? null;
+          const version = row?.version ?? 0;
+          const prior = base.get(edit.key);
+          const original =
+            edit.previous !== undefined
+              ? edit.previous
+              : (prior?.version ?? 0) === edit.expectedVersion
+                ? (prior?.value ?? null)
+                : undefined;
+          const value =
+            original === undefined && version === edit.expectedVersion
+              ? edit.value
+              : rebaseRecordValue(original, edit.value, current);
+          if (value === undefined || (mutation.replacement && version !== edit.expectedVersion)) {
+            safe = false;
+          } else if (!equivalent(value, current)) {
+            edits.push({ key: edit.key, value, expectedVersion: version, previous: current });
+          }
+        }
+        // Keep a whole user action together, including dependent task and History records.
+        if (!safe) {
+          savedEdits.push({ mutation, backup: visible });
+          continue;
+        }
+        const candidate = new Map(projected);
+        for (const edit of edits)
+          candidate.set(edit.key, {
+            key: edit.key,
+            value: edit.value,
+            version: edit.expectedVersion,
+          });
+        try {
+          recordsSnapshot(candidate.values());
+        } catch {
+          savedEdits.push({ mutation, backup: visible });
+          continue;
+        }
+        for (const edit of edits) projected.set(edit.key, candidate.get(edit.key)!);
+        if (edits.length)
+          pending.push({ ...mutation, operationId: crypto.randomUUID(), changes: edits });
+      }
+
+      // Validate the complete projection before updating the durable checkpoint. When an
+      // unknown inter-record invariant cannot merge, keep each original action recoverable.
+      let activate: () => void;
+      try {
+        activate = prepareView(latest, pending);
+      } catch {
+        activate = prepareView(latest, []);
+        pending.length = 0;
+        savedEdits.splice(checkpoint.savedEdits?.length ?? 0);
+        for (const mutation of checkpoint.pending) savedEdits.push({ mutation, backup: visible });
+      }
       await commit(
-        {
-          ...checkpoint,
-          cursor,
-          ...(recover
-            ? { recovered: visible, pending: [], inFlight: undefined, conflict: false }
-            : {}),
-        },
+        { ...checkpoint, cursor, pending, conflict: false, inFlight: undefined, savedEdits },
         fresh,
       );
-      if (!closed && !queuedStages && (recover || canReceive())) {
-        visible = following;
-        visibleRecords = encodeWorkspaceRecords(following);
-        visibleVersions = new Map([...next].map(([key, row]) => [key, row.version]));
-        activate?.();
-      }
+      activate();
+      applied = true;
     });
+    return applied;
+  }
+
+  async function resolveSavedNote(operationId: string, key: string, field: string, text?: string) {
+    if (closed) return;
+    await serialize(async () => {
+      if (closed) return;
+      const current = checkpoint.savedEdits ?? [];
+      const savedEdits = current.filter(({ mutation }) => mutation.operationId !== operationId);
+      if (savedEdits.length === current.length) return;
+      if (text === undefined) {
+        await commit({ ...checkpoint, savedEdits });
+        return;
+      }
+      if (queuedStages || !canReceive())
+        throw new Error('Finish editing the note, then try again.');
+      const previous = visibleRecords.get(key) ?? null;
+      const value = withNoteText(previous, field, text);
+      if (!value)
+        throw new Error('This note is no longer open. Its saved copy is still available.');
+      const pending = [
+        ...checkpoint.pending,
+        {
+          operationId: crypto.randomUUID(),
+          changes: [{ key, value, previous, expectedVersion: visibleVersions.get(key) ?? 0 }],
+        },
+      ];
+      const activate = prepareView(base, pending);
+      await commit({ ...checkpoint, pending, savedEdits });
+      activate();
+    });
+    notify();
+    schedule();
   }
 
   function sync() {
     if (running) return running;
-    if (
-      closed ||
-      !canSync() ||
-      checkpoint.conflict ||
-      issue === 'sign-in' ||
-      issue === 'storage-error'
-    )
+    if (closed || !canSync() || issue === 'sign-in' || issue === 'storage-error')
       return Promise.resolve();
     running = (async () => {
       await writes;
       issue = undefined;
-      for (let sent = 0; sent < 20 && !closed && !checkpoint.conflict; sent++) {
+      waitingForEditor = false;
+      for (let sent = 0; sent < 20 && !closed; sent++) {
+        if (checkpoint.conflict && !(await reconcile())) {
+          waitingForEditor = true;
+          return;
+        }
         const next = checkpoint.pending[0];
         if (!next) break;
         await push();
-        if (checkpoint.pending[0]?.operationId === next.operationId) break;
+        if (!checkpoint.conflict && checkpoint.pending[0]?.operationId === next.operationId) break;
       }
       if (!closed && !checkpoint.conflict) await pull();
     })()
@@ -313,15 +424,10 @@ export function createWorkspaceRecordSession({
     },
     needsLocalSave: () => issue === 'storage-error',
     stage,
-    stageReplacement: stage,
+    stageReplacement: (next: string) => stage(next, true),
     sync,
-    async useLatest() {
-      await running;
-      if (!checkpoint.conflict) return;
-      await pull(true);
-      issue = undefined;
-      notify();
-    },
+    savedEdits: () => checkpoint.savedEdits,
+    resolveSavedNote,
     recovered: () => checkpoint.recovered,
     rejected: () => rejected,
     close() {

@@ -91,8 +91,12 @@ self.addEventListener('fetch', (event) => {
   ) {
     event.respondWith(navigate(request));
   } else if (!url.search && assetPaths.has(url.pathname)) {
+    // Public assets are precached by URL without credentials. Module and stylesheet
+    // requests may send Origin while precaching does not, even on the same host.
     event.respondWith(
-      caches.match(request, { cacheName }).then((asset) => asset ?? fetch(request)),
+      caches
+        .match(url.pathname, { cacheName, ignoreVary: true })
+        .then((asset) => asset ?? fetch(request)),
     );
   }
 });

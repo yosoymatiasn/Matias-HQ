@@ -40,11 +40,14 @@ function harness() {
     caches: {
       keys: async () => [...buffers.keys()],
       delete: async (name: string) => buffers.delete(name),
-      match: async (request: { url: string } | string, options: { cacheName: string }) =>
-        buffers
-          .get(options.cacheName)
-          ?.get(typeof request === 'string' ? request : new URL(request.url).pathname)
-          ?.clone(),
+      match: async (
+        request: { url: string; origin?: boolean } | string,
+        options: { cacheName: string; ignoreVary?: boolean },
+      ) => {
+        if (typeof request !== 'string' && request.origin && !options.ignoreVary) return;
+        const path = typeof request === 'string' ? request : new URL(request.url).pathname;
+        return buffers.get(options.cacheName)?.get(path)?.clone();
+      },
       open: async (name: string) => {
         const cache = buffers.get(name) ?? new Map();
         buffers.set(name, cache);
@@ -77,10 +80,15 @@ function harness() {
       handlers.get(name)!({ waitUntil: (promise: Promise<unknown>) => (result = promise) });
       return result!;
     },
-    fetch(path: string, { method = 'GET', mode = 'navigate' } = {}) {
+    fetch(path: string, { method = 'GET', mode = 'navigate', requestHasOrigin = false } = {}) {
       let result: Promise<Response> | undefined;
       handlers.get('fetch')!({
-        request: { url: new URL(path, origin).href, method, mode },
+        request: {
+          url: new URL(path, origin).href,
+          method,
+          mode,
+          ...(requestHasOrigin ? { origin: true } : {}),
+        },
         respondWith: (promise: Promise<Response>) => (result = promise),
       });
       return result;
@@ -104,7 +112,7 @@ test('offline account shell retains only named public assets and bypasses privat
 
   const navigation = await app.fetch('/areas/reset');
   assert.equal(await navigation?.text(), shell);
-  const css = await app.fetch('/assets/app-v1.css', { mode: 'same-origin' });
+  const css = await app.fetch('/assets/app-v1.css', { mode: 'cors', requestHasOrigin: true });
   assert.equal(await css?.text(), 'asset /assets/app-v1.css');
   for (const url of [
     '/api/workspace-account',

@@ -4,6 +4,7 @@ import type {
   WorkspaceSyncSession,
   WorkspaceSyncStatus,
 } from '../../persistence/workspace-sync-session';
+import type { SavedWorkspaceEdit } from '../../persistence/workspace-record-store';
 import { workspaceSnapshotLimitMessage } from '../../persistence/supabase-workspace';
 
 export type WorkspaceConnectChoice = 'upload' | 'open' | 'resume' | 'reauthorize';
@@ -22,6 +23,8 @@ export interface WorkspaceSyncActions {
   exportCurrent(): void;
   exportRecovered(): void;
   exportRejected(): void;
+  savedEdits?(): SavedWorkspaceEdit[] | undefined;
+  exportSavedEdit?(backup: string): void;
   signOut(): Promise<void>;
   signOutOtherDevices?(): Promise<void>;
   close(): void;
@@ -78,6 +81,10 @@ export function WorkspaceSyncDialog({
   const rejected = useSyncExternalStore(
     session?.subscribe ?? noSubscription,
     session?.rejected ?? noRejectedCopy,
+  );
+  const savedEdits = useSyncExternalStore(
+    session?.subscribe ?? noSubscription,
+    actions.savedEdits ?? noRejectedCopy,
   );
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
@@ -176,6 +183,24 @@ export function WorkspaceSyncDialog({
           </button>
         </div>
       )}
+      {savedEdits?.length ? (
+        <details className="workspace-sync-options">
+          <summary>Saved edits to review</summary>
+          <p>
+            HQ keeps syncing. Check the affected note for both versions or download the saved edits
+            here.
+          </p>
+          {savedEdits.map(({ backup, mutation }, index) => (
+            <button
+              type="button"
+              key={mutation.operationId}
+              onClick={() => actions.exportSavedEdit?.(backup)}
+            >
+              Download saved edits{savedEdits.length > 1 ? ' ' + (index + 1) : ''}
+            </button>
+          ))}
+        </details>
+      ) : null}
       {message && (
         <p className="workspace-sync-alert" role="alert">
           {message}

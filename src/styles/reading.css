@@ -344,3 +344,33 @@
   margin-top: 10px;
   color: var(--green);
 }
+
+.note-sync-versions {
+  margin-top: 8px;
+  color: var(--ink);
+}
+.note-sync-versions summary {
+  cursor: pointer;
+  font-size: 0.875em;
+}
+.note-sync-versions dl,
+.note-sync-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.note-sync-versions dl > div {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+.note-sync-versions dt {
+  font-weight: 600;
+}
+.note-sync-versions dd {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.note-sync-actions button {
+  min-height: 44px;
+}

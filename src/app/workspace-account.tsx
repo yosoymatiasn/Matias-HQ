@@ -29,6 +29,8 @@ import {
 import { defaultSidebar, exportHqBackup, exportWorkspaceCopy } from '../runtime/backup.js';
 import { toast } from '../runtime/browser-feedback.js';
 import { mountSyncedWorkspace } from './workspace-sync-runtime';
+import { mountWorkspaceNoteSync } from './workspace-note-sync';
+import type { SavedWorkspaceEdit } from '../persistence/workspace-record-store';
 import { initializeRuntimeServices } from './start-runtime';
 
 const accountChanges = 'personal-hq-account';
@@ -141,7 +143,12 @@ export async function startWorkspaceAccount(start: () => void) {
           head.migrationRevision !== null)
       ) {
         release();
-        renderRecovery(host, recordsSnapshot(records, checkpoint.pending), checkpoint.recovered);
+        renderRecovery(
+          host,
+          recordsSnapshot(records, checkpoint.pending),
+          checkpoint.recovered,
+          checkpoint.savedEdits,
+        );
         return;
       }
       if (!checkpoint) {
@@ -206,6 +213,7 @@ export async function startWorkspaceAccount(start: () => void) {
       }
     });
     window.addEventListener('pagehide', unsubscribe, { once: true });
+    mountWorkspaceNoteSync(active);
     attachWorkspaceControls(active, ownerId, accountChanged);
     mountSyncedWorkspace(active, release, () => {
       host.remove();
@@ -261,7 +269,12 @@ function renderAccountMessage(host: HTMLElement, title: string, message: string)
   );
 }
 
-function renderRecovery(host: HTMLElement, snapshot: string, recovered?: string) {
+function renderRecovery(
+  host: HTMLElement,
+  snapshot: string,
+  recovered?: string,
+  savedEdits?: SavedWorkspaceEdit[],
+) {
   createRoot(host).render(
     <section className="account-sign-in-panel" aria-labelledby="account-recovery-title">
       <h1 id="account-recovery-title">HQ found an earlier account copy</h1>
@@ -274,6 +287,15 @@ function renderRecovery(host: HTMLElement, snapshot: string, recovered?: string)
           Download previous recovery copy
         </button>
       )}
+      {savedEdits?.map(({ backup, mutation }, index) => (
+        <button
+          type="button"
+          key={mutation.operationId}
+          onClick={() => exportWorkspaceCopy(backup)}
+        >
+          Download saved edits{savedEdits.length > 1 ? ' ' + (index + 1) : ''}
+        </button>
+      ))}
       <button type="button" onClick={() => location.reload()}>
         Reload HQ
       </button>
@@ -334,9 +356,10 @@ function attachWorkspaceControls(
               if (active.needsLocalSave()) await active.stage(workspaceSnapshot());
               await active.sync();
             },
-            async openLatest() {
-              await active.stage(workspaceSnapshot());
-              await active.useLatest();
+            openLatest: active.sync,
+            savedEdits: active.savedEdits,
+            exportSavedEdit(backup) {
+              exportWorkspaceCopy(backup);
             },
             async signOutOtherDevices() {
               await client.signOutOtherDevices(ownerId);
