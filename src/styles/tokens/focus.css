@@ -1,4 +1,6 @@
 /* Focus */
 :root {
+  --focus-width: 2px;
+  --focus-inset: calc(-1 * var(--focus-width));
   --focus-edge: color-mix(in srgb, var(--muted) 80%, var(--green));
 }

@@ -81,7 +81,8 @@ test('the first visit saves a display name and the retired replay link opens the
   await page.keyboard.press('Tab');
   await expect(skip).toBeFocused();
   await expect(skip).toHaveCSS('outline-style', 'solid');
-  await expect(skip).toHaveCSS('outline-offset', '-1px');
+  await expect(skip).toHaveCSS('outline-width', '2px');
+  await expect(skip).toHaveCSS('outline-offset', '-2px');
   await name.fill('  Valentina  ');
   await name.press('Enter');
   await expect(welcome).toBeHidden();
@@ -247,7 +248,7 @@ test('pointer and keyboard focus use quiet, distinct cues across HQ', async ({ p
   const taskName = taskDialog.getByRole('textbox', { name: 'Task', exact: true });
   await expect(taskName).toBeFocused();
   await expect(taskName).toHaveCSS('outline-style', 'none');
-  await expect(taskName).toHaveCSS('box-shadow', /-1px.*inset/);
+  await expect(taskName).toHaveCSS('box-shadow', /-2px.*inset/);
   await taskDialog.getByRole('button', { name: 'Cancel', exact: true }).tap();
   await expect(addTask).toBeFocused();
   await expect(addTask).toHaveCSS('outline-style', 'none');
@@ -258,11 +259,18 @@ test('pointer and keyboard focus use quiet, distinct cues across HQ', async ({ p
   await page.keyboard.press('Escape');
   await expect(addTask).toBeFocused();
   await expect(addTask).toHaveCSS('text-decoration-line', 'underline');
+  await expect(addTask).toHaveCSS('text-decoration-thickness', '2px');
 
   await page.goto('/#help/getting-started');
   const title = page.getByRole('heading', { name: 'Getting started', exact: true });
   await expect(title).toBeFocused();
   await expect(title).toHaveCSS('outline-style', 'none');
+
+  const helpLink = page.getByRole('link', { name: 'Go to Dashboard', exact: true });
+  await page.keyboard.press('Tab');
+  await expect(helpLink).toBeFocused();
+  await expect(helpLink).toHaveCSS('outline-style', 'none');
+  await expect(helpLink).toHaveCSS('text-decoration-thickness', '2px');
 
   await page.emulateMedia({ forcedColors: 'active' });
   await page.goto('/#home');

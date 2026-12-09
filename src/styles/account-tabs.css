@@ -29,7 +29,6 @@
 .account-menu[open] .account-avatar {
   border-color: var(--outline);
   background: var(--selected);
-  box-shadow: 0 0 0 3px var(--hover);
 }
 .avatar-photo {
   display: block;
@@ -130,12 +129,20 @@ dialog .avatar-picker-option {
   object-fit: cover;
 }
 .avatar-picker-option input:checked + .avatar-picker-thumbnail {
-  outline: 2px solid var(--green);
-  outline-offset: 2px;
+  border-color: var(--green);
+  box-shadow:
+    0 0 0 2px var(--card),
+    0 0 0 4px var(--green);
+}
+
+@media (forced-colors: active) {
+  .avatar-picker-option input:checked + .avatar-picker-thumbnail {
+    border-color: Highlight;
+  }
 }
 .avatar-picker-option input:focus-visible + .avatar-picker-thumbnail {
-  outline: 1px solid var(--focus-edge);
-  outline-offset: -2px;
+  outline: var(--focus-width) solid var(--focus-edge);
+  outline-offset: var(--focus-inset);
 }
 .account-menu-panel {
   position: absolute;

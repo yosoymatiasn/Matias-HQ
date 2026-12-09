@@ -42,8 +42,8 @@
   box-shadow: 0 0 0 1px var(--green);
 }
 #appearance-dialog input:focus-visible + span {
-  outline: 1px solid var(--focus-edge);
-  outline-offset: -2px;
+  outline: var(--focus-width) solid var(--focus-edge);
+  outline-offset: var(--focus-inset);
 }
 .appearance-samples {
   display: grid;

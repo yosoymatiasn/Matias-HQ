@@ -184,9 +184,6 @@
   field-sizing: content;
   resize: none;
 }
-.check-in-card-note textarea:focus-visible {
-  outline-offset: -1px;
-}
 .check-in-saved-note {
   margin: 0;
   white-space: pre-wrap;

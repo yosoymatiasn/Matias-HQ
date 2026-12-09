@@ -513,7 +513,6 @@ export function initializeAppModule({ deferRender = false } = {}) {
     'pointerdown',
     (event) => {
       if (event.isPrimary) pointerDown = true;
-      document.documentElement.setAttribute('data-pointer-focus', '');
     },
     {
       capture: true,
@@ -527,20 +526,6 @@ export function initializeAppModule({ deferRender = false } = {}) {
     capture: true,
   });
   window.addEventListener('blur', finishRoutineNotePointerInteraction);
-  document.addEventListener(
-    'keydown',
-    (event) => {
-      if (
-        ['Tab', 'Enter', 'Escape', ' ', 'Home', 'End'].includes(event.key) ||
-        event.key.startsWith('Arrow')
-      ) {
-        document.documentElement.removeAttribute('data-pointer-focus');
-      }
-    },
-    {
-      capture: true,
-    },
-  );
   document.addEventListener('input', (event) => {
     const field = event.target;
     if (field.closest?.('[data-react-owned]')) return;

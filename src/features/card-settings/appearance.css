@@ -114,8 +114,8 @@
   color: var(--green);
 }
 #editor .card-icon-option:has(input:focus-visible) {
-  outline: 1px solid var(--focus-edge);
-  outline-offset: -2px;
+  outline: var(--focus-width) solid var(--focus-edge);
+  outline-offset: var(--focus-inset);
 }
 #editor .card-icon-option[hidden] {
   display: none;
@@ -203,8 +203,8 @@
   background: var(--selected);
 }
 #editor .card-color:has(input:focus-visible) {
-  outline: 1px solid var(--focus-edge);
-  outline-offset: -2px;
+  outline: var(--focus-width) solid var(--focus-edge);
+  outline-offset: var(--focus-inset);
 }
 .card-color-swatch {
   display: grid;

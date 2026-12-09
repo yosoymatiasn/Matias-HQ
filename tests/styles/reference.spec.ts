@@ -134,7 +134,7 @@ for (const palette of ['forest', 'cafe', 'orbit', 'dusk', 'harbor', 'graphite'])
       if (process.env.HQ_STYLE_REFERENCE !== '1') {
         await expect(page.locator('#dev-draft')).toBeFocused();
         await expect(page.locator('#dev-draft')).toHaveCSS('outline-style', 'none');
-        await expect(page.locator('#dev-draft')).toHaveCSS('box-shadow', /-1px.*inset/);
+        await expect(page.locator('#dev-draft')).toHaveCSS('box-shadow', /-2px.*inset/);
       }
       samples.dev = await capture(page, [
         '#dev-panel',
@@ -192,7 +192,8 @@ for (const palette of ['forest', 'cafe', 'orbit', 'dusk', 'harbor', 'graphite'])
         // Keep the frozen geometry and styling. The focus audit changed only these indicators.
         const focus = v50.focus as StyleCapture;
         for (const element of focus.flatMap((entry) => entry.elements)) {
-          element.styles.outlineOffset = '-1px';
+          element.styles.outlineOffset = '-2px';
+          element.styles.outlineWidth = '2px';
         }
         const devDraft = (capture: Record<string, unknown>) =>
           (capture.dev as StyleCapture).find(({ selector }) => selector === '#dev-draft')!

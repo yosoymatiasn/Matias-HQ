@@ -203,8 +203,8 @@
   font-weight: 650;
 }
 .upcoming-range-options input:focus-visible + span {
-  outline: 1px solid var(--focus-edge);
-  outline-offset: -1px;
+  outline: var(--focus-width) solid var(--focus-edge);
+  outline-offset: var(--focus-inset);
 }
 #editor .upcoming-view-settings .upcoming-error:not(:empty) {
   margin: 4px 12px 10px;

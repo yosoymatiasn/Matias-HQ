@@ -1,14 +1,9 @@
-:where(button, a[href], summary, input, [tabindex='0']):focus-visible {
-  outline: none;
+:where(button, a[href], summary, input, textarea, select, [tabindex='0']):focus-visible {
+  outline: var(--focus-width) solid var(--focus-edge);
+  outline-offset: var(--focus-inset);
 }
 
-:where(:root:not([data-pointer-focus]))
-  :where(button, a[href], summary, input, [tabindex='0']):focus-visible {
-  outline: 1px solid var(--focus-edge);
-  outline-offset: -1px;
-}
-
-:where(:root:not([data-pointer-focus])) :where(.primary):focus-visible {
+:where(.primary):focus-visible {
   outline-color: var(--button-ink);
 }
 
@@ -19,41 +14,60 @@
   .inline-text-edit
 ):focus {
   outline: none;
-  box-shadow: inset 0 -1px var(--focus-edge);
+  box-shadow: inset 0 var(--focus-inset) var(--focus-edge);
 }
 
-:where(main, h1, h2, h3, h4, p, article, section, li, div)[tabindex='-1']:focus {
+:where(#main, [tabindex='-1']:is(h1, h2, h3, h4, p, #history-log-title)):focus {
   outline: none;
 }
 
-:where(:root:not([data-pointer-focus]))
-  :where(
-    .text-button,
-    .task-row-title,
-    .portal-add-card,
-    .card-add-item,
-    .link-row-target,
-    #nav a,
-    .portal-tab-list a
-  ):focus-visible {
+:where(
+  .text-button,
+  .task-row-title,
+  .portal-add-card,
+  .card-add-item,
+  .link-row-target,
+  #nav a,
+  .portal-tab-list a,
+  .hq-help-topics a
+):focus-visible {
   outline: none;
-  text-decoration: underline;
+  text-decoration: underline var(--focus-edge) var(--focus-width);
   text-underline-offset: 0.22em;
 }
 
-:where(:root:not([data-pointer-focus])) .card-grid-grip:focus-visible {
+:is(.task-links, .hq-help-article, .music-task-context, .music-setup-help) a:focus-visible {
+  outline: none;
+  text-decoration: underline var(--focus-edge) var(--focus-width);
+  text-underline-offset: 0.22em;
+}
+
+:is(.row.done, .focus-priority-done) .task-row-title:focus-visible {
+  text-decoration-line: underline line-through;
+}
+
+.card-grid-grip:focus-visible {
   outline: none;
 }
 
-:where(:root:not([data-pointer-focus])) .card-grid-grip:focus-visible::before {
-  outline: 1px solid var(--focus-edge);
-  outline-offset: 2px;
+.card-grid-grip:focus-visible::before {
+  outline: var(--focus-width) solid var(--focus-edge);
+  outline-offset: 1px;
 }
 
-:where(:root:not([data-pointer-focus])) :is(.hq-search-result, .people-list a):focus-visible,
+:where(
+  .hq-search-result,
+  .people-list a,
+  .focus-choice,
+  .focus-destination-option,
+  .weather-location-pick,
+  .weather-saved-pick,
+  [data-history-review-entry],
+  .history-options[data-history-check-in]
+):focus-visible,
 #main .hq-search-highlight:focus {
   outline: none;
-  box-shadow: inset 2px 0 var(--focus-edge);
+  box-shadow: inset var(--focus-width) 0 var(--focus-edge);
 }
 
 @media (forced-colors: active) {
@@ -63,10 +77,20 @@
     background-image: none;
   }
 
-  :is(button, a[href], summary, input, textarea, select, [tabindex='0']):focus-visible,
+  :is(
+    button,
+    a[href],
+    summary,
+    input,
+    textarea,
+    select,
+    [tabindex='0'],
+    [data-history-review-entry],
+    .history-options[data-history-check-in]
+  ):focus-visible,
   #main .hq-search-highlight:focus {
-    outline: 1px solid Highlight;
-    outline-offset: -1px;
+    outline: var(--focus-width) solid Highlight;
+    outline-offset: var(--focus-inset);
   }
 
   #dev-open {
