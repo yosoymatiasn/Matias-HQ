@@ -12,13 +12,19 @@
 
 ### Friends-and-family beta
 
+**Beta v11** went live on December 8, 2026, at 10:51 p.m. Eastern on the existing public beta Site. On touch devices, a blinking caret marks the empty name field. Tapping the field gives it focus and opens the keyboard. The beta remains browser-local. [Open Personal HQ Beta](https://personal-hq-beta.yosoymatiasn.chatgpt.site)
+
+- Local source `b416472365f48003cffb8af343332a4d4e10e40c`. Sites source `621b9667d354eb9aef27dee34bde24f9cb4cea8b`. Saved version `appgprj_6b178b869b988191857722d83479ef32~appgver_507ae1513b048191a7c7bbb7874e4293`. Deployment `appgdep_6b18d02cd21881918ef6c1475747f7cf`.
+- Archive `../release-archives/hq-beta-v11-b416472-candidate.tgz`. Local gzip SHA-256 `617bbb7d42bc4b330d37daabd78be8662cfc057c2f59aafa7bdd1d894389f177`. Sites content hash `sha256:35832aeaa30b0d6120ab50a9bbf333d85b25e9b86c7079e1d8aa493908505a40` (5,160,960 bytes).
+- Four welcome production checks passed on the exact packaged build. All 20 hosted app files matched after accounting for Cloudflare-injected HTML. Hosted phone-width Chrome verified the caret, tap-to-focus, and saving the name. The blink and reduced-motion behavior passed in iPhone-sized WebKit before publishing. Physical iPhone Safari and a first uncoached tester walkthrough remain open.
+
+**Rollback target is Beta v10.**
+
 **Beta v10** went live on December 8, 2026, at 10:33 p.m. Eastern on the existing public beta Site. On touch devices, the welcome name field shows a tappable placeholder even when autofocus does not paint a caret or open the keyboard. [Open Personal HQ Beta](https://personal-hq-beta.yosoymatiasn.chatgpt.site)
 
 - Local source `e916670301bf910df434e0b83e4b6a5c107ab350`. Sites source `4c642dbe78f691f7ae183d14734e9ce5b5461ac3`. Saved version `appgprj_6b178b869b988191857722d83479ef32~appgver_385a8f71e25c8191877aa506de1a4c48`. Deployment `appgdep_6b18cbfaeaec819187db82000fa2c736`.
 - Archive `../release-archives/hq-beta-v10-e916670-candidate.tgz`. Local gzip SHA-256 `6482a39a1889d8a2c6dc0948705b075753d1447d2b26ac6ee73d25ecea195c16`. Sites content hash `sha256:3c387b6f95246fea80bcf03e1a71337c39179cd5b38de7cef218dd9609f8f3ed` (5,160,960 bytes).
 - The candidate passed 31 beta production checks, 307 logic checks, and 19 frozen style checks before release packaging. Four welcome production checks passed again against the exact packaged build. All 20 hosted app files matched after accounting for Cloudflare-injected HTML. With scripted autofocus blocked, hosted phone-width Chrome verified a visible placeholder, tapping the field, and saving a name. Physical iPhone Safari and the first uncoached tester walkthrough remain open.
-
-**Rollback target is Beta v9.**
 
 **Beta v9** went live on December 8, 2026, at 9:08 p.m. Eastern on the same public beta Site. The welcome keeps the dark palette through the start of name entry, focuses the field automatically, and types a custom name into the first Dashboard greeting. Keyboard focus indicators follow the control shape, and sidebar and Add tile underlines apply only to the labels. The beta remains browser-local. [Open Personal HQ Beta](https://personal-hq-beta.yosoymatiasn.chatgpt.site)
 
