@@ -38,12 +38,14 @@
   margin-top: 16px;
   min-height: 44px;
 }
-.area-name-error {
+.area-name-error,
+.editor-field-error {
   color: var(--danger);
   margin: 0 0 10px;
   font-size: 13px;
 }
-.area-name-error:empty {
+.area-name-error:empty,
+.editor-field-error:empty {
   margin: 0;
 }
 .area-create-options > summary {

@@ -1,6 +1,6 @@
 import { createCheckIn } from '../domain/check-ins';
 import { cacheActionRowProjection } from './action-row.js';
-import { dialog, state } from './app.js';
+import { day, dialog, state } from './app.js';
 import { describeUpcomingSettings } from './card-settings.js';
 import { isPersonPortal } from './people.js';
 import {
@@ -37,7 +37,7 @@ function commitPortalCardCreation(portalId, draft) {
     next.upcoming = structuredClone(draft.upcoming);
   }
   if (checkIns) {
-    const input = createCheckIn(draft.title);
+    const input = createCheckIn(draft.title, day());
     if (!input) return false;
     state.dailyInputs.push(input);
     next.checkInIds = [input.id];

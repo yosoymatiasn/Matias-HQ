@@ -553,12 +553,19 @@ export function createTodayTask(draft = '') {
           .map(({ value, label }) => `<option value="${esc(value)}">${esc(label)}</option>`)
           .join('')
       : '';
-  portalEditor(
+  const editor = portalEditor(
     canReturnToPicker ? 'New task in Focus' : 'Add a task to Focus',
     `
-    ${field('Task', 'taskText', draft)}
+    <label>Task<input name="taskText" value="${esc(draft)}" maxlength="250" aria-required="true" aria-describedby="focus-task-error"></label>
+    <p class="editor-field-error" id="focus-task-error" role="alert"></p>
     ${options ? `<label>Save to<select name="taskList">${options}</select></label>` : ''}`,
     (fields) => {
+      if (!fields.taskText.value.trim()) {
+        editor.querySelector('#focus-task-error').textContent = 'Enter a task name.';
+        fields.taskText.setAttribute('aria-invalid', 'true');
+        fields.taskText.focus();
+        return false;
+      }
       const result = commitFocusTaskCreation(fields.taskText.value, fields.taskList?.value ?? '');
       if (result.unavailable) showUnavailableFocusDestination(result.text);
       return result.ok;
@@ -570,6 +577,11 @@ export function createTodayTask(draft = '') {
         : '',
     },
   );
+  const task = editor.querySelector('[name="taskText"]');
+  task.addEventListener('input', () => {
+    editor.querySelector('#focus-task-error').textContent = '';
+    task.removeAttribute('aria-invalid');
+  });
   dialog
     .querySelector('[data-return-focus-picker]')
     ?.addEventListener('click', () => chooseTodayTask(draft));

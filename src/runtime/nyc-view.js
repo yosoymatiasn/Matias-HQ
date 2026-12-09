@@ -30,6 +30,13 @@ export function toggleNycFilter(flag) {
   render();
   document.querySelector(`[data-nyc-filter="${flag}"]`)?.focus();
 }
+export function clearNycFilters() {
+  const flag = nycFilters.values().next().value;
+  if (!flag) return;
+  nycFilters.clear();
+  refreshNycResults();
+  document.querySelector(`[data-nyc-filter="${flag}"]`)?.focus();
+}
 export function setNycRange(range) {
   if (!['upcoming', 'tonight', 'weekend'].includes(range)) return;
   setNycEventRange(range);
@@ -146,6 +153,7 @@ export function nycViewAction(target, action, id, opener) {
   const data = readNycView(target);
   if (!data) return;
   if (action === 'filter' && data.kind === 'filters') return toggleNycFilter(id);
+  if (action === 'clear-filters' && data.kind === 'filters') return clearNycFilters();
   if (action === 'range' && data.kind === 'upcoming') return setNycRange(id);
   if (action === 'restore' && data.kind === 'archive' && data.entries.some((e) => e.id === id))
     return restoreNycLink(id);

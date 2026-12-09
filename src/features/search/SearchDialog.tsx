@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { SearchSession } from '../../state/search';
 export function SearchDialog({ session }: { session: SearchSession }) {
   const [query, setQuery] = useState(''),
     [scope, setScope] = useState(session.current?.value ?? '');
+  const scopeSelect = useRef<HTMLSelectElement>(null);
   const results = session.read(query, scope);
   return (
     <>
@@ -26,6 +27,7 @@ export function SearchDialog({ session }: { session: SearchSession }) {
         />
         <select
           id="hq-search-scope"
+          ref={scopeSelect}
           aria-label="Search in"
           value={scope}
           onChange={(e) => setScope(e.currentTarget.value)}
@@ -43,6 +45,18 @@ export function SearchDialog({ session }: { session: SearchSession }) {
       >
         {results.status}
       </p>
+      {scope && query.trim() && results.rows.length === 0 && (
+        <button
+          type="button"
+          className="text-button hq-search-widen"
+          onClick={() => {
+            setScope('');
+            scopeSelect.current?.focus();
+          }}
+        >
+          Search all HQ
+        </button>
+      )}
       <div id="hq-search-results" aria-label="Search results">
         {results.rows.map((row) => (
           <button

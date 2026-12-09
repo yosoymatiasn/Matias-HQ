@@ -70,9 +70,16 @@ test('Search retains current scope, accent matching, literal text, keywords and 
   await expect(input(page)).toBeFocused();
   await expect(page.locator('#hq-search-scope')).toHaveValue('sandbox-example');
   await expect(page.locator('#hq-search-status')).toHaveText('Find a card, link, task, or person.');
+  const widen = page.getByRole('button', { name: 'Search all HQ', exact: true });
+  await expect(widen).toHaveCount(0);
   await input(page).fill('alvaro');
   await expect(results(page)).toHaveCount(0);
-  await page.locator('#hq-search-scope').selectOption('');
+  await widen.focus();
+  await widen.press('Enter');
+  await expect(input(page)).toHaveValue('alvaro');
+  await expect(page.locator('#hq-search-scope')).toBeFocused();
+  await expect(page.locator('#hq-search-scope')).toHaveValue('');
+  await expect(widen).toHaveCount(0);
   await expect(results(page)).toHaveCount(1);
   await expect(results(page).first().locator('strong')).toHaveText('Álvaro <friend>');
   await input(page).fill('unique-keyword');
@@ -82,6 +89,7 @@ test('Search retains current scope, accent matching, literal text, keywords and 
   await expect(page.locator('#hq-search-status')).toHaveText('Showing the first 40 matches.');
   await input(page).fill('missing query');
   await expect(page.locator('#hq-search-status')).toHaveText('No matches.');
+  await expect(widen).toHaveCount(0);
   await page.getByRole('button', { name: 'Close search' }).click();
   await expect(page.getByRole('button', { name: 'Search HQ', exact: true })).toBeFocused();
   await expect(page.locator('#hq-search')).not.toHaveAttribute('data-react-search');

@@ -312,6 +312,7 @@ export interface WorkspaceV1 extends ExtensionsV1 {
     unit: string;
     type: 'number' | 'check';
     hidden?: boolean;
+    startedOn?: string;
   }[];
   dayHistory?: Record<string, DayEntryV1>;
   focus?: FocusV1 | null;

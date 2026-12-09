@@ -239,7 +239,7 @@ export function renameCardTitle(card, title) {
       return true;
     }
     if (!card.checkInIds.length) {
-      const created = createCheckIn(title);
+      const created = createCheckIn(title, day());
       if (!created) return false;
       state.dailyInputs.push(created);
       card.checkInIds = [created.id];
@@ -761,7 +761,8 @@ export function taskCardProgress(portal, portalId, card) {
     : '';
 }
 function renderCheckInCard(card) {
-  const rows = checkInStreaks(state.dailyInputs, state.dayHistory, card.checkInIds ?? [], day());
+  const today = day();
+  const rows = checkInStreaks(state.dailyInputs, state.dayHistory, card.checkInIds ?? [], today);
   if (!rows.length)
     return `<p class="check-in-empty-action">${linkedCheckIn(card)?.hidden ? 'Check-in paused.' : card.checkInIds.length ? 'No active check-in.' : 'Name this card to start checking in.'}</p>`;
   const list = rows
@@ -773,7 +774,7 @@ function renderCheckInCard(card) {
       ${recent
         .map(
           ({ date, state, label, weekday }) => `<li>
-        <button type="button" aria-haspopup="dialog" aria-label="${esc(name)}, ${esc(label)}" title="${esc(label)}"
+        <button type="button" aria-haspopup="dialog"${date === today ? ' aria-current="date"' : ''} aria-label="${esc(name)}, ${esc(label)}" title="${esc(label)}"
           data-open-daily-history="check-in" data-check-in-date="${date}" data-check-in-id="${esc(id)}">
           <span class="check-in-weekday" aria-hidden="true">${weekday}</span>
           <time datetime="${date}" data-check-in-day="${state}" aria-hidden="true">${checkInMark[state]}</time>

@@ -64,8 +64,16 @@ test('Filters intersect without changing storage and temporarily expand collapse
   await page.locator('[data-nyc-filter=dropIn]').click();
   await expect(page.getByText('No saved links match.', { exact: true })).toBeVisible();
   expect(await stored(page)).toEqual(before);
-  for (const flag of ['free', 'nearby', 'dropIn'])
-    await page.locator(`[data-nyc-filter=${flag}]`).click();
+  await page.locator('[data-nyc-range=tonight]').click();
+  const clear = page.getByRole('button', { name: 'Clear filters', exact: true });
+  await clear.focus();
+  await clear.press('Enter');
+  await expect(clear).toHaveCount(0);
+  await expect(page.locator('[data-nyc-filter=free]')).toBeFocused();
+  await expect(page.locator('[data-nyc-filter][aria-pressed=true]')).toHaveCount(0);
+  await expect(page.locator('[data-nyc-range=tonight]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(category(page, 'empty')).toBeVisible();
+  expect(await stored(page)).toEqual(before);
   await expect(page.locator('#nyc-card-live')).toBeHidden();
   await page.reload();
   await expect(page.locator('#nyc-card-live')).toBeHidden();

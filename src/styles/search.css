@@ -30,6 +30,13 @@
   color: var(--muted);
   margin: 12px 0 0;
 }
+.hq-search-widen {
+  min-height: 44px;
+  color: var(--green);
+}
+.hq-search-widen[hidden] {
+  display: none;
+}
 #hq-search-results:not(:empty) {
   padding: 4px 2px;
 }

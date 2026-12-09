@@ -84,7 +84,8 @@ export function validDailyData(history, inputs) {
           item &&
           ['id', 'name', 'unit'].every((key) => typeof item[key] === 'string') &&
           ['number', 'check'].includes(item.type) &&
-          (item.hidden === undefined || typeof item.hidden === 'boolean'),
+          (item.hidden === undefined || typeof item.hidden === 'boolean') &&
+          (item.startedOn === undefined || nycValidDate(item.startedOn)),
       ) ||
       new Set(inputs.map((item) => item.id)).size !== inputs.length)
   )

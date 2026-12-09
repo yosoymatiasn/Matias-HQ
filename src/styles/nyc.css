@@ -18,6 +18,16 @@ main:where(#main) > #nyc-results {
 .nyc-saved-heading .text-button span {
   font-size: 17px;
 }
+.nyc-empty-results {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: 12px;
+}
+.nyc-empty-results .text-button {
+  min-height: 44px;
+  color: var(--green);
+}
 .nyc-toolbar {
   display: flex;
   flex-wrap: wrap;

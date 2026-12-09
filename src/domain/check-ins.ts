@@ -6,6 +6,7 @@ export interface DailyInput {
   readonly name: string;
   readonly type: 'check' | 'number';
   readonly hidden?: boolean;
+  readonly startedOn?: string;
 }
 
 export type CheckInHistory = Readonly<
@@ -54,10 +55,10 @@ export function validCheckInIds(ids: unknown): ids is string[] {
 export function isCheckInCard(card?: { type: string; checkInIds?: unknown }) {
   return card?.type === 'notes' && validCheckInIds(card.checkInIds);
 }
-export function createCheckIn(name: string) {
+export function createCheckIn(name: string, startedOn: string) {
   const trimmed = name.trim();
   if (!trimmed || name.length > 250) return undefined;
-  return { id: uid(), name: trimmed, type: 'check' as const, unit: '' };
+  return { id: uid(), name: trimmed, type: 'check' as const, unit: '', startedOn };
 }
 export function activeCheckIns(inputs: readonly DailyInput[]) {
   return inputs.filter(({ type, hidden }) => type === 'check' && !hidden);

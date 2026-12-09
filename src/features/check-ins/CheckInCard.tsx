@@ -31,11 +31,13 @@ function CheckInRow({
   row,
   today,
   showPrompt,
+  instructionsId,
   change,
 }: {
   row: CheckInCardRow;
   today: string;
   showPrompt: boolean;
+  instructionsId: string;
   change(date: string, action: CheckInCardAction): void;
 }) {
   const [activeDay, setActiveDay] = useState<string>();
@@ -48,14 +50,10 @@ function CheckInRow({
   const noteButton = useRef<HTMLButtonElement>(null);
   const noteLabel = hasNote ? 'Edit today’s note' : 'Add today’s note';
   const noteId = useId();
-  const instructionsId = useId();
   return (
     <li data-check-in-streak={row.id}>
       {showPrompt && <div className="check-in-prompt">{row.name}</div>}
       <div className="check-in-line">
-        <span className="visually-hidden" id={instructionsId}>
-          Activate to cycle through Yes, No, and Not logged.
-        </span>
         <ol className="check-in-recent" aria-label="Last 7 days">
           {recent.map(({ date, label, state, weekday, note }, index) => {
             const hasDayNote = Boolean(note.trim());
@@ -152,6 +150,7 @@ export function CheckInCard({
   bridge: Pick<HqBridge, 'subscribe' | 'getCheckInCard' | 'checkInCardAction'>;
   source: CardSource;
 }) {
+  const instructionsId = useId();
   const read = useCallback(() => bridge.getCheckInCard(source), [bridge, source]);
   const card = useSyncExternalStore(bridge.subscribe, read);
   if (!card) return null;
@@ -168,18 +167,29 @@ export function CheckInCard({
     );
 
   return (
-    <ul className="check-in-streaks" role="list">
-      {card.rows.map((row) => (
-        <CheckInRow
-          key={card.restoreId + ':' + row.id}
-          row={row}
-          today={card.date}
-          showPrompt={card.rows.length > 1}
-          change={(date, action) =>
-            bridge.checkInCardAction(source, { date, restoreId: card.restoreId }, action)
-          }
-        />
-      ))}
-    </ul>
+    <>
+      <ul className="check-in-streaks" role="list">
+        {card.rows.map((row) => (
+          <CheckInRow
+            key={card.restoreId + ':' + row.id}
+            row={row}
+            today={card.date}
+            showPrompt={card.rows.length > 1}
+            instructionsId={instructionsId}
+            change={(date, action) =>
+              bridge.checkInCardAction(source, { date, restoreId: card.restoreId }, action)
+            }
+          />
+        ))}
+      </ul>
+      <small className="check-in-legend" aria-hidden="true">
+        <span>{checkInMark.met} Yes</span>
+        <span>{checkInMark.other} No</span>
+        <span>{checkInMark.missing} Not logged</span>
+      </small>
+      <span className="visually-hidden" id={instructionsId}>
+        Activate to cycle through Yes, No, and Not logged.
+      </span>
+    </>
   );
 }

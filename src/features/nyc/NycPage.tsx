@@ -84,7 +84,19 @@ export function NycPage({
               </section>
             ))}
           </div>
-          {view.empty && <p className="empty">No saved links match.</p>}
+          {view.empty && (
+            <div className="nyc-empty-results">
+              <p className="empty">No saved links match.</p>
+              <button
+                type="button"
+                className="text-button"
+                data-react-nyc-button=""
+                onClick={() => bridge.nycViewAction(view.filters, 'clear-filters')}
+              >
+                Clear filters
+              </button>
+            </div>
+          )}
           <AddCardTile
             bridge={bridge}
             target={view.target}

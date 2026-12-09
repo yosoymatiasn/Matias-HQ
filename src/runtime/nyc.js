@@ -717,7 +717,7 @@ export function renderNycResults() {
       ${cards.map(({ category, items }) => nycSection(category, items, filtered)).join('')}
       ${unsorted.length ? nycSection(nycUnsorted, unsorted, filtered) : ''}
     </div>
-    ${filtered && !entries.length ? '<p class="empty">No saved links match.</p>' : ''}
+    ${filtered && !entries.length ? '<div class="nyc-empty-results"><p class="empty">No saved links match.</p><button type="button" class="text-button" data-nyc-clear-filters>Clear filters</button></div>' : ''}
     ${renderAddCardTile('new-nyc-category', 'Add category')}
   </section>
   ${renderNycArchive()}`;

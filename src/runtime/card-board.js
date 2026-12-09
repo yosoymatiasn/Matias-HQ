@@ -81,7 +81,10 @@ export function readMissingYesterdayCheckIns() {
   if (!tracked.size) return 0;
   const yesterday = localDateOffset(day(), -1);
   return activeCheckIns(state.dailyInputs).filter(
-    ({ id }) => tracked.has(id) && checkInAnswer(state.dayHistory, yesterday, id) === undefined,
+    ({ id, startedOn }) =>
+      tracked.has(id) &&
+      (startedOn === undefined || startedOn <= yesterday) &&
+      checkInAnswer(state.dayHistory, yesterday, id) === undefined,
   ).length;
 }
 function projectCard(owner, ownerId, card, now, options = {}) {

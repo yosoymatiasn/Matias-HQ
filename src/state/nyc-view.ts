@@ -33,7 +33,15 @@ export type NycViewSnapshot =
   | Readonly<{ kind: 'archive'; entries: readonly NycLink[] }>
   | Readonly<{ kind: 'upcoming'; range: string; rows: readonly NycUpcomingRow[] }>;
 export type NycViewAction =
-  'filter' | 'range' | 'collapse' | 'settings' | 'add' | 'star' | 'edit' | 'restore';
+  | 'filter'
+  | 'clear-filters'
+  | 'range'
+  | 'collapse'
+  | 'settings'
+  | 'add'
+  | 'star'
+  | 'edit'
+  | 'restore';
 
 /** Whole-page layout projection; entries and commands stay in the existing shared views. */
 export interface NycPageView {

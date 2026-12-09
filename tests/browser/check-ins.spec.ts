@@ -316,6 +316,7 @@ test('naming an old empty card creates its own check-in', async ({ page }) => {
   await empty.getByRole('textbox', { name: 'Card title', exact: true }).fill('Kept my phone away?');
   await empty.getByRole('textbox', { name: 'Card title', exact: true }).press('Enter');
   const created = card(page, 'Kept my phone away?');
+  expect((await stored(page)).dailyInputs.at(-1).startedOn).toBe('2026-12-02');
   await expect(created.locator('[data-check-in-streak]')).toHaveCount(1);
   await expect(created.locator('.check-in-streak-count')).toHaveText('0 days');
   await page.locator('.app-top-bar [data-open-daily-history]').click();
@@ -328,6 +329,37 @@ test('naming an old empty card creates its own check-in', async ({ page }) => {
     .click();
   await closeHistory(page);
   await expect(created.locator('.check-in-streak-count')).toHaveText('1 day');
+});
+
+test('new check-ins start reminders on their creation date and allow earlier answers', async ({
+  page,
+}) => {
+  await page.goto('/#home');
+  await createCard(page, 'Evening walk');
+  const checkIn = card(page, 'Evening walk');
+  const reminder = page.getByRole('button', { name: 'Log yesterday', exact: true });
+  const created = (await stored(page)).dailyInputs.at(-1);
+  expect(created.startedOn).toBe('2026-12-02');
+  await expect(reminder).toHaveCount(0);
+  await expect(checkIn.locator('.check-in-legend')).toHaveText(/Yes.*No.*Not logged/);
+  await expect(checkIn.locator('[aria-current="date"]')).toHaveAttribute(
+    'data-check-in-date',
+    '2026-12-02',
+  );
+  await checkIn.locator('[data-check-in-date="2026-12-01"]').click();
+  expect((await stored(page)).dayHistory['2026-12-01'].inputs[created.id]).toBe(true);
+
+  await page.clock.setFixedTime(new Date('2026-12-03T17:00:00Z'));
+  await page.reload();
+  await expect(reminder).toBeVisible();
+  await expect(checkIn.locator('[data-check-in-date="2026-12-01"] time')).toHaveAttribute(
+    'data-check-in-day',
+    'met',
+  );
+  await reminder.click();
+  await history(page).getByRole('button', { name: 'No · Evening walk', exact: true }).click();
+  await closeHistory(page);
+  await expect(reminder).toHaveCount(0);
 });
 
 test('adding a named card creates one check-in and renaming keeps its dated entries', async ({

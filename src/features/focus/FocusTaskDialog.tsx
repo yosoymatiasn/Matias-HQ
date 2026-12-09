@@ -13,6 +13,7 @@ export function FocusTaskDialog({
 }) {
   const opening = session.opening;
   const [query, setQuery] = useState(opening.draft);
+  const [missingTask, setMissingTask] = useState(false);
   const text = useRef<HTMLInputElement>(null),
     destination = useRef<HTMLInputElement>(null);
   const visible = useMemo(
@@ -29,8 +30,15 @@ export function FocusTaskDialog({
   const visibleIndices = new Set(visible.map(({ index }) => index));
   useLayoutEffect(() => {
     registerSubmit((submitter) => {
-      if (opening.mode === 'create')
-        return session.create(text.current!.value, destination.current?.value ?? '');
+      if (opening.mode === 'create') {
+        const input = text.current!;
+        if (!input.value.trim()) {
+          setMissingTask(true);
+          input.focus();
+          return false;
+        }
+        return session.create(input.value, destination.current?.value ?? '');
+      }
       const selected = submitter?.dataset.todayChoice;
       const index =
         selected !== undefined && visible.some((item) => item.index === Number(selected))
@@ -82,10 +90,16 @@ export function FocusTaskDialog({
               ref={text}
               name="taskText"
               defaultValue={opening.draft}
-              required
+              aria-required="true"
+              aria-invalid={missingTask || undefined}
+              aria-describedby="focus-task-error"
               maxLength={250}
+              onChange={() => setMissingTask(false)}
             />
           </label>
+          <p className="editor-field-error" id="focus-task-error" role="alert">
+            {missingTask ? 'Enter a task name.' : ''}
+          </p>
           {(opening.canReturnToPicker || opening.destinations.length > 1) && (
             <FocusDestinationPicker field={destination} destinations={opening.destinations} />
           )}

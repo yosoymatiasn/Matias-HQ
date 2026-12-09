@@ -60,7 +60,13 @@ import { devPanel, initializeDevNotes, renderDevNotes } from './dev-notes.js';
 
 import { initializeMusic, syncMusicDock } from './music.js';
 import { nycDateSignature } from './nyc-schedules.js';
-import { setNycRange, toggleNycCategory, toggleNycFilter, toggleNycStar } from './nyc-view.js';
+import {
+  clearNycFilters,
+  setNycRange,
+  toggleNycCategory,
+  toggleNycFilter,
+  toggleNycStar,
+} from './nyc-view.js';
 import { NYC_ROUTE, moveNycLink, restoreNycLink } from './nyc.js';
 
 import {
@@ -388,8 +394,8 @@ export function applyHqPreferences() {
   syncMusicDock();
   if (devPanel.open) renderDevNotes();
 }
-export function dismissSidebarDrawer() {
-  if (sidebarBackdrop.hidden) return;
+function closeSidebarDrawer() {
+  if (sidebarBackdrop.hidden) return false;
   if (sidebarMobile.matches) {
     mobileSidebarOpen = false;
     updateSidebar();
@@ -397,7 +403,10 @@ export function dismissSidebarDrawer() {
     state.preferences.sidebar.open = false;
     persistSidebar();
   }
-  sidebarToggle.focus();
+  return true;
+}
+export function dismissSidebarDrawer() {
+  if (closeSidebarDrawer()) sidebarToggle.focus();
 }
 export function moveListRow(sourceId, targetId, type, area, card, taskDoneGroup) {
   const list = collection(type, area, card);
@@ -640,6 +649,7 @@ export function initializeAppModule({ deferRender = false } = {}) {
       return;
     }
     if (nycFilter) return toggleNycFilter(nycFilter);
+    if (button.dataset.nycClearFilters !== undefined) return clearNycFilters();
     if (button.dataset.nycRange) return setNycRange(button.dataset.nycRange);
     if (button.dataset.nycStar) return toggleNycStar(button.dataset.nycStar);
     if (button.dataset.nycCollapse) return toggleNycCategory(button.dataset.nycCollapse);
@@ -821,6 +831,7 @@ export function initializeAppModule({ deferRender = false } = {}) {
   sidebarMobile = window.matchMedia(phoneLayoutQuery);
   document.querySelector('.skip-to-content')?.addEventListener('click', (event) => {
     event.preventDefault();
+    closeSidebarDrawer();
     document.querySelector('#main').focus();
   });
   sidebar = document.querySelector('#sidebar');

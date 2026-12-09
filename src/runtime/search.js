@@ -314,6 +314,8 @@ export function renderHqSearchResults() {
         ? `${matches.length} ${matches.length === 1 ? 'result' : 'results'}`
         : 'No matches.';
   status.classList.toggle('visually-hidden', Boolean(matches.length && matches.length <= 40));
+  hqSearchDialog.querySelector('.hq-search-widen').hidden =
+    !scope || !query.trim() || matches.length > 0;
 }
 export function openHqSearch() {
   if (document.querySelector('dialog[open]')) return;
@@ -422,6 +424,13 @@ export function initializeSearchModule() {
   });
   hqSearchDialog.addEventListener('click', (event) => {
     if (hqSearchDialog.dataset.reactSearch !== undefined) return;
+    if (event.target.closest('.hq-search-widen')) {
+      const scope = hqSearchDialog.querySelector('#hq-search-scope');
+      scope.value = '';
+      renderHqSearchResults();
+      scope.focus();
+      return;
+    }
     const result = event.target.closest('[data-hq-result]');
     if (result) openHqSearchResult(hqSearchIndex[Number(result.dataset.hqResult)]);
   });

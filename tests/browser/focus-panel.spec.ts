@@ -45,8 +45,16 @@ test('a fresh workspace opens task creation directly and records completion in H
     await expect(task).toBeFocused();
     await expect(dialog.getByRole('searchbox')).toHaveCount(0);
     await expect(dialog.getByRole('button', { name: /Save to|Back to tasks/ })).toHaveCount(0);
+    const create = dialog.getByRole('button', { name: 'Create task' });
+    await task.fill('   ');
+    await create.tap();
+    await expect(task).toBeFocused();
+    await expect(task).toHaveAttribute('aria-invalid', 'true');
+    await expect(dialog.getByRole('alert')).toHaveText('Enter a task name.');
+    await expect(panel.getByRole('checkbox')).toHaveCount(0);
     await task.fill('Water the basil');
-    await dialog.getByRole('button', { name: 'Create task' }).tap();
+    await expect(dialog.getByRole('alert')).toBeEmpty();
+    await create.tap();
     const checkoff = panel.getByRole('checkbox', { name: /Water the basil/ });
     await checkoff.tap();
     await page.reload();
