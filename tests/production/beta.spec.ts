@@ -272,6 +272,30 @@ test('pointer and keyboard focus use quiet, distinct cues across HQ', async ({ p
   await expect(helpLink).toHaveCSS('outline-style', 'none');
   await expect(helpLink).toHaveCSS('text-decoration-thickness', '2px');
 
+  await page.setViewportSize({ width: 1320, height: 900 });
+  await page.goto('/#home');
+  const navigation = page.getByRole('navigation', { name: 'Main navigation' });
+  const dashboard = navigation.getByRole('link', { name: 'Dashboard' });
+  const pinboard = navigation.getByRole('link', { name: 'Pinboard' });
+  await expect(dashboard).toHaveAttribute('aria-current', 'page');
+  await dashboard.focus();
+  await page.keyboard.press('Tab');
+  await expect(pinboard).toBeFocused();
+  await expect(pinboard).toHaveCSS('text-decoration-line', 'none');
+  await expect(pinboard.getByText('Pinboard')).toHaveCSS('text-decoration-line', 'underline');
+  await expect(pinboard.locator('[aria-hidden]')).toHaveCSS('text-decoration-line', 'none');
+
+  await page.keyboard.press('Enter');
+  await expect(pinboard).toHaveAttribute('aria-current', 'page');
+  const addCard = page.getByRole('button', { name: 'Add card', exact: true });
+  await addCard.focus();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  await expect(addCard).toBeFocused();
+  await expect(addCard).toHaveCSS('text-decoration-line', 'none');
+  await expect(addCard.getByText('Add card')).toHaveCSS('text-decoration-line', 'underline');
+  await expect(addCard.locator('[aria-hidden]')).toHaveCSS('text-decoration-line', 'none');
+
   await page.emulateMedia({ forcedColors: 'active' });
   await page.goto('/#home');
   await addTask.press('Enter');

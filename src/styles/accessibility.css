@@ -21,16 +21,19 @@
   outline: none;
 }
 
+:where(.portal-add-card, #nav a):focus-visible {
+  outline: none;
+}
+
 :where(
   .text-button,
   .task-row-title,
-  .portal-add-card,
   .card-add-item,
   .link-row-target,
-  #nav a,
   .portal-tab-list a,
   .hq-help-topics a
-):focus-visible {
+):focus-visible,
+:where(.portal-add-card, #nav a):focus-visible > span:not([aria-hidden]) {
   outline: none;
   text-decoration: underline var(--focus-edge) var(--focus-width);
   text-underline-offset: 0.22em;

@@ -892,7 +892,7 @@ export function renderPortalCardGrid(portal, id, cards) {
 export function renderAddCardTile(action = 'new-card', label = 'Add card', id = '') {
   return `<div class="portal-card-footer">
     <button type="button" class="panel portal-add-card"${id ? ` id="${esc(id)}"` : ''} data-edit="${action}"
-      aria-haspopup="dialog"><span aria-hidden="true">+</span> ${esc(label)}</button>
+      aria-haspopup="dialog"><span aria-hidden="true">+</span><span>${esc(label)}</span></button>
   </div>`;
 }
 export let finishLiveCardSettings;

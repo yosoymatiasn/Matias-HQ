@@ -48,7 +48,8 @@ export function AddTile({
           onAdd(event.currentTarget);
         }}
       >
-        <span aria-hidden="true">+</span> {label}
+        <span aria-hidden="true">+</span>
+        <span>{label}</span>
       </button>
     </div>
   );
