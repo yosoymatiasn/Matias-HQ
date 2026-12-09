@@ -45,7 +45,13 @@ export function mountBetaWelcome() {
 
     const complete = () => {
       const name = normalizeDisplayName(draft);
-      if (name && state.restoreId === restoreId) setDisplayName(name);
+      if (name && state.restoreId === restoreId) {
+        setDisplayName(name);
+        const heading = document.querySelector('[data-dashboard-greeting]');
+        if (heading && !motion.matches) {
+          flushSync(() => window.hqBridge?.updateDashboardHero(heading, { welcomeName: name }));
+        }
+      }
       try {
         localStorage.setItem(welcomeSeenKey, '1');
       } catch {

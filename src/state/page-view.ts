@@ -23,7 +23,9 @@ export interface DashboardHeroView {
   readonly weatherNote: string;
   readonly starting: boolean;
 }
-export type DashboardHeroPatch = Partial<Pick<DashboardHeroView, 'greeting' | 'weatherNote'>>;
+export type DashboardHeroPatch = Partial<Pick<DashboardHeroView, 'greeting' | 'weatherNote'>> & {
+  readonly welcomeName?: string;
+};
 export interface PageView {
   readonly target: PageTarget;
   readonly topBar: TopBarSnapshot;

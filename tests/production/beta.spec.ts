@@ -92,9 +92,18 @@ test('the first visit saves a display name and the retired replay link opens the
   await name.fill('  Valentina  ');
   await name.press('Enter');
   await expect(welcome).toBeHidden();
-  await expect(page.locator('h1[data-dashboard-greeting]')).toBeFocused();
-  await expect(page.locator('h1[data-dashboard-greeting]')).toContainText('Valentina');
+  const greeting = page.locator('h1[data-dashboard-greeting]');
+  const typing = greeting.locator('.dashboard-welcome-name');
+  await expect(greeting).toBeFocused();
+  await expect(typing).toHaveText('Valentina.');
+  await expect(typing.locator('span').first()).toHaveCSS('animation-delay', '0.1s');
+  await expect(typing.locator('span').last()).toHaveCSS('animation-delay', '0.568s');
+  await expect(greeting).toHaveAccessibleName(/Valentina\./);
+  await expect(typing).toHaveCount(0);
+  await expect(greeting).toContainText('Valentina');
   await page.reload();
+  await expect(greeting).toContainText('Valentina');
+  await expect(typing).toHaveCount(0);
   await expect(welcome).toHaveCount(0);
   await expect(page.locator('#sidebar .brand')).toHaveText('Valentina HQ');
 
@@ -118,8 +127,18 @@ test('reduced motion opens the optional name field immediately and Skip leaves H
   await welcome.getByRole('button', { name: 'Skip' }).tap();
   await expect(welcome).toHaveCount(0);
   await expect(page.locator('#sidebar .brand')).toHaveText('Personal HQ');
+  await expect(page.locator('.dashboard-welcome-name')).toHaveCount(0);
   await page.reload();
   await expect(welcome).toHaveCount(0);
+});
+
+test('a name entered with reduced motion appears immediately in the greeting', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await page.keyboard.type('Ana');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('h1[data-dashboard-greeting]')).toHaveAccessibleName(/Ana\./);
+  await expect(page.locator('.dashboard-welcome-name')).toHaveCount(0);
 });
 
 test('a beta visitor can find Help, keep a backup, and restore it in another browser', async ({
